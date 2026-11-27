@@ -4,7 +4,13 @@ from dataclasses import dataclass
 from faran_visualizer.renderers.rerun.dashes import DashPattern
 from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.timeline import Timeline
-from faran_visualizer.scene import Animation, Dots, Rendering, Lines, Points
+from faran_visualizer.visualization import (
+    VisualizationData,
+    Dots,
+    Rendering,
+    Lines,
+    Points,
+)
 
 import numpy.typing as npt
 import rerun as rr
@@ -18,10 +24,10 @@ class Patterns:
     dotted: DashPattern
 
     @staticmethod
-    def for_animation(animation: Animation) -> "Patterns":
+    def for_animation(data: VisualizationData) -> "Patterns":
         points = [
             strip
-            for rendering in animation.background
+            for rendering in data.background
             if isinstance(rendering, Lines)
             for strip in rendering.strips
         ]
@@ -50,9 +56,9 @@ def log_scene_frame(stream: rr.RecordingStream) -> None:
 
 
 def log_background(
-    stream: rr.RecordingStream, animation: Animation, *, patterns: Patterns
+    stream: rr.RecordingStream, data: VisualizationData, *, patterns: Patterns
 ) -> None:
-    for order, rendering in enumerate(animation.background):
+    for order, rendering in enumerate(data.background):
         log_rendering(
             stream, rendering, draw_order=float(order), patterns=patterns, static=True
         )
@@ -60,12 +66,12 @@ def log_background(
 
 def log_frames(
     stream: rr.RecordingStream,
-    animation: Animation,
+    data: VisualizationData,
     *,
     timeline: Timeline,
     patterns: Patterns,
 ) -> None:
-    for step, frame in enumerate(animation.frames):
+    for step, frame in enumerate(data.frames):
         timeline.set_step(stream, step=step)
         for order, rendering in enumerate(frame.renderings):
             log_rendering(

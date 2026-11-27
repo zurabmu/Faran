@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from faran import ReferencePoints, Trajectory, types
 
 from faran_visualizer.array import Array
-from faran_visualizer.data import Road, Types
+from faran_visualizer.inputs import Road, Types
 from faran_visualizer.driving.geometry import (
     Strips,
     closed_band,
@@ -20,7 +20,7 @@ from faran_visualizer.driving.shapes import (
     box_from,
     required,
 )
-from faran_visualizer.scene import LinePattern, Points
+from faran_visualizer.visualization import LinePattern, Points
 
 from jaxtyping import Float
 

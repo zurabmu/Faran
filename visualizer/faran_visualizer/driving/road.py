@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from faran_visualizer.driving.styles import Styles
-from faran_visualizer.scene import LinePattern, Points, Rendering
+from faran_visualizer.visualization import LinePattern, Points, Rendering
 
 
 def road(

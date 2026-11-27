@@ -1,34 +1,74 @@
-from typing import Sequence
+from typing import Final, Sequence, overload
 from itertools import groupby
 from pathlib import Path
 
-from faran_visualizer.api.renderer import RENDERERS, renderer_for
-from faran_visualizer.scene import Renderer
+from faran_visualizer.renderers import CanvasRenderer, RerunRenderer
+from faran_visualizer.visualization import Renderer, Visualization
+from faran_visualizer.storage import Loaded, load
+
+RENDERERS: Final[tuple[Renderer, ...]] = (RerunRenderer(), CanvasRenderer())
+
+
+def read(visualization: str | Path, *, renderer: Renderer) -> Visualization:
+    """Reads a visualization file that `renderer` saved.
+
+    Raises:
+        UnknownVisualizationError: If the file is not a visualization file, or
+            `renderer` did not save it.
+    """
+    return load(Path(visualization), renderers=[renderer]).visualization
 
 
 def show(visualization: str | Path) -> None:
-    """Shows a visualization in the output of the current Jupyter notebook cell, with
-    the renderer that saves files with its extension.
+    """Shows a visualization file in the output of the current Jupyter notebook cell,
+    with the renderer that saved it.
 
     Raises:
-        UnknownVisualizationError: If no renderer saves files with its extension.
+        UnknownVisualizationError: If the file is not a visualization file, or no
+            renderer saved it.
     """
-    path = Path(visualization)
-    renderer_for(path).show(path)
+    loaded = load(Path(visualization), renderers=RENDERERS)
+    loaded.renderer.show(loaded.visualization)
+
+
+@overload
+def view(
+    visualization: str | Path, /, *, renderers: Sequence[Renderer] = RENDERERS
+) -> None: ...
+
+
+@overload
+def view(
+    visualizations: Sequence[str | Path],
+    /,
+    *,
+    renderers: Sequence[Renderer] = RENDERERS,
+) -> None: ...
 
 
 def view(
-    visualizations: Sequence[str | Path], *, renderers: Sequence[Renderer] = RENDERERS
+    visualizations: str | Path | Sequence[str | Path],
+    /,
+    *,
+    renderers: Sequence[Renderer] = RENDERERS,
 ) -> None:
-    """Opens visualizations in the viewer of the first of `renderers` that saves files
-    with their extension, one renderer after another.
+    """Opens one or several visualization files in the viewer of the one of
+    `renderers` that saved them, one renderer after another.
 
     Raises:
-        UnknownVisualizationError: If none of `renderers` saves files with one of the
-            extensions.
+        UnknownVisualizationError: If a file is not a visualization file, or none of
+            `renderers` saved it.
     """
-    paths = [Path(it) for it in visualizations]
-    for renderer, group in groupby(
-        paths, key=lambda path: renderer_for(path, renderers=renderers)
-    ):
-        renderer.view(list(group))
+    loaded = [load(path, renderers=renderers) for path in paths_of(visualizations)]
+    for renderer, group in groupby(loaded, key=renderer_of):
+        renderer.view([it.visualization for it in group])
+
+
+def paths_of(visualizations: str | Path | Sequence[str | Path]) -> list[Path]:
+    if isinstance(visualizations, str | Path):
+        return [Path(visualizations)]
+    return [Path(it) for it in visualizations]
+
+
+def renderer_of(loaded: Loaded) -> Renderer:
+    return loaded.renderer

@@ -4,11 +4,10 @@ import math
 
 from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.renderings import radius_of
-from faran_visualizer.scene import (
-    Animation,
+from faran_visualizer.visualization import (
+    VisualizationData,
     Color,
     DotStyle,
-    LegendEntry,
     LinePattern,
     LineStyle,
 )
@@ -26,6 +25,7 @@ LIGHT_TEXT: Final = (236, 232, 240, 255)
 LIGHT_BACKGROUND_LUMINANCE: Final = 0.5
 
 type Segment = list[tuple[float, float]]
+type TextColor = tuple[int, int, int, int]
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -39,12 +39,14 @@ class Cell:
         return Cell(x=(column + 0.5) * CELL_WIDTH, y=row * CELL_HEIGHT)
 
 
-def legend_rows(legend: Sequence[LegendEntry]) -> int:
+def legend_rows(legend: Sequence[VisualizationData.LegendEntry]) -> int:
     """Returns the number of rows the legend takes in its view."""
     return math.ceil(len(legend) / columns_for(legend))
 
 
-def legend_bounds(legend: Sequence[LegendEntry]) -> tuple[list[float], list[float]]:
+def legend_bounds(
+    legend: Sequence[VisualizationData.LegendEntry],
+) -> tuple[list[float], list[float]]:
     """Returns the x and y ranges that show every entry of the legend."""
     return (
         [0.0, columns_for(legend) * CELL_WIDTH],
@@ -52,35 +54,67 @@ def legend_bounds(legend: Sequence[LegendEntry]) -> tuple[list[float], list[floa
     )
 
 
-def log_legend(stream: rr.RecordingStream, animation: Animation) -> None:
-    columns = columns_for(animation.legend)
-    text = label_color(animation.background_color)
-    for index, entry in enumerate(animation.legend):
-        cell = Cell.at(index, columns=columns)
-        for order, style in enumerate(entry.styles):
-            stream.log(
-                entities.legend_sample(index, index=order),
-                sample_of(style, cell=cell),
-                static=True,
-            )
+def log_legend(stream: rr.RecordingStream, data: VisualizationData) -> None:
+    columns = columns_for(data.legend)
+    text_color = label_color(data.background_color)
+    for index, entry in enumerate(data.legend):
+        log_entry(
+            stream,
+            entry,
+            index=index,
+            cell=Cell.at(index, columns=columns),
+            text_color=text_color,
+        )
+
+
+def log_entry(
+    stream: rr.RecordingStream,
+    entry: VisualizationData.LegendEntry,
+    *,
+    index: int,
+    cell: Cell,
+    text_color: TextColor,
+) -> None:
+    log_samples(stream, entry, index=index, cell=cell)
+    stream.log(
+        entities.legend_label(index),
+        label_of(entry, cell=cell, text_color=text_color),
+        static=True,
+    )
+
+
+def log_samples(
+    stream: rr.RecordingStream,
+    entry: VisualizationData.LegendEntry,
+    *,
+    index: int,
+    cell: Cell,
+) -> None:
+    for order, style in enumerate(entry.styles):
         stream.log(
-            entities.legend_label(index),
-            rr.Points2D(
-                [(cell.x, cell.y)],
-                radii=0.0,
-                colors=text,
-                labels=[entry.label],
-                show_labels=True,
-            ),
+            entities.legend_sample(index, index=order),
+            sample_of(style, cell=cell),
             static=True,
         )
 
 
-def columns_for(legend: Sequence[LegendEntry]) -> int:
+def label_of(
+    entry: VisualizationData.LegendEntry, *, cell: Cell, text_color: TextColor
+) -> rr.Points2D:
+    return rr.Points2D(
+        [(cell.x, cell.y)],
+        radii=0.0,
+        colors=text_color,
+        labels=[entry.label],
+        show_labels=True,
+    )
+
+
+def columns_for(legend: Sequence[VisualizationData.LegendEntry]) -> int:
     return max(1, min(MAXIMUM_COLUMNS, len(legend)))
 
 
-def label_color(background: Color) -> tuple[int, int, int, int]:
+def label_color(background: Color) -> TextColor:
     is_light = luminance_of(background) > LIGHT_BACKGROUND_LUMINANCE
     return DARK_TEXT if is_light else LIGHT_TEXT
 

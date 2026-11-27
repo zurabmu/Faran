@@ -4,7 +4,7 @@ from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.legend import legend_bounds, legend_rows
 from faran_visualizer.renderers.rerun.scales import axis_label
 from faran_visualizer.renderers.rerun.timeline import Timeline
-from faran_visualizer.scene import Chart, Animation, Color
+from faran_visualizer.visualization import VisualizationData, Color
 
 import rerun.blueprint as rrb
 
@@ -13,7 +13,7 @@ CHARTS_SHARE: Final = 3.0
 LEGEND_SHARE_PER_ROW: Final = 0.45
 
 
-def blueprint_for(animation: Animation, *, timeline: Timeline) -> rrb.Blueprint:
+def blueprint_for(data: VisualizationData, *, timeline: Timeline) -> rrb.Blueprint:
     """Returns the default layout: the scene on the left, and the legend and the info
     table above one tab per chart on the right."""
     return rrb.Blueprint(
@@ -21,17 +21,17 @@ def blueprint_for(animation: Animation, *, timeline: Timeline) -> rrb.Blueprint:
             rrb.Spatial2DView(
                 origin="/",
                 contents=f"/{entities.scene}/**",
-                name="Animation",
-                background=tuple(animation.background_color),
+                name="Scene",
+                background=tuple(data.background_color),
             ),
             rrb.Vertical(
-                *legend_views(animation),
+                *legend_views(data),
                 info_view(),
-                *chart_tabs(animation),
+                *chart_tabs(data),
                 row_shares=[
-                    *legend_shares(animation),
+                    *legend_shares(data),
                     INFO_SHARE,
-                    *(CHARTS_SHARE for _ in chart_tabs(animation)),
+                    *(CHARTS_SHARE for _ in chart_tabs(data)),
                 ],
             ),
             column_shares=[3.0, 2.0],
@@ -42,47 +42,46 @@ def blueprint_for(animation: Animation, *, timeline: Timeline) -> rrb.Blueprint:
     )
 
 
-def legend_views(animation: Animation) -> list[rrb.Spatial2DView]:
-    if len(animation.legend) == 0:
+def legend_views(data: VisualizationData) -> list[rrb.Spatial2DView]:
+    if len(data.legend) == 0:
         return []
 
-    x_range, y_range = legend_bounds(animation.legend)
+    x_range, y_range = legend_bounds(data.legend)
     return [
         rrb.Spatial2DView(
             origin=f"/{entities.legend}",
             name="Legend",
-            background=tuple(animation.background_color),
+            background=tuple(data.background_color),
             visual_bounds=rrb.VisualBounds2D(x_range=x_range, y_range=y_range),
         )
     ]
 
 
-def legend_shares(animation: Animation) -> list[float]:
-    return [
-        LEGEND_SHARE_PER_ROW * legend_rows(animation.legend)
-        for _ in legend_views(animation)
-    ]
+def legend_shares(data: VisualizationData) -> list[float]:
+    return [LEGEND_SHARE_PER_ROW * legend_rows(data.legend) for _ in legend_views(data)]
 
 
 def info_view() -> rrb.TextDocumentView:
     return rrb.TextDocumentView(origin=f"/{entities.info}", name="Simulation State")
 
 
-def chart_tabs(animation: Animation) -> list[rrb.Tabs]:
-    if len(animation.charts) == 0:
+def chart_tabs(data: VisualizationData) -> list[rrb.Tabs]:
+    if len(data.charts) == 0:
         return []
 
     return [
         rrb.Tabs(
             *(
-                chart_view(chart, background=animation.background_color)
-                for chart in animation.charts
+                chart_view(chart, background=data.background_color)
+                for chart in data.charts
             )
         )
     ]
 
 
-def chart_view(chart: Chart, *, background: Color) -> rrb.TimeSeriesView:
+def chart_view(
+    chart: VisualizationData.Chart, *, background: Color
+) -> rrb.TimeSeriesView:
     return rrb.TimeSeriesView(
         origin=f"/{entities.chart(chart.id)}",
         name=f"{chart.title} · {axis_label(chart)}",

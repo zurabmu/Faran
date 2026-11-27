@@ -23,9 +23,9 @@ mpcc_viz = visualizer.mpcc(
 )
 ```
 
-## Scene
+## VisualizationDescription
 
-::: faran_visualizer.Scene
+::: faran_visualizer.VisualizationDescription
     options:
       show_root_heading: true
       heading_level: 3

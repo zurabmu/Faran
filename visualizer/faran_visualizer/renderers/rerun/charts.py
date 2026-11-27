@@ -4,7 +4,7 @@ import math
 from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.scales import plotted_values
 from faran_visualizer.renderers.rerun.timeline import Timeline
-from faran_visualizer.scene import Chart, Animation, PlotLine
+from faran_visualizer.visualization import VisualizationData
 
 import rerun as rr
 
@@ -13,9 +13,9 @@ DOT_SIZE_PER_WIDTH: Final = 1.5
 
 
 def log_charts(
-    stream: rr.RecordingStream, animation: Animation, *, timeline: Timeline
+    stream: rr.RecordingStream, data: VisualizationData, *, timeline: Timeline
 ) -> None:
-    for chart in animation.charts:
+    for chart in data.charts:
         for index, line in enumerate(chart.lines):
             log_line(
                 stream,
@@ -28,10 +28,10 @@ def log_charts(
 
 def log_line(
     stream: rr.RecordingStream,
-    line: PlotLine,
+    line: VisualizationData.ChartLine,
     *,
     entity: str,
-    chart: Chart,
+    chart: VisualizationData.Chart,
     timeline: Timeline,
 ) -> None:
     spacing = step_spacing_of(line, step_count=timeline.step_count)
@@ -45,7 +45,7 @@ def log_line(
     )
 
 
-def style_of(line: PlotLine) -> rr.SeriesLines | rr.SeriesPoints:
+def style_of(line: VisualizationData.ChartLine) -> rr.SeriesLines | rr.SeriesPoints:
     match line.style.pattern:
         case "solid":
             return rr.SeriesLines(
@@ -62,7 +62,7 @@ def style_of(line: PlotLine) -> rr.SeriesLines | rr.SeriesPoints:
             )
 
 
-def step_spacing_of(line: PlotLine, *, step_count: int) -> int:
+def step_spacing_of(line: VisualizationData.ChartLine, *, step_count: int) -> int:
     match line.style.pattern:
         case "solid":
             return 1

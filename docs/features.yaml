@@ -204,7 +204,7 @@ areas:
   features:
   - name: Visualizer
     status: available
-    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. `MpccSimulationResult` builds the scene of an MPCC simulation, and a `Scene` describes any other simulation. A `Theme` sets the colors.'
+    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. `MpccSimulationResult` builds the description of an MPCC simulation, and a `VisualizationDescription` describes any other simulation. A `Theme` sets the colors.'
     links:
     - text: Visualizer
       href: visualizer.md
@@ -212,7 +212,7 @@ areas:
       href: ../api/visualizer/index.md
   - name: Renderers
     status: available
-    description: The canvas renderer, the default, saves `.json` files that a canvas engine draws in the browser, and needs no extra packages. The Rerun renderer saves `.frn` files for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens both kinds of files, and `show` shows them in a Jupyter notebook.
+    description: Both renderers save `.frn` files. The canvas renderer, the default, saves visualizations that a canvas engine draws in the browser, and needs no extra packages. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of both, and `show` shows them in a Jupyter notebook.
     links:
     - text: Renderers
       href: visualizer.md#renderers

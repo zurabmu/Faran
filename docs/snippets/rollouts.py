@@ -2,7 +2,7 @@ import asyncio
 
 import numpy as np
 from faran.numpy import extract, filters, model, mppi, sampler, trajectory, types
-from faran_visualizer import Plot, Scene, render, visualizer
+from faran_visualizer import Plot, VisualizationDescription, render, visualizer
 
 TEMPERATURE = 50.0  # Try 5.0 or 5000.0.
 HORIZON = 30
@@ -84,7 +84,7 @@ path = reference.query(
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=STEPS,
             background=[

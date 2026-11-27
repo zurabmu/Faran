@@ -3,8 +3,8 @@ from functools import partial
 from pathlib import Path
 
 from faran_visualizer.api.config import OutputPath, config
-from faran_visualizer.api.renderer import visualization_path
-from faran_visualizer.scene import Renderer, Scene, animation_from
+from faran_visualizer.visualization import Renderer, VisualizationDescription, data_from
+from faran_visualizer.storage import path_in, save
 from faran_visualizer.theme import Theme
 
 import anyio
@@ -38,20 +38,23 @@ class SimulationVisualizer:
             theme=theme if theme is not None else config.theme,
         )
 
-    async def __call__(self, scene: Scene, *, key: str) -> None:
-        """Saves the scene as a visualization at `<output>/<key>` with the extension
-        of the renderer.
+    async def __call__(
+        self, description: VisualizationDescription, *, key: str
+    ) -> None:
+        """Saves the visualization description as the visualization file `<output>/<key>.frn`.
 
         Raises:
-            InconsistentRenderingsError: If the steps of the scene render differently
+            InconsistentRenderingsError: If the steps of the visualization description render differently
                 named renderings.
         """
-        path = visualization_path(self.output, key=key, renderer=self.renderer)
-        animation = animation_from(scene, theme=self.theme)
+        path = path_in(self.output, key=key)
+        data = data_from(description, theme=self.theme)
 
         await anyio.Path(self.output).mkdir(parents=True, exist_ok=True)
-        await anyio.to_thread.run_sync(partial(self.renderer.save, animation, to=path))
+        await anyio.to_thread.run_sync(
+            partial(save, data, renderer=self.renderer, to=path)
+        )
         print(f"Saved: {path}")
 
     async def can_visualize(self, data: object) -> bool:
-        return isinstance(data, Scene)
+        return isinstance(data, VisualizationDescription)

@@ -6,7 +6,7 @@ import json
 from faran_visualizer import (
     CanvasRenderer,
     Info,
-    Scene,
+    VisualizationDescription,
     UnknownVisualizationError,
     render,
     show,
@@ -20,14 +20,14 @@ from pytest import MonkeyPatch, raises
 import numpy as np
 
 
-async def test_that_canvas_renderer_saves_a_json_visualization(tmp_path: Path) -> None:
+async def test_that_canvas_renderer_saves_a_visualization_file(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
 
-    await visualize(Scene(time_step=0.1, step_count=1), key="run")
+    await visualize(VisualizationDescription(time_step=0.1, step_count=1), key="run")
 
-    assert files.in_directory(tmp_path / "results") == ["run.json"]
+    assert files.in_directory(tmp_path / "results") == ["run.frn"]
 
 
 async def test_that_canvas_visualization_holds_the_renderings_of_each_step(
@@ -36,7 +36,7 @@ async def test_that_canvas_visualization_holds_the_renderings_of_each_step(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.5,
         step_count=2,
         at_step=lambda step: [
@@ -50,8 +50,8 @@ async def test_that_canvas_visualization_holds_the_renderings_of_each_step(
         info=[Info(label="Speed", values=np.array([1.0, 2.0]), unit="m/s")],
     )
 
-    await visualize(scene, key="run")
-    saved = json.loads((tmp_path / "results" / "run.json").read_text(encoding="utf-8"))
+    await visualize(description, key="run")
+    saved = json.loads(files.canvas_json(tmp_path / "results" / "run.frn"))
 
     assert saved["timeStep"] == 0.5
     assert [frame["renderings"][0]["positions"] for frame in saved["frames"]] == [
@@ -100,9 +100,9 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    await visualize(Scene(time_step=0.1, step_count=1), key="run")
+    await visualize(VisualizationDescription(time_step=0.1, step_count=1), key="run")
 
-    view([tmp_path / "results" / "run.json"])
+    view(tmp_path / "results" / "run.frn")
 
     (url,) = opened
     page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
@@ -110,16 +110,20 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
     assert '"timeStep":0.1' in page
 
 
-def test_that_unknown_visualization_extension_fails() -> None:
-    with raises(UnknownVisualizationError, match=r"run\.txt.*'\.txt'"):
-        show("run.txt")
+def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
+    tmp_path: Path,
+) -> None:
+    _ = (path := tmp_path / "run.json").write_text('{"timeStep": 0.1}')
+
+    with raises(UnknownVisualizationError, match=r"run\.json"):
+        show(path)
 
 
 async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         at_step=lambda step: [
@@ -140,8 +144,8 @@ async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> Non
         ],
     )
 
-    await visualize(scene, key="run")
-    saved = json.loads((tmp_path / "results" / "run.json").read_text(encoding="utf-8"))
+    await visualize(description, key="run")
+    saved = json.loads(files.canvas_json(tmp_path / "results" / "run.frn"))
 
     assert saved["legend"] == [
         {

@@ -37,8 +37,13 @@ from faran_visualizer.driving import (
     traveled_path,
     uncertainties,
 )
-from faran_visualizer.data import Plot, Plots, Road, Types
-from faran_visualizer.scene import Renderer, Rendering, Points, Scene
+from faran_visualizer.inputs import Plot, Plots, Road, Types
+from faran_visualizer.visualization import (
+    Renderer,
+    Rendering,
+    Points,
+    VisualizationDescription,
+)
 from faran_visualizer.theme import Theme
 
 from jaxtyping import Float
@@ -259,16 +264,15 @@ class MpccVisualizer:
         )
 
     async def __call__(self, data: MpccSimulationResult, *, key: str) -> None:
-        """Saves the simulation as a visualization at `<output>/<key>` with the
-        extension of the renderer."""
-        await self.inner(self.scene_of(data), key=key)
+        """Saves the simulation as the visualization file `<output>/<key>.frn`."""
+        await self.inner(self.description_of(data), key=key)
 
     async def can_visualize(self, data: object) -> bool:
         return isinstance(data, MpccSimulationResult)
 
-    def scene_of(self, result: MpccSimulationResult) -> Scene:
-        """Converts the simulation result into the scene `SimulationVisualizer`
-        shows."""
+    def description_of(self, result: MpccSimulationResult) -> VisualizationDescription:
+        """Converts the simulation result into the visualization description that
+        `SimulationVisualizer` shows."""
         path_parameters = self._path_parameters_from(result)
         parts = [
             self._ego_path_part(result),
@@ -277,7 +281,7 @@ class MpccVisualizer:
             self._ghost_part(result, path_parameters=path_parameters),
             self._ego_body_part(result),
         ]
-        return Scene(
+        return VisualizationDescription(
             time_step=result.time_step_size,
             step_count=len(path_parameters),
             background=self._background_from(result),

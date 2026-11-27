@@ -23,7 +23,10 @@ def build_rules(server: Server) -> BuildRules:
         name="the docs examples",
         arguments=("-m", "pytest", "-m", "docs", "--visualize"),
     )
-    rebuilt_code = (wheel, examples, server)
+    replays = python(
+        name="the Rerun data of the replays", arguments=("-m", "docs.scripts.replays")
+    )
+    rebuilt_code = (wheel, examples, replays, server)
     return BuildRules(
         rules=[
             BuildRule(
@@ -41,7 +44,9 @@ def build_rules(server: Server) -> BuildRules:
             ),
             BuildRule(path=Path("docs/lab"), suffixes=PYTHON, steps=(wheel,)),
             BuildRule(
-                path=Path("docs/examples"), suffixes=PYTHON, steps=(examples, server)
+                path=Path("docs/examples"),
+                suffixes=PYTHON,
+                steps=(examples, replays, server),
             ),
             BuildRule(path=Path("docs/snippets"), suffixes=PYTHON, steps=(server,)),
             BuildRule(
@@ -65,7 +70,7 @@ def build_rules(server: Server) -> BuildRules:
                 steps=(server,),
             ),
         ],
-        order=(engine, ui, wheel, examples, server),
+        order=(engine, ui, wheel, examples, replays, server),
     )
 
 

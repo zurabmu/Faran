@@ -2,7 +2,7 @@ import asyncio
 
 import numpy as np
 from faran.numpy import model, types
-from faran_visualizer import Plot, Scene, render, visualizer
+from faran_visualizer import Plot, VisualizationDescription, render, visualizer
 
 STEERING_ANGLE = 0.3  # Radians. Try -0.3 or 0.0.
 REAR_AXLE_DISTANCE = 1.0  # Meters from the reference point. Try 0.0.
@@ -28,7 +28,7 @@ path = np.column_stack([states.x(), states.y()])
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=STEPS,
             at_step=lambda step: [

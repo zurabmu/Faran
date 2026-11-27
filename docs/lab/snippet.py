@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 import anyio.to_thread
-from faran_visualizer import CanvasRenderer, configure
+from faran_visualizer import CanvasRenderer, configure, read
 
 from .theme import dusk
 
@@ -77,10 +77,10 @@ def replaced(owner: object, name: str, replacement: object) -> Iterator[None]:
 
 
 def visualization_in(output: Path) -> str:
-    saved = sorted(output.rglob("*.json"))
+    saved = sorted(output.rglob("*.frn"))
     if len(saved) != 1:
         raise SnippetVisualizationError(
             f"Expected the snippet to save one visualization, but it saved {len(saved)}: "
             f"{[path.name for path in saved]}."
         )
-    return saved[0].read_text(encoding="utf-8")
+    return read(saved[0], renderer=CanvasRenderer()).contents.decode("utf-8")

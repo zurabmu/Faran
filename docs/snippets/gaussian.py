@@ -1,7 +1,7 @@
 import asyncio
 
 from faran.numpy import model, sampler, types
-from faran_visualizer import Scene, render, visualizer
+from faran_visualizer import VisualizationDescription, render, visualizer
 
 STANDARD_DEVIATION = [0.5, 0.2]  # Acceleration and steering angle. Try [0.5, 0.05].
 HORIZON = 30
@@ -25,7 +25,7 @@ rollouts = bicycle.simulate(
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=1,
             background=[

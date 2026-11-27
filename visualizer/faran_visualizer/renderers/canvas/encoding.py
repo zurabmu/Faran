@@ -6,22 +6,18 @@ import numpy as np
 from jaxtyping import Float
 
 from faran_visualizer.array import Array
+from faran_visualizer.inputs import Types
 
-from faran_visualizer.scene import (
-    Animation,
-    Chart,
-    ChartScale,
+from faran_visualizer.visualization import (
+    VisualizationData,
     Color,
     Dots,
     DotStyle,
-    Frame,
-    LegendEntry,
     LinePattern,
     Lines,
     LineStyle,
     Points,
     Rendering,
-    Row,
 )
 
 DECIMALS: Final = 3
@@ -90,7 +86,7 @@ class ChartJson(msgspec.Struct, rename="camel"):
     id: str
     title: str
     y_label: str
-    scale: ChartScale
+    scale: Types.Scale
     lines: list[ChartLineJson]
 
 
@@ -103,21 +99,21 @@ class AnimationJson(msgspec.Struct, rename="camel"):
     legend: list[LegendEntryJson]
 
 
-def animation_json(animation: Animation) -> str:
-    """Returns the animation in the JSON form that the canvas engine draws."""
+def animation_json(data: VisualizationData) -> str:
+    """Returns the visualization data in the JSON form that the canvas engine draws."""
     return encoded(
         AnimationJson(
-            time_step=animation.time_step,
-            background_color=color_of(animation.background_color),
-            background=renderings_of(animation.background),
-            frames=[frame_of(frame) for frame in animation.frames],
-            charts=[chart_of(chart) for chart in animation.charts],
-            legend=[entry_of(entry) for entry in animation.legend],
+            time_step=data.time_step,
+            background_color=color_of(data.background_color),
+            background=renderings_of(data.background),
+            frames=[frame_of(frame) for frame in data.frames],
+            charts=[chart_of(chart) for chart in data.charts],
+            legend=[entry_of(entry) for entry in data.legend],
         )
     )
 
 
-def frame_json(frame: Frame) -> str:
+def frame_json(frame: VisualizationData.Frame) -> str:
     """Returns one frame in the JSON form that the canvas engine draws."""
     return encoded(frame_of(frame))
 
@@ -126,7 +122,7 @@ def encoded(value: msgspec.Struct) -> str:
     return msgspec.json.encode(value).decode()
 
 
-def frame_of(frame: Frame) -> FrameJson:
+def frame_of(frame: VisualizationData.Frame) -> FrameJson:
     return FrameJson(
         renderings=renderings_of(frame.renderings),
         info=[row_of(row) for row in frame.info],
@@ -153,7 +149,7 @@ def rendering_of(rendering: Rendering) -> LinesJson | DotsJson:
             )
 
 
-def entry_of(entry: LegendEntry) -> LegendEntryJson:
+def entry_of(entry: VisualizationData.LegendEntry) -> LegendEntryJson:
     return LegendEntryJson(
         label=entry.label, marks=[mark_of(style) for style in entry.styles]
     )
@@ -167,11 +163,11 @@ def mark_of(style: LineStyle | DotStyle) -> LineMarkJson | DotMarkJson:
             return DotMarkJson(color=color_of(color), size=size)
 
 
-def row_of(row: Row) -> RowJson:
+def row_of(row: VisualizationData.InfoRow) -> RowJson:
     return RowJson(label=row.label, value=finite(row.value), unit=row.unit or "")
 
 
-def chart_of(chart: Chart) -> ChartJson:
+def chart_of(chart: VisualizationData.Chart) -> ChartJson:
     return ChartJson(
         id=chart.id,
         title=chart.title,
@@ -205,7 +201,7 @@ def values_of(values: Float[Array, " N"]) -> list[float]:
 def rounded(values: Array) -> Array:
     array = np.round(np.asarray(values, dtype=float), DECIMALS)
     assert np.all(np.isfinite(array)), (
-        "Expected every coordinate and value of the animation to be finite, "
+        "Expected every coordinate and value of the visualization data to be finite, "
         f"but found {array[~np.isfinite(array)][:3].tolist()}."
     )
     return array
@@ -213,7 +209,7 @@ def rounded(values: Array) -> Array:
 
 def finite(value: float) -> float:
     assert math.isfinite(value), (
-        f"Expected every info value of the animation to be finite, but found {value}."
+        f"Expected every info value of the visualization data to be finite, but found {value}."
     )
     return value
 

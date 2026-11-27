@@ -3,17 +3,20 @@ from importlib.resources import files
 from importlib.resources.abc import Traversable
 from string import Template
 
+from faran_visualizer.visualization import Visualization
+
 
 class EngineMissingError(Exception):
     """Raised when the canvas engine bundle is not in the installed package."""
 
 
-def page_html(animation_json: str, *, title: str) -> str:
-    """Returns a standalone HTML page that plays the animation with the canvas engine."""
+def page_html(visualization: Visualization) -> str:
+    """Returns a standalone HTML page that plays the visualization with the canvas
+    engine."""
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
-        title=escape(title),
+        title=escape(visualization.title),
         engine=engine_bundle(),
-        animation=script_safe(animation_json),
+        animation=script_safe(visualization.contents.decode("utf-8")),
     )
 
 

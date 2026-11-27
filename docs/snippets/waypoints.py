@@ -2,7 +2,7 @@ import asyncio
 
 import numpy as np
 from faran.numpy import trajectory, types
-from faran_visualizer import Scene, render, visualizer
+from faran_visualizer import VisualizationDescription, render, visualizer
 
 # Try moving a waypoint.
 WAYPOINTS = [(0.0, 0.0), (5.0, 3.0), (10.0, 0.0), (15.0, -3.0), (20.0, 0.0)]
@@ -22,7 +22,7 @@ tangents = [
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=1,
             background=[

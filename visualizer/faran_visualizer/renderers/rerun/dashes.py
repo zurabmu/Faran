@@ -2,7 +2,7 @@ from typing import Final, Sequence
 from dataclasses import dataclass
 
 from faran_visualizer.array import Array
-from faran_visualizer.scene import Points
+from faran_visualizer.visualization import Points
 
 from jaxtyping import Float
 

@@ -2,9 +2,9 @@ from typing import Callable, Sequence
 from dataclasses import dataclass
 
 from faran_visualizer.array import Array
-from faran_visualizer.data import Plots
-from faran_visualizer.scene.colors import color as color_from
-from faran_visualizer.scene.animation import (
+from faran_visualizer.inputs import Plots
+from faran_visualizer.visualization.colors import color as color_from
+from faran_visualizer.visualization.data import (
     DotStyle,
     Dots,
     Rendering,
@@ -75,7 +75,7 @@ def no_renderings(step: int) -> Sequence[Rendering]:
 
 
 @dataclass(kw_only=True, frozen=True)
-class Scene:
+class VisualizationDescription:
     """What to show for a simulation: renderings in the x-y plane, plots over time,
     and an info table.
 

@@ -3,7 +3,7 @@ from typing import Final
 from faran_visualizer.driving.geometry import Strips, heading_lines, points_from
 from faran_visualizer.driving.shapes import Poses, Shape
 from faran_visualizer.driving.styles import Styles
-from faran_visualizer.scene import Points, Rendering
+from faran_visualizer.visualization import Points, Rendering
 
 import numpy as np
 

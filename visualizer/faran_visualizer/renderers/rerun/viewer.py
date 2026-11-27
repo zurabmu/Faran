@@ -1,16 +1,17 @@
 from typing import Sequence
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import shutil
 import subprocess
 import sys
 
+from faran_visualizer.visualization import Visualization
 
-def view(visualizations: Sequence[Path], *, in_browser: bool) -> None:
+
+def view(visualizations: Sequence[Visualization], *, in_browser: bool) -> None:
     """Opens the visualizations in the Rerun viewer and returns when it closes."""
     with TemporaryDirectory() as directory:
-        copies = [
-            copy_with_rerun_extension(visualization, index=index, into=Path(directory))
+        recordings = [
+            write_recording(visualization, index=index, into=Path(directory))
             for index, visualization in enumerate(visualizations)
         ]
         subprocess.run(
@@ -18,13 +19,14 @@ def view(visualizations: Sequence[Path], *, in_browser: bool) -> None:
                 sys.executable,
                 "-m",
                 "rerun",
-                *(str(copy) for copy in copies),
+                *(str(recording) for recording in recordings),
                 *(["--web-viewer"] if in_browser else []),
             ],
             check=True,
         )
 
 
-def copy_with_rerun_extension(visualization: Path, *, index: int, into: Path) -> Path:
-    # NOTE: The viewer picks the file format by extension and does not know `.frn`.
-    return Path(shutil.copy(visualization, into / f"{index}-{visualization.stem}.rrd"))
+def write_recording(visualization: Visualization, *, index: int, into: Path) -> Path:
+    recording = into / f"{index}-{visualization.title}.rrd"
+    _ = recording.write_bytes(visualization.contents)
+    return recording

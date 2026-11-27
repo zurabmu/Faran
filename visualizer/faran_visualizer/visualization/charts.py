@@ -1,10 +1,10 @@
 from typing import Sequence
 
 from faran_visualizer.array import Array
-from faran_visualizer.data import Plot, Plots, plots_in
-from faran_visualizer.scene.colors import color, line_color
-from faran_visualizer.scene.animation import Chart, Color, LineStyle, PlotLine
-from faran_visualizer.scene.styles import styles
+from faran_visualizer.inputs import Plot, Plots, plots_in
+from faran_visualizer.visualization.colors import color, line_color
+from faran_visualizer.visualization.data import Color, LineStyle, VisualizationData
+from faran_visualizer.visualization.styles import styles
 from faran_visualizer.theme import Theme
 
 from jaxtyping import Float
@@ -12,7 +12,9 @@ from jaxtyping import Float
 import numpy as np
 
 
-def charts_from(plots: Plots, *, step_count: int, theme: Theme) -> list[Chart]:
+def charts_from(
+    plots: Plots, *, step_count: int, theme: Theme
+) -> list[VisualizationData.Chart]:
     """Returns one chart per entry: a plot gets a chart of its own, and a
     `Plot.Chart` renders all of its plots in one chart. Lines and bands without a
     color of their own take the colors of the theme."""
@@ -24,10 +26,10 @@ def charts_from(plots: Plots, *, step_count: int, theme: Theme) -> list[Chart]:
 
 def chart_of(
     entry: Plot | Plot.Chart, *, chart_id: str, step_count: int, theme: Theme
-) -> Chart:
+) -> VisualizationData.Chart:
     plots = plots_in(entry)
     line_offsets = np.cumsum([0, *(len(plot.lines) for plot in plots)])
-    return Chart(
+    return VisualizationData.Chart(
         id=chart_id,
         title=entry.name,
         y_label=axis_label(entry.name, unit=entry.unit),
@@ -44,7 +46,7 @@ def chart_of(
 
 def lines_of(
     plot: Plot, *, line_offset: int, step_count: int, theme: Theme
-) -> list[PlotLine]:
+) -> list[VisualizationData.ChartLine]:
     guide_color = line_color(
         plot.lines[0].color if plot.lines else None,
         index=line_offset,
@@ -52,7 +54,7 @@ def lines_of(
     )
     return [
         *(
-            PlotLine(
+            VisualizationData.ChartLine(
                 name=line.label,
                 values=line.values,
                 style=LineStyle(
@@ -72,15 +74,19 @@ def lines_of(
     ]
 
 
-def bound_line(bound: Plot.Bound, *, color: Color, step_count: int) -> PlotLine:
-    return PlotLine(
+def bound_line(
+    bound: Plot.Bound, *, color: Color, step_count: int
+) -> VisualizationData.ChartLine:
+    return VisualizationData.ChartLine(
         name=bound.label,
         values=broadcast(bound.values, step_count=step_count),
         style=LineStyle(color=color, width=styles.guide_width, pattern="dotted"),
     )
 
 
-def band_lines(band: Plot.Band, *, theme: Theme) -> Sequence[PlotLine]:
+def band_lines(
+    band: Plot.Band, *, theme: Theme
+) -> Sequence[VisualizationData.ChartLine]:
     style = LineStyle(
         color=color(
             band.color if band.color is not None else theme.bands,
@@ -89,8 +95,12 @@ def band_lines(band: Plot.Band, *, theme: Theme) -> Sequence[PlotLine]:
         width=styles.guide_width,
     )
     return [
-        PlotLine(name=band.lower_name, values=band.lower, style=style),
-        PlotLine(name=band.upper_name, values=band.upper, style=style),
+        VisualizationData.ChartLine(
+            name=band.lower_name, values=band.lower, style=style
+        ),
+        VisualizationData.ChartLine(
+            name=band.upper_name, values=band.upper, style=style
+        ),
     ]
 
 

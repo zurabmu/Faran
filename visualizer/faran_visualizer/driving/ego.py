@@ -1,6 +1,6 @@
 from faran_visualizer.driving.shapes import Poses, Shape
 from faran_visualizer.driving.styles import Styles
-from faran_visualizer.scene import Points, Rendering
+from faran_visualizer.visualization import Points, Rendering
 
 
 def traveled_path(positions: Points, *, styles: Styles) -> Rendering:

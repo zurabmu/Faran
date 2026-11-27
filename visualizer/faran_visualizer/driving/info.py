@@ -1,5 +1,5 @@
 from faran_visualizer.array import Array
-from faran_visualizer.scene import Info
+from faran_visualizer.visualization import Info
 
 from jaxtyping import Float
 

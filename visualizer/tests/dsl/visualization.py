@@ -1,15 +1,12 @@
 from dataclasses import dataclass
 
-from faran_visualizer.scene import (
-    Animation,
-    Chart,
+from faran_visualizer import (
+    VisualizationData,
     Color,
     Dots,
     DotStyle,
-    LegendEntry,
     Lines,
     LineStyle,
-    PlotLine,
     Rendering,
 )
 
@@ -20,7 +17,7 @@ import numpy as np
 class Visualization:
     """Looks up what a visualizer hands to its renderer, by the names a user sees."""
 
-    animation: Animation
+    data: VisualizationData
 
     def lines(self, *, at: str, step: int) -> list[list[list[float]]]:
         """Returns the strips of the named rendering at the step."""
@@ -45,9 +42,7 @@ class Visualization:
 
     def plot_line_names(self) -> list[str]:
         """Returns the legend names of every plot line, sorted."""
-        return sorted(
-            line.name for chart in self.animation.charts for line in chart.lines
-        )
+        return sorted(line.name for chart in self.data.charts for line in chart.lines)
 
     def color_of(self, *, at: str, step: int) -> str:
         """Returns the color of the named rendering at the step, as `#rrggbbaa`."""
@@ -61,32 +56,32 @@ class Visualization:
 
     def background_color(self) -> str:
         """Returns the color behind the scene and the charts, as `#rrggbbaa`."""
-        return hex_of(self.animation.background_color)
+        return hex_of(self.data.background_color)
 
     def info(self, *, at: str, step: int) -> float:
         """Returns the value of the labeled row of the info table at the step."""
-        (row,) = [row for row in self.animation.frames[step].info if row.label == at]
+        (row,) = [row for row in self.data.frames[step].info if row.label == at]
         return row.value
 
     def legend(self) -> list[str]:
         """Returns the labels of the legend entries, in legend order."""
-        return [entry.label for entry in self.animation.legend]
+        return [entry.label for entry in self.data.legend]
 
     def legend_sample(self, *, at: str) -> list[str]:
         """Returns how the sample of the labeled legend entry is drawn, one
         description per style, such as `dashed line #ff0000ff` or `dot #ff0000ff`."""
         return [description_of(style) for style in self._legend_entry(at).styles]
 
-    def _legend_entry(self, label: str) -> LegendEntry:
-        (entry,) = [entry for entry in self.animation.legend if entry.label == label]
+    def _legend_entry(self, label: str) -> VisualizationData.LegendEntry:
+        (entry,) = [entry for entry in self.data.legend if entry.label == label]
         return entry
 
     def _rendering(self, name: str, *, step: int) -> Rendering:
         matches = [
             rendering
             for rendering in [
-                *self.animation.background,
-                *self.animation.frames[step].renderings,
+                *self.data.background,
+                *self.data.frames[step].renderings,
             ]
             if rendering.name == name
         ]
@@ -95,14 +90,14 @@ class Visualization:
         )
         return matches[0]
 
-    def _plot_line(self, name: str) -> PlotLine:
+    def _plot_line(self, name: str) -> VisualizationData.ChartLine:
         (line,) = [line for line in self._chart_of(name).lines if line.name == name]
         return line
 
-    def _chart_of(self, name: str) -> Chart:
+    def _chart_of(self, name: str) -> VisualizationData.Chart:
         matches = [
             chart
-            for chart in self.animation.charts
+            for chart in self.data.charts
             if any(line.name == name for line in chart.lines)
         ]
         assert len(matches) == 1, (

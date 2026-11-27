@@ -1,5 +1,5 @@
 from faran_visualizer.driving.styles import Marker, Stroke, Styles
-from faran_visualizer.scene import Rendering, Points
+from faran_visualizer.visualization import Rendering, Points
 
 
 def optimal_plan(positions: Points, *, styles: Styles) -> list[Rendering]:

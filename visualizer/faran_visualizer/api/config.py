@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from faran_visualizer.renderers import CanvasRenderer
-from faran_visualizer.scene import Renderer
+from faran_visualizer.visualization import Renderer
 from faran_visualizer.theme import Theme
 
 import anyio

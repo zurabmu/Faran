@@ -7,7 +7,7 @@ from faran_visualizer import (
     InvalidColorError,
     Plot,
     RerunRenderer,
-    Scene,
+    VisualizationDescription,
     Theme,
     configure,
     render,
@@ -27,7 +27,7 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
         output="results", output_directory=tmp_path, renderer=RerunRenderer()
     )
 
-    await visualize(Scene(time_step=0.1, step_count=1), key="run")
+    await visualize(VisualizationDescription(time_step=0.1, step_count=1), key="run")
 
     assert files.in_directory(tmp_path / "results") == ["run.frn"]
 
@@ -35,17 +35,20 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
 @mark.parametrize(
     ["candidate", "can_visualize"],
     [
-        (candidate := Scene(time_step=0.1, step_count=1), can_visualize := True),
+        (
+            candidate := VisualizationDescription(time_step=0.1, step_count=1),
+            can_visualize := True,
+        ),
         (
             candidate := render.dots(
                 name="dot", label="dot", positions=np.array([[0.0, 0.0]]), color="red"
             ),
             can_visualize := False,
         ),
-        (candidate := "not a scene", can_visualize := False),
+        (candidate := "not a description", can_visualize := False),
         (candidate := None, can_visualize := False),
     ],
-    ids=["scene", "rendering alone", "string", "nothing"],
+    ids=["description", "rendering alone", "string", "nothing"],
 )
 async def test_that_only_scenes_can_be_visualized(
     candidate: object, can_visualize: bool
@@ -57,7 +60,7 @@ async def test_that_the_renderings_of_each_step_are_shown(
     visualize: Visualize,
 ) -> None:
     positions = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 4.0]])
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=3,
         at_step=lambda step: [
@@ -73,7 +76,7 @@ async def test_that_the_renderings_of_each_step_are_shown(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.lines(at="path", step=0) == [[[0.0, 0.0]]]
     assert visualization.lines(at="path", step=1) == [[[0.0, 0.0], [1.0, 1.0]]]
@@ -89,7 +92,7 @@ async def test_that_the_renderings_of_each_step_are_shown(
 async def test_that_the_background_is_shown_at_every_step(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=3,
         background=[
@@ -102,7 +105,7 @@ async def test_that_the_background_is_shown_at_every_step(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.lines(at="reference", step=0) == [[[0.0, 0.0], [10.0, 0.0]]]
     assert visualization.lines(at="reference", step=1) == [[[0.0, 0.0], [10.0, 0.0]]]
@@ -112,7 +115,7 @@ async def test_that_the_background_is_shown_at_every_step(
 async def test_that_renderings_that_change_between_steps_are_rejected(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=2,
         at_step=lambda step: [
@@ -126,19 +129,19 @@ async def test_that_renderings_that_change_between_steps_are_rejected(
     )
 
     with raises(InconsistentRenderingsError):
-        await visualize.scene(scene)
+        await visualize.description(description)
 
 
 async def test_that_the_values_of_a_plot_are_rendered_at_each_step(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=3,
         plots=[Plot.line(name="Speed", values=np.array([1.0, 2.0, 3.0]))],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.plot_line(at="Speed") == approx([1.0, 2.0, 3.0])
 
@@ -146,7 +149,7 @@ async def test_that_the_values_of_a_plot_are_rendered_at_each_step(
 async def test_that_a_constant_bound_of_a_plot_is_rendered_at_every_step(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=3,
         plots=[
@@ -158,7 +161,7 @@ async def test_that_a_constant_bound_of_a_plot_is_rendered_at_every_step(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.plot_line(at="Limit") == approx([2.5, 2.5, 2.5])
 
@@ -166,7 +169,7 @@ async def test_that_a_constant_bound_of_a_plot_is_rendered_at_every_step(
 async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=2,
         plots=[
@@ -185,7 +188,7 @@ async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.plot_line(at="Minimum") == approx([1.0, 2.0])
     assert visualization.plot_line(at="Maximum") == approx([3.0, 4.0])
@@ -194,7 +197,7 @@ async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
 async def test_that_the_lines_of_several_bands_have_different_names_by_default(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=2,
         plots=[
@@ -216,7 +219,7 @@ async def test_that_the_lines_of_several_bands_have_different_names_by_default(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     names = visualization.plot_line_names()
     assert len(set(names)) == 4
@@ -231,7 +234,7 @@ async def test_that_the_lines_of_several_bands_have_different_names_by_default(
 async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         plots=[
@@ -246,7 +249,7 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.plot_of(at="Contouring") == visualization.plot_of(at="Lag")
     assert visualization.plot_of(at="Speed") != visualization.plot_of(at="Contouring")
@@ -256,7 +259,7 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
 async def test_that_supported_colors_are_accepted(
     visualize: Visualize, color: str
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         at_step=lambda step: [
@@ -269,7 +272,7 @@ async def test_that_supported_colors_are_accepted(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.dots(at="robot", step=0) == [[0.0, 0.0]]
 
@@ -278,7 +281,7 @@ async def test_that_supported_colors_are_accepted(
 async def test_that_colors_that_are_not_supported_are_rejected(
     visualize: Visualize, color: str
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         at_step=lambda step: [
@@ -292,19 +295,19 @@ async def test_that_colors_that_are_not_supported_are_rejected(
     )
 
     with raises(InvalidColorError):
-        await visualize.scene(scene)
+        await visualize.description(description)
 
 
 async def test_that_the_info_value_of_each_step_is_shown(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=3,
         info=[Info(label="Altitude", values=np.array([1.0, 2.0, 3.0]), unit="m")],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.info(at="Altitude", step=0) == approx(1.0)
     assert visualization.info(at="Altitude", step=1) == approx(2.0)
@@ -327,7 +330,7 @@ def test_that_a_visualizer_uses_the_globally_configured_theme_when_none_is_given
 async def test_that_renderings_with_the_same_label_share_one_legend_entry(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         at_step=lambda step: [
@@ -346,7 +349,7 @@ async def test_that_renderings_with_the_same_label_share_one_legend_entry(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.legend() == ["Obstacles"]
 
@@ -354,7 +357,7 @@ async def test_that_renderings_with_the_same_label_share_one_legend_entry(
 async def test_that_the_legend_lists_labels_in_the_order_they_first_appear(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         background=[
@@ -381,7 +384,7 @@ async def test_that_the_legend_lists_labels_in_the_order_they_first_appear(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.legend() == ["Reference path", "Plan", "Robot"]
 
@@ -389,7 +392,7 @@ async def test_that_the_legend_lists_labels_in_the_order_they_first_appear(
 async def test_that_a_legend_sample_shows_the_first_line_and_dot_of_its_label(
     visualize: Visualize,
 ) -> None:
-    scene = Scene(
+    description = VisualizationDescription(
         time_step=0.1,
         step_count=1,
         at_step=lambda step: [
@@ -415,7 +418,7 @@ async def test_that_a_legend_sample_shows_the_first_line_and_dot_of_its_label(
         ],
     )
 
-    visualization = await visualize.scene(scene)
+    visualization = await visualize.description(description)
 
     assert visualization.legend_sample(at="Plan") == [
         "dashed line #0000ffff",

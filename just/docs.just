@@ -30,6 +30,7 @@ docs-serve-quick: docs-wheel docs-ui
 docs-watch: docs-examples docs-wheel docs-ui
     uv run python -m docs.scripts.watch
 
-# Run the documentation examples and save their visualizations to docs/content/visualizations/
+# Run the documentation examples, save their visualizations to docs/content/visualizations/, and write the Rerun data of the replays
 docs-examples:
     uv run pytest -m docs --visualize
+    uv run python -m docs.scripts.replays

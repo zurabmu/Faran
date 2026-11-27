@@ -1,9 +1,9 @@
 from .visualization import Visualization as Visualization
-from .capture import (
+from .renderers import (
     CapturingRenderer as CapturingRenderer,
-    Visualize as Visualize,
-    files as files,
+    StubRenderer as StubRenderer,
 )
+from .capture import Visualize as Visualize, files as files
 from .backends import (
     Backend as Backend,
     JaxBackend as JaxBackend,

@@ -1,14 +1,13 @@
 from typing import Sequence
 from dataclasses import dataclass
-from pathlib import Path
 
-from faran_visualizer.scene import Animation
+from faran_visualizer.visualization import VisualizationData, Visualization
 
 
 @dataclass(frozen=True)
 class RerunRenderer:
-    """Saves animations as Rerun visualizations (`.frn` files) and opens them in the
-    Rerun viewer. It needs the `rerun` extra: `pip install faran-visualizer[rerun]`.
+    """Saves animations as Rerun visualizations and opens them in the Rerun viewer.
+    It needs the `rerun` extra: `pip install faran-visualizer[rerun]`.
 
     Attributes:
         in_browser: Whether `view` opens the Rerun web viewer in the browser instead
@@ -18,21 +17,21 @@ class RerunRenderer:
     in_browser: bool = False
 
     @property
-    def extension(self) -> str:
-        return ".frn"
+    def name(self) -> str:
+        return "rerun"
 
-    def save(self, animation: Animation, *, to: Path) -> None:
-        from faran_visualizer.renderers.rerun.visualization import save
+    def encode(self, data: VisualizationData, *, title: str) -> Visualization:
+        from faran_visualizer.renderers.rerun.visualization import encoded
 
-        save(animation, name=to.stem, to=to)
+        return Visualization(title=title, contents=encoded(data, title=title))
 
-    def view(self, visualizations: Sequence[Path]) -> None:
+    def view(self, visualizations: Sequence[Visualization]) -> None:
         """Opens the visualizations in the Rerun viewer and returns when it closes."""
         from faran_visualizer.renderers.rerun.viewer import view
 
         view(visualizations, in_browser=self.in_browser)
 
-    def show(self, visualization: Path) -> None:
+    def show(self, visualization: Visualization) -> None:
         from faran_visualizer.renderers.rerun.notebook import show
 
         show(visualization)

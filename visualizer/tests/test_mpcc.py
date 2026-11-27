@@ -163,9 +163,9 @@ def test_that_only_the_selected_plots_are_shown(
     speed = Plot.line(name="Speed", values=np.array([1.0, 2.0]))
     mpcc_visualizer = MpccVisualizer.create(plots=lambda plots, result: [speed])
 
-    scene = mpcc_visualizer.scene_of(mpcc.result())
+    description = mpcc_visualizer.description_of(mpcc.result())
 
-    assert scene.plots == [speed]
+    assert description.plots == [speed]
 
 
 def test_that_extra_plots_are_shown_after_the_default_plots(
@@ -176,10 +176,10 @@ def test_that_extra_plots_are_shown_after_the_default_plots(
         plots=lambda plots, result: [*plots.all, speed]
     )
 
-    scene = mpcc_visualizer.scene_of(mpcc.result())
+    description = mpcc_visualizer.description_of(mpcc.result())
 
-    assert scene.plots[-1] is speed
-    assert len(scene.plots) > 1
+    assert description.plots[-1] is speed
+    assert len(description.plots) > 1
 
 
 def test_that_the_plot_selection_receives_the_simulation_result(
@@ -192,7 +192,7 @@ def test_that_the_plot_selection_receives_the_simulation_result(
         return plots.all
 
     result = mpcc.result()
-    MpccVisualizer.create(plots=select).scene_of(result)
+    MpccVisualizer.create(plots=select).description_of(result)
 
     (received_result,) = received
     assert received_result is result

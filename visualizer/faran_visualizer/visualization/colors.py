@@ -1,6 +1,6 @@
 from typing import Final, Sequence
 
-from faran_visualizer.scene.animation import Color
+from faran_visualizer.visualization.data import Color
 
 NAMED_COLORS: Final = {
     "black": "#000000",

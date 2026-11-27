@@ -1,7 +1,7 @@
 from typing import Final
 
 from faran_visualizer.array import Array
-from faran_visualizer.scene import Points
+from faran_visualizer.visualization import Points
 
 from jaxtyping import Bool, Float
 

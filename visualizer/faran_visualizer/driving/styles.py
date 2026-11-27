@@ -1,7 +1,7 @@
 from typing import Sequence
 from dataclasses import dataclass
 
-from faran_visualizer.scene import Rendering, LinePattern, Points, render
+from faran_visualizer.visualization import Rendering, LinePattern, Points, render
 from faran_visualizer.theme import Theme
 
 

@@ -18,11 +18,11 @@ In order to view a visualization, you need to open it in the same version of `fa
 
 ## How It Works
 
-1. You describe what to show as a `Scene`: renderings in the x-y plane, plots over time, and an info table. For MPCC simulations, `MpccSimulationResult` builds the scene for you.
+1. You describe what to show as a `VisualizationDescription`: renderings in the x-y plane, plots over time, and an info table. For MPCC simulations, `MpccSimulationResult` builds the description for you.
 2. You call a visualizer factory (e.g. `visualizer.simulation()` or `visualizer.mpcc()`) to create a visualizer.
-3. The visualizer creates a visualization from the scene.
+3. The visualizer creates a visualization from the description.
 
-The output will be in the configured directory (default: `visualizations` in the current working directory), as a `<key>.json` file with the default renderer. You can open it in the browser with `faran-visualizer view <key>.json`. In a Jupyter notebook, `faran_visualizer.show("<key>.json")` shows it in the cell output.
+The output will be in the configured directory (default: `visualizations` in the current working directory), as a `<key>.frn` file. You can open it with `faran-visualizer view <key>.frn`. In a Jupyter notebook, `faran_visualizer.show("<key>.frn")` shows it in the cell output.
 
 ```python
 from faran_visualizer import configure
@@ -31,12 +31,12 @@ configure(output_directory="./results")
 
 ## Renderers
 
-A renderer saves the visualization and opens it again. There are two:
+A renderer saves the visualization and opens it again. Every renderer saves `.frn` files, and the file records which renderer saved it, so `view` and `show` open it with that renderer. There are two:
 
-| Renderer | Saves | Opens it in |
-|----------|-------|-------------|
-| `CanvasRenderer()` (default) | `<key>.json` | A page in your browser, drawn by the canvas engine that this site also uses |
-| `RerunRenderer()` | `<key>.frn` | The Rerun viewer, which needs the `rerun` extra. `faran-visualizer view --browser` opens the Rerun web viewer instead |
+| Renderer | Opens it in |
+|----------|-------------|
+| `CanvasRenderer()` (default) | A page in your browser, drawn by the canvas engine that this site also uses |
+| `RerunRenderer()` | The Rerun viewer, which needs the `rerun` extra. `faran-visualizer view --browser` opens the Rerun web viewer instead |
 
 Set the renderer for every visualizer with `configure`, or for one visualizer with its factory:
 
@@ -74,13 +74,13 @@ The fields of [`MpccSimulationResult`](../api/visualizer/index.md#faran_visualiz
 
 ## Generic Visualization
 
-For any other simulation, describe what to show as a `Scene`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and `at_step` returns the renderings of one step. Every step must return renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
+For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and `at_step` returns the renderings of one step. Every step must return renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
 ```python
 import asyncio
-from faran_visualizer import Info, Plot, Scene, render, visualizer
+from faran_visualizer import Info, Plot, VisualizationDescription, render, visualizer
 
-scene = Scene(
+description = VisualizationDescription(
     time_step=0.05,
     step_count=len(positions),
     background=[
@@ -94,7 +94,7 @@ scene = Scene(
     info=[Info(label="Altitude", values=altitudes, unit="m")],
 )
 
-asyncio.run(visualizer.simulation()(scene, key="my-simulation"))
+asyncio.run(visualizer.simulation()(description, key="my-simulation"))
 ```
 
 Colors are hex colors such as `"#3498db"` or `"#3498db80"`, or basic color names such as `"red"`.
@@ -106,7 +106,7 @@ Attach additional time-series plots with optional bounds and uncertainty bands:
 ```python
 from faran_visualizer import Plot
 
-scene = Scene(
+description = VisualizationDescription(
     ...,
     plots=[
         speed := Plot.line(name="Speed", values=speeds, unit="m/s"),

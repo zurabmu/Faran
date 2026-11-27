@@ -47,8 +47,8 @@ await mpcc_viz(result, key="my-simulation")
 
 ## Output
 
-The visualization is saved as `<key>.json`, which you can open in the browser with:
+The visualization is saved as `<key>.frn`, which you can open with:
 
 ```bash
-faran-visualizer view visualizations/mpcc-simulation/my-simulation.json
+faran-visualizer view visualizations/mpcc-simulation/my-simulation.frn
 ```

@@ -2,7 +2,7 @@ import asyncio
 
 import numpy as np
 from faran.numpy import filters, model, sampler, types
-from faran_visualizer import Plot, Scene, render, visualizer
+from faran_visualizer import Plot, VisualizationDescription, render, visualizer
 
 WINDOW_LENGTH = 11  # Odd number of time steps. Try 5 or 21.
 POLYNOMIAL_ORDER = 3  # Less than the window length. Try 1.
@@ -33,7 +33,7 @@ paths = {
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=STEPS,
             at_step=lambda step: [

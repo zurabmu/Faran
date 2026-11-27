@@ -1,6 +1,6 @@
 import { required } from "@/shared/required";
 import { exposeToEmbeddingPage, portFromEmbeddingPage } from "@/replay/messages";
-import { fetchRecording, requestedVisualization, showUsage } from "@/replay/viewer/page";
+import { fetchRerunData, requestedVisualization, showUsage } from "@/replay/viewer/page";
 import { showRecording } from "@/replay/viewer/rerun";
 import { ReplaySession } from "@/replay/viewer/session";
 
@@ -12,7 +12,7 @@ if (visualization === "") showUsage(parent);
 else await replay(visualization);
 
 async function replay(visualization: string): Promise<void> {
-    const contents = await fetchRecording(visualization);
+    const contents = await fetchRerunData(visualization);
     const viewer = await showRecording({ parent, name: visualization, contents });
     const session = await ReplaySession.open(viewer);
     await session.start();

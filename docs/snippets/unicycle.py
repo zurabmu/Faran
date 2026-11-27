@@ -2,7 +2,7 @@ import asyncio
 
 import numpy as np
 from faran.numpy import model, types
-from faran_visualizer import Plot, Scene, render, visualizer
+from faran_visualizer import Plot, VisualizationDescription, render, visualizer
 
 ANGULAR_VELOCITY = 0.5  # Radians per second. Try -0.5 or 1.5.
 STEPS = 100
@@ -23,7 +23,7 @@ path = np.column_stack([states.x(), states.y()])
 
 asyncio.run(
     visualizer.simulation()(
-        Scene(
+        VisualizationDescription(
             time_step=0.1,
             step_count=STEPS,
             at_step=lambda step: [

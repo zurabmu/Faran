@@ -102,7 +102,7 @@ import asyncio
 asyncio.run(visualize(result))
 ```
 
-Voilà! This produces a visualization for your viewing pleasure. You can open it with `faran-visualizer view mpcc-simulation/visualization.json` and it should look like the one below:
+Voilà! This produces a visualization for your viewing pleasure. You can open it with `faran-visualizer view mpcc-simulation/visualization.frn` and it should look like the one below:
 
 /// replay | Basic path following
     recording: doc-basic-path-following

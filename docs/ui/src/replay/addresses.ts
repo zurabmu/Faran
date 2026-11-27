@@ -4,11 +4,11 @@ const BINDER = "https://mybinder.org/v2/gh/zurabmu/faran/main";
 
 /**
  * The address of the replay page that shows `recording`, a file name in
- * `docs/content/visualizations/mpcc-simulation/` without `.frn`.
+ * `docs/content/visualizations/mpcc-simulation/` without `.rrd`.
  */
 export function replayPageUrl(recording: string): string {
     const page = siteUrl("viewer/index.html");
-    page.searchParams.set("visualization", `../visualizations/mpcc-simulation/${recording}.frn`);
+    page.searchParams.set("visualization", `../visualizations/mpcc-simulation/${recording}.rrd`);
     return page.href;
 }
 
