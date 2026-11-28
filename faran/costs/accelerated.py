@@ -299,7 +299,6 @@ class JaxControlEffortCost(CostFunction[JaxControlInputBatch, Any, JaxCosts]):
         )
 
 
-
 @dataclass(kw_only=True, frozen=True)
 class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxCosts]):
     """Penalizes the squared distance of each position to a goal position."""
@@ -342,6 +341,7 @@ class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxC
                 terminal_weight=self.terminal_weight,
             )
         )
+
 
 @dataclass(kw_only=True, frozen=True)
 class JaxPreferenceCost[StateBatchT: StateBatch](
