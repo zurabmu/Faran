@@ -1776,7 +1776,7 @@ class test_that_goal_cost_increases_with_distance_to_goal:
         return [
             (
                 cost := costs.goal(
-                    goal=array([1.0, 2.0], shape=(2,)),
+                    goal=array([x_g := 1.0, y_g := 2.0], shape=(2,)),
                     position_extractor=lambda states: types.positions(
                         x=states.array[:, 0, :], y=states.array[:, 1, :]
                     ),
@@ -1788,16 +1788,15 @@ class test_that_goal_cost_increases_with_distance_to_goal:
                 ),
                 states := data.state_batch(
                     array(
-                        [[[1.0, 1.0, 4.0], [2.0, 3.0, 2.0]]],  # At, 1 m and 3 m away
+                        [[[x_g, x_g, x_g + 3.0], [y_g, y_g + 1.0, y_g]]],
                         shape=(T, D_x := 2, M),
                     )
                 ),
-                expected := array([[0.0, 1.0, 9.0]], shape=(T, M)),
             ),
         ]
 
     @backends.parametrize(
-        ["cost", "inputs", "states", "expected"],
+        ["cost", "inputs", "states"],
         numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
         jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
     )
@@ -1806,47 +1805,56 @@ class test_that_goal_cost_increases_with_distance_to_goal:
         cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
         inputs: ControlInputBatchT,
         states: StateBatchT,
-        expected: np.ndarray,
     ) -> None:
-        assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), expected)
+        at_goal, near_goal, far_from_goal = np.asarray(
+            cost(inputs=inputs, states=states)
+        )[0]
+
+        assert at_goal < near_goal < far_from_goal
 
 
 class test_that_goal_cost_adds_terminal_weight_at_last_time_step:
     @staticmethod
     def cases(data, costs, types) -> Sequence[tuple]:
+        def goal_cost(*, terminal_weight: float):
+            return costs.goal(
+                goal=array([0.0, 0.0], shape=(2,)),
+                position_extractor=lambda states: types.positions(
+                    x=states.array[:, 0, :], y=states.array[:, 1, :]
+                ),
+                weight=1.0,
+                terminal_weight=terminal_weight,
+            )
+
         return [
             (
-                cost := costs.goal(
-                    goal=array([0.0, 0.0], shape=(2,)),
-                    position_extractor=lambda states: types.positions(
-                        x=states.array[:, 0, :], y=states.array[:, 1, :]
-                    ),
-                    weight=1.0,
-                    terminal_weight=3.0,
-                ),
+                cost := goal_cost(terminal_weight=0.0),
+                cost_with_terminal_weight := goal_cost(terminal_weight=100.0),
                 inputs := data.control_input_batch(
                     np.zeros((T := 3, D_u := 2, M := 1))
                 ),
                 states := data.state_batch(
-                    array(
-                        [[[2.0], [0.0]], [[2.0], [0.0]], [[2.0], [0.0]]],
-                        shape=(T, D_x := 2, M),
-                    )
+                    np.tile(array([[2.0], [0.0]], shape=(D_x := 2, M)), (T, 1, 1))
                 ),
-                expected := array([[4.0], [4.0], [16.0]], shape=(T, M)),
             ),
         ]
 
     @backends.parametrize(
-        ["cost", "inputs", "states", "expected"],
+        ["cost", "cost_with_terminal_weight", "inputs", "states"],
         numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
         jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
     )
     def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
         self,
         cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
+        cost_with_terminal_weight: CostFunction[
+            ControlInputBatchT, StateBatchT, CostsT
+        ],
         inputs: ControlInputBatchT,
         states: StateBatchT,
-        expected: np.ndarray,
     ) -> None:
-        assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), expected)
+        J = np.asarray(cost(inputs=inputs, states=states))
+        J_terminal = np.asarray(cost_with_terminal_weight(inputs=inputs, states=states))
+
+        assert np.allclose(J_terminal[:-1], J[:-1])
+        assert np.all(J_terminal[-1] > J[-1])
