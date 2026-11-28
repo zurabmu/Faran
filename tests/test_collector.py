@@ -459,15 +459,15 @@ class test_that_collectors_collect_data:
             )
 
         def samples_in_planner() -> tuple:
-            step_planner, sampler, samples = planners.stepping_with_sampler(
+            planner = planners.stepping_with_sampler(
                 costs.energy(), decorate=collectors.samples.decorating
             )
 
             return (
-                registry := collectors.registry(sampler),
-                collect := lambda step: step_planner(),
+                registry := collectors.registry(planner.sampler),
+                collect := lambda step: planner.step(),
                 read := lambda registry: registry.data(access.samples.require()),
-                expected := [samples, samples],
+                expected := [planner.samples, planner.samples],
             )
 
         return [

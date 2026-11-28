@@ -1,10 +1,24 @@
-from typing import Any, Callable
+from typing import Any, NamedTuple, Protocol
 
 from faran import Control, Sampler, mppi as create_mppi, types
 
 import numpy as np
 
 from tests.dsl import stubs, mppi as data
+
+
+class PlannerStep[InputSequenceT, WeightsT](Protocol):
+    def __call__(self) -> Control[InputSequenceT, WeightsT]: ...
+
+
+class SamplerDecorator[S: Sampler[Any, Any]](Protocol):
+    def __call__(self, sampler: Sampler[Any, Any], /) -> S: ...
+
+
+class PlannerWithSampler[InputSequenceT, WeightsT, S, InputBatchT](NamedTuple):
+    step: PlannerStep[InputSequenceT, WeightsT]
+    sampler: S
+    samples: InputBatchT
 
 
 def undecorated[S: Sampler[Any, Any]](sampler: S) -> S:
@@ -15,22 +29,18 @@ class numpy:
     @staticmethod
     def stepping_with(
         cost_function: types.numpy.CostFunction,
-    ) -> Callable[
-        [], Control[types.numpy.simple.ControlInputSequence, types.numpy.Weights]
-    ]:
+    ) -> PlannerStep[types.numpy.simple.ControlInputSequence, types.numpy.Weights]:
         """Returns a function that runs one step of a planner with the given cost function."""
-        step, _, _ = numpy.stepping_with_sampler(cost_function, decorate=undecorated)
-        return step
+        return numpy.stepping_with_sampler(cost_function, decorate=undecorated).step
 
     @staticmethod
     def stepping_with_sampler[S: Sampler[Any, Any]](
         cost_function: types.numpy.CostFunction,
         *,
-        decorate: Callable[[Sampler[Any, Any]], S],
-    ) -> tuple[
-        Callable[
-            [], Control[types.numpy.simple.ControlInputSequence, types.numpy.Weights]
-        ],
+        decorate: SamplerDecorator[S],
+    ) -> PlannerWithSampler[
+        types.numpy.simple.ControlInputSequence,
+        types.numpy.Weights,
         S,
         types.numpy.simple.ControlInputBatch,
     ]:
@@ -63,14 +73,14 @@ class numpy:
             ),
         )
 
-        return (
-            lambda: mppi.step(
+        return PlannerWithSampler(
+            step=lambda: mppi.step(
                 temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),
-            sampler,
-            samples,
+            sampler=sampler,
+            samples=samples,
         )
 
 
@@ -78,17 +88,16 @@ class jax:
     @staticmethod
     def stepping_with(
         cost_function: "types.jax.CostFunction",
-    ) -> "Callable[[], Control[types.jax.simple.ControlInputSequence, types.jax.Weights]]":
+    ) -> "PlannerStep[types.jax.simple.ControlInputSequence, types.jax.Weights]":
         """Returns a function that runs one step of a planner with the given cost function."""
-        step, _, _ = jax.stepping_with_sampler(cost_function, decorate=undecorated)
-        return step
+        return jax.stepping_with_sampler(cost_function, decorate=undecorated).step
 
     @staticmethod
     def stepping_with_sampler[S: Sampler[Any, Any]](
         cost_function: "types.jax.CostFunction",
         *,
-        decorate: Callable[[Sampler[Any, Any]], S],
-    ) -> "tuple[Callable[[], Control[types.jax.simple.ControlInputSequence, types.jax.Weights]], S, types.jax.simple.ControlInputBatch]":
+        decorate: SamplerDecorator[S],
+    ) -> "PlannerWithSampler[types.jax.simple.ControlInputSequence, types.jax.Weights, S, types.jax.simple.ControlInputBatch]":
         """Returns a function that runs one step of a planner whose sampler `decorate`
         wraps, the wrapped sampler, and the samples it draws."""
         mppi = create_mppi.jax.base(
@@ -116,12 +125,12 @@ class jax:
             ),
         )
 
-        return (
-            lambda: mppi.step(
+        return PlannerWithSampler(
+            step=lambda: mppi.step(
                 temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),
-            sampler,
-            samples,
+            sampler=sampler,
+            samples=samples,
         )
