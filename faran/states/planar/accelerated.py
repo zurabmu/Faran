@@ -30,12 +30,6 @@ class JaxPlanarStateBatch(Protocol):
         ...
 
 
-class JaxPlanarObstacleStateSequences(Protocol):
-    def pose(self) -> JaxPlanarObstaclePoses:
-        """Returns the planar poses of the obstacles."""
-        ...
-
-
 @dataclass(frozen=True)
 class JaxPlanarPositionExtractor:
     """Extracts the positions of a batch of planar states."""
@@ -50,19 +44,6 @@ class JaxPlanarHeadingExtractor:
 
     def __call__(self, states: JaxPlanarStateBatch, /) -> JaxHeadings:
         return JaxHeadings.create(heading=states.heading_array)
-
-
-@dataclass(frozen=True)
-class JaxPlanarObstaclePredictionCreator:
-    """Creates planar pose predictions from predicted obstacle state sequences."""
-
-    def __call__(
-        self, *, states: JaxPlanarObstacleStateSequences
-    ) -> JaxPlanarObstaclePoses:
-        return states.pose()
-
-    def empty(self, *, horizon: int) -> JaxPlanarObstaclePoses:
-        return JaxPlanarObstaclePoses.empty(horizon=horizon)
 
 
 @dataclass(frozen=True)

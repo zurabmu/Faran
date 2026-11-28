@@ -543,6 +543,19 @@ class JaxBicycleObstacleStateSequences:
         return np.asarray(self._array)
 
 
+@dataclass(frozen=True)
+class JaxBicycleObstaclePredictionCreator:
+    """Creates planar pose predictions from predicted bicycle obstacle states."""
+
+    def __call__(
+        self, *, states: JaxBicycleObstacleStateSequences
+    ) -> JaxPlanarObstaclePoses:
+        return states.pose()
+
+    def empty(self, *, horizon: int) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.empty(horizon=horizon)
+
+
 @jaxtyped
 @pytree
 @dataclass(frozen=True)

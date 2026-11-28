@@ -139,25 +139,3 @@ class test_that_headings_of_sampled_planar_obstacles_are_extracted:
     )
     def test(self, extractor, states, expected) -> None:
         assert np.allclose(extractor(states), expected)
-
-
-class test_that_obstacle_prediction_is_empty_when_no_obstacle_was_observed:
-    @staticmethod
-    def cases(extract) -> Sequence[tuple]:
-        return [
-            (
-                creator := extract.planar.obstacle_prediction(),
-                horizon := 5,
-            ),
-        ]
-
-    @backends.parametrize(
-        ["creator", "horizon"],
-        numpy=cases(extract=extract.numpy),
-        jax=lambda cases=cases: cases(extract=extract.jax),
-    )
-    def test(self, creator, horizon) -> None:
-        prediction = creator.empty(horizon=horizon)
-
-        assert prediction.horizon == horizon
-        assert prediction.count == 0

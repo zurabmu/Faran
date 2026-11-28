@@ -454,6 +454,17 @@ class JaxUnicycleObstacleStateSequences:
     ) -> "JaxUnicycleObstacleStateSequences":
         return JaxUnicycleObstacleStateSequences(array, covariance)
 
+    @staticmethod
+    def create(
+        predictions: Sequence[UnicycleGaussianBelief],
+    ) -> "JaxUnicycleObstacleStateSequences":
+        assert len(predictions) > 0, "Predictions sequence must not be empty."
+
+        array = jnp.stack([belief.mean for belief in predictions], axis=0)
+        covariance = jnp.stack([belief.covariance for belief in predictions], axis=0)
+
+        return JaxUnicycleObstacleStateSequences(array, covariance)
+
     def __array__(
         self, dtype: DataType | None = None
     ) -> Float[Array, "T UnicycleEstimationD_x K"]:
@@ -522,6 +533,19 @@ class JaxUnicycleObstacleStateSequences:
     @cached_property
     def _numpy_array(self) -> Float[Array, "T UnicycleEstimationD_x K"]:
         return np.asarray(self.array)
+
+
+@dataclass(frozen=True)
+class JaxUnicycleObstaclePredictionCreator:
+    """Creates planar pose predictions from predicted unicycle obstacle states."""
+
+    def __call__(
+        self, *, states: JaxUnicycleObstacleStateSequences
+    ) -> JaxPlanarObstaclePoses:
+        return states.pose()
+
+    def empty(self, *, horizon: int) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.empty(horizon=horizon)
 
 
 @jaxtyped

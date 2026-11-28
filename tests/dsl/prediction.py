@@ -1,7 +1,6 @@
 from typing import Final
 
-from faran import extract, types
-from faran.optional import loaded_on_access
+from faran import types
 
 import tests.dsl.mppi as data
 
@@ -39,10 +38,6 @@ class JaxIntegratorPredictionCreator:
 class prediction_creator:
     class numpy:
         integrator: Final = NumPyIntegratorPredictionCreator
-        planar: Final = extract.numpy.planar.obstacle_prediction
 
     class jax:
         integrator: Final = JaxIntegratorPredictionCreator
-        planar = loaded_on_access(
-            module="faran.states", name="JaxPlanarObstaclePredictionCreator"
-        )

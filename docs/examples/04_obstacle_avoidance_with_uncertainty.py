@@ -125,7 +125,7 @@ def create():
                 process_noise_covariance=1e-4,
                 observation_noise_covariance=1e-8,
             ),
-            prediction=extract.planar.obstacle_prediction(),
+            prediction=model.bicycle.obstacle_prediction(),
         ),
         history=types.obstacle_states_running_history.empty(
             creator=types.planar_obstacle_poses,

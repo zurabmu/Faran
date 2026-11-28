@@ -30,12 +30,6 @@ class NumPyPlanarStateBatch(Protocol):
         ...
 
 
-class NumPyPlanarObstacleStateSequences(Protocol):
-    def pose(self) -> NumPyPlanarObstaclePoses:
-        """Returns the planar poses of the obstacles."""
-        ...
-
-
 @dataclass(frozen=True)
 class NumPyPlanarPositionExtractor:
     """Extracts the positions of a batch of planar states."""
@@ -50,19 +44,6 @@ class NumPyPlanarHeadingExtractor:
 
     def __call__(self, states: NumPyPlanarStateBatch, /) -> NumPyHeadings:
         return NumPyHeadings.create(heading=states.heading())
-
-
-@dataclass(frozen=True)
-class NumPyPlanarObstaclePredictionCreator:
-    """Creates planar pose predictions from predicted obstacle state sequences."""
-
-    def __call__(
-        self, *, states: NumPyPlanarObstacleStateSequences
-    ) -> NumPyPlanarObstaclePoses:
-        return states.pose()
-
-    def empty(self, *, horizon: int) -> NumPyPlanarObstaclePoses:
-        return NumPyPlanarObstaclePoses.empty(horizon=horizon)
 
 
 @dataclass(frozen=True)

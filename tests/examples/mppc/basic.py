@@ -635,7 +635,7 @@ class configure:
                                             time_step_size=dt, wheelbase=L
                                         )
                                     ),
-                                    prediction=extract.planar.obstacle_prediction(),
+                                    prediction=model.bicycle.obstacle_prediction(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
                                     creator=types.planar_obstacle_poses,
@@ -819,7 +819,7 @@ class configure:
                                             time_step_size=dt, wheelbase=L
                                         )
                                     ),
-                                    prediction=extract.planar.obstacle_prediction(),
+                                    prediction=model.bicycle.obstacle_prediction(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
                                     creator=types.planar_obstacle_poses,

@@ -18,7 +18,7 @@ def obstacle_provider(*, obstacle_count: int):
             estimator=model.bicycle.estimator.finite_difference(
                 time_step_size=CONFIG.time_step, wheelbase=CONFIG.wheelbase
             ),
-            prediction=extract.planar.obstacle_prediction(),
+            prediction=model.bicycle.obstacle_prediction(),
         ),
         history=types.obstacle_states_running_history.empty(
             creator=types.planar_obstacle_poses,

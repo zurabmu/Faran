@@ -4,7 +4,6 @@ from faran.states.augmented import extract as augmented_extract
 from faran.states.planar import (
     JaxPlanarPositionExtractor,
     JaxPlanarHeadingExtractor,
-    JaxPlanarObstaclePredictionCreator,
     JaxPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstacleHeadingExtractor,
@@ -20,7 +19,6 @@ class extract:
 
         positions: Final = JaxPlanarPositionExtractor
         headings: Final = JaxPlanarHeadingExtractor
-        obstacle_prediction: Final = JaxPlanarObstaclePredictionCreator
         obstacle_positions: Final = JaxPlanarObstaclePositionExtractor
         sampled_obstacle_positions: Final = JaxSampledPlanarObstaclePositionExtractor
         sampled_obstacle_headings: Final = JaxSampledPlanarObstacleHeadingExtractor

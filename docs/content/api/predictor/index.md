@@ -18,7 +18,7 @@ Forward-propagates obstacle states using a [motion model](../model/index.md) and
 ### Usage
 
 ```python
-from faran.numpy import extract, predictor, model, obstacles, types
+from faran.numpy import predictor, model, obstacles, types
 
 motion_predictor = predictor.curvilinear(
     horizon=30,
@@ -27,7 +27,7 @@ motion_predictor = predictor.curvilinear(
         time_step_size=0.1, wheelbase=2.5,
         process_noise_covariance=1e-3, observation_noise_covariance=1e-2,
     ),
-    prediction=extract.planar.obstacle_prediction(),
+    prediction=model.bicycle.obstacle_prediction(),
 )
 
 provider = obstacles.provider.predicting(

@@ -461,6 +461,19 @@ class NumPyBicycleObstacleStateSequences:
         return self._array
 
 
+@dataclass(frozen=True)
+class NumPyBicycleObstaclePredictionCreator:
+    """Creates planar pose predictions from predicted bicycle obstacle states."""
+
+    def __call__(
+        self, *, states: NumPyBicycleObstacleStateSequences
+    ) -> NumPyPlanarObstaclePoses:
+        return states.pose()
+
+    def empty(self, *, horizon: int) -> NumPyPlanarObstaclePoses:
+        return NumPyPlanarObstaclePoses.empty(horizon=horizon)
+
+
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyBicycleObstacleInputs:
