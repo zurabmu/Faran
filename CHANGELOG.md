@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `extract.planar` in `faran.numpy` and `faran.jax`, with extractors for states and obstacles with planar poses: `positions`, `headings`, `obstacle_prediction`, `obstacle_positions`, `sampled_obstacle_positions` and `sampled_obstacle_headings`. They replace the prediction creators and position extractors that had to be written for obstacle avoidance.
+
 ### Changed
 
 - **Breaking:** The obstacle pose types are named for planar poses instead of 2D poses. For example, `Obstacle2dPoses` is now `PlanarObstaclePoses`, and `types.obstacle_2d_poses` is now `types.planar_obstacle_poses`.

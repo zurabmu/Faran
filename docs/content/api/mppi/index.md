@@ -113,7 +113,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         costs.comfort.control_smoothing(weights=array([5.0, 20.0, 5.0], shape=(3,))),
     ),
     reference=reference,
-    position_extractor=extract.from_physical(lambda states: states.positions),
+    position_extractor=extract.from_physical(extract.planar.positions()),
     config={
         "weights": {"contouring": 50.0, "lag": 100.0, "progress": 1000.0},
         "virtual": {"velocity_limits": (0.0, 15.0)},

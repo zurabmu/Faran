@@ -40,7 +40,7 @@ Matches detected obstacles to tracked IDs across frames using the Hungarian algo
 
 ```python
 id_assignment = obstacles.id_assignment.hungarian(
-    position_extractor=obstacle_position_extractor,
+    position_extractor=extract.planar.obstacle_positions(),
     cutoff=5.0,
 )
 ```

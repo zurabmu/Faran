@@ -1,6 +1,6 @@
 from typing import Sequence
 
-from faran import ObstacleIdAssignment, ObstacleIds, types, obstacles
+from faran import ObstacleIdAssignment, ObstacleIds, extract, types, obstacles
 
 from numtypes import array
 
@@ -26,26 +26,6 @@ type JaxPlanarObstaclePositionsForTimeStep = (
 type JaxPlanarObstaclePositions = types.jax.PlanarObstaclePositions
 type JaxObstacleHeadingsForTimeStep = types.jax.ObstacleHeadingsForTimeStep
 type JaxObstacleHeadings = types.jax.ObstacleHeadings
-
-
-class NumPyObstaclePositionExtractor:
-    def of_states_for_time_step(
-        self, states: NumPyObstacleStatesForTimeStep, /
-    ) -> NumPyPlanarObstaclePositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: NumPyObstacleStates, /) -> NumPyPlanarObstaclePositions:
-        return states.positions()
-
-
-class JaxObstaclePositionExtractor:
-    def of_states_for_time_step(
-        self, states: JaxObstacleStatesForTimeStep, /
-    ) -> JaxPlanarObstaclePositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: JaxObstacleStates, /) -> JaxPlanarObstaclePositions:
-        return states.positions()
 
 
 class NumPyObstacleHeadingExtractor:
@@ -439,13 +419,13 @@ class test_that_ids_are_assigned_to_obstacles:
         ["assignment", "states", "history", "ids", "expected"],
         numpy=cases(
             id_assignment=obstacles.numpy.id_assignment,
-            position_extractor=NumPyObstaclePositionExtractor,
+            position_extractor=extract.numpy.planar.obstacle_positions,
             heading_extractor=NumPyObstacleHeadingExtractor,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             id_assignment=obstacles.jax.id_assignment,
-            position_extractor=JaxObstaclePositionExtractor,
+            position_extractor=extract.jax.planar.obstacle_positions,
             heading_extractor=JaxObstacleHeadingExtractor,
             data=data.jax,
         ),

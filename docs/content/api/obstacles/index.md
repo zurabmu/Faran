@@ -33,7 +33,7 @@ Two methods compute signed distances between the ego vehicle and obstacles. Nega
 Represents both the ego and obstacles as collections of circles[@Tolksdorf2024]:
 
 ```python
-from faran.numpy import distance, extract, obstacles
+from faran.numpy import distance, extract
 from faran import Circles
 from numtypes import array
 
@@ -46,10 +46,10 @@ distance_extractor = distance.circles(
         origins=array([[0.0, 0.0]], shape=(1, 2)),
         radii=array([1.0], shape=(1,)),
     ),
-    position_extractor=extract.from_physical(lambda states: states.positions),
-    heading_extractor=extract.from_physical(heading),
-    obstacle_position_extractor=obstacles.pose_position_extractor,
-    obstacle_heading_extractor=obstacles.pose_heading_extractor,
+    position_extractor=extract.from_physical(extract.planar.positions()),
+    heading_extractor=extract.from_physical(extract.planar.headings()),
+    obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+    obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
 )
 ```
 
@@ -63,10 +63,10 @@ from faran import ConvexPolygon
 distance_extractor = distance.sat(
     ego=ConvexPolygon.rectangle(length=2.5, width=1.2),
     obstacle=ConvexPolygon.rectangle(length=2.5, width=1.2),
-    position_extractor=extract.from_physical(lambda states: states.positions),
-    heading_extractor=extract.from_physical(heading),
-    obstacle_position_extractor=obstacles.pose_position_extractor,
-    obstacle_heading_extractor=obstacles.pose_heading_extractor,
+    position_extractor=extract.from_physical(extract.planar.positions()),
+    heading_extractor=extract.from_physical(extract.planar.headings()),
+    obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+    obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
 )
 ```
 

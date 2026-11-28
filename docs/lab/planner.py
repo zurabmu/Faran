@@ -49,16 +49,8 @@ def mpcc_planner(
     return planner, augmented_model
 
 
-def vehicle_positions(states: types.bicycle.StateBatch) -> types.bicycle.Positions:
-    return states.positions
-
-
-def vehicle_headings(states: types.bicycle.StateBatch) -> types.Headings:
-    return types.headings(heading=states.heading())
-
-
 def position_extractor():
-    return extract.from_physical(vehicle_positions)
+    return extract.from_physical(extract.planar.positions())
 
 
 def control_smoothing():

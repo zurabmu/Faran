@@ -39,4 +39,4 @@ sampler: Final = _sampler.numpy
 trajectory: Final = _trajectory.numpy
 noise: Final = _noise.numpy
 collectors: Final = _collectors.numpy
-extract: Final = _extract
+extract: Final = _extract.numpy

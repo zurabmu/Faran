@@ -40,5 +40,5 @@ sampler: Final = _sampler.jax
 trajectory: Final = _trajectory.jax
 noise: Final = _noise.jax
 collectors: Final = _collectors.jax
-extract: Final = _extract
+extract: Final = _extract.jax
 register: Final = _register

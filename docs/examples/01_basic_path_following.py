@@ -43,17 +43,13 @@ STEP_LIMIT = 150
 from faran.numpy import types
 
 
-def heading(states: types.bicycle.StateBatch) -> types.Headings:
-    return types.headings(heading=states.heading())
-
-
 # ── Setup ─────────────────────────────────────────────────────────────────── #
 
 
 # --8<-- [start:setup]
 
 from faran import metrics
-from faran.numpy import collectors, extract, filters, model, mppi, sampler, types
+from faran.numpy import collectors, extract, filters, model, mppi, sampler
 from tqdm.auto import tqdm
 
 
@@ -73,7 +69,7 @@ def create():
             seed=42,
         ),
         reference=REFERENCE,
-        position_extractor=extract.from_physical(lambda states: states.positions),
+        position_extractor=extract.from_physical(extract.planar.positions()),
         config={
             "weights": {"contouring": 50.0, "lag": 100.0, "progress": 1000.0},
             "virtual": {"velocity_limits": (0.0, 15.0)},

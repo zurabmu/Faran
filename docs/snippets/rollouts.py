@@ -47,7 +47,7 @@ planner, augmented_model, _, _ = mppi.mpcc(
     model=bicycle,
     sampler=recording,
     reference=reference,
-    position_extractor=extract.from_physical(lambda states: states.positions),
+    position_extractor=extract.from_physical(extract.planar.positions()),
     config={"weights": {"contouring": 50.0, "lag": 100.0, "progress": 1000.0}},
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
