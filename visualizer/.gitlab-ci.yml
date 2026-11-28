@@ -27,8 +27,6 @@ build:engine:
     paths:
       - visualizer/faran_visualizer/renderers/canvas/engine.js
     expire_in: 1 day
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" || $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_TAG'
 
 test:
   needs:
