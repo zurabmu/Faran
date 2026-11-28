@@ -1,22 +1,13 @@
 from typing import Callable, Sequence
 
-from faran import (
-    types,
-    DynamicalModel,
-    NumPyGaussianBelief,
-    model as create_model,
-)
+from faran import types, DynamicalModel, model as create_model
 
 from numtypes import array, Array
 
 import numpy as np
 
 from tests.dsl import model as data, compute
-from tests.dsl import backends, probe
-from needy import needs
-
-with needs.modules(probe.jax):
-    from faran import JaxGaussianBelief
+from tests.dsl import backends
 
 
 type State = types.unicycle.State
@@ -666,69 +657,3 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
         sequence = model.forward(input_of(input_batch, m), initial_state)
 
         assert np.allclose(sequence, rollout, atol=1e-6)
-
-
-class test_that_obstacle_prediction_has_the_predicted_poses:
-    @staticmethod
-    def cases(create_model, types, belief) -> Sequence[tuple]:
-        return [
-            (
-                creator := create_model.unicycle.obstacle_prediction(),
-                states := types.unicycle.obstacle_state_sequences.create(
-                    [
-                        belief(
-                            mean=array(
-                                [
-                                    [x := 1.0],
-                                    [y := 2.0],
-                                    [heading := 0.5],
-                                    [3.0],
-                                    [0.1],
-                                ],
-                                shape=(D_x := 5, K := 1),
-                            ),
-                            covariance=np.zeros((D_x, D_x, K)),
-                        )
-                    ]
-                ),
-                expected := array([[[x], [y], [heading]]], shape=(T := 1, 3, K)),
-            ),
-        ]
-
-    @backends.parametrize(
-        ["creator", "states", "expected"],
-        numpy=cases(
-            create_model=create_model.numpy,
-            types=types.numpy,
-            belief=NumPyGaussianBelief,
-        ),
-        jax=lambda cases=cases: cases(
-            create_model=create_model.jax,
-            types=types.jax,
-            belief=JaxGaussianBelief,
-        ),
-    )
-    def test(self, creator, states, expected) -> None:
-        assert np.allclose(creator(states=states), expected)
-
-
-class test_that_obstacle_prediction_is_empty_when_no_obstacle_was_observed:
-    @staticmethod
-    def cases(create_model) -> Sequence[tuple]:
-        return [
-            (
-                creator := create_model.unicycle.obstacle_prediction(),
-                horizon := 5,
-            ),
-        ]
-
-    @backends.parametrize(
-        ["creator", "horizon"],
-        numpy=cases(create_model=create_model.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax),
-    )
-    def test(self, creator, horizon) -> None:
-        prediction = creator.empty(horizon=horizon)
-
-        assert prediction.horizon == horizon
-        assert prediction.count == 0
