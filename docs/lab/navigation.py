@@ -6,8 +6,8 @@ import msgspec
 
 import numpy as np
 
-from faran import DynamicalModel, Mppi
-from faran.collectors import SampleCollector
+from faran import DynamicalModel
+from faran.collectors import RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import CanvasRenderer, Rendering, render
 
@@ -115,9 +115,12 @@ class Moving:
 
     goal: Position
     dynamics: Unicycle
-    planner: Mppi[State, Inputs]
-    samples: SampleCollector[
-        types.ControlInputSequence, types.unicycle.ControlInputBatch
+    planner: RolloutCollector[
+        State,
+        State,
+        types.unicycle.StateBatch,
+        types.unicycle.ControlInputBatch,
+        Inputs,
     ]
     nominal: Inputs
     steps: int = 0
@@ -137,23 +140,26 @@ class Moving:
         return Moving(
             goal=goal,
             dynamics=dynamics,
-            planner=mppi.base(
-                model=dynamics,
-                cost_function=costs.combined(
-                    costs.goal(
-                        goal=(float(goal[0]), float(goal[1])),
-                        position_extractor=extract.planar.positions(),
-                        weight=NAVIGATION_CONFIG.goal_weight,
-                        terminal_weight=NAVIGATION_CONFIG.terminal_weight,
+            planner=collectors.rollouts.decorating(
+                mppi.base(
+                    model=dynamics,
+                    cost_function=costs.combined(
+                        costs.goal(
+                            goal=(float(goal[0]), float(goal[1])),
+                            position_extractor=extract.planar.positions(),
+                            weight=NAVIGATION_CONFIG.goal_weight,
+                            terminal_weight=NAVIGATION_CONFIG.terminal_weight,
+                        ),
+                        ObstacleCost(obstacles=obstacles),
+                        costs.comfort.control_effort(
+                            weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])
+                        ),
                     ),
-                    ObstacleCost(obstacles=obstacles),
-                    costs.comfort.control_effort(
-                        weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])
-                    ),
+                    sampler=samples,
                 ),
-                sampler=samples,
+                model=dynamics,
+                samples=samples,
             ),
-            samples=samples,
             nominal=types.unicycle.control_input_sequence.zeroes(
                 horizon=NAVIGATION_CONFIG.horizon
             ),
@@ -182,10 +188,7 @@ class Moving:
         self.arrived = distance(reached, self.goal) < NAVIGATION_CONFIG.arrival_distance
 
     def rollout_lines(self, state: State) -> Rendering:
-        rollouts = self.dynamics.simulate(
-            inputs=self.samples.collected(take=self.samples.count)[-1],
-            initial_state=state,
-        )
+        rollouts = self.planner.collected(take=self.planner.count)[-1]
         return render.lines(
             name="rollouts",
             label="Rollouts",

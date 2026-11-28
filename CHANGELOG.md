@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `model.bicycle.obstacle_prediction` and `model.unicycle.obstacle_prediction`, which create planar pose predictions from the obstacle states that the model predicts. They replace the prediction creators that had to be written for obstacle avoidance.
 - `costs.goal`, a cost on the squared distance to a goal position given as an (x, y) tuple, with an extra weight at the last time step.
 - `collectors.samples`, which collects the control input batch that a sampler draws in each planner step. It also works inside the compiled JAX planner step.
+- `collectors.rollouts`, which collects the rollouts of each planner step. It simulates them from the samples that `collectors.samples` collected when they are read.
 
 ### Changed
 

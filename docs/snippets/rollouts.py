@@ -45,6 +45,14 @@ planner, augmented_model, _, _ = mppi.mpcc(
     config={"weights": {"contouring": 50.0, "lag": 100.0, "progress": 1000.0}},
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
+planner = (
+    rollout_collector := collectors.rollouts.decorating(
+        planner,
+        model=bicycle,
+        samples=samples,
+        model_state=lambda state: state.physical,
+    )
+)
 
 state = types.augmented.state.of(
     physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
@@ -54,13 +62,12 @@ nominal = types.augmented.control_input_sequence.of(
     physical=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON),
     virtual=types.simple.control_input_sequence.zeroes(horizon=HORIZON, dimension=1),
 )
-states, positions, heavy, plans = [], [], [], []
+positions, heavy, plans = [], [], []
 for _ in range(STEPS):
     control = planner.step(
         temperature=TEMPERATURE, nominal_input=nominal, initial_state=state
     )
     weights = np.asarray(control.debug.trajectory_weights.array)
-    states.append(state.physical)
     positions.append(np.array([state.physical.x, state.physical.y]))
     heavy.append(weights > 1.0 / len(weights))
     plan = bicycle.forward(inputs=control.optimal.physical, state=state.physical)
@@ -68,9 +75,8 @@ for _ in range(STEPS):
     nominal = control.nominal
     state = augmented_model.step(inputs=control.optimal, state=state)
 
-rollouts = [
-    bicycle.simulate(inputs=batch, initial_state=initial_state).positions.array
-    for initial_state, batch in zip(states, samples.collected(take=STEPS))
+rollout_positions = [
+    it.positions.array for it in rollout_collector.collected(take=STEPS)
 ]
 path = reference.query(
     types.path_parameters(np.linspace(0, 30, 200)[:, None])
@@ -94,7 +100,8 @@ asyncio.run(
                     name="rollouts/light",
                     label="Rollouts at or below average weight",
                     strips=[
-                        rollouts[step][:, :, m] for m in np.flatnonzero(~heavy[step])
+                        rollout_positions[step][:, :, m]
+                        for m in np.flatnonzero(~heavy[step])
                     ],
                     color="#7f83f040",
                     width=1.0,
@@ -103,7 +110,8 @@ asyncio.run(
                     name="rollouts/heavy",
                     label="Rollouts above average weight",
                     strips=[
-                        rollouts[step][:, :, m] for m in np.flatnonzero(heavy[step])
+                        rollout_positions[step][:, :, m]
+                        for m in np.flatnonzero(heavy[step])
                     ],
                     color="#ffa487",
                     width=1.0,

@@ -9,6 +9,7 @@ from .obstacles import (
 )
 from .risk import RiskCollector as RiskCollector
 from .samples import SampleCollector as SampleCollector
+from .rollouts import RolloutCollector as RolloutCollector
 from .accelerated import (
     JaxRiskCollector as JaxRiskCollector,
     JaxObstacleForecastCollector as JaxObstacleForecastCollector,
