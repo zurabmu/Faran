@@ -110,8 +110,8 @@ class Resting:
 
 
 @dataclass
-class Driving:
-    """The unicycle drives towards a goal, replanning with MPPI at every step."""
+class Moving:
+    """The unicycle moves towards a goal, replanning with MPPI at every step."""
 
     goal: Position
     dynamics: Unicycle
@@ -124,7 +124,7 @@ class Driving:
     arrived: bool = False
 
     @staticmethod
-    def towards(goal: Position, *, obstacles: Circles) -> "Driving":
+    def towards(goal: Position, *, obstacles: Circles) -> "Moving":
         dynamics = unicycle()
         samples = collectors.samples.decorating(
             sampler.gaussian(
@@ -134,7 +134,7 @@ class Driving:
                 seed=0,
             )
         )
-        return Driving(
+        return Moving(
             goal=goal,
             dynamics=dynamics,
             planner=mppi.base(
@@ -260,7 +260,7 @@ class Navigation:
 
     def aim(self, place: int) -> None:
         """Starts planning towards the place with the given index."""
-        self.motion = Driving.towards(self.places[place], obstacles=self.obstacles)
+        self.motion = Moving.towards(self.places[place], obstacles=self.obstacles)
 
     def advance(self) -> str:
         """Runs one planner step towards the place aimed at, unless the unicycle has
@@ -268,13 +268,13 @@ class Navigation:
         self.step_index += 1
         moved = self.motion.moving
         start = position_of(self.state)
-        planning = self.drive(start) if moved else []
+        planning = self.move(start) if moved else []
         self.trail.forget_faded(now=self.step_index)
         return msgspec.json.encode(
             self.step(start, planning=planning, moved=moved)
         ).decode()
 
-    def drive(self, start: Position) -> Sequence[Rendering]:
+    def move(self, start: Position) -> Sequence[Rendering]:
         self.state, planning = self.motion.step(self.state)
         self.trail.extend(
             start=start, end=position_of(self.state), step=self.step_index
