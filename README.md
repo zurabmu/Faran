@@ -118,7 +118,9 @@ nominal = types.augmented.control_input_sequence.of(
     virtual=types.simple.control_input_sequence.zeroes(horizon=30, dimension=1),
 )
 
+visited = []
 for _ in range(100):
+    visited.append(state)
     control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
     state = augmented_model.step(inputs=control.optimal, state=state)
     nominal = control.nominal
@@ -128,20 +130,17 @@ Finally, we can visualize the results:
 
 ```python
 import asyncio
-from faran_visualizer import MpccSimulationResult, configure, visualizer
+from faran_visualizer import MpccVisualizationDescription, configure, frames, visualizer
 
-errors = registry.get(error_metric)
-result = MpccSimulationResult(
+description = MpccVisualizationDescription(
     reference=reference,
-    states=registry.data(access.states.require()),
-    contouring_errors=errors.contouring,
-    lag_errors=errors.lag,
     time_step_size=0.1,
+    frames=frames.of(MpccVisualizationDescription.Frame(state=it) for it in visited),
     wheelbase=2.5,
 )
 
 configure(output_directory=".")
-asyncio.run(visualizer.mpcc()(result, key="quickstart"))
+asyncio.run(visualizer.mpcc()(description, key="quickstart"))
 ```
 
 ![Quickstart visualization](https://gitlab.com/risk-metrics/faran/-/raw/main/assets/quickstart.gif)

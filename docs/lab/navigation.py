@@ -318,7 +318,7 @@ class Navigation:
 
 def unicycle() -> Unicycle:
     return model.unicycle.dynamical(
-        time_step_size=NAVIGATION_CONFIG.time_step,
+        time_step_size=NAVIGATION_CONFIG.time_step_size,
         speed_limits=NAVIGATION_CONFIG.speed_limits,
         angular_velocity_limits=NAVIGATION_CONFIG.turn_rate_limits,
     )

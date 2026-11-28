@@ -9,14 +9,24 @@ from .data import (
     LineStyle as LineStyle,
     Points as Points,
 )
+from .retention import (
+    FrameRetention as FrameRetention,
+    default_retention as default_retention,
+    retention as retention,
+)
 from .description import (
+    FrameProvider as FrameProvider,
     Info as Info,
     VisualizationDescription as VisualizationDescription,
     render as render,
 )
+from .frames import FrameStream as FrameStream, frames as frames
 from .colors import InvalidColorError as InvalidColorError
-from .conversion import (
-    InconsistentRenderingsError as InconsistentRenderingsError,
-    data_from as data_from,
+from .conversion import InconsistentRenderingsError as InconsistentRenderingsError
+from .renderer import (
+    Encoder as Encoder,
+    FrameSink as FrameSink,
+    Renderer as Renderer,
+    Visualization as Visualization,
 )
-from .renderer import Renderer as Renderer, Visualization as Visualization
+from .streaming import RetainingSink as RetainingSink, stream as stream

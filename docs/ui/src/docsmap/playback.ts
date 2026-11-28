@@ -9,7 +9,7 @@ const PAUSE_FACTOR = 4;
  * Plays the motion of each planner step until the next step arrives.
  */
 export class MotionPlayback {
-    #motion: Motion = { start: { renderings: [], info: [] }, end: { renderings: [], info: [] } };
+    #motion: Motion = { start: { step: 0, renderings: [], info: [], samples: [] }, end: { step: 0, renderings: [], info: [], samples: [] } };
     #startedAt = 0;
     #stepMilliseconds = STEP_MILLISECONDS;
     #animationFrame = 0;

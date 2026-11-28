@@ -107,7 +107,7 @@ def create():
 from dataclasses import dataclass
 
 from faran import MpccErrorMetricResult, access
-from faran_visualizer import MpccSimulationResult
+from faran_visualizer import MpccVisualizationDescription, frames
 
 type AugmentedState = types.augmented.State[
     types.bicycle.State,
@@ -120,7 +120,7 @@ class Result:
     """Outcome of a planning simulation."""
 
     final_state: AugmentedState
-    visualization: MpccSimulationResult
+    visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
 
     # --8<-- [end:result]
@@ -140,18 +140,21 @@ class Result:
 
 
 # --8<-- [start:extract]
-def extract_simulation_results(current_state, registry, error_metric):
+def extract_simulation_results(current_state, states, registry, error_metric):
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
 
-    visualization = MpccSimulationResult(
+    visualization = MpccVisualizationDescription(
         reference=REFERENCE,
-        states=registry.data(access.states.require()),
-        optimal_trajectories=[it.optimal for it in trajectories],
-        nominal_trajectories=[it.nominal for it in trajectories],
-        contouring_errors=errors.contouring,
-        lag_errors=errors.lag,
         time_step_size=TIME_STEP,
+        frames=frames.of(
+            MpccVisualizationDescription.Frame(
+                state=state,
+                optimal=trajectory.optimal,
+                nominal=trajectory.nominal,
+            )
+            for step, (state, trajectory) in enumerate(zip(states, trajectories))
+        ),
         wheelbase=WHEELBASE,
         vehicle_width=VEHICLE_WIDTH,
         max_contouring_error=2.5,
@@ -182,7 +185,9 @@ def run(planner, augmented_model, registry, error_metric):
     )
 
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
+    states = []
     for step in bar:
+        states.append(current_state)
         control = planner.step(
             temperature=TEMPERATURE,
             nominal_input=nominal,
@@ -199,7 +204,7 @@ def run(planner, augmented_model, registry, error_metric):
 
         bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
 
-    return extract_simulation_results(current_state, registry, error_metric)
+    return extract_simulation_results(current_state, states, registry, error_metric)
 
 
 # --8<-- [end:loop]

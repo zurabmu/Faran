@@ -5,8 +5,6 @@ from dataclasses import dataclass
 
 from jaxtyping import Float
 
-import numpy as np
-
 
 class Types:
     type Vehicle = Literal["triangle", "car", "circle"]
@@ -17,18 +15,18 @@ class Types:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Plot:
-    """A time series plot shown next to the scene, with its values over the steps of
-    a simulation.
+    """A time series plot shown next to the scene. Each frame gives the numbers of its
+    lines, bands and bounds at that step.
 
     Keep the plot object to refer to the plot later. Two plots are the same plot only
-    if they are the same object.
+    if they are the same object, and the same holds for lines, bands and bounds.
 
     Attributes:
         name: The title of the plot.
         lines: The lines of the plot.
         bands: Ranges between a lower and an upper line.
         bounds: Limits shown as guide lines.
-        unit: The unit of the plotted values, shown on the y axis.
+        unit: The unit of the plotted numbers, shown on the y axis.
         scale: Whether the y axis is linear or logarithmic.
     """
 
@@ -39,40 +37,6 @@ class Plot:
     unit: str | None = None
     scale: Types.Scale = "linear"
 
-    @staticmethod
-    def line(
-        *,
-        name: str,
-        values: Float[Array, " T"],
-        unit: str | None = None,
-        scale: Types.Scale = "linear",
-        color: str | None = None,
-        bounds: "Sequence[Plot.Bound]" = (),
-    ) -> "Plot":
-        """Creates a plot with one line, labeled after the plot."""
-        return Plot(
-            name=name,
-            lines=[Plot.Line(label=name, values=values, color=color)],
-            bounds=bounds,
-            unit=unit,
-            scale=scale,
-        )
-
-    @property
-    def step_counts(self) -> list[int]:
-        """The number of steps of every array of the plot. Constant bounds have no
-        steps."""
-        return [
-            np.shape(values)[0]
-            for values in (
-                *(line.values for line in self.lines),
-                *(band.lower for band in self.bands),
-                *(band.upper for band in self.bands),
-                *(bound.values for bound in self.bounds),
-            )
-            if np.ndim(values) > 0
-        ]
-
     @dataclass(kw_only=True, frozen=True, eq=False)
     class Chart:
         """Plots rendered together in one chart, with one y axis. The unit and scale of
@@ -81,7 +45,7 @@ class Plot:
         Attributes:
             name: The title of the chart.
             plots: The plots rendered in the chart.
-            unit: The unit of the plotted values, shown on the y axis.
+            unit: The unit of the plotted numbers, shown on the y axis.
             scale: Whether the y axis is linear or logarithmic.
         """
 
@@ -90,22 +54,17 @@ class Plot:
         unit: str | None = None
         scale: Types.Scale = "linear"
 
-    @dataclass(frozen=True)
+    @dataclass(frozen=True, eq=False)
     class Line:
-        """A line with one value per step."""
-
         label: str
-        values: Float[Array, " T"]
         color: str | None = None
 
-    @dataclass(frozen=True)
+    @dataclass(frozen=True, eq=False)
     class Band:
-        """A range between a lower and an upper line, with one value per step.
+        """A range between a lower and an upper line.
 
         Attributes:
             label: The name of the band.
-            lower: The value of the lower line at each step.
-            upper: The value of the upper line at each step.
             lower_label: The name of the lower line in the legend, or
                 `"<label> (lower)"` if not given.
             upper_label: The name of the upper line in the legend, or
@@ -114,8 +73,6 @@ class Plot:
         """
 
         label: str
-        lower: Float[Array, " T"]
-        upper: Float[Array, " T"]
         lower_label: str | None = None
         upper_label: str | None = None
         color: str | None = None
@@ -138,18 +95,11 @@ class Plot:
                 else f"{self.label} (upper)"
             )
 
-        def __post_init__(self) -> None:
-            assert len(self.lower) == len(self.upper), (
-                f"Band '{self.label}' has {len(self.lower)} lower and "
-                f"{len(self.upper)} upper values."
-            )
-
-    @dataclass(frozen=True)
+    @dataclass(frozen=True, eq=False)
     class Bound:
-        """A limit shown as a guide line, constant or with one value per step."""
+        """A limit shown as a guide line."""
 
         label: str
-        values: Float[Array, " T"] | float
 
 
 type Plots = Sequence[Plot | Plot.Chart]

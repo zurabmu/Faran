@@ -13,10 +13,10 @@ def obstacle_provider(*, obstacle_count: int):
         predictor=predictor.curvilinear(
             horizon=CONFIG.horizon,
             model=model.bicycle.obstacle(
-                time_step_size=CONFIG.time_step, wheelbase=CONFIG.wheelbase
+                time_step_size=CONFIG.time_step_size, wheelbase=CONFIG.wheelbase
             ),
             estimator=model.bicycle.estimator.finite_difference(
-                time_step_size=CONFIG.time_step, wheelbase=CONFIG.wheelbase
+                time_step_size=CONFIG.time_step_size, wheelbase=CONFIG.wheelbase
             ),
             prediction=model.bicycle.obstacle_prediction(),
         ),

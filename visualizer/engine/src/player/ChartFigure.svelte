@@ -1,19 +1,21 @@
 <script lang="ts">
-    import type { Chart } from "@engine/animation";
+    import type { Chart, Frame } from "@engine/animation";
     import { ChartPlot, chartThemeOf } from "@engine/player/charts";
     import { ChartReadout } from "@engine/player/readout.svelte";
     import { sizeWatcherOf } from "@engine/size";
 
-    let { chart, step, seek }: { chart: Chart; step: number; seek: (step: number) => void } = $props();
+    let { chart, chartIndex, frames, index, seek }: { chart: Chart; chartIndex: number; frames: readonly Frame[]; index: number; seek: (index: number) => void } =
+        $props();
 
     const hasYLabel = $derived(chart.yLabel !== "");
-    const readout = new ChartReadout(() => chart);
+    const readout = new ChartReadout(() => ({ chart, chartIndex, frames }));
     const isHovered = $derived(readout.readings.length > 0);
 
     function attachPlot(area: HTMLElement): () => void {
-        const pointer = { hover: (step: number) => readout.hover(step), leave: () => readout.leave(), seek };
+        const pointer = { hover: (index: number) => readout.hover(index), leave: () => readout.leave(), seek };
         const plot = new ChartPlot({ container: area, chart, theme: chartThemeOf(area), watchSize: sizeWatcherOf(area), pointer });
-        $effect(() => plot.show(step));
+        $effect(() => plot.plot({ frames, chartIndex }));
+        $effect(() => plot.show(index));
         return () => plot.destroy();
     }
 </script>

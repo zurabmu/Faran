@@ -28,8 +28,8 @@ export class AnimationPlayer implements PlayerControls {
             this.playing = playback.playing;
             this.step = playback.step;
             this.last = playback.stepCount - 1;
-            this.seconds = playback.step * playback.timeStep;
-            this.endSeconds = this.last * playback.timeStep;
+            this.seconds = playback.step * playback.timeStepSize;
+            this.endSeconds = this.last * playback.timeStepSize;
         };
         mirror();
         const stopMirroring = playback.onChange(mirror);

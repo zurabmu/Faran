@@ -13,7 +13,7 @@ from functools import lru_cache
 from faran import Trajectory, MpccErrorMetricResult
 from faran_visualizer import (
     RerunRenderer,
-    MpccSimulationResult,
+    MpccVisualizationDescription,
     visualizer,
     configure as configure_visualizer,
 )
@@ -37,7 +37,7 @@ def configure_visualization_output_directory() -> None:
 class ExampleResult(Protocol):
     reached_goal: bool
     progress: float
-    visualization: MpccSimulationResult
+    visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
     collision_detected: bool
 
@@ -120,7 +120,7 @@ def load(module_path: str) -> ExampleModule:
 @mark.visualize.with_args(visualizer.mpcc, lambda seed: seed)
 @mark.filterwarnings("ignore:.*'obstacle_states'.*not.*data.*")
 def test_that_documentation_example_produces_valid_plan(
-    visualization: VisualizationData[MpccSimulationResult], module_path: str
+    visualization: VisualizationData[MpccVisualizationDescription], module_path: str
 ) -> None:
     example = load(module_path)
 

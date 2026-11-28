@@ -12,7 +12,7 @@ export const demos = [
     { value: "obstacle-avoidance", label: "Obstacles" },
 ] as const;
 
-const EMPTY_FRAME: Frame = { renderings: [], info: [] };
+const EMPTY_FRAME: Frame = { step: 0, renderings: [], info: [], samples: [] };
 const UNIT_BOUNDS: Bounds = { left: 0, bottom: 0, right: 1, top: 1 };
 
 /**

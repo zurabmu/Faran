@@ -2,13 +2,13 @@ import { type FrameClock, screenFrames } from "@engine/frames";
 import { StepTimer } from "@engine/timer";
 
 /**
- * Steps through an animation, one step every `timeStep` seconds of real time at the playback
+ * Steps through an animation, one step every `timeStepSize` seconds of real time at the playback
  * speed. Playing from the last step starts over. Time passes by the frames of `clock`.
  */
 export class Playback {
-    readonly stepCount: number;
-    readonly timeStep: number;
+    readonly timeStepSize: number;
     readonly #clock: FrameClock;
+    #stepCount = $state(1);
     #step = $state(0);
     #playing = $state(false);
     #speed = 1;
@@ -18,11 +18,26 @@ export class Playback {
     /**
      * `clock` defaults to the frames the browser paints.
      */
-    constructor({ stepCount, timeStep, clock = screenFrames }: { stepCount: number; timeStep: number; clock?: FrameClock }) {
-        if (stepCount < 1) throw new Error(`Expected an animation with at least one step, but it has ${stepCount}.`);
-        this.stepCount = stepCount;
-        this.timeStep = timeStep;
+    constructor({ stepCount, timeStepSize, clock = screenFrames }: { stepCount: number; timeStepSize: number; clock?: FrameClock }) {
+        checkStepCount(stepCount);
+        this.#stepCount = stepCount;
+        this.timeStepSize = timeStepSize;
         this.#clock = clock;
+    }
+
+    get stepCount(): number {
+        return this.#stepCount;
+    }
+
+    /**
+     * Changes the number of steps to `stepCount` and moves to `step`, clamped to the new steps,
+     * without pausing. Fails when `stepCount` is less than one.
+     */
+    resize({ stepCount, step }: { stepCount: number; step: number }): void {
+        checkStepCount(stepCount);
+        this.#stepCount = stepCount;
+        this.#step = this.#clampToSteps(Math.round(step));
+        this.#notify();
     }
 
     get step(): number {
@@ -60,7 +75,7 @@ export class Playback {
         if (this.#playing) return;
         if (this.#atLastStep) this.#step = 0;
         this.#playing = true;
-        this.#requestFrame(new StepTimer({ timeStep: this.timeStep, startTime: this.#clock.now() }));
+        this.#requestFrame(new StepTimer({ timeStepSize: this.timeStepSize, startTime: this.#clock.now() }));
         this.#notify();
     }
 
@@ -119,4 +134,8 @@ export class Playback {
     #notify(): void {
         for (const listener of this.#listeners) listener();
     }
+}
+
+function checkStepCount(stepCount: number): void {
+    if (stepCount < 1) throw new Error(`Expected an animation with at least one step, but it has ${stepCount}.`);
 }

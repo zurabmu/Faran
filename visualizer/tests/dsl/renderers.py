@@ -1,22 +1,25 @@
 from typing import Sequence
 from dataclasses import dataclass, field
 
-from faran_visualizer import VisualizationData, Visualization
+from faran_visualizer import FrameSink, VisualizationData, Visualization
 
 
 @dataclass
 class CapturingRenderer:
-    """A renderer that keeps the visualization data it is given in memory."""
+    """A renderer that keeps the visualization data and frames it encodes in memory."""
 
-    captured: list[VisualizationData] = field(default_factory=list)
+    encoded: list[VisualizationData] = field(default_factory=list)
+    appended: list[VisualizationData.Frame] = field(default_factory=list)
 
     @property
     def name(self) -> str:
         return "captured"
 
-    def encode(self, data: VisualizationData, *, title: str) -> Visualization:
-        self.captured.append(data)
-        return Visualization(title=title, contents=b"")
+    def encoder(self, *, title: str) -> "CapturingEncoder":
+        return CapturingEncoder(renderer=self)
+
+    def viewer(self, *, title: str) -> FrameSink:
+        raise NotImplementedError
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         raise NotImplementedError
@@ -25,20 +28,62 @@ class CapturingRenderer:
         raise NotImplementedError
 
 
+@dataclass(frozen=True)
+class CapturingEncoder:
+    renderer: CapturingRenderer
+
+    def encode(self, data: VisualizationData) -> bytes:
+        self.renderer.encoded.append(data)
+        return b""
+
+    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
+        self.renderer.appended.append(frame)
+        return b""
+
+
 @dataclass
 class StubRenderer:
-    """A renderer that encodes all visualization data as the same contents and keeps the
-    visualizations it is asked to view."""
+    """A renderer that encodes all visualization data as the same contents, adds nothing
+    for each further frame, keeps the visualizations it is asked to view, and keeps the
+    steps its viewer receives."""
 
     name: str
     contents: bytes = b""
     viewed: list[Visualization] = field(default_factory=list)
+    viewer_steps: list[int] = field(default_factory=list)
 
-    def encode(self, data: VisualizationData, *, title: str) -> Visualization:
-        return Visualization(title=title, contents=self.contents)
+    def encoder(self, *, title: str) -> "StubEncoder":
+        return StubEncoder(contents=self.contents)
+
+    def viewer(self, *, title: str) -> FrameSink:
+        return StubViewer(steps=self.viewer_steps)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         self.viewed.extend(visualizations)
 
     def show(self, visualization: Visualization) -> None:
         raise NotImplementedError
+
+
+@dataclass(frozen=True)
+class StubEncoder:
+    contents: bytes
+
+    def encode(self, data: VisualizationData) -> bytes:
+        return self.contents
+
+    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
+        return b""
+
+
+@dataclass(frozen=True)
+class StubViewer:
+    steps: list[int]
+
+    def write(self, data: VisualizationData) -> None:
+        self.steps.extend(
+            frame.step for frame in data.frames if frame.step not in self.steps
+        )
+
+    def close(self) -> None:
+        pass

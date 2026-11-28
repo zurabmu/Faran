@@ -11,7 +11,7 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran_visualizer import MpccSimulationResult, visualizer
+from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 HORIZON = 30  # Planning steps. Try 10 or 50.
 TIME_STEP = 0.1
@@ -42,20 +42,10 @@ planner, augmented_model, contouring, lag = mppi.mpcc(
     },
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
-planner = states = collectors.states.decorating(
-    planner,
-    transformer=types.augmented.state_sequence.of_states(
-        physical=types.bicycle.state_sequence.of_states,
-        virtual=types.simple.state_sequence.of_states,
-    ),
-)
 planner = trajectories = collectors.trajectories.decorating(
     planner, model=augmented_model
 )
-registry = metrics.registry(
-    errors := metrics.mpcc_error(contouring=contouring, lag=lag),
-    collectors=collectors.registry(states, trajectories),
-)
+registry = metrics.registry(collectors=collectors.registry(trajectories))
 
 state = types.augmented.state.of(
     physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
@@ -65,7 +55,9 @@ nominal = types.augmented.control_input_sequence.of(
     physical=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON),
     virtual=types.simple.control_input_sequence.zeroes(horizon=HORIZON, dimension=1),
 )
+states = []
 for _ in range(100):
+    states.append(state)
     control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
     nominal = control.nominal
     state = augmented_model.step(inputs=control.optimal, state=state)
@@ -75,14 +67,15 @@ for _ in range(100):
 plans = registry.data(access.trajectories.require())
 asyncio.run(
     visualizer.mpcc()(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[plan.optimal for plan in plans],
-            nominal_trajectories=[plan.nominal for plan in plans],
-            contouring_errors=registry.get(errors).contouring,
-            lag_errors=registry.get(errors).lag,
             time_step_size=TIME_STEP,
+            frames=frames.of(
+                MpccVisualizationDescription.Frame(
+                    state=state, optimal=plan.optimal, nominal=plan.nominal
+                )
+                for state, plan in zip(states, plans)
+            ),
             wheelbase=2.5,
             vehicle_width=1.2,
         ),

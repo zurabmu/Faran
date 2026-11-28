@@ -1,8 +1,7 @@
-from typing import Callable, Sequence
-from dataclasses import dataclass
+from typing import AsyncIterator, Mapping, Protocol, Sequence
+from dataclasses import dataclass, field
 
-from faran_visualizer.array import Array
-from faran_visualizer.inputs import Plots
+from faran_visualizer.inputs import Plot, Plots
 from faran_visualizer.visualization.colors import color as color_from
 from faran_visualizer.visualization.data import (
     DotStyle,
@@ -13,8 +12,7 @@ from faran_visualizer.visualization.data import (
     LineStyle,
     Points,
 )
-
-from jaxtyping import Float
+from faran_visualizer.visualization.retention import FrameRetention, default_retention
 
 
 class render:
@@ -61,17 +59,18 @@ class render:
         )
 
 
-@dataclass(kw_only=True, frozen=True)
+@dataclass(kw_only=True, frozen=True, eq=False)
 class Info:
-    """A row of the info table, with one value per step."""
+    """A row of the info table. Each frame gives its number at that step."""
 
     label: str
-    values: Float[Array, " T"]
     unit: str | None = None
 
 
-def no_renderings(step: int) -> Sequence[Rendering]:
-    return []
+class FrameProvider[F](Protocol):
+    def __call__(self) -> AsyncIterator[F]:
+        """Returns the frames in step order. The iterator may never end."""
+        ...
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -80,18 +79,37 @@ class VisualizationDescription:
     and an info table.
 
     Attributes:
-        time_step: The time between two steps, in seconds.
-        step_count: The number of steps.
+        time_step_size: The time between two steps, in seconds.
+        frames: Provides one frame per step. The visualizer calls it once.
         background: Renderings shown at every step, below the renderings of the step.
-        at_step: Returns the renderings of a step. Every step must return renderings
-            with the same names, in the same order.
         plots: The plots shown next to the scene.
         info: The rows of the info table.
+        retention: Decides which frames the saved visualization keeps.
     """
 
-    time_step: float
-    step_count: int
+    time_step_size: float
+    frames: "FrameProvider[VisualizationDescription.Frame]"
     background: Sequence[Rendering] = ()
-    at_step: Callable[[int], Sequence[Rendering]] = no_renderings
     plots: Plots = ()
     info: Sequence[Info] = ()
+    retention: FrameRetention = field(default_factory=default_retention)
+
+    @dataclass(kw_only=True, frozen=True)
+    class Frame:
+        """What a step shows. Every frame must render the same rendering names in the
+        same order, and give a number for every line, band and bound of the plots and
+        for every info row.
+
+        Attributes:
+            renderings: The renderings of the step, rendered above the background.
+            lines: The number of each plot line at this step.
+            bands: The lower and upper number of each plot band at this step.
+            bounds: The number of each plot bound at this step.
+            info: The number of each info row at this step.
+        """
+
+        renderings: Sequence[Rendering] = ()
+        lines: Mapping[Plot.Line, float] = field(default_factory=dict)
+        bands: Mapping[Plot.Band, tuple[float, float]] = field(default_factory=dict)
+        bounds: Mapping[Plot.Bound, float] = field(default_factory=dict)
+        info: Mapping[Info, float] = field(default_factory=dict)

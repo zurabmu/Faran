@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 from faran_visualizer.renderers.rerun.dashes import DashPattern
 from faran_visualizer.renderers.rerun.entities import entities
-from faran_visualizer.renderers.rerun.timeline import Timeline
 from faran_visualizer.visualization import (
     VisualizationData,
     Dots,
@@ -64,23 +63,21 @@ def log_background(
         )
 
 
-def log_frames(
+def log_frame_renderings(
     stream: rr.RecordingStream,
-    data: VisualizationData,
     *,
-    timeline: Timeline,
+    frame: VisualizationData.Frame,
     patterns: Patterns,
 ) -> None:
-    for step, frame in enumerate(data.frames):
-        timeline.set_step(stream, step=step)
-        for order, rendering in enumerate(frame.renderings):
-            log_rendering(
-                stream,
-                rendering,
-                draw_order=FRAME_DRAW_ORDER_OFFSET + order,
-                patterns=patterns,
-                static=False,
-            )
+    """Logs the renderings of the frame at the step that is set on the stream."""
+    for order, rendering in enumerate(frame.renderings):
+        log_rendering(
+            stream,
+            rendering,
+            draw_order=FRAME_DRAW_ORDER_OFFSET + order,
+            patterns=patterns,
+            static=False,
+        )
 
 
 def log_rendering(

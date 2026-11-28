@@ -1,48 +1,37 @@
 from typing import Final
-import math
 
 from faran_visualizer.renderers.rerun.entities import entities
-from faran_visualizer.renderers.rerun.scales import plotted_values
-from faran_visualizer.renderers.rerun.timeline import Timeline
+from faran_visualizer.renderers.rerun.scales import plotted_number
 from faran_visualizer.visualization import VisualizationData
 
 import rerun as rr
 
-DOTS_PER_CHART: Final = 50
+DOTTED_STEP_SPACING: Final = 5
 DOT_SIZE_PER_WIDTH: Final = 1.5
 
 
-def log_charts(
-    stream: rr.RecordingStream, data: VisualizationData, *, timeline: Timeline
-) -> None:
+def log_chart_styles(stream: rr.RecordingStream, data: VisualizationData) -> None:
     for chart in data.charts:
         for index, line in enumerate(chart.lines):
-            log_line(
-                stream,
-                line,
-                entity=entities.line(chart.id, index=index),
-                chart=chart,
-                timeline=timeline,
+            stream.log(
+                entities.line(chart.id, index=index), style_of(line), static=True
             )
 
 
-def log_line(
+def log_samples(
     stream: rr.RecordingStream,
-    line: VisualizationData.ChartLine,
+    data: VisualizationData,
     *,
-    entity: str,
-    chart: VisualizationData.Chart,
-    timeline: Timeline,
+    frame: VisualizationData.Frame,
 ) -> None:
-    spacing = step_spacing_of(line, step_count=timeline.step_count)
-    stream.log(entity, style_of(line), static=True)
-    stream.send_columns(
-        entity,
-        indexes=timeline.columns(timeline.steps[::spacing]),
-        columns=rr.Scalars.columns(
-            scalars=plotted_values(line.values, chart=chart)[::spacing]
-        ),
-    )
+    """Logs the samples of the frame at the step that is set on the stream."""
+    for chart, samples in zip(data.charts, frame.samples):
+        for index, (line, sample) in enumerate(zip(chart.lines, samples)):
+            if is_logged_at(frame.step, line=line):
+                stream.log(
+                    entities.line(chart.id, index=index),
+                    rr.Scalars(plotted_number(sample, chart=chart)),
+                )
 
 
 def style_of(line: VisualizationData.ChartLine) -> rr.SeriesLines | rr.SeriesPoints:
@@ -62,9 +51,9 @@ def style_of(line: VisualizationData.ChartLine) -> rr.SeriesLines | rr.SeriesPoi
             )
 
 
-def step_spacing_of(line: VisualizationData.ChartLine, *, step_count: int) -> int:
+def is_logged_at(step: int, *, line: VisualizationData.ChartLine) -> bool:
     match line.style.pattern:
         case "solid":
-            return 1
+            return True
         case "dashed" | "dotted":
-            return max(1, math.ceil(step_count / DOTS_PER_CHART))
+            return step % DOTTED_STEP_SPACING == 0

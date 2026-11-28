@@ -27,7 +27,7 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran_visualizer import MpccSimulationResult
+from faran_visualizer import MpccVisualizationDescription, frames
 
 # ── Type aliases ──────────────────────────────────────────────────────────── #
 
@@ -71,7 +71,7 @@ class Result:
     """Outcome of a planning simulation with obstacles."""
 
     final_state: AugmentedState
-    visualization: MpccSimulationResult
+    visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
     collision_detected: bool
 
@@ -250,7 +250,9 @@ def run(
     )
 
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
+    states = []
     for step in bar:
+        states.append(current_state)
         control = planner.step(
             temperature=TEMPERATURE,
             nominal_input=nominal,
@@ -270,24 +272,29 @@ def run(
     # --8<-- [end:loop]
 
     trajectories = registry.data(access.trajectories.require())
+    obstacles = registry.data(access.obstacle_states.require())
+    forecasts = registry.data(access.obstacle_forecasts.require())
     errors = registry.get(error_metric)
 
     return Result(
         final_state=current_state,
-        visualization=MpccSimulationResult(
+        visualization=MpccVisualizationDescription(
             reference=REFERENCE,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[it.optimal for it in trajectories],
-            nominal_trajectories=[it.nominal for it in trajectories],
-            contouring_errors=errors.contouring,
-            lag_errors=errors.lag,
             time_step_size=DT,
+            frames=frames.of(
+                MpccVisualizationDescription.Frame(
+                    state=state,
+                    optimal=trajectory.optimal,
+                    nominal=trajectory.nominal,
+                    obstacles=obstacles.at(time_step=step),
+                    forecast=forecasts[step],
+                )
+                for step, (state, trajectory) in enumerate(zip(states, trajectories))
+            ),
             wheelbase=WHEELBASE,
             vehicle_width=VEHICLE_WIDTH,
             max_contouring_error=5.0,
             max_lag_error=7.5,
-            obstacles=registry.data(access.obstacle_states.require()),
-            obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
             boundary=corridor,
         ),
         tracking_errors=errors,

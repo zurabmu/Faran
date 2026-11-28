@@ -1,3 +1,4 @@
+export { animationFrom } from "@engine/animation";
 export type { Animation, Chart, ChartLine, Color, DotMark, Dots, Frame, LegendEntry, LineMark, LinePattern, Lines, LineStyle, Mark, Point, Rendering, Row } from "@engine/animation";
 export type { FrameClock } from "@engine/frames";
 export { type MountedAnimation, mountAnimation } from "@engine/player";

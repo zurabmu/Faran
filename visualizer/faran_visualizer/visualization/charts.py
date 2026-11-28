@@ -1,31 +1,42 @@
-from typing import Sequence
+from typing import Mapping, Sequence
 
-from faran_visualizer.array import Array
 from faran_visualizer.inputs import Plot, Plots, plots_in
 from faran_visualizer.visualization.colors import color, line_color
 from faran_visualizer.visualization.data import Color, LineStyle, VisualizationData
+from faran_visualizer.visualization.description import VisualizationDescription
 from faran_visualizer.visualization.styles import styles
 from faran_visualizer.theme import Theme
-
-from jaxtyping import Float
 
 import numpy as np
 
 
-def charts_from(
-    plots: Plots, *, step_count: int, theme: Theme
-) -> list[VisualizationData.Chart]:
+def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
     """Returns one chart per entry: a plot gets a chart of its own, and a
     `Plot.Chart` renders all of its plots in one chart. Lines and bands without a
     color of their own take the colors of the theme."""
     return [
-        chart_of(entry, chart_id=str(index), step_count=step_count, theme=theme)
+        chart_of(entry, chart_id=str(index), theme=theme)
         for index, entry in enumerate(plots)
     ]
 
 
+def samples_of(
+    plots: Plots, *, frame: VisualizationDescription.Frame, step: int
+) -> list[list[float]]:
+    """Returns the numbers of the frame for each chart, in the order of the lines that
+    `charts_from` gives the chart."""
+    return [
+        [
+            number
+            for plot in plots_in(entry)
+            for number in plot_samples_of(plot, frame=frame, step=step)
+        ]
+        for entry in plots
+    ]
+
+
 def chart_of(
-    entry: Plot | Plot.Chart, *, chart_id: str, step_count: int, theme: Theme
+    entry: Plot | Plot.Chart, *, chart_id: str, theme: Theme
 ) -> VisualizationData.Chart:
     plots = plots_in(entry)
     line_offsets = np.cumsum([0, *(len(plot.lines) for plot in plots)])
@@ -37,15 +48,13 @@ def chart_of(
         lines=[
             line
             for plot, offset in zip(plots, line_offsets)
-            for line in lines_of(
-                plot, line_offset=int(offset), step_count=step_count, theme=theme
-            )
+            for line in lines_of(plot, line_offset=int(offset), theme=theme)
         ],
     )
 
 
 def lines_of(
-    plot: Plot, *, line_offset: int, step_count: int, theme: Theme
+    plot: Plot, *, line_offset: int, theme: Theme
 ) -> list[VisualizationData.ChartLine]:
     guide_color = line_color(
         plot.lines[0].color if plot.lines else None,
@@ -56,7 +65,6 @@ def lines_of(
         *(
             VisualizationData.ChartLine(
                 name=line.label,
-                values=line.values,
                 style=LineStyle(
                     color=line_color(
                         line.color, index=line_offset + index, palette=theme.lines
@@ -66,20 +74,38 @@ def lines_of(
             )
             for index, line in enumerate(plot.lines)
         ),
-        *(
-            bound_line(bound, color=guide_color, step_count=step_count)
-            for bound in plot.bounds
-        ),
+        *(bound_line(bound, color=guide_color) for bound in plot.bounds),
         *(line for band in plot.bands for line in band_lines(band, theme=theme)),
     ]
 
 
-def bound_line(
-    bound: Plot.Bound, *, color: Color, step_count: int
-) -> VisualizationData.ChartLine:
+def plot_samples_of(
+    plot: Plot, *, frame: VisualizationDescription.Frame, step: int
+) -> list[float]:
+    return [
+        *(number_of(line, numbers=frame.lines, step=step) for line in plot.lines),
+        *(number_of(bound, numbers=frame.bounds, step=step) for bound in plot.bounds),
+        *(
+            number
+            for band in plot.bands
+            for number in number_of(band, numbers=frame.bands, step=step)
+        ),
+    ]
+
+
+def number_of[P: Plot.Line | Plot.Bound | Plot.Band, N](
+    part: P, *, numbers: Mapping[P, N], step: int
+) -> N:
+    assert part in numbers, (
+        f"Expected the frame of step {step} to give a number for '{part.label}', "
+        f"but it gives numbers only for {[it.label for it in numbers]}."
+    )
+    return numbers[part]
+
+
+def bound_line(bound: Plot.Bound, *, color: Color) -> VisualizationData.ChartLine:
     return VisualizationData.ChartLine(
         name=bound.label,
-        values=broadcast(bound.values, step_count=step_count),
         style=LineStyle(color=color, width=styles.guide_width, pattern="dotted"),
     )
 
@@ -95,19 +121,9 @@ def band_lines(
         width=styles.guide_width,
     )
     return [
-        VisualizationData.ChartLine(
-            name=band.lower_name, values=band.lower, style=style
-        ),
-        VisualizationData.ChartLine(
-            name=band.upper_name, values=band.upper, style=style
-        ),
+        VisualizationData.ChartLine(name=band.lower_name, style=style),
+        VisualizationData.ChartLine(name=band.upper_name, style=style),
     ]
-
-
-def broadcast(
-    values: Float[Array, " T"] | float, *, step_count: int
-) -> Float[Array, " T"]:
-    return np.broadcast_to(np.asarray(values, dtype=float), (step_count,))
 
 
 def axis_label(name: str, *, unit: str | None) -> str:

@@ -18,7 +18,7 @@ class SnippetVisualizationError(Exception):
 
 
 async def run_snippet(source: str) -> str:
-    """Runs a documentation snippet as `__main__` and returns the JSON of the one
+    """Runs a documentation snippet as `__main__` and returns the JSON lines of the one
     visualization it saved. Leaves the visualizer configured for the canvas renderer.
 
     Raises:

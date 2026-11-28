@@ -19,22 +19,6 @@ def sizes() -> Sizes:
     )
 
 
-def test_that_traveled_positions_end_at_the_given_step(
-    geometry: DrivingGeometry,
-) -> None:
-    x, y = np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 4.0])
-
-    assert geometry.traveled_positions(x=x, y=y, step=0) == approx(
-        np.array([[0.0, 0.0]])
-    )
-    assert geometry.traveled_positions(x=x, y=y, step=1) == approx(
-        np.array([[0.0, 0.0], [1.0, 1.0]])
-    )
-    assert geometry.traveled_positions(x=x, y=y, step=2) == approx(
-        np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 4.0]])
-    )
-
-
 def test_that_positions_on_the_reference_are_at_the_path_parameters(
     geometry: DrivingGeometry,
 ) -> None:

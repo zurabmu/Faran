@@ -23,26 +23,21 @@ uv add faran-visualizer
 ### Basic Usage
 
 ```python
-from faran_visualizer import visualizer, MpccSimulationResult
+from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
-# Create a visualizer instance
-mpcc_viz = visualizer.mpcc()
-
-# After running your simulation, create a result object
-result = MpccSimulationResult(
+description = MpccVisualizationDescription(
     reference=trajectory,
-    states=states,
-    optimal_trajectories=optimal_trajectories,
-    nominal_trajectories=nominal_trajectories,
-    contouring_errors=contouring_errors,
-    lag_errors=lag_errors,
+    time_step_size=0.1,
+    frames=frames.of(
+        MpccVisualizationDescription.Frame(state=state, optimal=plan.optimal)
+        for state, plan in zip(states, plans)
+    ),
     wheelbase=wheelbase,
     max_contouring_error=max_contouring_error,
     max_lag_error=max_lag_error,
 )
 
-# Create the visualization
-await mpcc_viz(result, key="my-simulation")
+await visualizer.mpcc()(description, key="my-simulation")
 ```
 
 ## Output

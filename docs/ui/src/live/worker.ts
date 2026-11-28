@@ -1,4 +1,4 @@
-import type { Animation } from "@engine";
+import { type Animation, animationFrom } from "@engine/animation";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 
@@ -29,5 +29,5 @@ expose(snippetWorker);
 async function runInTurn({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<Animation> {
     const runSnippet = await loadRunSnippet({ assetsUrl, report });
     report("Running");
-    return JSON.parse(await runSnippet(source)) as Animation;
+    return animationFrom(await runSnippet(source));
 }

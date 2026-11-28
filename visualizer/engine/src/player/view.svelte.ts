@@ -3,23 +3,25 @@ import type { Playback } from "@engine/playback.svelte";
 import { type Bounds, boundsOf } from "@engine/view";
 
 /**
- * What the player shows of an animation at the playback's step.
+ * What the player shows of an animation at the playback's step, which is the index of a frame.
  */
 export class PlayerView {
     readonly frame: Frame;
+    readonly lastFrame: Frame;
     readonly bounds: Bounds;
     readonly hasSidePanel: boolean;
 
     constructor(shown: () => { readonly animation: Animation; readonly playback: Playback }) {
         this.frame = $derived(frameAt(shown().animation, shown().playback.step));
+        this.lastFrame = $derived(frameAt(shown().animation, shown().animation.frames.length - 1));
         this.bounds = $derived(boundsOf(everyRenderingOf(shown().animation)));
         this.hasSidePanel = $derived(hasInfoOrCharts(shown().animation));
     }
 }
 
-function frameAt(animation: Animation, step: number): Frame {
-    const frame = animation.frames[step];
-    if (frame === undefined) throw new Error(`Expected the animation to have a frame at step ${step}, but it has ${animation.frames.length} frames.`);
+function frameAt(animation: Animation, index: number): Frame {
+    const frame = animation.frames[index];
+    if (frame === undefined) throw new Error(`Expected the animation to have a frame at index ${index}, but it has ${animation.frames.length} frames.`);
     return frame;
 }
 

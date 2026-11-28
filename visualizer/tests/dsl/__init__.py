@@ -15,5 +15,5 @@ from .mpcc import (
     StubRisk as StubRisk,
     StubWeights as StubWeights,
 )
-from .plots import plots as plots
 from .measure import measure as measure
+from .frames import robot as robot

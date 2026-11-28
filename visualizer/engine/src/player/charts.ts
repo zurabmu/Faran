@@ -1,5 +1,5 @@
 import uPlot from "uplot";
-import type { Chart, ChartLine } from "@engine/animation";
+import type { Chart, ChartLine, Frame } from "@engine/animation";
 import type { SizeWatcher } from "@engine/size";
 import { cssColor, customPropertiesOf, dashesFor } from "@engine/style";
 
@@ -20,24 +20,25 @@ export interface ChartTheme {
 }
 
 /**
- * What the pointer does on a chart, by step.
+ * What the pointer does on a chart, by the index of the frame it is at.
  */
 export interface ChartPointer {
-    hover(step: number): void;
+    hover(index: number): void;
     leave(): void;
-    seek(step: number): void;
+    seek(index: number): void;
 }
 
 /**
- * A chart of every line over all steps, with a cursor at the shown step. It fills its container,
- * reports the step under the pointer to `pointer`, and seeks to the step that a press or a drag
- * is at.
+ * A chart of every line over the steps of its frames, with a cursor at the shown frame. It fills
+ * its container, reports the frame under the pointer to `pointer`, and seeks to the frame that a
+ * press or a drag is at.
  */
 export class ChartPlot {
     readonly #container: HTMLElement;
     readonly #plot: uPlot;
     readonly #stopWatchingSize: () => void;
-    #step = 0;
+    #steps: readonly number[] = [];
+    #index = 0;
 
     constructor({ container, chart, theme, watchSize, pointer }: { container: HTMLElement; chart: Chart; theme: ChartTheme; watchSize: SizeWatcher; pointer: ChartPointer }) {
         this.#container = container;
@@ -50,20 +51,30 @@ export class ChartPlot {
                 scales: { x: { time: false }, y: { distr: chart.scale === "log" ? LOG_DISTRIBUTION : LINEAR_DISTRIBUTION } },
                 axes: [{ ...axis, show: false }, axis],
                 series: [{}, ...chart.lines.map(lineSeries)],
-                plugins: [{ hooks: { draw: (plot: uPlot) => drawCursor(plot, this.#step, theme.cursor), setCursor: (plot: uPlot) => reportHover(plot, pointer) } }],
+                plugins: [{ hooks: { draw: (plot: uPlot) => this.#drawCursor(plot, theme.cursor), setCursor: (plot: uPlot) => reportHover(plot, pointer) } }],
             },
-            [stepsOf(chart), ...chart.lines.map((line) => [...line.values])],
+            [[], ...chart.lines.map(() => [])],
             container,
         );
         this.#stopWatchingSize = watchSize(() => this.#fitContainer());
-        seekOnPress(this.#plot, pointer);
+        this.#seekOnPress(pointer);
     }
 
     /**
-     * Moves the cursor to `step`.
+     * Plots the samples of the chart at `chartIndex` in each of `frames`.
      */
-    show(step: number): void {
-        this.#step = step;
+    plot({ frames, chartIndex }: { frames: readonly Frame[]; chartIndex: number }): void {
+        this.#steps = frames.map((frame) => frame.step);
+        const lineCount = this.#plot.series.length - 1;
+        const lines = Array.from({ length: lineCount }, (_, lineIndex) => frames.map((frame) => sampleOf(frame, { chartIndex, lineIndex })));
+        this.#plot.setData([[...this.#steps], ...lines]);
+    }
+
+    /**
+     * Moves the cursor to the frame at `index`.
+     */
+    show(index: number): void {
+        this.#index = index;
         this.#plot.redraw(false, false);
     }
 
@@ -79,6 +90,43 @@ export class ChartPlot {
     #containerSize(): { width: number; height: number } {
         return { width: Math.max(1, this.#container.clientWidth), height: Math.max(1, this.#container.clientHeight) };
     }
+
+    #drawCursor(plot: uPlot, color: string): void {
+        const step = this.#steps[this.#index];
+        const hasShownFrame = step !== undefined;
+        if (!hasShownFrame) return;
+        const x = plot.valToPos(step, "x", true);
+        const { top, height } = plot.bbox;
+        strokeLine(plot.ctx, { from: [x, top], to: [x, top + height], color, width: uPlot.pxRatio });
+    }
+
+    #seekOnPress(pointer: ChartPointer): void {
+        const plot = this.#plot;
+        const seekAt = (event: PointerEvent) => pointer.seek(nearestIndex(this.#steps, plot.posToVal(event.offsetX, "x")));
+        plot.over.addEventListener("pointerdown", (event) => {
+            plot.over.setPointerCapture(event.pointerId);
+            seekAt(event);
+        });
+        plot.over.addEventListener("pointermove", (event) => {
+            const isDragging = plot.over.hasPointerCapture(event.pointerId);
+            if (isDragging) seekAt(event);
+        });
+    }
+}
+
+/**
+ * Returns the number of the chart line at `lineIndex` of the chart at `chartIndex` in the frame.
+ * Fails when the frame has no such sample.
+ */
+export function sampleOf(frame: Frame, { chartIndex, lineIndex }: { chartIndex: number; lineIndex: number }): number {
+    const sample = frame.samples[chartIndex]?.[lineIndex];
+    if (sample === undefined) throw new Error(`Expected the frame of step ${frame.step} to have a sample of line ${lineIndex} of chart ${chartIndex}, but it has none.`);
+    return sample;
+}
+
+function nearestIndex(steps: readonly number[], step: number): number {
+    const distances = steps.map((candidate) => Math.abs(candidate - step));
+    return distances.indexOf(Math.min(...distances));
 }
 
 /**
@@ -88,11 +136,6 @@ export class ChartPlot {
 export function chartThemeOf(element: HTMLElement): ChartTheme {
     const colors = customPropertiesOf(element, { axis: "--rule-strong", grid: "--rule", label: "--faint", cursor: "--accent" });
     return { ...colors, font: `${LABEL_FONT_SIZE} ${getComputedStyle(element).fontFamily}` };
-}
-
-function stepsOf(chart: Chart): number[] {
-    const stepCount = chart.lines.reduce((longest, line) => Math.max(longest, line.values.length), 1);
-    return Array.from({ length: stepCount }, (_, index) => index);
 }
 
 function axisStyle(theme: ChartTheme): uPlot.Axis {
@@ -116,28 +159,10 @@ function lineSeries(line: ChartLine): uPlot.Series {
 }
 
 function reportHover(plot: uPlot, pointer: ChartPointer): void {
-    const step = plot.cursor.idx;
-    const isOverChart = step !== null && step !== undefined;
-    if (isOverChart) pointer.hover(step);
+    const index = plot.cursor.idx;
+    const isOverChart = index !== null && index !== undefined;
+    if (isOverChart) pointer.hover(index);
     else pointer.leave();
-}
-
-function seekOnPress(plot: uPlot, pointer: ChartPointer): void {
-    const seekAt = (event: PointerEvent) => pointer.seek(plot.posToVal(event.offsetX, "x"));
-    plot.over.addEventListener("pointerdown", (event) => {
-        plot.over.setPointerCapture(event.pointerId);
-        seekAt(event);
-    });
-    plot.over.addEventListener("pointermove", (event) => {
-        const isDragging = plot.over.hasPointerCapture(event.pointerId);
-        if (isDragging) seekAt(event);
-    });
-}
-
-function drawCursor(plot: uPlot, step: number, color: string): void {
-    const x = plot.valToPos(step, "x", true);
-    const { top, height } = plot.bbox;
-    strokeLine(plot.ctx, { from: [x, top], to: [x, top + height], color, width: uPlot.pxRatio });
 }
 
 function strokeLine(

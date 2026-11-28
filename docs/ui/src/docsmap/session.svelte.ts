@@ -8,7 +8,7 @@ import type { NavigationLayout, NavigationStep } from "@/docsmap/messages";
 import { MotionPlayback } from "@/docsmap/playback";
 import type { NavigationWorker } from "@/docsmap/worker";
 
-const EMPTY_FRAME: Frame = { renderings: [], info: [] };
+const EMPTY_FRAME: Frame = { step: 0, renderings: [], info: [], samples: [] };
 
 /**
  * Runs the docs map's planner. Aiming at a place before the planner is ready aims at it once it is.

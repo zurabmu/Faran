@@ -2,7 +2,13 @@ import asyncio
 
 import numpy as np
 from faran.numpy import model, types
-from faran_visualizer import Plot, VisualizationDescription, render, visualizer
+from faran_visualizer import (
+    Plot,
+    VisualizationDescription,
+    frames,
+    render,
+    visualizer,
+)
 
 STEERING_ANGLE = 0.3  # Radians. Try -0.3 or 0.0.
 REAR_AXLE_DISTANCE = 1.0  # Meters from the reference point. Try 0.0.
@@ -25,30 +31,40 @@ states = bicycle.forward(
     state=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=2.0),
 )
 path = np.column_stack([states.x(), states.y()])
+speed = Plot.Line(label="Speed")
+heading = Plot.Line(label="Heading")
 
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step=0.1,
-            step_count=STEPS,
-            at_step=lambda step: [
-                render.lines(
-                    name="path",
-                    label="Traveled path",
-                    strips=[path[: step + 2]],
-                    color="#ffa487",
-                ),
-                render.dots(
-                    name="vehicle",
-                    label="Vehicle",
-                    positions=path[step : step + 1],
-                    color="#ffd2c2",
-                    size=8.0,
-                ),
-            ],
+            time_step_size=0.1,
+            frames=frames.of(
+                VisualizationDescription.Frame(
+                    renderings=[
+                        render.lines(
+                            name="path",
+                            label="Traveled path",
+                            strips=[path[: step + 2]],
+                            color="#ffa487",
+                        ),
+                        render.dots(
+                            name="vehicle",
+                            label="Vehicle",
+                            positions=path[step : step + 1],
+                            color="#ffd2c2",
+                            size=8.0,
+                        ),
+                    ],
+                    lines={
+                        speed: states.speed()[step],
+                        heading: states.heading()[step],
+                    },
+                )
+                for step in range(STEPS)
+            ),
             plots=[
-                Plot.line(name="Speed", values=states.speed(), unit="m/s"),
-                Plot.line(name="Heading", values=states.heading(), unit="rad"),
+                Plot(name="Speed", lines=[speed], unit="m/s"),
+                Plot(name="Heading", lines=[heading], unit="rad"),
             ],
         ),
         key="bicycle",

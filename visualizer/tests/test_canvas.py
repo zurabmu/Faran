@@ -1,19 +1,21 @@
 from pathlib import Path
 from urllib.parse import urlparse
-from urllib.request import url2pathname
+from urllib.request import url2pathname, urlopen
 import json
 
 from faran_visualizer import (
     CanvasRenderer,
     Info,
+    Plot,
     VisualizationDescription,
     UnknownVisualizationError,
+    frames,
     render,
     show,
     view,
     visualizer,
 )
-from tests.dsl import files
+from tests.dsl import files, robot
 
 from pytest import MonkeyPatch, raises
 
@@ -25,43 +27,96 @@ async def test_that_canvas_renderer_saves_a_visualization_file(tmp_path: Path) -
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
 
-    await visualize(VisualizationDescription(time_step=0.1, step_count=1), key="run")
+    await visualize(
+        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        key="run",
+    )
 
     assert files.in_directory(tmp_path / "results") == ["run.frn"]
 
 
-async def test_that_canvas_visualization_holds_the_renderings_of_each_step(
+async def test_that_canvas_visualization_holds_one_line_per_frame(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
+    speed = Info(label="Speed", unit="m/s")
     description = VisualizationDescription(
-        time_step=0.5,
-        step_count=2,
-        at_step=lambda step: [
-            render.dots(
-                name="robot",
-                label="robot",
-                positions=np.array([[float(step), 2.0]]),
-                color="#ff000080",
+        time_step_size=0.5,
+        frames=frames.of(
+            VisualizationDescription.Frame(
+                renderings=[
+                    render.dots(
+                        name="robot",
+                        label="robot",
+                        positions=np.array([[float(step), 2.0]]),
+                        color="#ff000080",
+                    )
+                ],
+                info={speed: float(step + 1)},
             )
-        ],
-        info=[Info(label="Speed", values=np.array([1.0, 2.0]), unit="m/s")],
+            for step in range(2)
+        ),
+        info=[speed],
     )
 
     await visualize(description, key="run")
-    saved = json.loads(files.canvas_json(tmp_path / "results" / "run.frn"))
+    fixed_part, *saved = files.canvas_lines(tmp_path / "results" / "run.frn")
 
-    assert saved["timeStep"] == 0.5
-    assert [frame["renderings"][0]["positions"] for frame in saved["frames"]] == [
+    assert fixed_part["timeStepSize"] == 0.5
+    assert [frame["step"] for frame in saved] == [0, 1]
+    assert [frame["renderings"][0]["positions"] for frame in saved] == [
         [[0.0, 2.0]],
         [[1.0, 2.0]],
     ]
-    assert saved["frames"][0]["renderings"][0]["style"]["color"] == [255, 0, 0, 128]
-    assert saved["frames"][1]["info"] == [
-        {"label": "Speed", "value": 2.0, "unit": "m/s"}
+    assert saved[0]["renderings"][0]["style"]["color"] == [255, 0, 0, 128]
+    assert saved[1]["info"] == [{"label": "Speed", "value": 2.0, "unit": "m/s"}]
+
+
+async def test_that_canvas_visualization_holds_the_samples_of_each_chart(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+    speed = Plot.Line(label="Speed")
+    limit = Plot.Bound(label="Limit")
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        frames=frames.of(
+            [VisualizationDescription.Frame(lines={speed: 1.5}, bounds={limit: 3.0})]
+        ),
+        plots=[Plot(name="Speed", lines=[speed], bounds=[limit])],
+    )
+
+    await visualize(description, key="run")
+    fixed_part, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
+
+    assert [line["name"] for line in fixed_part["charts"][0]["lines"]] == [
+        "Speed",
+        "Limit",
     ]
+    assert frame["samples"] == [[1.5, 3.0]]
+
+
+async def test_that_canvas_visualization_keeps_small_samples_above_zero(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+    risk = Plot.Line(label="Risk")
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        frames=frames.of([VisualizationDescription.Frame(lines={risk: 1.25e-10})]),
+        plots=[Plot(name="Risk", lines=[risk], scale="log")],
+    )
+
+    await visualize(description, key="run")
+    _, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
+
+    assert frame["samples"] == [[1.25e-10]]
 
 
 def test_that_canvas_frame_holds_its_renderings() -> None:
@@ -79,17 +134,14 @@ def test_that_canvas_frame_holds_its_renderings() -> None:
         )
     )
 
-    assert frame == {
-        "renderings": [
-            {
-                "kind": "lines",
-                "name": "plan",
-                "strips": [[[0.0, 0.0], [1.0, 1.0]]],
-                "style": {"color": [0, 255, 0, 255], "width": 2.0, "pattern": "dashed"},
-            }
-        ],
-        "info": [],
-    }
+    assert frame["renderings"] == [
+        {
+            "kind": "lines",
+            "name": "plan",
+            "strips": [[[0.0, 0.0], [1.0, 1.0]]],
+            "style": {"color": [0, 255, 0, 255], "width": 2.0, "pattern": "dashed"},
+        }
+    ]
 
 
 async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
@@ -100,20 +152,51 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    await visualize(VisualizationDescription(time_step=0.1, step_count=1), key="run")
+    await visualize(
+        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        key="run",
+    )
 
     view(tmp_path / "results" / "run.frn")
 
     (url,) = opened
     page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
     assert "FaranCanvas.mountAnimation" in page
-    assert '"timeStep":0.1' in page
+    assert '"timeStepSize":0.1' in page
+
+
+async def test_that_the_canvas_viewer_serves_every_frame_as_it_arrives(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url) or True)
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+        ),
+        key="run",
+    )
+
+    (url,) = opened
+    with urlopen(url + "frames", timeout=5) as response:
+        events = response.read().decode("utf-8")
+    with urlopen(url, timeout=5) as response:
+        page = response.read().decode("utf-8")
+    assert events.count("event: frame") == 3
+    assert "FaranCanvas.mountAnimation" in page
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
     tmp_path: Path,
 ) -> None:
-    _ = (path := tmp_path / "run.json").write_text('{"timeStep": 0.1}')
+    _ = (path := tmp_path / "run.json").write_text('{"timeStepSize": 0.1}')
 
     with raises(UnknownVisualizationError, match=r"run\.json"):
         show(path)
@@ -124,30 +207,35 @@ async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> Non
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step=0.1,
-        step_count=1,
-        at_step=lambda step: [
-            render.lines(
-                name="plan",
-                label="Plan",
-                strips=[np.array([[0.0, 0.0], [1.0, 1.0]])],
-                color="#00ff00",
-                pattern="dotted",
-            ),
-            render.dots(
-                name="plan/points",
-                label="Plan",
-                positions=np.array([[0.0, 0.0]]),
-                color="#00ff00",
-                size=5.0,
-            ),
-        ],
+        time_step_size=0.1,
+        frames=frames.of(
+            [
+                VisualizationDescription.Frame(
+                    renderings=[
+                        render.lines(
+                            name="plan",
+                            label="Plan",
+                            strips=[np.array([[0.0, 0.0], [1.0, 1.0]])],
+                            color="#00ff00",
+                            pattern="dotted",
+                        ),
+                        render.dots(
+                            name="plan/points",
+                            label="Plan",
+                            positions=np.array([[0.0, 0.0]]),
+                            color="#00ff00",
+                            size=5.0,
+                        ),
+                    ]
+                )
+            ]
+        ),
     )
 
     await visualize(description, key="run")
-    saved = json.loads(files.canvas_json(tmp_path / "results" / "run.frn"))
+    fixed_part, *_ = files.canvas_lines(tmp_path / "results" / "run.frn")
 
-    assert saved["legend"] == [
+    assert fixed_part["legend"] == [
         {
             "label": "Plan",
             "marks": [

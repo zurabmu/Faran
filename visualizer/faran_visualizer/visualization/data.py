@@ -59,17 +59,17 @@ its label is the text of its legend entry."""
 
 @dataclass(kw_only=True, frozen=True)
 class VisualizationData:
-    """A visualization description with every step computed and every style resolved,
-    in the form a renderer encodes. Background renderings are rendered below the
-    renderings of every frame. The legend has one entry per label, in the order the
-    labels first appear."""
+    """A visualization description with its frames resolved, in the form a renderer
+    encodes. It holds only the frames that the retention keeps, oldest first.
+    Background renderings are rendered below the renderings of every frame. The legend
+    has one entry per label, in the order the labels first appear."""
 
-    time_step: float
+    time_step_size: float
     background_color: Color
     background: Sequence[Rendering]
-    frames: "Sequence[VisualizationData.Frame]"
     charts: "Sequence[VisualizationData.Chart]"
     legend: "Sequence[VisualizationData.LegendEntry]"
+    frames: "Sequence[VisualizationData.Frame]"
 
     class InfoRow(NamedTuple):
         """A row of the info table at one step."""
@@ -80,17 +80,22 @@ class VisualizationData:
 
     @dataclass(kw_only=True, frozen=True)
     class Frame:
-        """What is shown at one step. Later renderings are rendered on top."""
+        """What is shown at one step. Later renderings are rendered on top.
 
+        Attributes:
+            step: The number of the step, counted from the start of the run.
+            samples: One sequence per chart, with the number of each chart line at
+                this step, in the order of the chart's lines.
+        """
+
+        step: int
         renderings: Sequence[Rendering]
         info: "Sequence[VisualizationData.InfoRow]"
+        samples: Sequence[Sequence[float]]
 
     @dataclass(kw_only=True, frozen=True)
     class ChartLine:
-        """One line of a chart, with one value per step."""
-
         name: str
-        values: Float[Array, " N"]
         style: LineStyle
 
     @dataclass(kw_only=True, frozen=True)

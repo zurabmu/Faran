@@ -32,8 +32,14 @@ class Visualization:
         return np.asarray(dots.positions).tolist()
 
     def plot_line(self, *, at: str) -> list[float]:
-        """Returns the values of the plot line with the name in its legend."""
-        return np.asarray(self._plot_line(at).values).tolist()
+        """Returns the number of the plot line with the name in its legend at each step."""
+        chart = self.data.charts.index(self._chart_of(at))
+        line = [line.name for line in self.data.charts[chart].lines].index(at)
+        return [float(frame.samples[chart][line]) for frame in self.data.frames]
+
+    def steps(self) -> list[int]:
+        """Returns the steps of the frames, in order."""
+        return [frame.step for frame in self.data.frames]
 
     def plot_of(self, *, at: str) -> str:
         """Returns the plot that the named plot line is rendered in. Lines rendered
@@ -59,7 +65,7 @@ class Visualization:
         return hex_of(self.data.background_color)
 
     def info(self, *, at: str, step: int) -> float:
-        """Returns the value of the labeled row of the info table at the step."""
+        """Returns the number of the labeled row of the info table at the step."""
         (row,) = [row for row in self.data.frames[step].info if row.label == at]
         return row.value
 

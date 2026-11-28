@@ -92,7 +92,7 @@ def obstacle_avoidance() -> Simulation:
     )
     simulator = obstacles.static(
         positions=np.array(positions), headings=np.array(headings)
-    ).with_time_step_size(CONFIG.time_step)
+    ).with_time_step_size(CONFIG.time_step_size)
     provider = obstacle_provider(obstacle_count=simulator.obstacle_count)
     walls = boundary.fixed_width(
         reference=reference,

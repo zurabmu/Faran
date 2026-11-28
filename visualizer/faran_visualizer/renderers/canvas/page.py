@@ -20,6 +20,14 @@ def page_html(visualization: Visualization) -> str:
     )
 
 
+def live_page_html(*, title: str) -> str:
+    """Returns an HTML page that shows the frames of the server it comes from as they
+    arrive."""
+    return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
+        title=escape(title), engine=engine_bundle()
+    )
+
+
 def engine_bundle() -> str:
     bundle = resource("engine.js")
     if not bundle.is_file():

@@ -21,10 +21,10 @@
             <Legend entries={animation.legend} open={legendOpen} />
         </div>
         {#if view.hasSidePanel}
-            <SidePanel rows={view.frame.info} charts={animation.charts} step={playback.step} seek={(step) => playback.seek(step)} />
+            <SidePanel rows={view.frame.info} charts={animation.charts} frames={animation.frames} index={playback.step} seek={(index) => playback.seek(index)} />
         {/if}
         {#if showsControls}
-            <Controls {playback} />
+            <Controls {playback} shownStep={view.frame.step} lastStep={view.lastFrame.step} />
         {/if}
     </div>
 </div>

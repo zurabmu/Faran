@@ -1,26 +1,38 @@
-from faran_visualizer.array import Array
-from faran_visualizer.visualization import Info
+from typing import Final
 
-from jaxtyping import Float
+from faran_visualizer.visualization import Info
 
 import numpy as np
 
 
-def ego_info(
-    *,
-    time_step: float,
-    x: Float[Array, " T"],
-    y: Float[Array, " T"],
-    heading: Float[Array, " T"],
-    path_parameters: Float[Array, " T"],
-    path_length: float,
-) -> list[Info]:
-    """Returns the time, position, heading and path progress of the ego."""
-    return [
-        Info(label="Time", values=np.arange(len(x)) * time_step, unit="s"),
-        Info(label="X", values=x, unit="m"),
-        Info(label="Y", values=y, unit="m"),
-        Info(label="Heading", values=np.degrees(heading), unit="°"),
-        Info(label="Path Parameter", values=path_parameters, unit="m"),
-        Info(label="Progress", values=100 * path_parameters / path_length, unit="%"),
-    ]
+class ego_info:
+    """The info rows of the time, position, heading and path progress of the ego."""
+
+    time: Final = Info(label="Time", unit="s")
+    x: Final = Info(label="X", unit="m")
+    y: Final = Info(label="Y", unit="m")
+    heading: Final = Info(label="Heading", unit="°")
+    path_parameter: Final = Info(label="Path Parameter", unit="m")
+    progress: Final = Info(label="Progress", unit="%")
+    rows: Final = (time, x, y, heading, path_parameter, progress)
+
+    @staticmethod
+    def numbers(
+        *,
+        time: float,
+        x: float,
+        y: float,
+        heading: float,
+        path_parameter: float,
+        path_length: float,
+    ) -> dict[Info, float]:
+        """Returns the number of each row at one step. `heading` is in radians and is
+        shown in degrees."""
+        return {
+            ego_info.time: time,
+            ego_info.x: x,
+            ego_info.y: y,
+            ego_info.heading: float(np.degrees(heading)),
+            ego_info.path_parameter: path_parameter,
+            ego_info.progress: 100 * path_parameter / path_length,
+        }
