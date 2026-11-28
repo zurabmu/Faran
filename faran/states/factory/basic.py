@@ -11,7 +11,10 @@ from faran.states.planar import (
 )
 
 
-class extract(augmented_extract):
+class extract:
+    from_physical: Final = augmented_extract.from_physical
+    from_virtual: Final = augmented_extract.from_virtual
+
     class planar:
         """Extractors for states and obstacles with planar poses (x, y, heading)."""
 
