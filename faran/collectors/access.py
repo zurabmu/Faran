@@ -5,6 +5,7 @@ from faran.types import (
     StateSequence,
     Control,
     Risk,
+    ControlInputBatch,
     ObstacleStates,
     StateTrajectories,
 )
@@ -18,6 +19,7 @@ class access:
         controls: Control output of each planning step.
         risks: Risk values of each evaluation.
         trajectories: Rollout state trajectories of each planning step.
+        samples: Sampled control input batch of each planning step.
         obstacle_states: Obstacle states before observation.
         obstacle_observations: Observed obstacle states.
         obstacle_forecasts: Predicted obstacle states of each planning step.
@@ -28,6 +30,9 @@ class access:
     risks: Final = SimulationDataAccessor.create(Sequence[Risk], key="risks")
     trajectories: Final = SimulationDataAccessor.create(
         Sequence[StateTrajectories], key="trajectories"
+    )
+    samples: Final = SimulationDataAccessor.create(
+        Sequence[ControlInputBatch], key="samples"
     )
     obstacle_states: Final = SimulationDataAccessor.create(
         ObstacleStates, key="obstacle_states"

@@ -11,10 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `extract.planar` in `faran.numpy` and `faran.jax`, with extractors for states and obstacles with planar poses: `positions`, `headings`, `obstacle_prediction`, `obstacle_positions`, `sampled_obstacle_positions` and `sampled_obstacle_headings`. They replace the prediction creators and position extractors that had to be written for obstacle avoidance.
 - `costs.goal`, a cost on the squared distance to a goal position, with an extra weight at the last time step.
+- `collectors.samples`, which collects the control input batch that a sampler draws in each planner step. It also works inside the compiled JAX planner step.
 
 ### Changed
 
 - **Breaking:** The obstacle pose types are named for planar poses instead of 2D poses. For example, `Obstacle2dPoses` is now `PlanarObstaclePoses`, and `types.obstacle_2d_poses` is now `types.planar_obstacle_poses`.
+
+### Fixed
+
+- The Gaussian and Halton sampler factories losing the type of the control input batch they create in type checking.
 
 ## [0.4.0] — 2026-11-26
 

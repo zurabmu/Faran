@@ -458,9 +458,22 @@ class test_that_collectors_collect_data:
                 ],
             )
 
+        def samples_in_planner() -> tuple:
+            step_planner, sampler, samples = planners.stepping_with_sampler(
+                costs.energy(), decorate=collectors.samples.decorating
+            )
+
+            return (
+                registry := collectors.registry(sampler),
+                collect := lambda step: step_planner(),
+                read := lambda registry: registry.data(access.samples.require()),
+                expected := [samples, samples],
+            )
+
         return [
             controls(),
             trajectories(),
+            samples_in_planner(),
             risks(),
             obstacle_observations(),
             obstacle_forecasts(),

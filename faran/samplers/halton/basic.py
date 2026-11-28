@@ -40,9 +40,9 @@ class NumPyHaltonSplineSampler[
         standard_deviation: StandardDeviationDescription,
         rollout_count: int,
         knot_count: int,
-        to_batch: NumPyControlInputBatchCreator,
+        to_batch: NumPyControlInputBatchCreator[B],
         seed: int,
-    ) -> "NumPyHaltonSplineSampler":
+    ) -> "NumPyHaltonSplineSampler[B]":
         """Creates a sampler generating temporally smooth perturbations using Halton
         sequences and cubic splines around the specified control input sequence.
 

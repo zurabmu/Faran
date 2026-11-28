@@ -1,6 +1,13 @@
 from dataclasses import dataclass, field
 
-from faran.types import Risk, RiskMetric, ObstacleStateProvider, pytree, record
+from faran.types import (
+    Risk,
+    RiskMetric,
+    ObstacleStateProvider,
+    Sampler,
+    pytree,
+    record,
+)
 from faran.collectors.access import access
 from faran.collectors.registry import (
     DataTransformer,
@@ -101,3 +108,42 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
     @property
     def key(self) -> str:
         return access.obstacle_forecasts.key
+
+
+@dataclass(frozen=True)
+class JaxSampleCollector[InputSequenceT, InputBatchT](
+    Sampler[InputSequenceT, InputBatchT],
+    ModificationNotifierMixin,
+    ListCollectorMixin,
+):
+    """Decorator collecting the control input batch of each sampling. Works inside JIT compiled functions."""
+
+    inner: Sampler[InputSequenceT, InputBatchT]
+    transformer: DataTransformer[InputBatchT]
+    _callbacks: list[OnModifyCallback] = field(default_factory=list)
+    _collected: list[InputBatchT] = pytree.static_field(default_factory=list)
+
+    @staticmethod
+    def decorating[IS, IB](
+        sampler: Sampler[IS, IB],
+        *,
+        transformer: DataTransformer[IB] = IdentityTransformer(),
+    ) -> "JaxSampleCollector[IS, IB]":
+        return JaxSampleCollector(sampler, transformer=transformer)
+
+    def sample(self, *, around: InputSequenceT) -> InputBatchT:
+        samples = self.inner.sample(around=around)
+        record(self, samples)
+        return samples
+
+    def receive(self, samples: InputBatchT, /) -> None:
+        self._collected.append(samples)
+        self.notify()
+
+    @property
+    def rollout_count(self) -> int:
+        return self.inner.rollout_count
+
+    @property
+    def key(self) -> str:
+        return access.samples.key

@@ -32,9 +32,9 @@ class NumPyGaussianSampler[
         *,
         standard_deviation: StandardDeviationDescription,
         rollout_count: int,
-        to_batch: NumPyControlInputBatchCreator,
+        to_batch: NumPyControlInputBatchCreator[B],
         seed: int,
-    ) -> "NumPyGaussianSampler":
+    ) -> "NumPyGaussianSampler[B]":
         """Creates a sampler generating Gaussian noise around the specified control input
         sequence.
 

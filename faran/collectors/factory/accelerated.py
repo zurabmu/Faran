@@ -13,6 +13,7 @@ from faran.collectors.state import (
 from faran.collectors.accelerated import (
     JaxRiskCollector,
     JaxObstacleForecastCollector,
+    JaxSampleCollector,
 )
 
 
@@ -20,6 +21,7 @@ class collectors:
     states: Final = StateCollector
     controls: Final = ControlCollector
     trajectories: Final = TrajectoryCollector
+    samples: Final = JaxSampleCollector
     risk: Final = JaxRiskCollector
     obstacle_states: Final = ObstacleStateCollector
     obstacle_observations: Final = ObstacleObservationCollector

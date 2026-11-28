@@ -6,8 +6,9 @@ import msgspec
 
 import numpy as np
 
-from faran import DynamicalModel, Mppi, Sampler
-from faran.numpy import costs, extract, model, mppi, sampler, types
+from faran import DynamicalModel, Mppi
+from faran.collectors import SampleCollector
+from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import CanvasRenderer, Rendering, render
 
 from .config import NAVIGATION_CONFIG
@@ -86,29 +87,6 @@ class ObstacleCost:
         )
 
 
-@dataclass
-class RecordingSampler:
-    """Samples like the Gaussian sampler and keeps every batch it sampled."""
-
-    batches: list[types.unicycle.ControlInputBatch] = field(default_factory=list)
-    inner: Sampler[Inputs, types.unicycle.ControlInputBatch] = field(
-        default_factory=lambda: sampler.gaussian(
-            standard_deviation=list(NAVIGATION_CONFIG.noise),
-            rollout_count=NAVIGATION_CONFIG.rollout_count,
-            to_batch=types.unicycle.control_input_batch.create,
-            seed=0,
-        )
-    )
-
-    def sample(self, *, around: Inputs) -> types.unicycle.ControlInputBatch:
-        self.batches.append(self.inner.sample(around=around))
-        return self.batches[-1]
-
-    @property
-    def rollout_count(self) -> int:
-        return self.inner.rollout_count
-
-
 class Motion(Protocol):
     @property
     def moving(self) -> bool:
@@ -138,7 +116,9 @@ class Driving:
     goal: Position
     dynamics: Unicycle
     planner: Mppi[State, Inputs]
-    recording: RecordingSampler
+    samples: SampleCollector[
+        types.ControlInputSequence, types.unicycle.ControlInputBatch
+    ]
     nominal: Inputs
     steps: int = 0
     arrived: bool = False
@@ -146,7 +126,14 @@ class Driving:
     @staticmethod
     def towards(goal: Position, *, obstacles: Circles) -> "Driving":
         dynamics = unicycle()
-        recording = RecordingSampler()
+        samples = collectors.samples.decorating(
+            sampler.gaussian(
+                standard_deviation=list(NAVIGATION_CONFIG.noise),
+                rollout_count=NAVIGATION_CONFIG.rollout_count,
+                to_batch=types.unicycle.control_input_batch.create,
+                seed=0,
+            )
+        )
         return Driving(
             goal=goal,
             dynamics=dynamics,
@@ -164,9 +151,9 @@ class Driving:
                         weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])
                     ),
                 ),
-                sampler=recording,
+                sampler=samples,
             ),
-            recording=recording,
+            samples=samples,
             nominal=types.unicycle.control_input_sequence.zeroes(
                 horizon=NAVIGATION_CONFIG.horizon
             ),
@@ -196,7 +183,8 @@ class Driving:
 
     def rollout_lines(self, state: State) -> Rendering:
         rollouts = self.dynamics.simulate(
-            inputs=self.recording.batches[-1], initial_state=state
+            inputs=self.samples.collected(take=self.samples.count)[-1],
+            initial_state=state,
         )
         return render.lines(
             name="rollouts",
