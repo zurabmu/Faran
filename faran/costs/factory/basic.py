@@ -13,6 +13,7 @@ from faran.costs.basic import (
     NumPyControlSmoothingCost,
     NumPyControlEffortCost,
     NumPyPreferenceCost,
+    NumPyGoalCost,
 )
 from faran.costs.combined import CombinedCost, NumPyCostSumFunction
 from faran.costs.collision import NumPyCollisionCost
@@ -53,6 +54,7 @@ class costs:
         boundary: Final = NumPyBoundaryCost.create
 
     preference: Final = NumPyPreferenceCost.create
+    goal: Final = NumPyGoalCost.create
 
 
 class distance:

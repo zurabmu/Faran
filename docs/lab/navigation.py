@@ -7,7 +7,7 @@ import msgspec
 import numpy as np
 
 from faran import DynamicalModel, Mppi, Sampler
-from faran.numpy import costs, model, mppi, sampler, types
+from faran.numpy import costs, extract, model, mppi, sampler, types
 from faran_visualizer import CanvasRenderer, Rendering, render
 
 from .config import NAVIGATION_CONFIG
@@ -58,25 +58,6 @@ class Step(msgspec.Struct, frozen=True):
 class Circles:
     centers: Positions
     radii: Radii
-
-
-@dataclass(frozen=True)
-class GoalCost:
-    """Squared distance of each state to the goal, weighted more at the end of the horizon."""
-
-    goal: Position
-
-    def __call__(
-        self,
-        *,
-        inputs: types.unicycle.ControlInputBatch,
-        states: types.unicycle.StateBatch,
-    ) -> types.simple.Costs:
-        positions = states.positions.array
-        distances = np.sum((positions - self.goal[None, :, None]) ** 2, axis=1)
-        weights = np.full(states.horizon, NAVIGATION_CONFIG.goal_weight)
-        weights[-1] += NAVIGATION_CONFIG.terminal_weight
-        return types.simple.costs(weights[:, None] * distances)
 
 
 @dataclass(frozen=True)
@@ -172,7 +153,12 @@ class Driving:
             planner=mppi.base(
                 model=dynamics,
                 cost_function=costs.combined(
-                    GoalCost(goal=goal),
+                    costs.goal(
+                        goal=goal,
+                        position_extractor=extract.planar.positions(),
+                        weight=NAVIGATION_CONFIG.goal_weight,
+                        terminal_weight=NAVIGATION_CONFIG.terminal_weight,
+                    ),
                     ObstacleCost(obstacles=obstacles),
                     costs.comfort.control_effort(
                         weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])

@@ -13,6 +13,7 @@ from faran.costs.accelerated import (
     JaxControlSmoothingCost,
     JaxControlEffortCost,
     JaxPreferenceCost,
+    JaxGoalCost,
 )
 from faran.costs.combined import CombinedCost, JaxCostSumFunction
 from faran.costs.collision import JaxCollisionCost
@@ -53,6 +54,7 @@ class costs:
         boundary: Final = JaxBoundaryCost.create
 
     preference: Final = JaxPreferenceCost.create
+    goal: Final = JaxGoalCost.create
 
 
 class distance:

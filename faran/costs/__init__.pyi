@@ -6,6 +6,7 @@ from .basic import (
     NumPyControlSmoothingCost as NumPyControlSmoothingCost,
     NumPyControlEffortCost as NumPyControlEffortCost,
     NumPyPreferenceCost as NumPyPreferenceCost,
+    NumPyGoalCost as NumPyGoalCost,
 )
 from .accelerated import (
     JaxPreference as JaxPreference,
@@ -15,6 +16,7 @@ from .accelerated import (
     JaxControlSmoothingCost as JaxControlSmoothingCost,
     JaxControlEffortCost as JaxControlEffortCost,
     JaxPreferenceCost as JaxPreferenceCost,
+    JaxGoalCost as JaxGoalCost,
 )
 from .combined import (
     CombinedCost as CombinedCost,

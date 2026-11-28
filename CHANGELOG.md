@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `extract.planar` in `faran.numpy` and `faran.jax`, with extractors for states and obstacles with planar poses: `positions`, `headings`, `obstacle_prediction`, `obstacle_positions`, `sampled_obstacle_positions` and `sampled_obstacle_headings`. They replace the prediction creators and position extractors that had to be written for obstacle avoidance.
+- `costs.goal`, a cost on the squared distance to a goal position, with an extra weight at the last time step.
 
 ### Changed
 

@@ -11,6 +11,7 @@ Cost functions score each rollout at every time step. MPPI sums costs over the h
 | [Tracking](tracking.md) | Contouring, Lag, Progress | Follow a reference path (MPCC) |
 | [Safety](safety.md) | Collision, Boundary | Obstacle avoidance, corridor constraints |
 | [Comfort](comfort.md) | Control Smoothing, Control Effort | Smooth actuator commands |
+| [Goal](goal.md) | Goal | Reach a goal position |
 
 ## CostFunction Protocol
 

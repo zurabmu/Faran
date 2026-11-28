@@ -249,6 +249,47 @@ class NumPyControlEffortCost(CostFunction[NumPyControlInputBatch, Any, NumPyCost
         return NumPySimpleCosts(np.einsum("u,tum->tm", self.weights, inputs.array**2))
 
 
+
+@dataclass(kw_only=True, frozen=True)
+class NumPyGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, NumPyCosts]):
+    """Penalizes the squared distance of each position to a goal position."""
+
+    goal: Float[Array, " 2"]
+    position_extractor: NumPyPositionExtractor[StateBatchT]
+    weight: float
+    terminal_weight: float
+
+    @staticmethod
+    def create[S](
+        *,
+        goal: Float[Array, " 2"],
+        position_extractor: NumPyPositionExtractor[S],
+        weight: float,
+        terminal_weight: float,
+    ) -> "NumPyGoalCost[S]":
+        """Creates a goal cost implemented with NumPy.
+
+        Args:
+            goal: The (x, y) position to reach.
+            terminal_weight: Added to `weight` at the last time step of the horizon.
+        """
+        return NumPyGoalCost(
+            goal=goal,
+            position_extractor=position_extractor,
+            weight=weight,
+            terminal_weight=terminal_weight,
+        )
+
+    def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> NumPyCosts:
+        positions = self.position_extractor(states)
+        squared_distances = (positions.x() - self.goal[0]) ** 2 + (
+            positions.y() - self.goal[1]
+        ) ** 2
+        weights = np.full(squared_distances.shape[0], self.weight)
+        weights[-1] += self.terminal_weight
+
+        return NumPySimpleCosts(weights[:, np.newaxis] * squared_distances)
+
 @dataclass(kw_only=True, frozen=True)
 class NumPyPreferenceCost[StateBatchT: StateBatch](
     CostFunction[ControlInputBatch, StateBatchT, NumPyCosts]

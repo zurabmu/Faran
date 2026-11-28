@@ -1768,3 +1768,85 @@ class test_that_preference_cost_is_uniform_across_timesteps:
         assert all(np.allclose(J[:, m], J[0, m], rtol=1e-6) for m in range(M)), (
             f"Cost should be uniform across timesteps. Got: {J}"
         )
+
+
+class test_that_goal_cost_increases_with_distance_to_goal:
+    @staticmethod
+    def cases(data, costs, types) -> Sequence[tuple]:
+        return [
+            (
+                cost := costs.goal(
+                    goal=array([1.0, 2.0], shape=(2,)),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :], y=states.array[:, 1, :]
+                    ),
+                    weight=1.0,
+                    terminal_weight=0.0,
+                ),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 2, M := 3))
+                ),
+                states := data.state_batch(
+                    array(
+                        [[[1.0, 1.0, 4.0], [2.0, 3.0, 2.0]]],  # At, 1 m and 3 m away
+                        shape=(T, D_x := 2, M),
+                    )
+                ),
+                expected := array([[0.0, 1.0, 9.0]], shape=(T, M)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "inputs", "states", "expected"],
+        numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
+    )
+    def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
+        self,
+        cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
+        inputs: ControlInputBatchT,
+        states: StateBatchT,
+        expected: np.ndarray,
+    ) -> None:
+        assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), expected)
+
+
+class test_that_goal_cost_adds_terminal_weight_at_last_time_step:
+    @staticmethod
+    def cases(data, costs, types) -> Sequence[tuple]:
+        return [
+            (
+                cost := costs.goal(
+                    goal=array([0.0, 0.0], shape=(2,)),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :], y=states.array[:, 1, :]
+                    ),
+                    weight=1.0,
+                    terminal_weight=3.0,
+                ),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 3, D_u := 2, M := 1))
+                ),
+                states := data.state_batch(
+                    array(
+                        [[[2.0], [0.0]], [[2.0], [0.0]], [[2.0], [0.0]]],
+                        shape=(T, D_x := 2, M),
+                    )
+                ),
+                expected := array([[4.0], [4.0], [16.0]], shape=(T, M)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "inputs", "states", "expected"],
+        numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
+    )
+    def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
+        self,
+        cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
+        inputs: ControlInputBatchT,
+        states: StateBatchT,
+        expected: np.ndarray,
+    ) -> None:
+        assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), expected)

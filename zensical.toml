@@ -86,6 +86,7 @@ nav = [
             { "Safety" = "api/costs/safety.md" },
             { "Risk Metrics" = "api/costs/risk.md" },
             { "Comfort" = "api/costs/comfort.md" },
+            { "Goal" = "api/costs/goal.md" },
         ] },
         { "Trajectories" = [
             "api/trajectory/index.md",
