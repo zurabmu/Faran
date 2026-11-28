@@ -44,8 +44,8 @@ export class MapView {
      * The renderings of the planner's latest step, over the obstacles.
      */
     get renderings(): readonly Rendering[] {
-        const { background, frame, motion } = this.session;
-        return [...background.renderings, ...frame.renderings, ...motion.renderings];
+        const { background, frame } = this.session;
+        return [...background, ...frame.renderings];
     }
 
     /**

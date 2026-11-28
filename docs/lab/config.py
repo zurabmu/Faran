@@ -31,6 +31,7 @@ CONFIG: Final = LabConfig(
 @dataclass(frozen=True)
 class NavigationConfig:
     time_step_size: float
+    step_interval: float
     horizon: int
     rollout_count: int
     rollouts_drawn: int
@@ -54,6 +55,7 @@ class NavigationConfig:
 
 NAVIGATION_CONFIG: Final = NavigationConfig(
     time_step_size=0.05,
+    step_interval=0.045,
     horizon=60,
     rollout_count=128,
     rollouts_drawn=64,

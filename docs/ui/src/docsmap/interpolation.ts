@@ -1,43 +1,37 @@
 import type { Dots, Frame, Lines, Point, Rendering } from "@engine";
 
 /**
- * Returns `start` with each point moved `fraction` of the way to its point in `end`. Both frames
- * must have the same renderings with the same number of points.
+ * Returns `end` with each point moved back `1 - fraction` of the way to its point in `start`. A
+ * rendering keeps the points of `end` where `start` has no rendering of the same name and kind with
+ * as many strips and points.
  */
 export function interpolateFrames(start: Frame, end: Frame, fraction: number): Frame {
-    const renderings = pairs("renderings", start.renderings, end.renderings).map(([from, to]) => interpolateRendering(from, to, fraction));
-    return { ...start, renderings };
+    const starts = new Map(start.renderings.map((rendering) => [rendering.name, rendering]));
+    const renderings = end.renderings.map((rendering) => interpolateRendering(starts.get(rendering.name) ?? rendering, rendering, fraction));
+    return { ...end, renderings };
 }
 
 function interpolateRendering(start: Rendering, end: Rendering, fraction: number): Rendering {
-    if (start.kind === "dots") return interpolateDots(start, matching(start, end), fraction);
-    return interpolateLines(start, matching(start, end), fraction);
+    if (end.kind === "dots") return start.kind === "dots" ? interpolateDots(start, end, fraction) : end;
+    return start.kind === "lines" ? interpolateLines(start, end, fraction) : end;
 }
 
 function interpolateDots(start: Dots, end: Dots, fraction: number): Dots {
-    return { ...start, positions: interpolatePoints(start.positions, end.positions, fraction) };
+    return { ...end, positions: interpolatePoints(start.positions, end.positions, fraction) };
 }
 
 function interpolateLines(start: Lines, end: Lines, fraction: number): Lines {
-    const strips = pairs(`strips of "${start.name}"`, start.strips, end.strips).map(([from, to]) => interpolatePoints(from, to, fraction));
-    return { ...start, strips };
+    const hasSameStrips = start.strips.length === end.strips.length;
+    if (!hasSameStrips) return end;
+    return { ...end, strips: end.strips.map((strip, index) => interpolatePoints(start.strips[index] as readonly Point[], strip, fraction)) };
 }
 
-function interpolatePoints(start: readonly Point[], end: readonly Point[], fraction: number): Point[] {
-    return pairs("points", start, end).map(([from, to]) => interpolatePoint(from, to, fraction));
+function interpolatePoints(start: readonly Point[], end: readonly Point[], fraction: number): readonly Point[] {
+    const hasSamePoints = start.length === end.length;
+    if (!hasSamePoints) return end;
+    return end.map((point, index) => interpolatePoint(start[index] as Point, point, fraction));
 }
 
 function interpolatePoint([x, y]: Point, [endX, endY]: Point, fraction: number): Point {
     return [x + (endX - x) * fraction, y + (endY - y) * fraction];
-}
-
-function matching<Kind extends Rendering>(start: Kind, end: Rendering): Kind {
-    const isSameRendering = end.kind === start.kind && end.name === start.name;
-    if (!isSameRendering) throw new Error(`Expected the end of rendering "${start.name}" to be ${start.kind} with the same name, but it is ${end.kind} "${end.name}".`);
-    return end as Kind;
-}
-
-function pairs<Item>(items: string, start: readonly Item[], end: readonly Item[]): [Item, Item][] {
-    if (start.length !== end.length) throw new Error(`Expected as many ${items} at the end as at the start, ${start.length}, but there are ${end.length}.`);
-    return start.map((item, index) => [item, end[index] as Item]);
 }

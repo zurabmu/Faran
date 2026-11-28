@@ -4,7 +4,7 @@ import numpy as np
 
 from faran_visualizer import Rendering, render
 
-from .arrays import Position
+from .arrays import Position, Positions
 from .config import NAVIGATION_CONFIG
 
 
@@ -17,7 +17,7 @@ class TrailPoint:
 
 @dataclass
 class Trail:
-    """The path the unicycle traveled. A point fades out over the trail lifetime, in
+    """The path the unicycle traveled. A segment fades out over the trail lifetime, in
     planner steps, after the step that added it."""
 
     points: list[TrailPoint] = field(default_factory=list)
@@ -40,26 +40,16 @@ class Trail:
             if age(it, now=now) < NAVIGATION_CONFIG.trail_lifetime
         ]
 
-    def settled_renderings(self, *, now: int, growing: bool) -> list[Rendering]:
-        """Returns the segments as they look at step `now`, without the newest segment
-        when the trail is `growing`."""
-        settled = self.points[:-1] if growing else self.points
+    def renderings(self, *, now: int) -> list[Rendering]:
+        """Returns one rendering per age a segment can have at step `now`, oldest first,
+        each with the segment of that age or with none."""
+        segments = {
+            age(end, now=now): segment_of(start, end)
+            for start, end in zip(self.points, self.points[1:])
+        }
         return [
-            segment_rendering(start, end, index=index, now=now)
-            for index, (start, end) in enumerate(zip(settled, settled[1:]))
-        ]
-
-    def head_renderings(self, position: Position) -> list[Rendering]:
-        """Returns the newest segment, drawn up to the unicycle at `position`."""
-        step_start = self.points[-2]
-        return [
-            render.lines(
-                name="trail-head",
-                label="Traveled path",
-                strips=[np.array([[step_start.x, step_start.y], position])],
-                color=NAVIGATION_CONFIG.taken_color,
-                width=2.0,
-            )
+            segment_rendering(segments.get(it, []), age=it)
+            for it in reversed(range(NAVIGATION_CONFIG.trail_lifetime))
         ]
 
 
@@ -68,14 +58,16 @@ def trail_point(position: Position, *, step: int) -> TrailPoint:
     return TrailPoint(x=x, y=y, step=step)
 
 
-def segment_rendering(
-    start: TrailPoint, end: TrailPoint, *, index: int, now: int
-) -> Rendering:
+def segment_of(start: TrailPoint, end: TrailPoint) -> list[Positions]:
+    return [np.array([[start.x, start.y], [end.x, end.y]])]
+
+
+def segment_rendering(strips: list[Positions], *, age: int) -> Rendering:
     return render.lines(
-        name=f"trail-{index}",
+        name=f"trail-{age}",
         label="Traveled path",
-        strips=[np.array([[start.x, start.y], [end.x, end.y]])],
-        color=f"{NAVIGATION_CONFIG.taken_color}{visibility_byte(age(end, now=now)):02x}",
+        strips=strips,
+        color=f"{NAVIGATION_CONFIG.taken_color}{visibility_byte(age):02x}",
         width=2.0,
     )
 

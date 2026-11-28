@@ -1,22 +1,22 @@
-import type { Frame } from "@engine";
+import type { Animation, Frame, Rendering } from "@engine";
 import { proxy } from "comlink";
 import { prefersReducedMotion } from "svelte/motion";
 import { pythonAssetsUrl } from "@/shared/site";
 import { type ConnectedWorker, failureMessage, RestartingWorker } from "@/shared/worker";
 import type { MapLayout } from "@/docsmap/layout";
-import type { NavigationLayout, NavigationStep } from "@/docsmap/messages";
-import { MotionPlayback } from "@/docsmap/playback";
+import type { NavigationLayout } from "@/docsmap/messages";
+import { FramePlayback } from "@/docsmap/playback";
 import type { NavigationWorker } from "@/docsmap/worker";
 
 const EMPTY_FRAME: Frame = { step: 0, renderings: [], info: [], samples: [] };
+const PLANNING_TIME = "Planning time";
 
 /**
  * Runs the docs map's planner. Aiming at a place before the planner is ready aims at it once it is.
  */
 export class MapSession {
-    background: Frame = $state.raw(EMPTY_FRAME);
+    background: readonly Rendering[] = $state.raw([]);
     frame: Frame = $state.raw(EMPTY_FRAME);
-    motion: Frame = $state.raw(EMPTY_FRAME);
     status = $state("");
     ready = $state(false);
     failed = $state(false);
@@ -24,9 +24,9 @@ export class MapSession {
     stepMilliseconds = $state(0);
 
     readonly #worker = new RestartingWorker<NavigationWorker>({ create: createNavigationWorker, onStart: (worker) => void this.#loadPlanner(worker) });
-    readonly #playback = new MotionPlayback((frame) => (this.motion = frame));
+    readonly #playback = new FramePlayback((frame) => (this.frame = frame));
     readonly #showStatusProxy = proxy((text: string) => this.#showStatus(text));
-    readonly #showStepProxy = proxy((step: NavigationStep) => this.#showStep(step));
+    readonly #showStepProxy = proxy((animation: Animation) => this.#showStep(animation));
 
     constructor(private readonly layout: MapLayout) {}
 
@@ -61,7 +61,7 @@ export class MapSession {
         this.#reset();
         this.status = "Loading Faran in your browser…";
         try {
-            this.#becomeReady(await worker.call((exposed) => exposed.start(plannerOptions(this.layout), this.#showStatusProxy)));
+            await worker.call((exposed) => exposed.start(plannerOptions(this.layout), this.#showStatusProxy, this.#showStepProxy));
         } catch (error: unknown) {
             this.#fail(failureMessage(error));
         }
@@ -69,9 +69,8 @@ export class MapSession {
 
     #reset(): void {
         this.#playback.stop();
-        this.background = EMPTY_FRAME;
+        this.background = [];
         this.frame = EMPTY_FRAME;
-        this.motion = EMPTY_FRAME;
         this.ready = false;
         this.failed = false;
         this.stepMilliseconds = 0;
@@ -81,7 +80,19 @@ export class MapSession {
         this.status = `${text}…`;
     }
 
-    #becomeReady(background: Frame): void {
+    #showStep({ background, frames }: Animation): void {
+        if (!this.ready) this.#becomeReady(background);
+        for (const frame of frames) this.#playFrame(frame);
+    }
+
+    #playFrame(frame: Frame): void {
+        this.#playback.play(frame);
+        const milliseconds = planningMilliseconds(frame);
+        const hasPlanned = milliseconds > 0;
+        if (hasPlanned) this.stepMilliseconds = milliseconds;
+    }
+
+    #becomeReady(background: readonly Rendering[]): void {
         this.background = background;
         this.ready = true;
         this.status = "";
@@ -89,16 +100,10 @@ export class MapSession {
         if (hasAimed) this.#sendAim();
     }
 
-    #showStep({ frame, motion, milliseconds }: NavigationStep): void {
-        this.frame = frame;
-        this.#playback.play(motion);
-        this.stepMilliseconds = milliseconds;
-    }
-
     #sendAim(): void {
         const aim = { place: this.aimedAt, instantly: prefersReducedMotion.current };
         this.#connected()
-            .call((exposed) => exposed.aim(aim, this.#showStepProxy))
+            .call((exposed) => exposed.aim(aim))
             .catch((error: unknown) => this.#fail(failureMessage(error)));
     }
 
@@ -118,6 +123,12 @@ export class MapSession {
 
 function createNavigationWorker(): Worker {
     return new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+}
+
+function planningMilliseconds({ step, info }: Frame): number {
+    const row = info.find(({ label }) => label === PLANNING_TIME);
+    if (row === undefined) throw new Error(`Expected step ${step} of the docs map to have the info row "${PLANNING_TIME}", but it has ${JSON.stringify(info.map(({ label }) => label))}.`);
+    return row.value;
 }
 
 function plannerOptions(layout: MapLayout): { assetsUrl: string; layout: NavigationLayout } {
