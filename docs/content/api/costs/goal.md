@@ -22,10 +22,9 @@ $$
 
 ```python
 from faran.numpy import costs, extract
-import numpy as np
 
 goal = costs.goal(
-    goal=np.array([10.0, 5.0]),
+    goal=(10.0, 5.0),
     position_extractor=extract.planar.positions(),
     weight=0.6,
     terminal_weight=12.0,

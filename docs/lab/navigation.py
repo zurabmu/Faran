@@ -141,7 +141,7 @@ class Moving:
                 model=dynamics,
                 cost_function=costs.combined(
                     costs.goal(
-                        goal=goal,
+                        goal=(float(goal[0]), float(goal[1])),
                         position_extractor=extract.planar.positions(),
                         weight=NAVIGATION_CONFIG.goal_weight,
                         terminal_weight=NAVIGATION_CONFIG.terminal_weight,

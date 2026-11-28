@@ -255,7 +255,7 @@ class NumPyGoalCost[StateBatchT](
 ):
     """Penalizes the squared distance of each position to a goal position."""
 
-    goal: Float[Array, " 2"]
+    goal: tuple[float, float]
     position_extractor: NumPyPositionExtractor[StateBatchT]
     weight: float
     terminal_weight: float
@@ -263,7 +263,7 @@ class NumPyGoalCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        goal: Float[Array, " 2"],
+        goal: tuple[float, float],
         position_extractor: NumPyPositionExtractor[S],
         weight: float,
         terminal_weight: float,
@@ -283,8 +283,9 @@ class NumPyGoalCost[StateBatchT](
 
     def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> NumPyCosts:
         positions = self.position_extractor(states)
-        squared_distances = (positions.x() - self.goal[0]) ** 2 + (
-            positions.y() - self.goal[1]
+        goal_x, goal_y = self.goal
+        squared_distances = (positions.x() - goal_x) ** 2 + (
+            positions.y() - goal_y
         ) ** 2
         weights = np.full(squared_distances.shape[0], self.weight)
         weights[-1] += self.terminal_weight
