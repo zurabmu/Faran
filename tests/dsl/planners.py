@@ -8,11 +8,15 @@ from tests.dsl import stubs, mppi as data
 
 
 class PlannerStep[InputSequenceT, WeightsT](Protocol):
-    def __call__(self) -> Control[InputSequenceT, WeightsT]: ...
+    def __call__(self) -> Control[InputSequenceT, WeightsT]:
+        """Runs one step of the planner and returns its control."""
+        ...
 
 
 class SamplerDecorator[S: Sampler[Any, Any]](Protocol):
-    def __call__(self, sampler: Sampler[Any, Any], /) -> S: ...
+    def __call__(self, sampler: Sampler[Any, Any], /) -> S:
+        """Returns a sampler that wraps `sampler`."""
+        ...
 
 
 class PlannerWithSampler[InputSequenceT, WeightsT, S, InputBatchT](NamedTuple):
