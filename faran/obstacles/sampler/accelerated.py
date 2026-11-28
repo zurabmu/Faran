@@ -1,7 +1,10 @@
 from dataclasses import dataclass
 
 from faran.types import JaxObstacleStateSampler, pytree
-from faran.obstacles.accelerated import JaxSampledObstacle2dPoses, JaxObstacle2dPoses
+from faran.obstacles.accelerated import (
+    JaxSampledPlanarObstaclePoses,
+    JaxPlanarObstaclePoses,
+)
 
 from jaxtyping import PRNGKeyArray
 from riskit import distribution
@@ -11,28 +14,28 @@ import jax.numpy as jnp
 
 
 @dataclass(frozen=True)
-class JaxGaussianObstacle2dPoseSampler(
-    JaxObstacleStateSampler[JaxObstacle2dPoses, JaxSampledObstacle2dPoses]
+class JaxGaussianPlanarObstaclePoseSampler(
+    JaxObstacleStateSampler[JaxPlanarObstaclePoses, JaxSampledPlanarObstaclePoses]
 ):
     """Samples obstacle poses from a Gaussian distribution parameterized by predicted covariances."""
 
     key: pytree.Variable[PRNGKeyArray]
 
     @staticmethod
-    def create(*, seed: int = 42) -> "JaxGaussianObstacle2dPoseSampler":
+    def create(*, seed: int = 42) -> "JaxGaussianPlanarObstaclePoseSampler":
         """Creates a sampler that draws obstacle poses from the Gaussian distributions of
         the predicted obstacle states.
 
         Args:
             seed: Seed of the random number generator.
         """
-        return JaxGaussianObstacle2dPoseSampler(
+        return JaxGaussianPlanarObstaclePoseSampler(
             key=pytree.variable(jax.random.key(seed))
         )
 
     def __call__(
-        self, states: JaxObstacle2dPoses, *, count: int
-    ) -> JaxSampledObstacle2dPoses:
+        self, states: JaxPlanarObstaclePoses, *, count: int
+    ) -> JaxSampledPlanarObstaclePoses:
         if states.count == 0:
             return states.single()
 

@@ -400,17 +400,17 @@ class test_that_types_can_be_used_in_compiled_functions:
             ]
 
         def obstacle_cases() -> list[tuple]:
-            poses = types.obstacle_2d_poses.create(
+            poses = types.planar_obstacle_poses.create(
                 x=(x := rng.random((T := 2, K := 2))),
                 y=(y := rng.random((T, K))),
                 heading=(heading := rng.random((T, K))),
             )
-            poses_for_time_step = types.obstacle_2d_poses_for_time_step.create(
+            poses_for_time_step = types.planar_obstacle_poses_for_time_step.create(
                 x=(x_for_time_step := rng.random(K)),
                 y=(y_for_time_step := rng.random(K)),
                 heading=(heading_for_time_step := rng.random(K)),
             )
-            sampled_poses = types.obstacle_2d_poses.sampled(
+            sampled_poses = types.planar_obstacle_poses.sampled(
                 x=(sampled_x := rng.random((T, K, N := 4))),
                 y=(sampled_y := rng.random((T, K, N))),
                 heading=(sampled_heading := rng.random((T, K, N))),
@@ -419,7 +419,7 @@ class test_that_types_can_be_used_in_compiled_functions:
             return [
                 (poses, lambda poses: poses.x_array * 2.0, expected := 2.0 * x),
                 (
-                    types.obstacle_2d_poses.create(
+                    types.planar_obstacle_poses.create(
                         x=x,
                         y=y,
                         heading=heading,
@@ -573,7 +573,7 @@ class test_that_types_can_be_used_in_compiled_functions:
                         states=types.simple.state_batch.wrap(
                             rng.random((T, D_x := 2, M))
                         ),
-                        obstacle_states=types.obstacle_2d_poses.create(
+                        obstacle_states=types.planar_obstacle_poses.create(
                             x=rng.random((T, K := 2)),
                             y=rng.random((T, K)),
                             heading=rng.random((T, K)),
@@ -685,7 +685,7 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
                 provider := create_obstacles.provider.predicting(
                     predictor=stubs.EchoingObstacleMotionPredictor.create(),
                     history=types.obstacle_states_running_history.empty(
-                        creator=types.obstacle_2d_poses,
+                        creator=types.planar_obstacle_poses,
                         horizon=1,
                         obstacle_count=(K := 2),
                     ),
@@ -694,7 +694,7 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
                 before_each_call := [
                     partial(
                         provider.observe,
-                        data.obstacle_2d_poses_for_time_step(
+                        data.planar_obstacle_poses_for_time_step(
                             x=np.random.rand(K),
                             y=np.random.rand(K),
                             heading=np.random.rand(K),
@@ -740,7 +740,7 @@ class test_that_components_with_state_raise_an_error_when_compiled_in_a_closure:
                 create_obstacles.provider.predicting(
                     predictor=stubs.EchoingObstacleMotionPredictor.create(),
                     history=types.obstacle_states_running_history.empty(
-                        creator=types.obstacle_2d_poses
+                        creator=types.planar_obstacle_poses
                     ),
                 )
             ]

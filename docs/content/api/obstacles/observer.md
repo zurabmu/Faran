@@ -16,7 +16,7 @@ from numtypes import array
 
 observer = obstacles.observer.noisy(
     provider,
-    to_states=types.obstacle_2d_poses_for_time_step.wrap,
+    to_states=types.planar_obstacle_poses_for_time_step.wrap,
     sigma=array([0.1, 0.1, 0.05], shape=(3,)),
     seed=44,
 )

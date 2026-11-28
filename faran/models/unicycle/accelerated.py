@@ -39,7 +39,7 @@ from faran.filters import (
     JaxUnscentedKalmanFilter,
     jax_kalman_filter,
 )
-from faran.obstacles import JaxObstacle2dPoses
+from faran.obstacles import JaxPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
 from faran.models.accelerated import invalid_obstacle_filter_from
 
@@ -473,8 +473,8 @@ class JaxUnicycleObstacleStateSequences:
     ) -> Float[JaxArray, f"T {UNICYCLE_ESTIMATION_D_X} {UNICYCLE_ESTIMATION_D_X} K"]:
         return self._covariance
 
-    def pose(self) -> JaxObstacle2dPoses:
-        return JaxObstacle2dPoses.create(
+    def pose(self) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.create(
             x=self.x_array,
             y=self.y_array,
             heading=self.heading_array,

@@ -85,11 +85,11 @@ type UnicyclePlanner = Mppi[MpccUnicycleState, MpccUnicycleInputSequence]
 type UnicycleRiskMetric = types.RiskMetric[
     MpccUnicycleStateBatch, ObstacleStatesForTimeStep, SampledObstacleStates
 ]
-type ObstacleStates = types.Obstacle2dPoses
-type ObstacleStatesForTimeStep = types.Obstacle2dPosesForTimeStep
-type SampledObstacleStates = types.SampledObstacle2dPoses
-type ObstaclePositions = types.Obstacle2dPositions
-type ObstaclePositionsForTimeStep = types.Obstacle2dPositionsForTimeStep
+type ObstacleStates = types.PlanarObstaclePoses
+type ObstacleStatesForTimeStep = types.PlanarObstaclePosesForTimeStep
+type SampledObstacleStates = types.SampledPlanarObstaclePoses
+type ObstaclePositions = types.PlanarObstaclePositions
+type ObstaclePositionsForTimeStep = types.PlanarObstaclePositionsForTimeStep
 type ObstacleSimulatorProvider = Callable[[], ObstacleSimulator]
 
 
@@ -133,14 +133,14 @@ class BicyclePredictionCreator:
         return states.pose()
 
     def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
+        return types.planar_obstacle_poses.empty(horizon=horizon)
 
 
 class IntegratorPredictionCreator:
     def __call__(
         self, *, states: types.integrator.ObstacleStateSequences
     ) -> ObstacleStates:
-        return types.obstacle_2d_poses.create(
+        return types.planar_obstacle_poses.create(
             x=states.array[:, 0, :],
             y=states.array[:, 1, :],
             heading=states.array[:, 2, :],
@@ -148,7 +148,7 @@ class IntegratorPredictionCreator:
         )
 
     def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
+        return types.planar_obstacle_poses.empty(horizon=horizon)
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -726,7 +726,7 @@ class configure:
                                     prediction=BicyclePredictionCreator(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=2,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
@@ -792,7 +792,7 @@ class configure:
         )
 
         obstacle_collector = collectors.obstacle_states.decorating(
-            obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+            obstacles_provider, transformer=types.planar_obstacle_poses.of_states
         )
 
         return JaxMpccBicyclePlannerConfiguration(
@@ -910,7 +910,7 @@ class configure:
                                     prediction=BicyclePredictionCreator(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=32,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
@@ -1005,18 +1005,18 @@ class configure:
 
         observation_collector = collectors.obstacle_observations.decorating(
             obstacles_provider,
-            transformer=types.obstacle_2d_poses.of_states,
+            transformer=types.planar_obstacle_poses.of_states,
         )
         obstacle_collector = collectors.obstacle_states.decorating(
             create_obstacles.observer.noisy(
                 observation_collector,
-                to_states=types.obstacle_2d_poses_for_time_step.wrap,
+                to_states=types.planar_obstacle_poses_for_time_step.wrap,
                 sigma=array([0.1, 0.1, 0.05], shape=(3,)),
                 seed=sampling.obstacle_seed,
             )
             if use_observation_noise
             else observation_collector,
-            transformer=types.obstacle_2d_poses.of_states,
+            transformer=types.planar_obstacle_poses.of_states,
         )
 
         return JaxMpccBicyclePlannerConfiguration(
@@ -1109,7 +1109,7 @@ class configure:
                                     prediction=IntegratorPredictionCreator(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=10,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
@@ -1179,7 +1179,7 @@ class configure:
         )
 
         obstacle_collector = collectors.obstacle_states.decorating(
-            obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+            obstacles_provider, transformer=types.planar_obstacle_poses.of_states
         )
 
         return JaxMpccUnicyclePlannerConfiguration(

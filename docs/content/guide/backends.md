@@ -43,7 +43,7 @@ from faran.jax import obstacles, predictor, register, types
 provider = obstacles.provider.predicting(
     predictor=predictor.static(horizon=10),
     history=types.obstacle_states_running_history.empty(
-        creator=types.obstacle_2d_poses, horizon=1, obstacle_count=2
+        creator=types.planar_obstacle_poses, horizon=1, obstacle_count=2
     ),
 )
 register(provider)

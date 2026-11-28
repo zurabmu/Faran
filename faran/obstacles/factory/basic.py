@@ -11,7 +11,7 @@ from faran.obstacles.dynamic import (
     NumPyDynamicObstacleSimulator,
 )
 from faran.obstacles.sampler import (
-    NumPyGaussianObstacle2dPoseSampler,
+    NumPyGaussianPlanarObstaclePoseSampler,
 )
 from faran.obstacles.assignment import (
     NumPyHungarianObstacleIdAssignment,
@@ -28,7 +28,7 @@ class obstacles:
         predicting: Final = PredictingObstacleStateProvider.create
 
     class sampler:
-        gaussian: Final = NumPyGaussianObstacle2dPoseSampler.create
+        gaussian: Final = NumPyGaussianPlanarObstaclePoseSampler.create
 
     class id_assignment:
         hungarian: Final = NumPyHungarianObstacleIdAssignment.create

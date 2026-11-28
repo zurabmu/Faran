@@ -34,10 +34,10 @@ from faran_visualizer import MpccSimulationResult
 type BicycleState = types.bicycle.State
 type BicycleStateBatch = types.bicycle.StateBatch
 type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
-type ObstacleStates = types.Obstacle2dPoses
-type ObstacleStatesForTimeStep = types.Obstacle2dPosesForTimeStep
-type ObstaclePositions = types.Obstacle2dPositions
-type ObstaclePositionsForTimeStep = types.Obstacle2dPositionsForTimeStep
+type ObstacleStates = types.PlanarObstaclePoses
+type ObstacleStatesForTimeStep = types.PlanarObstaclePosesForTimeStep
+type ObstaclePositions = types.PlanarObstaclePositions
+type ObstaclePositionsForTimeStep = types.PlanarObstaclePositionsForTimeStep
 
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
@@ -63,7 +63,7 @@ class BicyclePredictionCreator:
         return states.pose()
 
     def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
+        return types.planar_obstacle_poses.empty(horizon=horizon)
 
 
 class NumPyObstaclePositionExtractor:
@@ -141,7 +141,7 @@ def create():
             prediction=BicyclePredictionCreator(),
         ),
         history=types.obstacle_states_running_history.empty(
-            creator=types.obstacle_2d_poses,
+            creator=types.planar_obstacle_poses,
             horizon=2,
             obstacle_count=obstacle_simulator.obstacle_count,
         ),
@@ -218,7 +218,7 @@ def create():
     # --8<-- [end:setup]
 
     obstacle_collector = collectors.obstacle_states.decorating(
-        obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+        obstacles_provider, transformer=types.planar_obstacle_poses.of_states
     )
 
     planner = (

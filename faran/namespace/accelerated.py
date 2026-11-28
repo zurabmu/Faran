@@ -74,11 +74,11 @@ from faran.costs import (
 )
 from faran.obstacles import (
     JaxObstacleIds,
-    JaxSampledObstacle2dPoses,
-    JaxObstacle2dPoses,
-    JaxObstacle2dPosesForTimeStep,
-    JaxObstacle2dPositions,
-    JaxObstacle2dPositionsForTimeStep,
+    JaxSampledPlanarObstaclePoses,
+    JaxPlanarObstaclePoses,
+    JaxPlanarObstaclePosesForTimeStep,
+    JaxPlanarObstaclePositions,
+    JaxPlanarObstaclePositionsForTimeStep,
     JaxObstacleHeadings,
     JaxObstacleHeadingsForTimeStep,
     JaxObstacleStatesRunningHistory,
@@ -141,11 +141,11 @@ class types:
         PositionsForTimeStepT,
         PositionsT,
     ]
-    type SampledObstacle2dPoses = JaxSampledObstacle2dPoses
-    type Obstacle2dPoses = JaxObstacle2dPoses
-    type Obstacle2dPosesForTimeStep = JaxObstacle2dPosesForTimeStep
-    type Obstacle2dPositions = JaxObstacle2dPositions
-    type Obstacle2dPositionsForTimeStep = JaxObstacle2dPositionsForTimeStep
+    type SampledPlanarObstaclePoses = JaxSampledPlanarObstaclePoses
+    type PlanarObstaclePoses = JaxPlanarObstaclePoses
+    type PlanarObstaclePosesForTimeStep = JaxPlanarObstaclePosesForTimeStep
+    type PlanarObstaclePositions = JaxPlanarObstaclePositions
+    type PlanarObstaclePositionsForTimeStep = JaxPlanarObstaclePositionsForTimeStep
     type ObstacleHeadings = JaxObstacleHeadings
     type ObstacleHeadingsForTimeStep = JaxObstacleHeadingsForTimeStep
     type ObstacleStatesRunningHistory[
@@ -187,8 +187,8 @@ class types:
     boundary_distance: Final = JaxBoundaryDistance
     preference: Final = JaxPreference.create
     obstacle_ids: Final = JaxObstacleIds
-    obstacle_2d_poses: Final = JaxObstacle2dPoses
-    obstacle_2d_poses_for_time_step: Final = JaxObstacle2dPosesForTimeStep
+    planar_obstacle_poses: Final = JaxPlanarObstaclePoses
+    planar_obstacle_poses_for_time_step: Final = JaxPlanarObstaclePosesForTimeStep
     obstacle_states_running_history: Final = JaxObstacleStatesRunningHistory
 
     class simple:
@@ -300,11 +300,11 @@ class classes:
     SampledObstacleHeadings: Final = JaxSampledObstacleHeadings
     SampledObstaclePositionExtractor: Final = JaxSampledObstaclePositionExtractor
     SampledObstacleHeadingExtractor: Final = JaxSampledObstacleHeadingExtractor
-    SampledObstacle2dPoses: Final = JaxSampledObstacle2dPoses
-    Obstacle2dPoses: Final = JaxObstacle2dPoses
-    Obstacle2dPosesForTimeStep: Final = JaxObstacle2dPosesForTimeStep
-    Obstacle2dPositions: Final = JaxObstacle2dPositions
-    Obstacle2dPositionsForTimeStep: Final = JaxObstacle2dPositionsForTimeStep
+    SampledPlanarObstaclePoses: Final = JaxSampledPlanarObstaclePoses
+    PlanarObstaclePoses: Final = JaxPlanarObstaclePoses
+    PlanarObstaclePosesForTimeStep: Final = JaxPlanarObstaclePosesForTimeStep
+    PlanarObstaclePositions: Final = JaxPlanarObstaclePositions
+    PlanarObstaclePositionsForTimeStep: Final = JaxPlanarObstaclePositionsForTimeStep
     ObstacleHeadings: Final = JaxObstacleHeadings
     ObstacleHeadingsForTimeStep: Final = JaxObstacleHeadingsForTimeStep
     ObstacleStatesRunningHistory: Final = JaxObstacleStatesRunningHistory

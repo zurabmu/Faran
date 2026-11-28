@@ -1,6 +1,6 @@
 from .basic import (
-    NumPyGaussianObstacle2dPoseSampler as NumPyGaussianObstacle2dPoseSampler,
+    NumPyGaussianPlanarObstaclePoseSampler as NumPyGaussianPlanarObstaclePoseSampler,
 )
 from .accelerated import (
-    JaxGaussianObstacle2dPoseSampler as JaxGaussianObstacle2dPoseSampler,
+    JaxGaussianPlanarObstaclePoseSampler as JaxGaussianPlanarObstaclePoseSampler,
 )

@@ -21,7 +21,7 @@ def obstacle_provider(*, obstacle_count: int):
             prediction=BicyclePredictionCreator(),
         ),
         history=types.obstacle_states_running_history.empty(
-            creator=types.obstacle_2d_poses,
+            creator=types.planar_obstacle_poses,
             horizon=2,
             obstacle_count=obstacle_count,
         ),
@@ -51,30 +51,32 @@ def circle_distance():
 class BicyclePredictionCreator:
     def __call__(
         self, *, states: types.bicycle.ObstacleStateSequences
-    ) -> types.Obstacle2dPoses:
+    ) -> types.PlanarObstaclePoses:
         return states.pose()
 
-    def empty(self, *, horizon: int) -> types.Obstacle2dPoses:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
+    def empty(self, *, horizon: int) -> types.PlanarObstaclePoses:
+        return types.planar_obstacle_poses.empty(horizon=horizon)
 
 
 class ObstaclePositionExtractor:
     def of_states_for_time_step(
-        self, states: types.Obstacle2dPosesForTimeStep, /
-    ) -> types.Obstacle2dPositionsForTimeStep:
+        self, states: types.PlanarObstaclePosesForTimeStep, /
+    ) -> types.PlanarObstaclePositionsForTimeStep:
         return states.positions()
 
-    def of_states(self, states: types.Obstacle2dPoses, /) -> types.Obstacle2dPositions:
+    def of_states(
+        self, states: types.PlanarObstaclePoses, /
+    ) -> types.PlanarObstaclePositions:
         return states.positions()
 
 
 def obstacle_positions(
-    states: types.SampledObstacle2dPoses,
+    states: types.SampledPlanarObstaclePoses,
 ) -> types.SampledObstaclePositions:
     return states.positions()
 
 
 def obstacle_headings(
-    states: types.SampledObstacle2dPoses,
+    states: types.SampledPlanarObstaclePoses,
 ) -> types.SampledObstacleHeadings:
     return states.headings()

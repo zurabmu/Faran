@@ -36,7 +36,7 @@ from faran.filters import (
     NumPyUnscentedKalmanFilter,
     numpy_kalman_filter,
 )
-from faran.obstacles import NumPyObstacle2dPoses
+from faran.obstacles import NumPyPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
 from faran.models.basic import invalid_obstacle_filter_from
 
@@ -409,8 +409,8 @@ class NumPyUnicycleObstacleStateSequences:
     def pose_covariance(self) -> Float[Array, "T PoseD_o PoseD_o K"]:
         return self._covariance[:, :3, :3, :]
 
-    def pose(self) -> NumPyObstacle2dPoses:
-        return NumPyObstacle2dPoses.create(
+    def pose(self) -> NumPyPlanarObstaclePoses:
+        return NumPyPlanarObstaclePoses.create(
             x=self.x(),
             y=self.y(),
             heading=self.heading(),

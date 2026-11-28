@@ -11,7 +11,7 @@ from faran.obstacles.dynamic import (
     JaxDynamicObstacleSimulator,
 )
 from faran.obstacles.sampler import (
-    JaxGaussianObstacle2dPoseSampler,
+    JaxGaussianPlanarObstaclePoseSampler,
 )
 from faran.obstacles.assignment import (
     JaxHungarianObstacleIdAssignment,
@@ -28,7 +28,7 @@ class obstacles:
         predicting: Final = JaxPredictingObstacleStateProvider.create
 
     class sampler:
-        gaussian: Final = JaxGaussianObstacle2dPoseSampler.create
+        gaussian: Final = JaxGaussianPlanarObstaclePoseSampler.create
 
     class id_assignment:
         hungarian: Final = JaxHungarianObstacleIdAssignment.create

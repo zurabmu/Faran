@@ -29,7 +29,7 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
         states = data.state_batch(
             np.random.rand(T := 4, D_x := 5, M := 1),
         )
-        obstacle_states = data.obstacle_2d_poses(
+        obstacle_states = data.planar_obstacle_poses(
             x=(x_data := np.random.rand(T, K := 3)),
             y=(y_data := np.random.rand(T, K)),
             heading=(heading_data := np.random.rand(T, K)),
@@ -198,22 +198,22 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
     @staticmethod
     def cases(data, types, collectors) -> Sequence[tuple]:
         obstacle_states = [
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0, 1.0], shape=(K_0 := 2,)),
                 y=array([1.0, 2.0], shape=(K_0,)),
                 heading=array([0.0, 3.0], shape=(K_0,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0, 1.0, 2.0], shape=(K_1 := 3,)),
                 y=array([1.0, 2.0, 3.0], shape=(K_1,)),
                 heading=array([0.0, 3.0, 6.0], shape=(K_1,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0], shape=(K_2 := 1,)),
                 y=array([1.0], shape=(K_2,)),
                 heading=array([0.0], shape=(K_2,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([], shape=(K_3 := 0,)),
                 y=array([], shape=(K_3,)),
                 heading=array([], shape=(K_3,)),
@@ -225,7 +225,7 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
                 registry := collectors.registry(
                     observer := collectors.obstacle_states.decorating(
                         stubs.ObstacleStateObserver.create(),
-                        transformer=types.obstacle_2d_poses.of_states,
+                        transformer=types.planar_obstacle_poses.of_states,
                     ),
                 ),
                 observer,
@@ -338,11 +338,11 @@ class test_that_collectors_collect_data:
                 stubs.RiskMetric.returns(risk := np.random.rand(T := 3, M := 4))
             )
             states = data.state_batch(np.random.rand(T, D_x := 3, M))
-            obstacle_states = data.obstacle_2d_poses(
+            obstacle_states = data.planar_obstacle_poses(
                 x=np.random.rand(T, K := 2), y=np.random.rand(T, K)
             )
             sampler = stubs.ObstacleStateSampler.returns(
-                data.obstacle_2d_pose_samples(
+                data.planar_obstacle_pose_samples(
                     x=np.random.rand(T, K, N := 1), y=np.random.rand(T, K, N)
                 ),
                 when_obstacle_states_are=obstacle_states,
@@ -369,7 +369,7 @@ class test_that_collectors_collect_data:
                 stubs.ObstacleStateObserver.create()
             )
             observations = [
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=np.random.rand(K := 3), y=np.random.rand(K)
                 )
                 for _ in range(2)
@@ -387,7 +387,7 @@ class test_that_collectors_collect_data:
         def obstacle_forecasts() -> tuple:
             provider = collectors.obstacle_forecasts.decorating(
                 stubs.ObstacleStateProvider.returns(
-                    forecast := data.obstacle_2d_poses(
+                    forecast := data.planar_obstacle_poses(
                         x=np.random.rand(T := 3, K := 2), y=np.random.rand(T, K)
                     )
                 )
@@ -423,7 +423,9 @@ class test_that_collectors_collect_data:
             provider = obstacles.provider.predicting(
                 predictor=stubs.EchoingObstacleMotionPredictor.create(),
                 history=types.obstacle_states_running_history.empty(
-                    creator=types.obstacle_2d_poses, horizon=1, obstacle_count=(K := 2)
+                    creator=types.planar_obstacle_poses,
+                    horizon=1,
+                    obstacle_count=(K := 2),
                 ),
             )
             forecasts = collectors.obstacle_forecasts.decorating(provider)
@@ -434,7 +436,7 @@ class test_that_collectors_collect_data:
             )
             poses = [np.random.rand(D_o := 3, K) for _ in range(2)]
             observations = [
-                data.obstacle_2d_poses_for_time_step(x=x, y=y, heading=heading)
+                data.planar_obstacle_poses_for_time_step(x=x, y=y, heading=heading)
                 for x, y, heading in poses
             ]
 
@@ -449,7 +451,7 @@ class test_that_collectors_collect_data:
                     access.obstacle_forecasts.require()
                 ),
                 expected := [
-                    data.obstacle_2d_poses(
+                    data.planar_obstacle_poses(
                         x=x[np.newaxis], y=y[np.newaxis], heading=heading[np.newaxis]
                     )
                     for x, y, heading in poses

@@ -100,14 +100,14 @@ Renders samples from predicted obstacle state distributions parameterized by cov
 
 /// backends
 
-::: faran.obstacles.sampler.basic.NumPyGaussianObstacle2dPoseSampler
+::: faran.obstacles.sampler.basic.NumPyGaussianPlanarObstaclePoseSampler
     options:
       show_root_heading: true
       heading_level: 3
       members:
         - create
 
-::: faran.obstacles.sampler.accelerated.JaxGaussianObstacle2dPoseSampler
+::: faran.obstacles.sampler.accelerated.JaxGaussianPlanarObstaclePoseSampler
     options:
       show_root_heading: true
       heading_level: 3
