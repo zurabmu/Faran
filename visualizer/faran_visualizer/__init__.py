@@ -13,7 +13,7 @@ from .visualization import (
     Renderer as Renderer,
     Encoder as Encoder,
     FrameSink as FrameSink,
-    WrittenFrames as WrittenFrames,
+    HandledFrames as HandledFrames,
     FrameProvider as FrameProvider,
     FrameStream as FrameStream,
     FrameRetention as FrameRetention,

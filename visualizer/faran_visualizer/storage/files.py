@@ -8,7 +8,7 @@ from faran_visualizer.visualization import (
     Renderer,
     Visualization,
     VisualizationData,
-    WrittenFrames,
+    HandledFrames,
 )
 from faran_visualizer.storage.header import (
     UnknownVisualizationError,
@@ -37,22 +37,22 @@ class FileSink:
 
     path: Path
     renderer: Renderer
-    written: WrittenFrames = field(default_factory=WrittenFrames)
+    handled: HandledFrames = field(default_factory=HandledFrames)
     file_frame_count: int = 0
     encoder: Encoder = field(init=False)
     latest: VisualizationData = field(init=False)
 
     def write(self, data: VisualizationData) -> None:
-        if self.written.is_empty:
+        if self.handled.is_empty:
             self.rewrite(data)
             return
 
-        self.append(self.written.take_new(data.frames), data=data)
+        self.append(self.handled.take_unhandled(data.frames), data=data)
         if self.unkept_count > len(data.frames):
             self.rewrite(data)
 
     def close(self) -> None:
-        if not self.written.is_empty and self.unkept_count > 0:
+        if not self.handled.is_empty and self.unkept_count > 0:
             self.rewrite(self.latest)
 
     @property
@@ -65,7 +65,7 @@ class FileSink:
         replace_contents(self.path, contents=contents)
         self.latest = data
         self.file_frame_count = len(data.frames)
-        _ = self.written.take_new(data.frames)
+        _ = self.handled.take_unhandled(data.frames)
 
     def append(
         self, frames: Sequence[VisualizationData.Frame], *, data: VisualizationData

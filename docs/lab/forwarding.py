@@ -8,7 +8,7 @@ from faran_visualizer import (
     FrameSink,
     Visualization,
     VisualizationData,
-    WrittenFrames,
+    HandledFrames,
 )
 
 
@@ -48,10 +48,10 @@ class ForwardingRenderer:
 class ForwardingSink:
     sink: EncodedSink
     encoder: Encoder
-    written: WrittenFrames = field(default_factory=WrittenFrames)
+    handled: HandledFrames = field(default_factory=HandledFrames)
 
     def write(self, data: VisualizationData) -> None:
-        if self.written.is_empty:
+        if self.handled.is_empty:
             self.forward_data(data)
         self.forward_new_frames(data)
 
@@ -62,7 +62,7 @@ class ForwardingSink:
         self.forward_part(self.encoder.encode(replace(data, frames=[])))
 
     def forward_new_frames(self, data: VisualizationData) -> None:
-        for frame in self.written.take_new(data.frames):
+        for frame in self.handled.take_unhandled(data.frames):
             self.forward_part(self.encoder.encode_frame(frame, data=data))
 
     def forward_part(self, part: bytes) -> None:

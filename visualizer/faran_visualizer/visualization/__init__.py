@@ -30,5 +30,5 @@ from .renderer import (
     Visualization as Visualization,
 )
 from .streaming import RetainingSink as RetainingSink, stream as stream
-from .written import WrittenFrames as WrittenFrames
+from .handled import HandledFrames as HandledFrames
 from .frames import numbered as numbered

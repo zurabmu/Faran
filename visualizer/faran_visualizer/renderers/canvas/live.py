@@ -7,7 +7,7 @@ import webbrowser
 from faran_visualizer.renderers.canvas.encoding import data_line, frame_line
 from faran_visualizer.renderers.canvas.page import live_page_html
 from faran_visualizer.renderers.canvas.server import Event, EventServer
-from faran_visualizer.visualization import VisualizationData, WrittenFrames
+from faran_visualizer.visualization import VisualizationData, HandledFrames
 
 BUFFERED_FRAME_LIMIT: Final = 10000
 
@@ -73,17 +73,17 @@ class CanvasViewer:
     """A frame sink that shows the frames in the default browser."""
 
     title: str
-    written: WrittenFrames = field(default_factory=WrittenFrames)
+    handled: HandledFrames = field(default_factory=HandledFrames)
     lines: LiveLines = field(init=False)
 
     def write(self, data: VisualizationData) -> None:
-        if self.written.is_empty:
+        if self.handled.is_empty:
             self.open(data)
-        for frame in self.written.take_new(data.frames):
+        for frame in self.handled.take_unhandled(data.frames):
             self.lines.add(frame_line(frame))
 
     def close(self) -> None:
-        if not self.written.is_empty:
+        if not self.handled.is_empty:
             self.lines.finish()
 
     def open(self, data: VisualizationData) -> None:

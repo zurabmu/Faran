@@ -12,7 +12,7 @@ from faran_visualizer.renderers.rerun.info import log_info
 from faran_visualizer.renderers.rerun.legend import log_legend
 from faran_visualizer.renderers.rerun.layout import blueprint_for
 from faran_visualizer.renderers.rerun.timeline import Timeline
-from faran_visualizer.visualization import VisualizationData, WrittenFrames
+from faran_visualizer.visualization import VisualizationData, HandledFrames
 
 import rerun as rr
 
@@ -92,19 +92,19 @@ class RerunViewer:
 
     title: str
     stream: rr.RecordingStream
-    written: WrittenFrames
+    handled: HandledFrames
 
     @staticmethod
     def spawn(*, title: str) -> "RerunViewer":
         stream = rr.RecordingStream(application_id=APPLICATION_ID)
         stream.spawn()
-        return RerunViewer(title=title, stream=stream, written=WrittenFrames())
+        return RerunViewer(title=title, stream=stream, handled=HandledFrames())
 
     def write(self, data: VisualizationData) -> None:
         log = RecordingLog.create(self.stream, data=data)
-        if self.written.is_empty:
+        if self.handled.is_empty:
             log.log_data(title=self.title)
-        for frame in self.written.take_new(data.frames):
+        for frame in self.handled.take_unhandled(data.frames):
             log.log_frame(frame)
 
     def close(self) -> None:
