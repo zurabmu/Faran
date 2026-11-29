@@ -24,22 +24,22 @@
             const LIVE_FRAME_LIMIT = 10000;
             const container = document.getElementById("player");
             const frames = new EventSource("events");
-            let dataLine = "";
+            let data = "";
             let mounted;
 
             frames.addEventListener("data", (event) => {
-                dataLine = event.data;
+                data = event.data;
             });
             frames.addEventListener("frame", (event) => {
                 if (mounted === undefined) {
-                    const data = FaranCanvas.dataFrom(dataLine + "\n" + event.data);
-                    mounted = FaranCanvas.mountPlayer(container, data, {
+                    const first = FaranCanvas.dataWithFrame({ data, frame: event.data });
+                    mounted = FaranCanvas.mountPlayer(container, first, {
                         autoplay: false,
                         controls: true,
                         frameLimit: LIVE_FRAME_LIMIT,
                     });
                 } else {
-                    mounted.add(JSON.parse(event.data));
+                    mounted.add(FaranCanvas.frameFrom(event.data));
                 }
             });
             frames.addEventListener("end", () => frames.close());

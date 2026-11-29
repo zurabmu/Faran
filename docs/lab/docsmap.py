@@ -8,7 +8,7 @@ import anyio
 from faran_visualizer import FrameStream, SimulationVisualizer, frames
 
 from .config import NAVIGATION_CONFIG
-from .forwarding import ForwardingRenderer, LineSender
+from .forwarding import ForwardingRenderer, VisualizationSender
 from .navigation import Frame, Navigation
 from .theme import dusk
 from .threads import threadless
@@ -29,7 +29,7 @@ class DocsMap:
         `obstacles` and `start` of the map in field units."""
         return DocsMap(navigation=Navigation.from_layout(layout_json))
 
-    async def run(self, send: LineSender) -> None:
+    async def run(self, send: VisualizationSender) -> None:
         """Visualizes the navigation until cancelled, sending the visualization to
         `send`."""
         visualize = SimulationVisualizer.create(

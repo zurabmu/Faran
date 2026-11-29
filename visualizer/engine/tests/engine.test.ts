@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataFrom, boundsOf, cssColor, Playback } from "@engine";
+import { dataFrom, dataWithFrame, frameFrom, boundsOf, cssColor, Playback } from "@engine";
 import { dots, lines, square } from "@test/dsl/renderings";
 import { StubFrames } from "@test/stubs/frames";
 
@@ -18,6 +18,19 @@ describe("visualization data", () => {
 
         expect(data.timeStepSize).toBe(0.5);
         expect(data.frames.map((it) => it.step)).toEqual([3, 4]);
+    });
+
+    it("visualization data holds the frame it is combined with", () => {
+        const withoutFrames = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
+        const frame = { step: 7, renderings: [], info: [], samples: [] };
+
+        const data = dataWithFrame({ data: JSON.stringify(withoutFrames), frame: JSON.stringify(frame) });
+
+        expect(data.frames.map((it) => it.step)).toEqual([7]);
+    });
+
+    it("a frame keeps its step", () => {
+        expect(frameFrom(JSON.stringify({ step: 7, renderings: [], info: [], samples: [] })).step).toBe(7);
     });
 
     it("visualization data cannot be read from empty text", () => {

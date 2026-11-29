@@ -1,10 +1,10 @@
-import { dataFrom, type VisualizationData } from "@engine/data";
+import { dataWithFrame, type VisualizationData } from "@engine/data";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 import type { NavigationLayout } from "@/docsmap/messages";
 
 interface Navigation {
-    run(send: (line: string) => void): Promise<void>;
+    run(send: (part: string) => void): Promise<void>;
     aim(place: number): void;
     arrive_instantly(place: number): void;
 }
@@ -48,10 +48,10 @@ async function createNavigation({ assetsUrl, layout }: { assetsUrl: string; layo
     return factory.from_layout(JSON.stringify(layout));
 }
 
-function stepsTo(show: (data: VisualizationData) => void): (line: string) => void {
-    let dataLine: string | undefined;
-    return (line) => {
-        if (dataLine === undefined) dataLine = line;
-        else show(dataFrom(`${dataLine}\n${line}`));
+function stepsTo(show: (data: VisualizationData) => void): (part: string) => void {
+    let data: string | undefined;
+    return (part) => {
+        if (data === undefined) data = part;
+        else show(dataWithFrame({ data, frame: part }));
     };
 }
