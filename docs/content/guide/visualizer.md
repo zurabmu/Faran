@@ -51,7 +51,7 @@ visualize = visualizer.mpcc(renderer=RerunRenderer())
 
 ## MPCC Visualization
 
-For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame holds the state of one step, the states traveled so far, and the contouring and lag errors that `metrics.mpcc_error` computes. It optionally holds the plans, obstacles, control and risk of the step.
+For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.
 
 ```python
 import asyncio
@@ -84,7 +84,7 @@ The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_
 
 For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
-Plots and info rows are defined once in the description. Each frame holds the samples at the step of the frame, in dictionaries that map each line, band, bound and info row to a sample.
+Plots and info rows are defined once in the description. Each frame holds the samples of the plots and info rows at the step of the frame.
 
 ```python
 import asyncio
@@ -141,7 +141,7 @@ The `retention` of a description decides which frames are kept in the saved file
 
 ## Custom Plots
 
-A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every line, band and bound. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every part of the plot. A band gets a `(lower, upper)` pair, and a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot, VisualizationDescription, frames

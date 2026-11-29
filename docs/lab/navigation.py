@@ -226,8 +226,8 @@ class Navigation:
 
     @staticmethod
     def from_layout(layout_json: str) -> "Navigation":
-        """Creates the navigation for the docs map layout, given as JSON with the
-        `places`, `obstacles` and `start` of the map in field units."""
+        """Creates the navigation for a docs map layout, given as the JSON of a `Layout`
+        in field units."""
         layout = msgspec.json.decode(layout_json, type=Layout)
         start = layout.start
         return Navigation(

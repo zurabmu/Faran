@@ -21,8 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Breaking:** The obstacle pose types are named for planar poses instead of 2D poses. For example, `Obstacle2dPoses` is now `PlanarObstaclePoses`, and `types.obstacle_2d_poses` is now `types.planar_obstacle_poses`.
-- **Breaking:** `VisualizationDescription` takes `frames` instead of `step_count` and `at_step`. Each `VisualizationDescription.Frame` holds the renderings of one step and dictionaries that map each plot line, band, bound and info row to a sample. `Plot.Line`, `Plot.Band`, `Plot.Bound` and `Info` no longer hold arrays, and `Plot.line` is removed.
-- **Breaking:** `MpccVisualizationDescription` replaces `MpccSimulationResult`. It holds what stays the same for the whole run and one `MpccVisualizationDescription.Frame` per step, with the state, the states traveled so far, the contouring and lag errors, and the plans, obstacles, control and risk of that step.
+- **Breaking:** `VisualizationDescription` takes `frames` instead of `step_count` and `at_step`. Each `VisualizationDescription.Frame` holds the renderings and samples of one step. `Plot.Line`, `Plot.Band`, `Plot.Bound` and `Info` no longer hold arrays, and `Plot.line` is removed.
+- **Breaking:** `MpccVisualizationDescription` replaces `MpccSimulationResult`. It holds what stays the same for the whole run and one `MpccVisualizationDescription.Frame` per step.
 - **Breaking:** `MpccVisualizationDescription.plots` chooses the MPCC plots and adds others, instead of `MpccVisualizer.create(plots=...)`. `MpccPlots.default` holds the default plots. The risk plot is no longer shown by default: add `plots.risk` when the frames have a control and a risk.
 - **Breaking:** `time_step` is renamed to `time_step_size` in `VisualizationDescription` and `VisualizationData`, so that a step always means the index.
 - **Breaking:** canvas visualizations are JSON lines: the visualization data without its frames, then one line per frame.

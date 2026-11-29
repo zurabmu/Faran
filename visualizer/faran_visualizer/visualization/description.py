@@ -61,7 +61,7 @@ class render:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Info:
-    """A row of the info table. Each frame holds the sample of the row at the step of the frame."""
+    """A row of the info table."""
 
     label: str
     unit: str | None = None
@@ -97,8 +97,7 @@ class VisualizationDescription:
     @dataclass(kw_only=True, frozen=True)
     class Frame:
         """What a step shows. Every frame must hold renderings with the same names in
-        the same order, and a sample for every line, band and bound of the plots and
-        for every info row.
+        the same order, and a sample for each part of the plots and each info row.
 
         Attributes:
             renderings: The renderings of the step, rendered above the background.

@@ -6,7 +6,7 @@ import numpy as np
 
 
 class ego_info:
-    """The info rows of the time, position, heading and path progress of the ego."""
+    """The info rows about the ego."""
 
     time: Final = Info(label="Time", unit="s")
     x: Final = Info(label="X", unit="m")

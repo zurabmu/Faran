@@ -25,8 +25,8 @@ class DocsMap:
 
     @staticmethod
     def from_layout(layout_json: str) -> "DocsMap":
-        """Creates the docs map for a layout, given as JSON with the `places`,
-        `obstacles` and `start` of the map in field units."""
+        """Creates the docs map for a layout, given as the JSON of a `Layout` in field
+        units."""
         return DocsMap(navigation=Navigation.from_layout(layout_json))
 
     async def run(self, sink: EncodedSink) -> None:

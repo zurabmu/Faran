@@ -257,7 +257,7 @@ class MpccVisualizationDescription:
 
 @dataclass(kw_only=True, frozen=True)
 class PlotParts:
-    """The lines, bands and bounds of the plots that `MpccVisualizer` creates."""
+    """The parts of the plots that `MpccVisualizer` creates."""
 
     plots: MpccPlots
     progress: Plot.Line
