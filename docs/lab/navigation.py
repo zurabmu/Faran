@@ -256,7 +256,9 @@ class Navigation:
         )
         with threadless():
             async with anyio.create_task_group() as tasks:
-                tasks.start_soon(partial(visualizer, self.description(), key="docs-map"))
+                tasks.start_soon(
+                    partial(visualizer, self.description(), key="docs-map")
+                )
                 await self.write_steps()
 
     def aim(self, place: int) -> None:
@@ -307,7 +309,9 @@ class Navigation:
         started = perf_counter()
         self.state, self.planning = self.motion.step(self.state)
         planning_time = (perf_counter() - started) * 1000
-        self.trail.extend(start=start, end=position_of(self.state), step=self.step_index)
+        self.trail.extend(
+            start=start, end=position_of(self.state), step=self.step_index
+        )
         return planning_time
 
     def rest(self) -> float:
