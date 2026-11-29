@@ -1,6 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Final, NamedTuple, Protocol
 
 import msgspec
 
@@ -8,12 +8,21 @@ import numpy as np
 
 from faran import DynamicalModel, RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
-from faran_visualizer import CanvasRenderer, Rendering, render
+from faran_visualizer import (
+    FrameProvider,
+    Info,
+    Rendering,
+    VisualizationDescription,
+    render,
+    retention,
+)
 
 from .config import NAVIGATION_CONFIG
 from .arrays import Position, Positions, Radii
+from .timing import timed
 from .trail import Trail
 
+type Frame = VisualizationDescription.Frame
 type State = types.unicycle.State
 type Inputs = types.unicycle.ControlInputSequence
 type Unicycle = DynamicalModel[
@@ -23,6 +32,8 @@ type Unicycle = DynamicalModel[
     Inputs,
     types.unicycle.ControlInputBatch,
 ]
+
+CIRCLE_POINT_COUNT: Final = 49
 
 
 class LayoutStart(msgspec.Struct, frozen=True):
@@ -40,18 +51,6 @@ class Layout(msgspec.Struct, frozen=True):
     places: list[tuple[float, float]]
     obstacles: list[LayoutObstacle]
     start: LayoutStart
-
-
-class MotionFrames(msgspec.Struct, frozen=True):
-    start: msgspec.Raw
-    end: msgspec.Raw
-
-
-class Step(msgspec.Struct, frozen=True):
-    frame: msgspec.Raw
-    motion: MotionFrames
-    moving: bool
-    fading: bool
 
 
 @dataclass(frozen=True)
@@ -86,14 +85,27 @@ class ObstacleCost:
         )
 
 
+@dataclass(frozen=True)
+class Planning:
+    """The rollouts sampled in a planner step and the plan chosen from them, as paths."""
+
+    rollouts: Sequence[Positions] = ()
+    plan: Sequence[Positions] = ()
+
+
+class MotionStep(NamedTuple):
+    state: State
+    planning: Planning
+
+
 class Motion(Protocol):
     @property
     def moving(self) -> bool:
         """Whether `step` changes the state."""
         ...
 
-    def step(self, state: State) -> tuple[State, Sequence[Rendering]]:
-        """Returns the next state and the renderings of the planning."""
+    def step(self, state: State) -> MotionStep:
+        """Returns the next state and the rollouts and plan it was computed with."""
         ...
 
 
@@ -104,8 +116,8 @@ class Resting:
     def moving(self) -> bool:
         return False
 
-    def step(self, state: State) -> tuple[State, Sequence[Rendering]]:
-        return state, []
+    def step(self, state: State) -> MotionStep:
+        return MotionStep(state=state, planning=Planning())
 
 
 @dataclass
@@ -168,7 +180,7 @@ class Moving:
     def moving(self) -> bool:
         return not self.arrived and self.steps < NAVIGATION_CONFIG.step_limit
 
-    def step(self, state: State) -> tuple[State, Sequence[Rendering]]:
+    def step(self, state: State) -> MotionStep:
         control = self.planner.step(
             temperature=NAVIGATION_CONFIG.temperature,
             nominal_input=self.nominal,
@@ -176,57 +188,46 @@ class Moving:
         )
         next_state = self.dynamics.step(control.optimal, state)
         self.record_step(nominal=control.nominal, reached=next_state)
-        return next_state, [
-            self.rollout_lines(state),
-            self.plan_line(state, optimal=control.optimal),
-        ]
+        return MotionStep(
+            state=next_state,
+            planning=Planning(
+                rollouts=self.rollout_paths(state),
+                plan=[path_from(state, self.dynamics.forward(control.optimal, state))],
+            ),
+        )
 
     def record_step(self, *, nominal: Inputs, reached: State) -> None:
         self.nominal = nominal
         self.steps += 1
         self.arrived = distance(reached, self.goal) < NAVIGATION_CONFIG.arrival_distance
 
-    def rollout_lines(self, state: State) -> Rendering:
+    def rollout_paths(self, state: State) -> list[Positions]:
         rollouts = self.planner.collected(take=self.planner.count)[-1]
-        return render.lines(
-            name="rollouts",
-            label="Rollouts",
-            strips=[
-                path_from(state, rollouts.rollout(index))
-                for index in range(NAVIGATION_CONFIG.rollouts_drawn)
-            ],
-            color=NAVIGATION_CONFIG.rollout_color,
-            width=1.0,
-        )
-
-    def plan_line(self, state: State, *, optimal: Inputs) -> Rendering:
-        plan = self.dynamics.forward(optimal, state)
-        return render.lines(
-            name="plan",
-            label="Optimal plan",
-            strips=[path_from(state, plan)],
-            color=NAVIGATION_CONFIG.plan_color,
-            width=1.5,
-            pattern="dashed",
-        )
+        return [
+            path_from(state, rollouts.rollout(index))
+            for index in range(NAVIGATION_CONFIG.rollouts_drawn)
+        ]
 
 
 @dataclass
 class Navigation:
-    """Drives a unicycle across the docs map with Faran's MPPI planner. Each call to
-    `advance` runs one planner step and returns the frame to draw as JSON."""
+    """Drives a unicycle across the docs map with Faran's MPPI planner."""
 
     places: Positions
     obstacles: Circles
     state: State
     motion: Motion = field(default_factory=Resting)
     trail: Trail = field(default_factory=Trail)
+    planning: Planning = field(default_factory=Planning)
+    planning_time: Info = field(
+        default_factory=lambda: Info(label="Planning time", unit="ms")
+    )
     step_index: int = 0
 
     @staticmethod
     def from_layout(layout_json: str) -> "Navigation":
-        """Creates the navigation for the docs map layout, given as JSON with the
-        `places`, `obstacles` and `start` of the map in field units."""
+        """Creates the navigation for a docs map layout, given as the JSON of a `Layout`
+        in field units."""
         layout = msgspec.json.decode(layout_json, type=Layout)
         start = layout.start
         return Navigation(
@@ -240,87 +241,121 @@ class Navigation:
             ),
         )
 
-    def background(self) -> str:
-        """Returns the obstacles as a frame in JSON."""
-        angles = np.linspace(0.0, 2.0 * np.pi, 49)
-        circles = [
-            np.column_stack([x + r * np.cos(angles), y + r * np.sin(angles)])
-            for (x, y), r in zip(self.obstacles.centers, self.obstacles.radii)
-        ]
-        return CanvasRenderer.frame_json(
-            renderings=[
-                render.lines(
-                    name="obstacles",
-                    label="Obstacles",
-                    strips=circles,
-                    color=NAVIGATION_CONFIG.obstacle_color,
-                    width=1.0,
-                    pattern="dashed",
-                )
-            ]
-        )
-
     def aim(self, place: int) -> None:
-        """Starts planning towards the place with the given index."""
         self.motion = Moving.towards(self.places[place], obstacles=self.obstacles)
 
-    def advance(self) -> str:
-        """Runs one planner step towards the place aimed at, unless the unicycle has
-        stopped, and returns the step as JSON."""
-        self.step_index += 1
-        moved = self.motion.moving
-        start = position_of(self.state)
-        planning = self.move(start) if moved else []
-        self.trail.forget_faded(now=self.step_index)
-        return msgspec.json.encode(
-            self.step(start, planning=planning, moved=moved)
-        ).decode()
+    def arrive_instantly(self, place: int) -> Frame:
+        """Moves the unicycle to the place with the given index at once, without a
+        trail, and returns the frame of the arrival."""
+        self.aim(place)
+        while self.motion.moving:
+            _ = self.move()
+        self.trail = Trail()
+        return self.resting_frame()
 
-    def move(self, start: Position) -> Sequence[Rendering]:
-        self.state, planning = self.motion.step(self.state)
+    @property
+    def is_changing(self) -> bool:
+        return self.motion.moving or self.trail.fading
+
+    def description(self, *, frames: FrameProvider[Frame]) -> VisualizationDescription:
+        return VisualizationDescription(
+            time_step_size=NAVIGATION_CONFIG.time_step_size,
+            frames=frames,
+            background=[obstacle_lines(self.obstacles)],
+            info=[self.planning_time],
+            retention=retention.last(steps=1),
+        )
+
+    def advance(self) -> Frame:
+        planning_time = self.move() if self.motion.moving else self.rest()
+        self.trail.forget_faded(now=self.step_index)
+        return self.frame(planning_time=planning_time)
+
+    def move(self) -> float:
+        """Runs one planner step and returns how long it took, in milliseconds."""
+        self.step_index += 1
+        start = position_of(self.state)
+        with timed() as planning:
+            self.state, self.planning = self.motion.step(self.state)
         self.trail.extend(
             start=start, end=position_of(self.state), step=self.step_index
         )
-        return planning
+        return planning.milliseconds
 
-    def step(
-        self, start: Position, *, planning: Sequence[Rendering], moved: bool
-    ) -> Step:
-        return Step(
-            frame=frame_of(
-                [
-                    *(planning if self.motion.moving else []),
-                    *self.trail.settled_renderings(now=self.step_index, growing=moved),
-                ]
-            ),
-            motion=MotionFrames(
-                start=self.motion_frame(start, moved=moved),
-                end=self.motion_frame(position_of(self.state), moved=moved),
-            ),
-            moving=self.motion.moving,
-            fading=self.trail.fading,
-        )
+    def rest(self) -> float:
+        """Lets one step pass without planning, and returns the planning time of zero."""
+        self.step_index += 1
+        return 0.0
 
-    def motion_frame(self, position: Position, *, moved: bool) -> msgspec.Raw:
-        return frame_of(
-            [
-                *(self.trail.head_renderings(position) if moved else []),
-                render.dots(
-                    name="unicycle",
-                    label="Robot",
-                    positions=position[None, :],
-                    color=NAVIGATION_CONFIG.taken_color,
-                    size=8.0,
-                ),
-            ]
+    def resting_frame(self) -> Frame:
+        return self.frame(planning_time=0.0)
+
+    def frame(self, *, planning_time: float) -> Frame:
+        planning = self.planning if self.motion.moving else Planning()
+        return VisualizationDescription.Frame(
+            renderings=[
+                *planning_renderings(planning),
+                *self.trail.renderings(now=self.step_index),
+                unicycle_dot(position_of(self.state)),
+            ],
+            info={self.planning_time: planning_time},
         )
 
 
 def unicycle() -> Unicycle:
     return model.unicycle.dynamical(
-        time_step_size=NAVIGATION_CONFIG.time_step,
+        time_step_size=NAVIGATION_CONFIG.time_step_size,
         speed_limits=NAVIGATION_CONFIG.speed_limits,
         angular_velocity_limits=NAVIGATION_CONFIG.turn_rate_limits,
+    )
+
+
+def obstacle_lines(obstacles: Circles) -> Rendering:
+    return render.lines(
+        name="obstacles",
+        label="Obstacles",
+        strips=[
+            circle(center, radius=radius)
+            for center, radius in zip(obstacles.centers, obstacles.radii)
+        ],
+        color=NAVIGATION_CONFIG.obstacle_color,
+        width=1.0,
+        pattern="dashed",
+    )
+
+
+def circle(center: Position, *, radius: float) -> Positions:
+    angles = np.linspace(0.0, 2.0 * np.pi, CIRCLE_POINT_COUNT)
+    return center + radius * np.column_stack([np.cos(angles), np.sin(angles)])
+
+
+def planning_renderings(planning: Planning) -> list[Rendering]:
+    return [
+        render.lines(
+            name="rollouts",
+            label="Rollouts",
+            strips=planning.rollouts,
+            color=NAVIGATION_CONFIG.rollout_color,
+            width=1.0,
+        ),
+        render.lines(
+            name="plan",
+            label="Optimal plan",
+            strips=planning.plan,
+            color=NAVIGATION_CONFIG.plan_color,
+            width=1.5,
+            pattern="dashed",
+        ),
+    ]
+
+
+def unicycle_dot(position: Position) -> Rendering:
+    return render.dots(
+        name="unicycle",
+        label="Robot",
+        positions=position[None, :],
+        color=NAVIGATION_CONFIG.taken_color,
+        size=8.0,
     )
 
 
@@ -334,7 +369,3 @@ def position_of(state: State) -> Position:
 
 def path_from(state: State, states: types.unicycle.StateSequence) -> Positions:
     return np.vstack([position_of(state), np.column_stack([states.x(), states.y()])])
-
-
-def frame_of(renderings: Sequence[Rendering]) -> msgspec.Raw:
-    return msgspec.Raw(CanvasRenderer.frame_json(renderings=renderings))

@@ -59,7 +59,7 @@ def control_smoothing():
 
 def bicycle_model():
     return model.bicycle.dynamical(
-        time_step_size=CONFIG.time_step,
+        time_step_size=CONFIG.time_step_size,
         wheelbase=CONFIG.wheelbase,
         speed_limits=(0.0, 15.0),
         steering_limits=(-0.5, 0.5),

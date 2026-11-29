@@ -12,14 +12,41 @@ class Visualization:
     contents: bytes
 
 
+class FrameSink(Protocol):
+    def write(self, data: VisualizationData) -> None:
+        """Brings the output up to date with `data`."""
+        ...
+
+    def close(self) -> None:
+        """Finishes the output after the last frame."""
+        ...
+
+
+class Encoder(Protocol):
+    def encode(self, data: VisualizationData) -> bytes:
+        """Returns the data with all of its frames, as the start of a visualization."""
+        ...
+
+    def encode_frame(
+        self, frame: VisualizationData.Frame, *, data: VisualizationData
+    ) -> bytes:
+        """Returns one more frame of `data`, to append after the bytes returned before."""
+        ...
+
+
 class Renderer(Protocol):
     @property
     def name(self) -> str:
         """The name that a visualization file stores to tell which renderer opens it."""
         ...
 
-    def encode(self, data: VisualizationData, *, title: str) -> Visualization:
-        """Returns the visualization data as a visualization that `view` and `show` can open."""
+    def encoder(self, *, title: str) -> Encoder:
+        """Returns an encoder for one visualization, which the viewer shows as `title`."""
+        ...
+
+    def viewer(self, *, title: str) -> FrameSink:
+        """Opens a viewer that shows the frames written to the returned sink as they
+        are written."""
         ...
 
     def view(self, visualizations: Sequence[Visualization]) -> None:

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>$title</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                height: 100%;
+                background: #0f0d17;
+            }
+
+            #player {
+                height: 100%;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="player"></div>
+        <script>$engine</script>
+        <script>
+            const LIVE_FRAME_LIMIT = 10000;
+            const container = document.getElementById("player");
+            const frames = new EventSource(document.URL);
+            let data = "";
+            let mounted;
+
+            frames.addEventListener("data", (event) => {
+                data = event.data;
+            });
+            frames.addEventListener("frame", (event) => {
+                if (mounted === undefined) {
+                    const first = FaranCanvas.decode.dataWithFrame({ data, frame: event.data });
+                    mounted = FaranCanvas.player.mount(container, first, {
+                        autoplay: false,
+                        controls: true,
+                        frameLimit: LIVE_FRAME_LIMIT,
+                    });
+                } else {
+                    mounted.add(FaranCanvas.decode.frame(event.data));
+                }
+            });
+            frames.addEventListener("end", () => frames.close());
+        </script>
+    </body>
+</html>

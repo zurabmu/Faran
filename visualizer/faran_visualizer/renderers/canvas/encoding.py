@@ -3,8 +3,6 @@ import math
 
 import msgspec
 import numpy as np
-from jaxtyping import Float
-
 from faran_visualizer.array import Array
 from faran_visualizer.inputs import Types
 
@@ -21,6 +19,8 @@ from faran_visualizer.visualization import (
 )
 
 DECIMALS: Final = 3
+SIGNIFICANT_DIGITS: Final = 6
+LINE_END: Final = "\n"
 
 type ColorJson = tuple[int, int, int, int]
 type PointsJson = list[list[float]]
@@ -56,8 +56,10 @@ class RowJson(msgspec.Struct):
 
 
 class FrameJson(msgspec.Struct):
+    step: int
     renderings: list[LinesJson | DotsJson]
     info: list[RowJson]
+    samples: list[list[float]]
 
 
 class LineMarkJson(msgspec.Struct, tag_field="kind", tag="line"):
@@ -78,7 +80,6 @@ class LegendEntryJson(msgspec.Struct):
 
 class ChartLineJson(msgspec.Struct):
     name: str
-    values: list[float]
     style: LineStyleJson
 
 
@@ -90,32 +91,53 @@ class ChartJson(msgspec.Struct, rename="camel"):
     lines: list[ChartLineJson]
 
 
-class AnimationJson(msgspec.Struct, rename="camel"):
-    time_step: float
+class DataJson(msgspec.Struct, rename="camel"):
+    time_step_size: float
     background_color: ColorJson
     background: list[LinesJson | DotsJson]
-    frames: list[FrameJson]
     charts: list[ChartJson]
     legend: list[LegendEntryJson]
 
 
-def animation_json(data: VisualizationData) -> str:
-    """Returns the visualization data in the JSON form that the canvas engine draws."""
-    return encoded(
-        AnimationJson(
-            time_step=data.time_step,
+def data_lines(data: VisualizationData) -> str:
+    """Returns the visualization data in the form that the canvas engine renders."""
+    return "".join([data_line(data), *(frame_line(it) for it in data.frames)])
+
+
+def data_line(data: VisualizationData) -> str:
+    """Returns the visualization data without its frames, as one line."""
+    return line_of(
+        DataJson(
+            time_step_size=data.time_step_size,
             background_color=color_of(data.background_color),
             background=renderings_of(data.background),
-            frames=[frame_of(frame) for frame in data.frames],
             charts=[chart_of(chart) for chart in data.charts],
             legend=[entry_of(entry) for entry in data.legend],
         )
     )
 
 
+def frame_line(frame: VisualizationData.Frame) -> str:
+    """Returns one frame as one JSON line."""
+    return line_of(frame_of(frame))
+
+
+class SavedStepJson(msgspec.Struct):
+    step: int
+
+
+def steps_in(lines: str) -> list[int]:
+    _, *frames = lines.splitlines()
+    return [msgspec.json.decode(frame, type=SavedStepJson).step for frame in frames]
+
+
 def frame_json(frame: VisualizationData.Frame) -> str:
     """Returns one frame in the JSON form that the canvas engine draws."""
     return encoded(frame_of(frame))
+
+
+def line_of(value: msgspec.Struct) -> str:
+    return encoded(value) + LINE_END
 
 
 def encoded(value: msgspec.Struct) -> str:
@@ -124,8 +146,10 @@ def encoded(value: msgspec.Struct) -> str:
 
 def frame_of(frame: VisualizationData.Frame) -> FrameJson:
     return FrameJson(
+        step=frame.step,
         renderings=renderings_of(frame.renderings),
         info=[row_of(row) for row in frame.info],
+        samples=[significant_samples(samples) for samples in frame.samples],
     )
 
 
@@ -174,11 +198,7 @@ def chart_of(chart: VisualizationData.Chart) -> ChartJson:
         y_label=chart.y_label,
         scale=chart.scale,
         lines=[
-            ChartLineJson(
-                name=line.name,
-                values=values_of(line.values),
-                style=line_style_of(line.style),
-            )
+            ChartLineJson(name=line.name, style=line_style_of(line.style))
             for line in chart.lines
         ],
     )
@@ -194,12 +214,18 @@ def points_of(points: Points) -> PointsJson:
     return cast(PointsJson, rounded(points).tolist())
 
 
-def values_of(values: Float[Array, " N"]) -> list[float]:
-    return cast(list[float], rounded(values).tolist())
+def significant_samples(samples: Sequence[float]) -> list[float]:
+    # NOTE: Chart samples keep significant digits instead of decimals, so that small
+    # samples on a log scale stay above zero.
+    array = checked_finite(np.asarray(samples, dtype=float))
+    return [float(f"{sample:.{SIGNIFICANT_DIGITS}g}") for sample in array.tolist()]
 
 
 def rounded(values: Array) -> Array:
-    array = np.round(np.asarray(values, dtype=float), DECIMALS)
+    return checked_finite(np.round(np.asarray(values, dtype=float), DECIMALS))
+
+
+def checked_finite(array: Array) -> Array:
     assert np.all(np.isfinite(array)), (
         "Expected every coordinate and value of the visualization data to be finite, "
         f"but found {array[~np.isfinite(array)][:3].tolist()}."

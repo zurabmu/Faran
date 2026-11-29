@@ -49,12 +49,6 @@ class DrivingGeometry:
     def create(*, confidence_scale: float = 2.0) -> "DrivingGeometry":
         return DrivingGeometry(confidence_scale=confidence_scale)
 
-    def traveled_positions(
-        self, *, x: Float[Array, " T"], y: Float[Array, " T"], step: int
-    ) -> Points:
-        """Returns the positions from the first step up to and including `step`."""
-        return points_from(x[: step + 1], y[: step + 1])
-
     def positions_on(
         self, reference: Reference, *, path_parameters: Float[Array, " N"]
     ) -> Points:

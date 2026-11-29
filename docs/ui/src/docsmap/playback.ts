@@ -1,28 +1,32 @@
 import type { Frame } from "@engine";
-import { interpolateFrames } from "@/docsmap/interpolation";
-import { type Motion, STEP_MILLISECONDS } from "@/docsmap/messages";
+import { interpolate } from "@/docsmap/interpolation";
 
+const FIRST_STEP_MILLISECONDS = 45;
 const SMOOTHING = 0.2;
 const PAUSE_FACTOR = 4;
+const EMPTY_FRAME: Frame = { step: 0, renderings: [], info: [], samples: [] };
 
 /**
- * Plays the motion of each planner step until the next step arrives.
+ * Moves the renderings smoothly from the previous frame to the latest frame. The move takes about
+ * as long as the time between two frames.
  */
-export class MotionPlayback {
-    #motion: Motion = { start: { renderings: [], info: [] }, end: { renderings: [], info: [] } };
+export class FramePlayback {
+    #start: Frame = EMPTY_FRAME;
+    #end: Frame = EMPTY_FRAME;
     #startedAt = 0;
-    #stepMilliseconds = STEP_MILLISECONDS;
+    #stepMilliseconds = FIRST_STEP_MILLISECONDS;
     #animationFrame = 0;
 
     constructor(private readonly show: (frame: Frame) => void) {}
 
     /**
-     * Starts showing the motion of a new step, from its start.
+     * Starts moving from the latest frame to `frame`.
      */
-    play(motion: Motion): void {
+    play(frame: Frame): void {
         const now = performance.now();
         this.#measureStepTime(now - this.#startedAt);
-        this.#motion = motion;
+        this.#start = this.#end;
+        this.#end = frame;
         this.#startedAt = now;
         cancelAnimationFrame(this.#animationFrame);
         this.#showAt(now);
@@ -30,6 +34,8 @@ export class MotionPlayback {
 
     stop(): void {
         cancelAnimationFrame(this.#animationFrame);
+        this.#start = EMPTY_FRAME;
+        this.#end = EMPTY_FRAME;
     }
 
     #measureStepTime(sinceLastStep: number): void {
@@ -40,7 +46,7 @@ export class MotionPlayback {
 
     #showAt(time: number): void {
         const fraction = Math.min(1, Math.max(0, (time - this.#startedAt) / this.#stepMilliseconds));
-        this.show(interpolateFrames(this.#motion.start, this.#motion.end, fraction));
+        this.show(interpolate.frames(this.#start, this.#end, fraction));
         if (fraction < 1) this.#animationFrame = requestAnimationFrame((next) => this.#showAt(next));
     }
 }

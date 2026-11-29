@@ -1,11 +1,11 @@
 <script lang="ts">
     import type { Playback } from "@engine/playback.svelte";
 
-    let { playback }: { playback: Playback } = $props();
+    let { playback, shownStep, lastStep }: { playback: Playback; shownStep: number; lastStep: number } = $props();
 
-    const lastStep = $derived(playback.stepCount - 1);
-    const progressPercent = $derived((playback.step / Math.max(1, lastStep)) * 100);
-    const seconds = $derived((playback.step * playback.timeStep).toFixed(1));
+    const lastIndex = $derived(playback.stepCount - 1);
+    const progressPercent = $derived((playback.step / Math.max(1, lastIndex)) * 100);
+    const seconds = $derived((shownStep * playback.timeStepSize).toFixed(1));
 </script>
 
 <div class="controls">
@@ -21,13 +21,13 @@
     <input
         type="range"
         min="0"
-        max={lastStep}
+        max={lastIndex}
         value={playback.step}
         aria-label="Step"
         style:--progress="{progressPercent}%"
         oninput={(event) => playback.seek(Number(event.currentTarget.value))}
     />
-    <span class="readout">Step {playback.step} of {lastStep}, {seconds} s</span>
+    <span class="readout">Step {shownStep} of {lastStep}, {seconds} s</span>
 </div>
 
 <style>
@@ -120,7 +120,7 @@
         text-align: right;
     }
 
-    @container faran-animation (max-width: 40rem) {
+    @container faran-player (max-width: 40rem) {
         .controls {
             grid-row: 2;
         }

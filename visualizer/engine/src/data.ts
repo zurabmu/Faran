@@ -80,19 +80,18 @@ export interface Row {
 }
 
 /**
- * What is shown at one step. Later renderings are drawn on top.
+ * What is shown at one step. Later renderings are drawn on top. `samples` holds one list per chart,
+ * with the sample of each chart line at this step, in the order of the chart's lines.
  */
 export interface Frame {
+    readonly step: number;
     readonly renderings: readonly Rendering[];
     readonly info: readonly Row[];
+    readonly samples: readonly (readonly number[])[];
 }
 
-/**
- * One line of a chart, with one value per step.
- */
 export interface ChartLine {
     readonly name: string;
-    readonly values: readonly number[];
     readonly style: LineStyle;
 }
 
@@ -105,11 +104,11 @@ export interface Chart {
 }
 
 /**
- * An animation as the canvas renderer of `faran_visualizer` saves it. Background renderings are
- * drawn below the renderings of every frame.
+ * Visualization data as the canvas renderer of `faran_visualizer` saves it. The frames are in step
+ * order and may skip steps.
  */
-export interface Animation {
-    readonly timeStep: number;
+export interface VisualizationData {
+    readonly timeStepSize: number;
     readonly backgroundColor: Color;
     readonly background: readonly Rendering[];
     readonly frames: readonly Frame[];

@@ -119,6 +119,11 @@ class JaxAugmentedStateSequence[P: JaxStateSequence, V: JaxStateSequence](
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.inner.__array__(dtype=dtype)
 
+    def step(self, index: int) -> JaxAugmentedState[JaxState, JaxState]:
+        return JaxAugmentedState.of(
+            physical=self.physical.step(index), virtual=self.virtual.step(index)
+        )
+
     def batched(self) -> "JaxAugmentedStateBatch":
         return JaxAugmentedStateBatch(self.inner.batched())
 

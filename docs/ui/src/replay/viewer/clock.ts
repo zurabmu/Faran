@@ -37,16 +37,16 @@ export function readClock(recording: ViewerRecording): ReplayClock {
     const last = Number(steps.end);
     const start = Number(timeRange.start);
     const end = Number(timeRange.end);
-    const timeStep = last > first ? (end - start) / (last - first) : 0;
+    const timeStepSize = last > first ? (end - start) / (last - first) : 0;
     const time = Number(times.currentTime ?? timeRange.start);
     return {
         first,
         last,
-        step: timeStep === 0 ? first : first + Math.round((time - start) / timeStep),
+        step: timeStepSize === 0 ? first : first + Math.round((time - start) / timeStepSize),
         seconds: time / NANOSECONDS_PER_SECOND,
         endSeconds: end / NANOSECONDS_PER_SECOND,
         atEnd: time >= end,
-        timeAt: (step) => Math.round(start + (Math.min(Math.max(step, first), last) - first) * timeStep),
+        timeAt: (step) => Math.round(start + (Math.min(Math.max(step, first), last) - first) * timeStepSize),
     };
 }
 

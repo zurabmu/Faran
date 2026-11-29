@@ -30,6 +30,32 @@ mpcc_viz = visualizer.mpcc(
       show_root_heading: true
       heading_level: 3
 
+## frames
+
+::: faran_visualizer.frames
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - of
+        - stream
+
+## FrameStream
+
+::: faran_visualizer.FrameStream
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+## retention
+
+::: faran_visualizer.retention
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - last
+
 ## render
 
 ::: faran_visualizer.render
@@ -57,9 +83,9 @@ mpcc_viz = visualizer.mpcc(
         - create
         - __call__
 
-## MpccSimulationResult
+## MpccVisualizationDescription
 
-::: faran_visualizer.MpccSimulationResult
+::: faran_visualizer.MpccVisualizationDescription
     options:
       show_root_heading: true
       heading_level: 3
@@ -73,7 +99,7 @@ mpcc_viz = visualizer.mpcc(
       members:
         - create
         - __call__
-        - scene_of
+        - description_of
         - plots_from
 
 ## MpccPlots
@@ -100,8 +126,7 @@ mpcc_viz = visualizer.mpcc(
     options:
       show_root_heading: true
       heading_level: 3
-      members:
-        - line
+      members: false
 
 ### Plot.Chart
 

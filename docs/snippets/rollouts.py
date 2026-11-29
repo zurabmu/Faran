@@ -11,7 +11,13 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran_visualizer import Plot, VisualizationDescription, render, visualizer
+from faran_visualizer import (
+    Plot,
+    VisualizationDescription,
+    frames,
+    render,
+    visualizer,
+)
 
 TEMPERATURE = 50.0  # Try 5.0 or 5000.0.
 HORIZON = 30
@@ -82,11 +88,11 @@ path = reference.query(
     types.path_parameters(np.linspace(0, 30, 200)[:, None])
 ).positions
 
+
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step=0.1,
-            step_count=STEPS,
+            time_step_size=0.1,
             background=[
                 render.lines(
                     name="reference",
@@ -95,48 +101,56 @@ asyncio.run(
                     color="#f1e4ecaa",
                 )
             ],
-            at_step=lambda step: [
-                render.lines(
-                    name="rollouts/light",
-                    label="Rollouts at or below average weight",
-                    strips=[
-                        rollout_positions[step][:, :, m]
-                        for m in np.flatnonzero(~heavy[step])
-                    ],
-                    color="#7f83f040",
-                    width=1.0,
-                ),
-                render.lines(
-                    name="rollouts/heavy",
-                    label="Rollouts above average weight",
-                    strips=[
-                        rollout_positions[step][:, :, m]
-                        for m in np.flatnonzero(heavy[step])
-                    ],
-                    color="#ffa487",
-                    width=1.0,
-                ),
-                render.lines(
-                    name="optimal plan",
-                    label="Optimal plan",
-                    strips=[plans[step]],
-                    color="#a3a6ff",
-                    width=3.0,
-                ),
-                render.dots(
-                    name="vehicle",
-                    label="Vehicle",
-                    positions=positions[step][None],
-                    color="#ffd2c2",
-                    size=8.0,
-                ),
-            ],
             plots=[
-                Plot.line(
+                Plot(
                     name="Rollouts above average weight",
-                    values=np.array([mask.sum() for mask in heavy], dtype=float),
+                    lines=[
+                        heavy_count := Plot.Line(label="Rollouts above average weight")
+                    ],
                 )
             ],
+            frames=frames.of(
+                VisualizationDescription.Frame(
+                    renderings=[
+                        render.lines(
+                            name="rollouts/light",
+                            label="Rollouts at or below average weight",
+                            strips=[
+                                rollout_positions[step][:, :, m]
+                                for m in np.flatnonzero(~heavy[step])
+                            ],
+                            color="#7f83f040",
+                            width=1.0,
+                        ),
+                        render.lines(
+                            name="rollouts/heavy",
+                            label="Rollouts above average weight",
+                            strips=[
+                                rollout_positions[step][:, :, m]
+                                for m in np.flatnonzero(heavy[step])
+                            ],
+                            color="#ffa487",
+                            width=1.0,
+                        ),
+                        render.lines(
+                            name="optimal plan",
+                            label="Optimal plan",
+                            strips=[plans[step]],
+                            color="#a3a6ff",
+                            width=3.0,
+                        ),
+                        render.dots(
+                            name="vehicle",
+                            label="Vehicle",
+                            positions=positions[step][None],
+                            color="#ffd2c2",
+                            size=8.0,
+                        ),
+                    ],
+                    lines={heavy_count: float(heavy[step].sum())},
+                )
+                for step in range(STEPS)
+            ),
         ),
         key="rollouts",
     )

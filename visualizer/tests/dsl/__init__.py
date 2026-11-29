@@ -1,9 +1,10 @@
 from .visualization import Visualization as Visualization
 from .renderers import (
     CapturingRenderer as CapturingRenderer,
+    StubBrowser as StubBrowser,
     StubRenderer as StubRenderer,
 )
-from .capture import Visualize as Visualize, files as files
+from .capture import Streaming as Streaming, Visualize as Visualize, files as files
 from .backends import (
     Backend as Backend,
     JaxBackend as JaxBackend,
@@ -15,5 +16,5 @@ from .mpcc import (
     StubRisk as StubRisk,
     StubWeights as StubWeights,
 )
-from .plots import plots as plots
 from .measure import measure as measure
+from .frames import robot as robot

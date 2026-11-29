@@ -1,33 +1,29 @@
-from typing import Callable, Sequence
+from typing import Callable
 
-from faran_visualizer import (
-    MpccPlots,
-    MpccSimulationResult,
-    MpccVisualizer,
-    Plot,
-    Plots,
-)
-from tests.dsl import MpccData, plots
+from faran_visualizer import MpccPlots, MpccVisualizer, Plot
+from tests.dsl import MpccData, Visualize
 
 from pytest import approx, mark
 
-import numpy as np
 
-
-def test_that_progress_is_plotted_with_the_path_length_as_upper_bound(
-    mpcc: MpccData,
+async def test_that_progress_is_plotted_with_the_path_length_as_bound(
+    mpcc: MpccData, visualize: Visualize
 ) -> None:
-    result = mpcc.result(
-        states=mpcc.states(x=[0.0, 1.0], path_parameters=[2.0, 4.0]), path_length=20.0
+    description = mpcc.description(
+        frames_of_steps=[
+            mpcc.frame(x=0.0, path_parameter=2.0),
+            mpcc.frame(x=1.0, path_parameter=4.0),
+        ],
+        path_length=20.0,
     )
-    mpcc_visualizer = MpccVisualizer.create()
+    progress = MpccVisualizer.create().plots_from(description).progress
 
-    progress = mpcc_visualizer.plots_from(result).progress
+    visualization = await visualize.mpcc(description)
 
     (line,) = progress.lines
     (bound,) = progress.bounds
-    assert line.values == approx(np.array([2.0, 4.0]))
-    assert bound.values == approx(20.0)
+    assert visualization.samples(of=line) == approx([2.0, 4.0])
+    assert visualization.samples(of=bound) == approx([20.0, 20.0])
 
 
 @mark.parametrize(
@@ -46,20 +42,24 @@ def test_that_progress_is_plotted_with_the_path_length_as_upper_bound(
     ],
     ids=["contouring error", "lag error"],
 )
-def test_that_the_maximum_error_is_plotted_as_upper_and_lower_bounds(
+async def test_that_the_maximum_error_is_plotted_as_upper_and_lower_bounds(
     mpcc: MpccData,
+    visualize: Visualize,
     max_contouring_error: float | None,
     max_lag_error: float | None,
     error_plot: Callable[[MpccPlots], Plot],
 ) -> None:
-    result = mpcc.result(
+    description = mpcc.description(
         max_contouring_error=max_contouring_error, max_lag_error=max_lag_error
     )
-    mpcc_visualizer = MpccVisualizer.create()
+    error = error_plot(MpccVisualizer.create().plots_from(description))
 
-    error = error_plot(mpcc_visualizer.plots_from(result))
+    visualization = await visualize.mpcc(description)
 
-    assert plots.bound_values(error) == approx([-0.5, 0.5])
+    assert sorted(visualization.samples(of=bound) for bound in error.bounds) == [
+        approx([-0.5, -0.5]),
+        approx([0.5, 0.5]),
+    ]
 
 
 @mark.parametrize(
@@ -70,129 +70,106 @@ def test_that_the_maximum_error_is_plotted_as_upper_and_lower_bounds(
 def test_that_errors_have_no_bounds_without_a_maximum_error(
     mpcc: MpccData, error_plot: Callable[[MpccPlots], Plot]
 ) -> None:
-    mpcc_visualizer = MpccVisualizer.create()
-
-    error = error_plot(mpcc_visualizer.plots_from(mpcc.result()))
+    error = error_plot(MpccVisualizer.create().plots_from(mpcc.description()))
 
     assert len(error.bounds) == 0
 
 
-def test_that_the_tracking_errors_are_plotted_at_each_step(
-    mpcc: MpccData,
+async def test_that_the_tracking_errors_of_each_frame_are_plotted(
+    mpcc: MpccData, visualize: Visualize
 ) -> None:
-    result = mpcc.result(contouring_errors=[0.1, -0.2], lag_errors=[0.3, 0.4])
-    mpcc_visualizer = MpccVisualizer.create()
+    description = mpcc.description(
+        frames_of_steps=[
+            mpcc.frame(contouring_error=0.1, lag_error=0.3),
+            mpcc.frame(x=1.0, contouring_error=-0.2, lag_error=0.4),
+        ]
+    )
+    plots = MpccVisualizer.create().plots_from(description)
 
-    plots = mpcc_visualizer.plots_from(result)
+    visualization = await visualize.mpcc(description)
 
     (contouring,) = plots.contouring_error.lines
     (lag,) = plots.lag_error.lines
-    assert contouring.values == approx(np.array([0.1, -0.2]))
-    assert lag.values == approx(np.array([0.3, 0.4]))
+    assert visualization.samples(of=contouring) == approx([0.1, -0.2])
+    assert visualization.samples(of=lag) == approx([0.3, 0.4])
 
 
-def test_that_the_weighted_and_median_risk_of_the_rollouts_are_plotted(
-    mpcc: MpccData,
+async def test_that_the_weighted_and_median_risk_of_the_rollouts_are_plotted(
+    mpcc: MpccData, visualize: Visualize
 ) -> None:
-    result = mpcc.result(
-        risks=[
-            mpcc.risk([[1.0, 2.0, 6.0], [1.0, 2.0, 6.0]]),
-            mpcc.risk([[0.5, 1.0, 1.5], [0.5, 1.0, 1.5]]),
+    description = mpcc.description(
+        plots=lambda plots: [*plots.default, plots.risk],
+        frames_of_steps=[
+            mpcc.frame(
+                risk=mpcc.risk([[1.0, 2.0, 6.0], [1.0, 2.0, 6.0]]),
+                control=mpcc.control(weights=[0.5, 0.5, 0.0]),
+            ),
+            mpcc.frame(
+                risk=mpcc.risk([[0.5, 1.0, 1.5], [0.5, 1.0, 1.5]]),
+                control=mpcc.control(weights=[0.0, 0.0, 1.0]),
+            ),
         ],
-        controls=[
-            mpcc.control(weights=[0.5, 0.5, 0.0]),
-            mpcc.control(weights=[0.0, 0.0, 1.0]),
+    )
+    risk = MpccVisualizer.create().plots_from(description).risk
+
+    visualization = await visualize.mpcc(description)
+
+    selected, median = risk.lines
+    assert visualization.samples(of=selected) == approx([3.0, 3.0])
+    assert visualization.samples(of=median) == approx([4.0, 2.0])
+
+
+async def test_that_zero_risk_is_plotted_as_a_small_positive_number(
+    mpcc: MpccData, visualize: Visualize
+) -> None:
+    description = mpcc.description(
+        plots=lambda plots: [*plots.default, plots.risk],
+        frames_of_steps=[
+            mpcc.frame(
+                risk=mpcc.risk([[0.0, 0.0]]), control=mpcc.control(weights=[0.5, 0.5])
+            )
         ],
     )
+    risk = MpccVisualizer.create().plots_from(description).risk
+
+    visualization = await visualize.mpcc(description)
+
+    assert all(visualization.samples(of=line)[0] > 0.0 for line in risk.lines)
+    assert all(visualization.band_samples(of=band)[0][0] > 0.0 for band in risk.bands)
+
+
+def test_that_only_the_selected_plots_are_shown(mpcc: MpccData) -> None:
+    description = mpcc.description(plots=lambda plots: [plots.progress])
     mpcc_visualizer = MpccVisualizer.create()
 
-    risk = mpcc_visualizer.plots_from(result).risk
+    shown = mpcc_visualizer.description_of(description).plots
 
-    assert risk is not None
+    assert [plot.name for plot in shown] == [
+        mpcc_visualizer.plots_from(description).progress.name
+    ]
 
-    assert plots.has_line(risk, values=[3.0, 3.0])
-    assert plots.has_line(risk, values=[4.0, 2.0])
 
-
-def test_that_zero_risk_is_plotted_as_a_small_positive_value(
-    mpcc: MpccData,
+async def test_that_extra_plots_are_shown_after_the_default_plots(
+    mpcc: MpccData, visualize: Visualize
 ) -> None:
-    result = mpcc.result(
-        risks=[mpcc.risk([[0.0, 0.0]]), mpcc.risk([[0.0, 0.0]])],
-        controls=[mpcc.control(weights=[0.5, 0.5])] * 2,
+    speed = Plot.Line(label="Speed")
+    speed_plot = Plot(name="Speed", lines=[speed])
+    description = mpcc.description(
+        frames_of_steps=[
+            mpcc.frame(lines={speed: 1.0}),
+            mpcc.frame(x=1.0, lines={speed: 2.0}),
+        ],
+        plots=lambda plots: [*plots.default, speed_plot],
     )
+
+    visualization = await visualize.mpcc(description)
+
+    assert visualization.samples(of=speed) == approx([1.0, 2.0])
+    assert MpccVisualizer.create().description_of(description).plots[-1] is speed_plot
+
+
+async def test_that_only_mpcc_descriptions_can_be_visualized(mpcc: MpccData) -> None:
     mpcc_visualizer = MpccVisualizer.create()
 
-    risk = mpcc_visualizer.plots_from(result).risk
-
-    assert risk is not None
-
-    assert all(np.all(line.values > 0.0) for line in risk.lines)
-    assert all(np.all(band.lower > 0.0) for band in risk.bands)
-
-
-@mark.parametrize(
-    ["risks", "weights"],
-    [
-        (risks := None, weights := None),
-        (risks := [[[1.0]], [[1.0]]], weights := None),
-        (risks := None, weights := [[1.0], [1.0]]),
-        (risks := [], weights := []),
-    ],
-    ids=["neither", "only risks", "only controls", "empty"],
-)
-def test_that_risk_is_not_plotted_without_both_risks_and_controls(
-    mpcc: MpccData,
-    risks: Sequence[Sequence[Sequence[float]]] | None,
-    weights: Sequence[Sequence[float]] | None,
-) -> None:
-    result = mpcc.result(
-        risks=None if risks is None else [mpcc.risk(it) for it in risks],
-        controls=None
-        if weights is None
-        else [mpcc.control(weights=it) for it in weights],
-    )
-    mpcc_visualizer = MpccVisualizer.create()
-
-    assert mpcc_visualizer.plots_from(result).risk is None
-
-
-def test_that_only_the_selected_plots_are_shown(
-    mpcc: MpccData,
-) -> None:
-    speed = Plot.line(name="Speed", values=np.array([1.0, 2.0]))
-    mpcc_visualizer = MpccVisualizer.create(plots=lambda plots, result: [speed])
-
-    description = mpcc_visualizer.description_of(mpcc.result())
-
-    assert description.plots == [speed]
-
-
-def test_that_extra_plots_are_shown_after_the_default_plots(
-    mpcc: MpccData,
-) -> None:
-    speed = Plot.line(name="Speed", values=np.array([1.0, 2.0]))
-    mpcc_visualizer = MpccVisualizer.create(
-        plots=lambda plots, result: [*plots.all, speed]
-    )
-
-    description = mpcc_visualizer.description_of(mpcc.result())
-
-    assert description.plots[-1] is speed
-    assert len(description.plots) > 1
-
-
-def test_that_the_plot_selection_receives_the_simulation_result(
-    mpcc: MpccData,
-) -> None:
-    received: list[MpccSimulationResult] = []
-
-    def select(plots: MpccPlots, result: MpccSimulationResult) -> Plots:
-        received.append(result)
-        return plots.all
-
-    result = mpcc.result()
-    MpccVisualizer.create(plots=select).description_of(result)
-
-    (received_result,) = received
-    assert received_result is result
+    assert await mpcc_visualizer.can_visualize(mpcc.description())
+    assert not await mpcc_visualizer.can_visualize("not a description")

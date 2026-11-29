@@ -1,6 +1,6 @@
 <script lang="ts">
-    import type { LineMark, Mark } from "@engine/animation";
-    import { cssColor, dashesFor } from "@engine/style";
+    import type { LineMark, Mark } from "@engine/data";
+    import { style } from "@engine/style";
 
     const WIDTH = 28;
     const HEIGHT = 14;
@@ -9,7 +9,7 @@
     let { marks }: { marks: readonly Mark[] } = $props();
 
     function dashArrayOf(mark: LineMark): string | undefined {
-        const dashes = dashesFor(mark.pattern, mark.width);
+        const dashes = style.dashesFor(mark.pattern, mark.width);
         const isSolid = dashes.length === 0;
         return isSolid ? undefined : dashes.join(" ");
     }
@@ -23,12 +23,12 @@
                 y1={HEIGHT / 2}
                 x2={WIDTH - LINE_INSET}
                 y2={HEIGHT / 2}
-                stroke={cssColor(mark.color)}
+                stroke={style.cssColor(mark.color)}
                 stroke-width={mark.width}
                 stroke-dasharray={dashArrayOf(mark)}
             />
         {:else}
-            <circle cx={WIDTH / 2} cy={HEIGHT / 2} r={mark.size / 2} fill={cssColor(mark.color)} />
+            <circle cx={WIDTH / 2} cy={HEIGHT / 2} r={mark.size / 2} fill={style.cssColor(mark.color)} />
         {/if}
     {/each}
 </svg>

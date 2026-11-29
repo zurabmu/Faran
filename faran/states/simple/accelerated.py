@@ -91,6 +91,9 @@ class JaxSimpleStateSequence(JaxStateSequence):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self._numpy_array
 
+    def step(self, index: int) -> JaxSimpleState:
+        return JaxSimpleState(self.array[index])
+
     def batched(self) -> "JaxSimpleStateBatch":
         return JaxSimpleStateBatch.wrap(array=self.array[..., jnp.newaxis])
 

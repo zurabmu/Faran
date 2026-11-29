@@ -1,13 +1,13 @@
 <script lang="ts">
     import uPlotStyles from "uplot/dist/uPlot.min.css?raw";
-    import type { Chart, Row } from "@engine/animation";
+    import type { Chart, Frame, Row } from "@engine/data";
     import ChartFigure from "@engine/player/ChartFigure.svelte";
-    import { formatValue } from "@engine/player/format";
+    import { format } from "@engine/player/format";
 
-    let { rows, charts, step, seek }: { rows: readonly Row[]; charts: readonly Chart[]; step: number; seek: (step: number) => void } = $props();
+    let { rows, charts, frames, index, seek }: { rows: readonly Row[]; charts: readonly Chart[]; frames: readonly Frame[]; index: number; seek: (index: number) => void } = $props();
 
     function valueWithUnit(row: Row): string {
-        const value = formatValue(row.value);
+        const value = format.value(row.value);
         const hasUnit = row.unit !== "";
         return hasUnit ? `${value} ${row.unit}` : value;
     }
@@ -25,8 +25,8 @@
             {/each}
         </tbody>
     </table>
-    {#each charts as chart (chart.id)}
-        <ChartFigure {chart} {step} {seek} />
+    {#each charts as chart, chartIndex (chart.id)}
+        <ChartFigure {chart} {chartIndex} {frames} {index} {seek} />
     {/each}
 </aside>
 
@@ -60,7 +60,7 @@
         text-align: right;
     }
 
-    @container faran-animation (max-width: 40rem) {
+    @container faran-player (max-width: 40rem) {
         .side {
             border-left: none;
             border-top: 1px solid var(--rule);

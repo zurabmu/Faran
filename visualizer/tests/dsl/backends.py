@@ -16,6 +16,13 @@ type JaxStates = types.jax.augmented.StateSequence[
     types.jax.bicycle.StateSequence, types.jax.simple.StateSequence
 ]
 type States = NumPyStates | JaxStates
+type NumPyState = types.numpy.augmented.State[
+    types.numpy.bicycle.State, types.numpy.simple.State
+]
+type JaxState = types.jax.augmented.State[
+    types.jax.bicycle.State, types.jax.simple.State
+]
+type State = NumPyState | JaxState
 type Reference = Trajectory[types.numpy.PathParameters, ReferencePoints]
 
 
@@ -34,6 +41,11 @@ class Backend(Protocol):
 
     def reference(self, *, path_length: float) -> Reference:
         """Returns a straight reference along the x axis."""
+        ...
+
+    def state(self, *, x: float, y: float, path_parameter: float) -> State:
+        """Returns a bicycle state with zero heading and speed, augmented with a path
+        parameter."""
         ...
 
     def no_inputs(self) -> ControlInputSequence:
@@ -59,6 +71,12 @@ class NumPyBackend:
     def reference(self, *, path_length: float) -> Reference:
         return trajectory.numpy.line(start=(0.0, 0.0), end=(path_length, 0.0))
 
+    def state(self, *, x: float, y: float, path_parameter: float) -> NumPyState:
+        return types.numpy.augmented.state.of(
+            physical=types.numpy.bicycle.state.create(x=x, y=y, heading=0.0, speed=0.0),
+            virtual=types.numpy.simple.state(np.array([path_parameter])),
+        )
+
     def no_inputs(self) -> ControlInputSequence:
         return types.numpy.bicycle.control_input_sequence(np.zeros((1, 2)))
 
@@ -82,6 +100,12 @@ class JaxBackend:
 
     def reference(self, *, path_length: float) -> Reference:
         return trajectory.jax.line(start=(0.0, 0.0), end=(path_length, 0.0))
+
+    def state(self, *, x: float, y: float, path_parameter: float) -> JaxState:
+        return types.jax.augmented.state.of(
+            physical=types.jax.bicycle.state.create(x=x, y=y, heading=0.0, speed=0.0),
+            virtual=types.jax.simple.state(self.array([path_parameter])),
+        )
 
     def no_inputs(self) -> ControlInputSequence:
         return types.jax.bicycle.control_input_sequence(self.array(np.zeros((1, 2))))

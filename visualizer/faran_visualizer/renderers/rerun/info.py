@@ -1,23 +1,17 @@
 from typing import Sequence
 
 from faran_visualizer.renderers.rerun.entities import entities
-from faran_visualizer.renderers.rerun.timeline import Timeline
 from faran_visualizer.visualization import VisualizationData
 
 import rerun as rr
 
 
-def log_info(
-    stream: rr.RecordingStream, data: VisualizationData, *, timeline: Timeline
-) -> None:
-    for step, frame in enumerate(data.frames):
-        timeline.set_step(stream, step=step)
-        stream.log(
-            entities.info,
-            rr.TextDocument(
-                markdown_table(frame.info), media_type=rr.MediaType.MARKDOWN
-            ),
-        )
+def log_info(stream: rr.RecordingStream, *, frame: VisualizationData.Frame) -> None:
+    """Logs the info table of the frame at the step that is set on the stream."""
+    stream.log(
+        entities.info,
+        rr.TextDocument(markdown_table(frame.info), media_type=rr.MediaType.MARKDOWN),
+    )
 
 
 def markdown_table(rows: Sequence[VisualizationData.InfoRow]) -> str:

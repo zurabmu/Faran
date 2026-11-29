@@ -1,12 +1,12 @@
 from typing import Sequence
 from dataclasses import dataclass
 
-from faran_visualizer.visualization import VisualizationData, Visualization
+from faran_visualizer.visualization import Encoder, FrameSink, Visualization
 
 
 @dataclass(frozen=True)
 class RerunRenderer:
-    """Saves animations as Rerun visualizations and opens them in the Rerun viewer.
+    """Saves visualizations as Rerun recordings and opens them in the Rerun viewer.
     It needs the `rerun` extra: `pip install faran-visualizer[rerun]`.
 
     Attributes:
@@ -20,10 +20,15 @@ class RerunRenderer:
     def name(self) -> str:
         return "rerun"
 
-    def encode(self, data: VisualizationData, *, title: str) -> Visualization:
-        from faran_visualizer.renderers.rerun.visualization import encoded
+    def encoder(self, *, title: str) -> Encoder:
+        from faran_visualizer.renderers.rerun.visualization import RerunEncoder
 
-        return Visualization(title=title, contents=encoded(data, title=title))
+        return RerunEncoder.create(title=title)
+
+    def viewer(self, *, title: str) -> FrameSink:
+        from faran_visualizer.renderers.rerun.visualization import RerunViewer
+
+        return RerunViewer.spawn(title=title)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         """Opens the visualizations in the Rerun viewer and returns when it closes."""

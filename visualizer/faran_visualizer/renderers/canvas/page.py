@@ -16,7 +16,14 @@ def page_html(visualization: Visualization) -> str:
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
         title=escape(visualization.title),
         engine=engine_bundle(),
-        animation=script_safe(visualization.contents.decode("utf-8")),
+        visualization=script_safe(visualization.contents.decode("utf-8")),
+    )
+
+
+def live_page_html(*, title: str) -> str:
+    """Returns the HTML page of the live canvas viewer."""
+    return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
+        title=escape(title), engine=engine_bundle()
     )
 
 

@@ -1,8 +1,13 @@
 const SIGNIFICANT_DIGITS = 3;
 
 /**
- * Returns a value as the player shows it, rounded to three significant digits.
+ * Formats values as the player shows them.
  */
-export function formatValue(value: number): string {
-    return Number(value.toPrecision(SIGNIFICANT_DIGITS)).toString();
-}
+export const format = {
+    /**
+     * Returns a value as the player shows it, rounded to three significant digits.
+     */
+    value(value: number): string {
+        return Number(value.toPrecision(SIGNIFICANT_DIGITS)).toString();
+    },
+};

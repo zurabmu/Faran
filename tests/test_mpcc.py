@@ -21,12 +21,18 @@ from faran import (
     risk,
 )
 from faran_visualizer import (
-    MpccSimulationResult,
+    MpccVisualizationDescription,
     visualizer,
     configure as configure_visualizer,
 )
 
-from tests.utilities import VisualizationData, project_root
+from tests.utilities import (
+    MpccStates,
+    VisualizationData,
+    mpcc_frames,
+    mpcc_plots,
+    project_root,
+)
 from tests.examples import mpcc, reference, obstacles, sampling, weights
 from pytest import mark, fixture
 from tests.dsl import backends
@@ -236,7 +242,7 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
 ](
-    visualization: VisualizationData[MpccSimulationResult],
+    visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
         StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
     ],
@@ -272,14 +278,14 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
     errors = registry.get(error_metric)
 
     visualization.data_is(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[it.optimal for it in trajectories],
-            nominal_trajectories=[it.nominal for it in trajectories],
-            contouring_errors=errors.contouring,
-            lag_errors=errors.lag,
             time_step_size=model.time_step_size,
+            frames=mpcc_frames(
+                states=registry.data(access.states.assume(MpccStates).require()),
+                errors=errors,
+                trajectories=trajectories,
+            ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 2.5),
@@ -430,7 +436,7 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
 ](
-    visualization: VisualizationData[MpccSimulationResult],
+    visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
         StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
     ],
@@ -480,24 +486,25 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
     collision = registry.get(collision_metric)
 
     visualization.data_is(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[it.optimal for it in trajectories],
-            nominal_trajectories=[it.nominal for it in trajectories],
-            contouring_errors=errors.contouring,
-            lag_errors=errors.lag,
             time_step_size=model.time_step_size,
+            frames=mpcc_frames(
+                states=registry.data(access.states.assume(MpccStates).require()),
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_observations=registry.data(access.obstacle_observations),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
+            ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 5.0),
             max_lag_error=(max_lag_error := 7.5),
-            obstacles=registry.data(access.obstacle_states.require()),
-            obstacle_observations=registry.data(access.obstacle_observations),
-            obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
-            controls=registry.data(access.controls.require()),
-            risks=registry.data(access.risks),
             boundary=configuration.boundary,
+            plots=mpcc_plots(with_risk=registry.data(access.risks) is not None),
         )
     ).seed_is(configuration_name)
 
@@ -559,7 +566,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
 ](
-    visualization: VisualizationData[MpccSimulationResult],
+    visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
         StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
     ],
@@ -614,23 +621,24 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     collision = registry.get(collision_metric)
 
     visualization.data_is(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[it.optimal for it in trajectories],
-            nominal_trajectories=[it.nominal for it in trajectories],
-            contouring_errors=errors.contouring,
-            lag_errors=errors.lag,
             time_step_size=model.time_step_size,
+            frames=mpcc_frames(
+                states=registry.data(access.states.assume(MpccStates).require()),
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
+            ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 5.0),
             max_lag_error=(max_lag_error := 7.0),
-            obstacles=registry.data(access.obstacle_states.require()),
-            obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
-            controls=registry.data(access.controls.require()),
-            risks=registry.data(access.risks),
             boundary=configuration.boundary,
+            plots=mpcc_plots(with_risk=registry.data(access.risks) is not None),
         )
     ).seed_is(configuration_name)
 
@@ -690,7 +698,7 @@ def test_that_planner_avoids_pedestrians[
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
 ](
-    visualization: VisualizationData[MpccSimulationResult],
+    visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccUnicyclePlannerConfiguration[
         StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
     ],
@@ -740,25 +748,26 @@ def test_that_planner_avoids_pedestrians[
     collision = registry.get(collision_metric)
 
     visualization.data_is(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[it.optimal for it in trajectories],
-            nominal_trajectories=[it.nominal for it in trajectories],
-            contouring_errors=errors.contouring,
-            lag_errors=errors.lag,
             time_step_size=model.time_step_size,
+            frames=mpcc_frames(
+                states=registry.data(access.states.assume(MpccStates).require()),
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
+            ),
             vehicle_type="circle",
             vehicle_radius=configuration.vehicle_radius,
             obstacle_shape="circle",
             obstacle_radius=configuration.obstacle_radius,
             max_contouring_error=(max_contouring_error := 5.0),
             max_lag_error=(max_lag_error := 7.5),
-            obstacles=registry.data(access.obstacle_states.require()),
-            obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
-            controls=registry.data(access.controls.require()),
-            risks=registry.data(access.risks),
             boundary=configuration.boundary,
+            plots=mpcc_plots(with_risk=registry.data(access.risks) is not None),
         )
     ).seed_is(configuration_name)
 

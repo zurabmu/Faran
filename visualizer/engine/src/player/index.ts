@@ -1,1 +1,1 @@
-export { type MountedAnimation, mountAnimation } from "@engine/player/mount";
+export { type MountedPlayer, player } from "@engine/player/mount.svelte";

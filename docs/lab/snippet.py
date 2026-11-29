@@ -5,10 +5,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-import anyio.to_thread
 from faran_visualizer import CanvasRenderer, configure, read
 
 from .theme import dusk
+from .threads import replaced, threadless
 
 type Scheduled = list[asyncio.Future[Any]]
 
@@ -18,8 +18,9 @@ class SnippetVisualizationError(Exception):
 
 
 async def run_snippet(source: str) -> str:
-    """Runs a documentation snippet as `__main__` and returns the JSON of the one
-    visualization it saved. Leaves the visualizer configured for the canvas renderer.
+    """Runs a documentation snippet as `__main__` and returns the one visualization that
+    the snippet saved, in the format of the canvas renderer. Leaves the visualizer configured for
+    the canvas renderer.
 
     Raises:
         SnippetVisualizationError: If the snippet saved no visualization or more than one.
@@ -43,13 +44,10 @@ async def run_as_main(source: str) -> None:
 
 @contextmanager
 def running_loop_only() -> Iterator[Scheduled]:
-    # Pyodide has no threads and cannot start a second event loop, so the snippet's
-    # coroutines and the visualizer's thread work run on the running loop instead.
+    # Pyodide cannot start a second event loop, so the snippet's coroutines run on the
+    # running loop instead.
     scheduled: Scheduled = []
-    with (
-        replaced(asyncio, "run", scheduling_into(scheduled)),
-        replaced(anyio.to_thread, "run_sync", run_in_calling_thread),
-    ):
+    with replaced(asyncio, "run", scheduling_into(scheduled)), threadless():
         yield scheduled
 
 
@@ -58,22 +56,6 @@ def scheduling_into(scheduled: Scheduled) -> Callable[..., None]:
         scheduled.append(asyncio.ensure_future(main))
 
     return schedule
-
-
-async def run_in_calling_thread(
-    function: Callable[..., Any], *arguments: Any, **_: object
-) -> Any:
-    return function(*arguments)
-
-
-@contextmanager
-def replaced(owner: object, name: str, replacement: object) -> Iterator[None]:
-    original = getattr(owner, name)
-    setattr(owner, name, replacement)
-    try:
-        yield
-    finally:
-        setattr(owner, name, original)
 
 
 def visualization_in(output: Path) -> str:

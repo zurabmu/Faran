@@ -107,7 +107,7 @@ def create():
 from dataclasses import dataclass
 
 from faran import MpccErrorMetricResult, access
-from faran_visualizer import MpccSimulationResult
+from faran_visualizer import MpccVisualizationDescription, frames
 
 type AugmentedState = types.augmented.State[
     types.bicycle.State,
@@ -120,7 +120,7 @@ class Result:
     """Outcome of a planning simulation."""
 
     final_state: AugmentedState
-    visualization: MpccSimulationResult
+    visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
 
     # --8<-- [end:result]
@@ -143,15 +143,23 @@ class Result:
 def extract_simulation_results(current_state, registry, error_metric):
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
+    state_sequence = registry.data(access.states.require())
+    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 
-    visualization = MpccSimulationResult(
+    visualization = MpccVisualizationDescription(
         reference=REFERENCE,
-        states=registry.data(access.states.require()),
-        optimal_trajectories=[it.optimal for it in trajectories],
-        nominal_trajectories=[it.nominal for it in trajectories],
-        contouring_errors=errors.contouring,
-        lag_errors=errors.lag,
         time_step_size=TIME_STEP,
+        frames=frames.of(
+            MpccVisualizationDescription.Frame(
+                state=state,
+                traveled=states[: step + 1],
+                contouring_error=float(errors.contouring[step]),
+                lag_error=float(errors.lag[step]),
+                optimal=trajectory.optimal,
+                nominal=trajectory.nominal,
+            )
+            for step, (state, trajectory) in enumerate(zip(states, trajectories))
+        ),
         wheelbase=WHEELBASE,
         vehicle_width=VEHICLE_WIDTH,
         max_contouring_error=2.5,

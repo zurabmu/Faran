@@ -1,4 +1,4 @@
-from typing import Callable, Sequence, Protocol
+from typing import AsyncIterator, Mapping, Protocol, Sequence
 from dataclasses import dataclass, field
 
 from faran import (
@@ -39,10 +39,15 @@ from faran_visualizer.driving import (
 )
 from faran_visualizer.inputs import Plot, Plots, Road, Types
 from faran_visualizer.visualization import (
+    FrameProvider,
+    FrameRetention,
+    Info,
     Renderer,
     Rendering,
     Points,
     VisualizationDescription,
+    default_retention,
+    numbered,
 )
 from faran_visualizer.theme import Theme
 
@@ -50,6 +55,9 @@ from jaxtyping import Float
 
 import numpy as np
 
+type PhysicalState = types.numpy.bicycle.State | types.jax.bicycle.State
+type VirtualState = types.numpy.simple.State | types.jax.simple.State
+type AugmentedState = types.augmented.State[PhysicalState, VirtualState]
 type PhysicalStateSequence = (
     types.numpy.bicycle.StateSequence | types.jax.bicycle.StateSequence
 )
@@ -60,12 +68,32 @@ type AugmentedStateSequence = types.augmented.State[
     PhysicalStateSequence, VirtualStateSequence
 ]
 type PathParameters = types.numpy.PathParameters
-type ObstacleStateValues = Float[Array, "T K"] | Float[JaxArray, "T K"]
-type ObstacleCovariances = Float[Array, "T D_x D_x K"] | Float[JaxArray, "T D_x D_x K"]
-type TrackingErrors = Float[Array, " T"] | Float[JaxArray, " T"]
+type ObstaclePoseValues = Float[Array, " K"] | Float[JaxArray, " K"]
+type ObstacleStateValues = Float[Array, "H K"] | Float[JaxArray, "H K"]
+type ObstacleCovariances = Float[Array, "H D_x D_x K"] | Float[JaxArray, "H D_x D_x K"]
+
+MINIMUM_PLOTTED_RISK = 1e-10
+
+
+class ObstaclePoses(Protocol):
+    """The poses of the obstacles at one step."""
+
+    def x(self) -> ObstaclePoseValues:
+        """Returns the x-coordinates of the obstacles."""
+        ...
+
+    def y(self) -> ObstaclePoseValues:
+        """Returns the y-coordinates of the obstacles."""
+        ...
+
+    def heading(self) -> ObstaclePoseValues:
+        """Returns the headings of the obstacles."""
+        ...
 
 
 class ObstacleStates(Protocol):
+    """The states of the obstacles over a horizon."""
+
     def x(self) -> ObstacleStateValues:
         """Returns the x-coordinates of the obstacles."""
         ...
@@ -86,16 +114,67 @@ class ObstacleStates(Protocol):
 
 
 @dataclass(kw_only=True, frozen=True)
-class MpccSimulationResult:
-    """Data for one simulation where an MPCC problem formulation was used for
-    the trajectory planning of an automated driving vehicle.
+class MpccPlots:
+    """The plots `MpccVisualizer` creates for one visualization description.
+
+    Attributes:
+        progress: The path parameter, with the path length as a bound.
+        tracking_errors: The chart of the contouring and lag errors.
+        contouring_error: The contouring error, bounded by its maximum if given.
+        lag_error: The lag error, bounded by its maximum if given.
+        risk: The risk of the selected and median rollouts. Every frame must hold a
+            control and a risk when the risk plot is shown.
+    """
+
+    progress: Plot
+    tracking_errors: Plot.Chart
+    contouring_error: Plot
+    lag_error: Plot
+    risk: Plot
+
+    @property
+    def default(self) -> list[Plot | Plot.Chart]:
+        """The plots `MpccVisualizer` shows by default, in order."""
+        return [self.progress, self.tracking_errors]
+
+
+class PlotSelection(Protocol):
+    def __call__(self, plots: MpccPlots, /) -> Plots:
+        """Returns the plots to show, in order, given the `plots` that `MpccVisualizer`
+        creates.
+
+        Example:
+            Show the risk plot and the speed of the ego after the default plots:
+
+            ```python
+            speed = Plot.Line(label="Speed")
+
+            MpccVisualizationDescription(
+                ...,
+                plots=lambda plots: [
+                    *plots.default,
+                    plots.risk,
+                    Plot(name="Speed", lines=[speed], unit="m/s"),
+                ],
+            )
+            ```
+        """
+        ...
+
+
+def default_plots(plots: MpccPlots) -> Plots:
+    return plots.default
+
+
+@dataclass(kw_only=True, frozen=True)
+class MpccVisualizationDescription:
+    """What to show for a simulation where an MPCC problem formulation was used for the
+    trajectory planning of an automated driving vehicle.
 
     Attributes:
         reference: The reference path the ego follows.
-        states: The ego states. The first virtual state must be the path parameter.
-        contouring_errors: The contouring error at each step, in meters.
-        lag_errors: The lag error at each step, in meters.
         time_step_size: The time between two steps, in seconds.
+        frames: Provides one frame per step.
         wheelbase: The length of the boxes rendered for the ego and obstacles, in
             meters. Required when either is rendered as a box.
         vehicle_width: The width of the boxes rendered for the ego and obstacles, in
@@ -111,28 +190,15 @@ class MpccSimulationResult:
             `vehicle_type` is `"circle"`.
         obstacle_radius: The radius of the obstacles, in meters. Required when
             `obstacle_shape` is `"circle"`.
-        optimal_trajectories: The optimal plan of each step.
-        nominal_trajectories: The nominal plan of each step. Rendered only together
-            with `optimal_trajectories`.
-        obstacles: The obstacle states at each step.
-        obstacle_observations: The observed obstacle states at each step. Rendered
-            only together with `obstacles`.
-        obstacle_forecasts: The forecast of the obstacle states at each step. Rendered
-            only together with `obstacles`. The first two state dimensions of a
-            covariance must be x and y.
-        controls: The control of each step. Its rollout weights are used for the
-            risk plot.
-        risks: The risk of each rollout at each step. The risk plot is rendered only
-            when both `risks` and `controls` are given.
         network: The lanes to render.
         boundary: The corridor boundary to render.
+        plots: Chooses the plots to show.
+        retention: Decides which frames are kept.
     """
 
     reference: Trajectory[PathParameters, ReferencePoints]
-    states: AugmentedStateSequence
-    contouring_errors: TrackingErrors
-    lag_errors: TrackingErrors
     time_step_size: float
+    frames: "FrameProvider[MpccVisualizationDescription.Frame]"
     wheelbase: float | None = None
     vehicle_width: float | None = None
     max_contouring_error: float | None = None
@@ -141,90 +207,137 @@ class MpccSimulationResult:
     obstacle_shape: Types.ObstacleShape = "rectangle"
     vehicle_radius: float | None = None
     obstacle_radius: float | None = None
-    optimal_trajectories: Sequence[AugmentedStateSequence] | None = None
-    nominal_trajectories: Sequence[AugmentedStateSequence] | None = None
-    obstacles: ObstacleStates | None = None
-    obstacle_observations: ObstacleStates | None = None
-    obstacle_forecasts: Sequence[ObstacleStates] | None = None
-    controls: Sequence[Control[ControlInputSequence, Weights]] | None = None
-    risks: Sequence[Risk] | None = None
-    network: Road.Network | None = None
+    network: Road.Network = field(default_factory=Road.Network.empty)
     boundary: ExplicitBoundary | None = None
+    plots: PlotSelection = default_plots
+    retention: FrameRetention = field(default_factory=default_retention)
+
+    @dataclass(kw_only=True, frozen=True)
+    class Frame:
+        """A description of one simulation step. A rendered part must exist in every
+        frame, so it cannot disappear midway.
+
+        Attributes:
+            state: The ego state. The first virtual state must be the path parameter.
+            traveled: The ego states up to and including this step.
+            contouring_error: The contouring error of the ego, in meters.
+            lag_error: The lag error of the ego, in meters.
+            optimal: The optimal plan of the step.
+            nominal: The nominal plan of the step. Rendered only together with
+                `optimal`.
+            obstacles: The obstacle poses at the step.
+            observations: The observed obstacle poses at the step. Rendered only
+                together with `obstacles`.
+            forecast: The forecast of the obstacle states over the horizon. Rendered
+                only together with `obstacles`. The first two state dimensions of a
+                covariance must be x and y.
+            control: The control of the step. Its rollout weights are used for the
+                risk plot.
+            risk: The risk of each rollout over the horizon, for the risk plot.
+            lines: The sample of each line of the added plots.
+            bands: The lower and upper sample of each band of the added plots.
+            bounds: The sample of each bound of the added plots.
+        """
+
+        state: AugmentedState
+        traveled: Sequence[AugmentedState]
+        contouring_error: float
+        lag_error: float
+        optimal: AugmentedStateSequence | None = None
+        nominal: AugmentedStateSequence | None = None
+        obstacles: ObstaclePoses | None = None
+        observations: ObstaclePoses | None = None
+        forecast: ObstacleStates | None = None
+        control: Control[ControlInputSequence, Weights] | None = None
+        risk: Risk | None = None
+        lines: Mapping[Plot.Line, float] = field(default_factory=dict)
+        bands: Mapping[Plot.Band, tuple[float, float]] = field(default_factory=dict)
+        bounds: Mapping[Plot.Bound, float] = field(default_factory=dict)
 
 
 @dataclass(kw_only=True, frozen=True)
-class MpccPlots:
-    """The plots `MpccVisualizer` creates for one simulation result.
+class PlotParts:
+    """The parts of the plots that `MpccVisualizer` creates."""
 
-    Attributes:
-        progress: The path parameter, with the path length as a bound.
-        tracking_errors: The chart of the contouring and lag errors.
-        contouring_error: The contouring error, bounded by its maximum if given.
-        lag_error: The lag error, bounded by its maximum if given.
-        risk: The risk of the selected and median rollouts, or None without risks
-            and controls.
-    """
+    plots: MpccPlots
+    progress: Plot.Line
+    path_length: Plot.Bound
+    contouring_error: Plot.Line
+    contouring_bounds: Mapping[Plot.Bound, float]
+    lag_error: Plot.Line
+    lag_bounds: Mapping[Plot.Bound, float]
+    selected_risk: Plot.Line
+    median_risk: Plot.Line
+    wide_risk_band: Plot.Band
+    narrow_risk_band: Plot.Band
 
-    progress: Plot
-    tracking_errors: Plot.Chart
-    contouring_error: Plot
-    lag_error: Plot
-    risk: Plot | None
-
-    @property
-    def all(self) -> list[Plot | Plot.Chart]:
-        """The plots in the order `MpccVisualizer` shows them by default."""
-        return [
-            self.progress,
-            self.tracking_errors,
-            *([self.risk] if self.risk is not None else []),
-        ]
-
-
-class PlotSelection(Protocol):
-    def __call__(self, plots: MpccPlots, result: MpccSimulationResult, /) -> Plots:
-        """Returns the plots to show for `result`, given the `plots` that
-        `MpccVisualizer` creates for it. Return other plots to override them, or
-        add to `MpccPlots.all` to extend them.
-
-        Example:
-            Show the speed of the ego after the default plots:
-
-            ```python
-            MpccVisualizer.create(
-                plots=lambda plots, result: [
-                    *plots.all,  # show the default plots first
-                    Plot.line(
-                        name="Speed",
-                        values=np.asarray(result.states.physical.speed()),
-                        unit="m/s",
+    @staticmethod
+    def of(description: MpccVisualizationDescription) -> "PlotParts":
+        contouring_bounds = symmetric_bounds(description.max_contouring_error)
+        lag_bounds = symmetric_bounds(description.max_lag_error)
+        plots = MpccPlots(
+            progress=Plot(
+                name="Path Progress",
+                unit="m",
+                lines=[progress := Plot.Line(label="Progress")],
+                bounds=[path_length := Plot.Bound(label="Path Length")],
+            ),
+            tracking_errors=Plot.Chart(
+                name="Tracking Errors",
+                unit="m",
+                plots=[
+                    contouring_error := Plot(
+                        name="Contouring Error",
+                        lines=[contouring_line := Plot.Line(label="Contouring Error")],
+                        bounds=list(contouring_bounds),
                     ),
-                ]
-            )
-            ```
-        """
-        ...
-
-
-type FramePart = Callable[[int], list[Rendering]]
-"""Returns the renderings of one part of the scene at a step."""
-
-
-def _all_plots(plots: MpccPlots, result: MpccSimulationResult) -> Plots:
-    return plots.all
+                    lag_error := Plot(
+                        name="Lag Error",
+                        lines=[lag_line := Plot.Line(label="Lag Error")],
+                        bounds=list(lag_bounds),
+                    ),
+                ],
+            ),
+            contouring_error=contouring_error,
+            lag_error=lag_error,
+            risk=Plot(
+                name="Risk",
+                scale="log",
+                lines=[
+                    selected_risk := Plot.Line(label="Selected"),
+                    median_risk := Plot.Line(label="Median"),
+                ],
+                bands=[
+                    wide_risk_band := Plot.Band(label="10-90%"),
+                    narrow_risk_band := Plot.Band(label="25-75%"),
+                ],
+            ),
+        )
+        return PlotParts(
+            plots=plots,
+            progress=progress,
+            path_length=path_length,
+            contouring_error=contouring_line,
+            contouring_bounds=contouring_bounds,
+            lag_error=lag_line,
+            lag_bounds=lag_bounds,
+            selected_risk=selected_risk,
+            median_risk=median_risk,
+            wide_risk_band=wide_risk_band,
+            narrow_risk_band=narrow_risk_band,
+        )
 
 
 @dataclass(kw_only=True, frozen=True)
 class MpccVisualizer:
-    """Visualizer for MPCC simulation results.
+    """Visualizer for MPCC simulations.
 
     Attributes:
-        inner: The visualizer that saves the converted simulation result.
+        inner: The visualizer that saves the converted visualization description.
         reference_sample_count: The number of points rendered along the reference path.
         boundary_sample_count: The number of points rendered along each corridor
             boundary.
         styles: How each part of the scene is drawn.
-        plots: Chooses the plots to show for each simulation result.
         geometry: Computes the positions and outlines that are rendered.
     """
 
@@ -232,7 +345,6 @@ class MpccVisualizer:
     reference_sample_count: int
     boundary_sample_count: int
     styles: Styles
-    plots: PlotSelection = _all_plots
     geometry: DrivingGeometry = field(default_factory=DrivingGeometry.create)
 
     @staticmethod
@@ -242,250 +354,209 @@ class MpccVisualizer:
         reference_sample_count: int = 200,
         boundary_sample_count: int = 100,
         output_directory: OutputPath | None = None,
-        plots: PlotSelection = _all_plots,
         theme: Theme | None = None,
         renderer: Renderer | None = None,
+        view: bool | None = None,
     ) -> "MpccVisualizer":
         """Creates a visualizer that saves visualizations in
-        `<output_directory>/<output>`, in the colors of `theme`, with `renderer`.
-        Omitted configuration values are taken from the global configuration."""
+        `<output_directory>/<output>`, in the colors of `theme`, with `renderer`, and
+        opens the renderer's viewer if `view` is true. Omitted configuration values
+        are taken from the global configuration."""
         inner = SimulationVisualizer.create(
             output=output,
             output_directory=output_directory,
             theme=theme,
             renderer=renderer,
+            view=view,
         )
         return MpccVisualizer(
             inner=inner,
             reference_sample_count=reference_sample_count,
             boundary_sample_count=boundary_sample_count,
             styles=Styles.of(inner.theme),
-            plots=plots,
         )
 
-    async def __call__(self, data: MpccSimulationResult, *, key: str) -> None:
-        """Saves the simulation as the visualization file `<output>/<key>.frn`."""
-        await self.inner(self.description_of(data), key=key)
+    async def __call__(
+        self, description: MpccVisualizationDescription, *, key: str
+    ) -> None:
+        """Saves the simulation as the visualization file `<output>/<key>.frn`, writing
+        each frame as it is provided."""
+        await self.inner(self.description_of(description), key=key)
 
     async def can_visualize(self, data: object) -> bool:
-        return isinstance(data, MpccSimulationResult)
+        return isinstance(data, MpccVisualizationDescription)
 
-    def description_of(self, result: MpccSimulationResult) -> VisualizationDescription:
-        """Converts the simulation result into the visualization description that
-        `SimulationVisualizer` shows."""
-        path_parameters = self._path_parameters_from(result)
-        parts = [
-            self._ego_path_part(result),
-            *self._plan_parts(result),
-            *self._obstacle_parts(result),
-            self._ghost_part(result, path_parameters=path_parameters),
-            self._ego_body_part(result),
-        ]
+    def plots_from(self, description: MpccVisualizationDescription) -> MpccPlots:
+        """Returns the plots `MpccVisualizer` creates for the visualization description."""
+        return PlotParts.of(description).plots
+
+    def description_of(
+        self, description: MpccVisualizationDescription
+    ) -> VisualizationDescription:
+        """Converts the MPCC visualization description into the visualization
+        description that `SimulationVisualizer` shows. The frames are converted as
+        they are provided."""
+        parts = PlotParts.of(description)
         return VisualizationDescription(
-            time_step=result.time_step_size,
-            step_count=len(path_parameters),
-            background=self._background_from(result),
-            at_step=lambda step: [
-                rendering for part in parts for rendering in part(step)
+            time_step_size=description.time_step_size,
+            frames=MpccFrames(visualizer=self, description=description, parts=parts),
+            background=self._background_from(description),
+            plots=description.plots(parts.plots),
+            info=list(ego_info.rows),
+            retention=description.retention,
+        )
+
+    def frame_of(
+        self,
+        frame: MpccVisualizationDescription.Frame,
+        *,
+        description: MpccVisualizationDescription,
+        parts: "PlotParts",
+        step: int,
+    ) -> VisualizationDescription.Frame:
+        """Converts one MPCC frame into a frame of the visualization description."""
+        risk = risk_samples(frame, parts=parts)
+        return VisualizationDescription.Frame(
+            renderings=[
+                traveled_path(positions_traveled(frame), styles=self.styles),
+                *self._plans_of(frame),
+                *self._obstacles_of(frame, description=description),
+                self._ghost_of(frame, description=description),
+                *self._ego_of(frame, description=description),
             ],
-            plots=self.plots(self.plots_from(result), result),
-            info=ego_info(
-                time_step=result.time_step_size,
-                x=np.asarray(result.states.physical.x()),
-                y=np.asarray(result.states.physical.y()),
-                heading=np.asarray(result.states.physical.heading()),
-                path_parameters=path_parameters,
-                path_length=result.reference.path_length,
-            ),
+            lines={**tracking_samples(frame, parts=parts), **risk.lines, **frame.lines},
+            bands={**risk.bands, **frame.bands},
+            bounds={**guide_samples(description, parts=parts), **frame.bounds},
+            info=info_samples(frame, description=description, step=step),
         )
 
-    def plots_from(self, result: MpccSimulationResult) -> MpccPlots:
-        """Returns the plots `MpccVisualizer` creates for the simulation result."""
-        return MpccPlots(
-            progress=Plot(
-                name="Path Progress",
-                unit="m",
-                lines=[
-                    Plot.Line(
-                        label="Progress", values=self._path_parameters_from(result)
-                    )
-                ],
-                bounds=[
-                    Plot.Bound(label="Path Length", values=result.reference.path_length)
-                ],
+    def _ghost_of(
+        self,
+        frame: MpccVisualizationDescription.Frame,
+        *,
+        description: MpccVisualizationDescription,
+    ) -> Rendering:
+        return ghost(
+            self.geometry.positions_on(
+                description.reference,
+                path_parameters=np.array([path_parameter_of(frame.state)]),
             ),
-            tracking_errors=Plot.Chart(
-                name="Tracking Errors",
-                unit="m",
-                plots=[
-                    contouring_error := Plot(
-                        name="Contouring Error",
-                        lines=[
-                            Plot.Line(
-                                label="Contouring Error",
-                                values=np.asarray(result.contouring_errors).flatten(),
-                            )
-                        ],
-                        bounds=_symmetric_bounds(result.max_contouring_error),
-                    ),
-                    lag_error := Plot(
-                        name="Lag Error",
-                        lines=[
-                            Plot.Line(
-                                label="Lag Error",
-                                values=np.asarray(result.lag_errors).flatten(),
-                            )
-                        ],
-                        bounds=_symmetric_bounds(result.max_lag_error),
-                    ),
-                ],
-            ),
-            contouring_error=contouring_error,
-            lag_error=lag_error,
-            risk=self._risk_plot_from(result),
-        )
-
-    def _background_from(self, result: MpccSimulationResult) -> list[Rendering]:
-        return [
-            *self._road_from(result),
-            reference(
-                self.geometry.samples_of(
-                    result.reference, sample_count=self.reference_sample_count
-                ),
-                styles=self.styles,
-            ),
-            *self._boundaries_from(result),
-        ]
-
-    def _road_from(self, result: MpccSimulationResult) -> list[Rendering]:
-        if (network := result.network) is None:
-            return []
-
-        return road(
-            surfaces=[self.geometry.lane_surface(lane) for lane in network.lanes],
-            edges_by_pattern=self.geometry.marked_edges(network),
             styles=self.styles,
         )
 
-    def _boundaries_from(self, result: MpccSimulationResult) -> list[Rendering]:
-        if (boundary := result.boundary) is None:
+    def _ego_of(
+        self,
+        frame: MpccVisualizationDescription.Frame,
+        *,
+        description: MpccVisualizationDescription,
+    ) -> list[Rendering]:
+        x, y, heading = pose_of(frame.state)
+        return ego_body(
+            Poses(x=np.array([x]), y=np.array([y]), heading=np.array([heading])),
+            shape=self.geometry.vehicle_shape(
+                description.vehicle_type, sizes=sizes_of(description)
+            ),
+            styles=self.styles,
+        )
+
+    def _background_from(
+        self, description: MpccVisualizationDescription
+    ) -> list[Rendering]:
+        return [
+            *road(
+                surfaces=[
+                    self.geometry.lane_surface(lane)
+                    for lane in description.network.lanes
+                ],
+                edges_by_pattern=self.geometry.marked_edges(description.network),
+                styles=self.styles,
+            ),
+            reference(
+                self.geometry.samples_of(
+                    description.reference, sample_count=self.reference_sample_count
+                ),
+                styles=self.styles,
+            ),
+            *self._boundaries_from(description),
+        ]
+
+    def _boundaries_from(
+        self, description: MpccVisualizationDescription
+    ) -> list[Rendering]:
+        if (boundary := description.boundary) is None:
             return []
 
         return [
             boundaries(
-                left=_positions_in(
+                left=positions_in(
                     boundary.left(sample_count=self.boundary_sample_count)
                 ),
-                right=_positions_in(
+                right=positions_in(
                     boundary.right(sample_count=self.boundary_sample_count)
                 ),
                 styles=self.styles,
             )
         ]
 
-    def _ego_path_part(self, result: MpccSimulationResult) -> FramePart:
-        x = np.asarray(result.states.physical.x())
-        y = np.asarray(result.states.physical.y())
-        return lambda step: [
-            traveled_path(
-                self.geometry.traveled_positions(x=x, y=y, step=step),
+    def _plans_of(self, frame: MpccVisualizationDescription.Frame) -> list[Rendering]:
+        if (optimal := frame.optimal) is None:
+            return []
+
+        return [
+            *optimal_plan(positions_of(optimal), styles=self.styles),
+            *(
+                nominal_plan(positions_of(nominal), styles=self.styles)
+                if (nominal := frame.nominal) is not None
+                else []
+            ),
+        ]
+
+    def _obstacles_of(
+        self,
+        frame: MpccVisualizationDescription.Frame,
+        *,
+        description: MpccVisualizationDescription,
+    ) -> list[Rendering]:
+        if (obstacles := frame.obstacles) is None:
+            return []
+
+        return [
+            *self._forecast_of(frame),
+            *obstacle_bodies(
+                self._present(obstacles),
+                shape=self.geometry.obstacle_shape(
+                    description.obstacle_shape, sizes=sizes_of(description)
+                ),
                 styles=self.styles,
-            )
-        ]
-
-    def _ego_body_part(self, result: MpccSimulationResult) -> FramePart:
-        x = np.asarray(result.states.physical.x())
-        y = np.asarray(result.states.physical.y())
-        heading = np.asarray(result.states.physical.heading())
-        shape = self.geometry.vehicle_shape(
-            result.vehicle_type, sizes=_sizes_of(result)
-        )
-        return lambda step: ego_body(
-            Poses(
-                x=x[step : step + 1],
-                y=y[step : step + 1],
-                heading=heading[step : step + 1],
             ),
-            shape=shape,
-            styles=self.styles,
-        )
-
-    def _ghost_part(
-        self, result: MpccSimulationResult, *, path_parameters: Float[Array, " T"]
-    ) -> FramePart:
-        positions = self.geometry.positions_on(
-            result.reference, path_parameters=path_parameters
-        )
-        return lambda step: [ghost(positions[step : step + 1], styles=self.styles)]
-
-    def _path_parameters_from(self, result: MpccSimulationResult) -> Float[Array, " T"]:
-        # NOTE: We assume the first virtual dimension is the path parameter.
-        return np.asarray(result.states.virtual)[:, 0]
-
-    def _plan_parts(self, result: MpccSimulationResult) -> list[FramePart]:
-        if (optimal := result.optimal_trajectories) is None:
-            return []
-
-        return [
-            lambda step: optimal_plan(_positions_of(optimal[step]), styles=self.styles),
-            *self._nominal_plan_parts(result),
-        ]
-
-    def _nominal_plan_parts(self, result: MpccSimulationResult) -> list[FramePart]:
-        if (nominal := result.nominal_trajectories) is None:
-            return []
-
-        return [
-            lambda step: nominal_plan(_positions_of(nominal[step]), styles=self.styles)
-        ]
-
-    def _obstacle_parts(self, result: MpccSimulationResult) -> list[FramePart]:
-        if (obstacles := result.obstacles) is None:
-            return []
-
-        shape = self.geometry.obstacle_shape(
-            result.obstacle_shape, sizes=_sizes_of(result)
-        )
-        return [
-            *self._forecast_parts(result),
-            lambda step: obstacle_bodies(
-                self._present_at(obstacles, step=step), shape=shape, styles=self.styles
+            *(
+                observations(self._present(observed), styles=self.styles)
+                if (observed := frame.observations) is not None
+                else []
             ),
-            *self._observation_parts(result),
         ]
 
-    def _forecast_parts(self, result: MpccSimulationResult) -> list[FramePart]:
-        if (predicted := result.obstacle_forecasts) is None:
+    def _forecast_of(
+        self, frame: MpccVisualizationDescription.Frame
+    ) -> list[Rendering]:
+        if (forecast := frame.forecast) is None:
             return []
 
         return [
-            lambda step: [
-                uncertainties(self._ellipses_of(predicted[step]), styles=self.styles)
-            ],
-            lambda step: forecasts(
+            uncertainties(self._ellipses_of(forecast), styles=self.styles),
+            *forecasts(
                 self.geometry.forecast_paths(
-                    x=np.asarray(predicted[step].x()),
-                    y=np.asarray(predicted[step].y()),
+                    x=np.asarray(forecast.x()), y=np.asarray(forecast.y())
                 ),
                 styles=self.styles,
             ),
         ]
 
-    def _observation_parts(self, result: MpccSimulationResult) -> list[FramePart]:
-        if (observed := result.obstacle_observations) is None:
-            return []
-
-        return [
-            lambda step: observations(
-                self._present_at(observed, step=step), styles=self.styles
-            )
-        ]
-
-    def _present_at(self, obstacles: ObstacleStates, *, step: int) -> Poses:
+    def _present(self, obstacles: ObstaclePoses) -> Poses:
         return self.geometry.present(
-            x=np.asarray(obstacles.x())[step],
-            y=np.asarray(obstacles.y())[step],
-            heading=np.asarray(obstacles.heading())[step],
+            x=np.asarray(obstacles.x()),
+            y=np.asarray(obstacles.y()),
+            heading=np.asarray(obstacles.heading()),
         )
 
     def _ellipses_of(self, forecast: ObstacleStates) -> Strips:
@@ -498,76 +569,130 @@ class MpccVisualizer:
             covariance=np.asarray(covariance),
         )
 
-    def _risk_plot_from(self, result: MpccSimulationResult) -> Plot | None:
-        if (
-            result.risks is None
-            or result.controls is None
-            or len(result.risks) == 0
-            or len(result.controls) == 0
-        ):
-            return None
 
-        risks = np.stack([np.asarray(risk) for risk in result.risks], axis=0).sum(
-            axis=1
-        )
-        weights = np.stack(
-            [
-                np.asarray(control.debug.trajectory_weights)
-                for control in result.controls
-            ],
-            axis=0,
-        )
+@dataclass(frozen=True)
+class MpccFrames:
+    """Converts the MPCC frames of a description into frames of a visualization
+    description as they are provided."""
 
-        # NOTE: avoid zero risks for log scale plotting
-        risks = np.maximum(risks, 1e-10)
-        selected = (risks * weights).sum(axis=1)
+    visualizer: MpccVisualizer
+    description: MpccVisualizationDescription
+    parts: PlotParts
 
-        return Plot(
-            name="Risk",
-            scale="log",
-            lines=[
-                Plot.Line(label="Selected", values=selected),
-                Plot.Line(label="Median", values=np.median(risks, axis=1)),
-            ],
-            bands=[
-                Plot.Band(
-                    label="10-90%",
-                    lower=np.percentile(risks, 10, axis=1),
-                    upper=np.percentile(risks, 90, axis=1),
-                ),
-                Plot.Band(
-                    label="25-75%",
-                    lower=np.percentile(risks, 25, axis=1),
-                    upper=np.percentile(risks, 75, axis=1),
-                ),
-            ],
-        )
+    async def __call__(self) -> AsyncIterator[VisualizationDescription.Frame]:
+        async for step, frame in numbered(self.description.frames()):
+            yield self.visualizer.frame_of(
+                frame, description=self.description, parts=self.parts, step=step
+            )
 
 
-def _symmetric_bounds(maximum: float | None) -> list[Plot.Bound]:
-    if maximum is None:
-        return []
-
-    return [
-        Plot.Bound(label="Upper Bound", values=maximum),
-        Plot.Bound(label="Lower Bound", values=-maximum),
-    ]
+@dataclass(kw_only=True, frozen=True)
+class RiskSamples:
+    lines: Mapping[Plot.Line, float]
+    bands: Mapping[Plot.Band, tuple[float, float]]
 
 
-def _sizes_of(result: MpccSimulationResult) -> Sizes:
-    return Sizes(
-        wheelbase=result.wheelbase,
-        vehicle_width=result.vehicle_width,
-        vehicle_radius=result.vehicle_radius,
-        obstacle_radius=result.obstacle_radius,
+def risk_samples(
+    frame: MpccVisualizationDescription.Frame, *, parts: PlotParts
+) -> RiskSamples:
+    if frame.risk is None or frame.control is None:
+        return RiskSamples(lines={}, bands={})
+
+    risks = np.maximum(np.asarray(frame.risk).sum(axis=0), MINIMUM_PLOTTED_RISK)
+    weights = np.asarray(frame.control.debug.trajectory_weights)
+    return RiskSamples(
+        lines={
+            parts.selected_risk: float((risks * weights).sum()),
+            parts.median_risk: float(np.median(risks)),
+        },
+        bands={
+            parts.wide_risk_band: percentiles(risks, lower=10, upper=90),
+            parts.narrow_risk_band: percentiles(risks, lower=25, upper=75),
+        },
     )
 
 
-def _positions_of(trajectory: AugmentedStateSequence) -> Points:
+def percentiles(
+    risks: Float[Array, " M"], *, lower: float, upper: float
+) -> tuple[float, float]:
+    return (float(np.percentile(risks, lower)), float(np.percentile(risks, upper)))
+
+
+def tracking_samples(
+    frame: MpccVisualizationDescription.Frame, *, parts: PlotParts
+) -> dict[Plot.Line, float]:
+    return {
+        parts.progress: path_parameter_of(frame.state),
+        parts.contouring_error: frame.contouring_error,
+        parts.lag_error: frame.lag_error,
+    }
+
+
+def guide_samples(
+    description: MpccVisualizationDescription, *, parts: PlotParts
+) -> dict[Plot.Bound, float]:
+    return {
+        parts.path_length: description.reference.path_length,
+        **parts.contouring_bounds,
+        **parts.lag_bounds,
+    }
+
+
+def info_samples(
+    frame: MpccVisualizationDescription.Frame,
+    *,
+    description: MpccVisualizationDescription,
+    step: int,
+) -> dict[Info, float]:
+    x, y, heading = pose_of(frame.state)
+    return ego_info.samples(
+        x=x,
+        y=y,
+        heading=heading,
+        path_parameter=path_parameter_of(frame.state),
+        path_length=description.reference.path_length,
+        time=step * description.time_step_size,
+    )
+
+
+def path_parameter_of(state: AugmentedState) -> float:
+    return float(np.asarray(state.virtual)[0])
+
+
+def positions_traveled(frame: MpccVisualizationDescription.Frame) -> Points:
+    return np.array([pose_of(state)[:2] for state in frame.traveled])
+
+
+def pose_of(state: AugmentedState) -> tuple[float, float, float]:
+    # NOTE: The bicycle state array starts with the x, y and heading of the ego.
+    x, y, heading = np.asarray(state.physical)[:3]
+    return float(x), float(y), float(heading)
+
+
+def symmetric_bounds(maximum: float | None) -> dict[Plot.Bound, float]:
+    if maximum is None:
+        return {}
+
+    return {
+        Plot.Bound(label="Upper Bound"): maximum,
+        Plot.Bound(label="Lower Bound"): -maximum,
+    }
+
+
+def sizes_of(description: MpccVisualizationDescription) -> Sizes:
+    return Sizes(
+        wheelbase=description.wheelbase,
+        vehicle_width=description.vehicle_width,
+        vehicle_radius=description.vehicle_radius,
+        obstacle_radius=description.obstacle_radius,
+    )
+
+
+def positions_of(trajectory: AugmentedStateSequence) -> Points:
     return points_from(
         np.asarray(trajectory.physical.x()), np.asarray(trajectory.physical.y())
     )
 
 
-def _positions_in(points: BoundaryPoints) -> Points:
+def positions_in(points: BoundaryPoints) -> Points:
     return np.asarray(points)[:, :2]

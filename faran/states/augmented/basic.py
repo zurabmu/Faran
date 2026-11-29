@@ -116,6 +116,11 @@ class NumPyAugmentedStateSequence[P: NumPyStateSequence, V: NumPyStateSequence](
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.inner.__array__(dtype=dtype)
 
+    def step(self, index: int) -> NumPyAugmentedState[NumPyState, NumPyState]:
+        return NumPyAugmentedState.of(
+            physical=self.physical.step(index), virtual=self.virtual.step(index)
+        )
+
     def batched(self) -> "NumPyAugmentedStateBatch ":
         return NumPyAugmentedStateBatch(self.inner.batched())
 

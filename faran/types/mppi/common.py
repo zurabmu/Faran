@@ -18,6 +18,10 @@ class State(Protocol):
 
 
 class StateSequence[StateBatchT = Any](Protocol):
+    def step(self, index: int) -> State:
+        """Returns the state at the given time step index."""
+        ...
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         """Returns the state sequence as a NumPy array."""
         ...

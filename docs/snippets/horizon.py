@@ -11,7 +11,7 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran_visualizer import MpccSimulationResult, visualizer
+from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 HORIZON = 30  # Planning steps. Try 10 or 50.
 TIME_STEP = 0.1
@@ -73,16 +73,25 @@ for _ in range(100):
         break
 
 plans = registry.data(access.trajectories.require())
+tracking = registry.get(errors)
+state_sequence = registry.data(access.states.require())
+visited = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 asyncio.run(
     visualizer.mpcc()(
-        MpccSimulationResult(
+        MpccVisualizationDescription(
             reference=reference,
-            states=registry.data(access.states.require()),
-            optimal_trajectories=[plan.optimal for plan in plans],
-            nominal_trajectories=[plan.nominal for plan in plans],
-            contouring_errors=registry.get(errors).contouring,
-            lag_errors=registry.get(errors).lag,
             time_step_size=TIME_STEP,
+            frames=frames.of(
+                MpccVisualizationDescription.Frame(
+                    state=state,
+                    traveled=visited[: step + 1],
+                    contouring_error=float(tracking.contouring[step]),
+                    lag_error=float(tracking.lag[step]),
+                    optimal=plan.optimal,
+                    nominal=plan.nominal,
+                )
+                for step, (state, plan) in enumerate(zip(visited, plans))
+            ),
             wheelbase=2.5,
             vehicle_width=1.2,
         ),

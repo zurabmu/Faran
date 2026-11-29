@@ -5,7 +5,7 @@ from typing import Final
 @dataclass(frozen=True)
 class LabConfig:
     horizon: int
-    time_step: float
+    time_step_size: float
     wheelbase: float
     temperature: float
     vehicle_length: float
@@ -17,7 +17,7 @@ class LabConfig:
 
 CONFIG: Final = LabConfig(
     horizon=30,
-    time_step=0.1,
+    time_step_size=0.1,
     wheelbase=2.5,
     temperature=50.0,
     vehicle_length=4.0,
@@ -30,7 +30,8 @@ CONFIG: Final = LabConfig(
 
 @dataclass(frozen=True)
 class NavigationConfig:
-    time_step: float
+    time_step_size: float
+    step_interval: float
     horizon: int
     rollout_count: int
     rollouts_drawn: int
@@ -53,7 +54,8 @@ class NavigationConfig:
 
 
 NAVIGATION_CONFIG: Final = NavigationConfig(
-    time_step=0.05,
+    time_step_size=0.05,
+    step_interval=0.045,
     horizon=60,
     rollout_count=128,
     rollouts_drawn=64,

@@ -74,6 +74,11 @@ class BaseAugmentedStateSequence[P: StateSequence, V: StateSequence](
             f"Got {self.physical.horizon} (physical) and {self.virtual.horizon} (virtual)"
         )
 
+    def step(self, index: int) -> BaseAugmentedState[State, State]:
+        return BaseAugmentedState.of(
+            physical=self.physical.step(index), virtual=self.virtual.step(index)
+        )
+
     def batched(self) -> "BaseAugmentedStateBatch":
         return BaseAugmentedStateBatch.of(
             physical=self.physical.batched(),

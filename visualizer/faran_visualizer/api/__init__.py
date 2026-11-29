@@ -1,5 +1,11 @@
 from .mpcc import (
-    MpccSimulationResult as MpccSimulationResult,
+    MpccVisualizationDescription as MpccVisualizationDescription,
+    MpccFrames as MpccFrames,
+    ObstaclePoses as ObstaclePoses,
+    ObstaclePoseValues as ObstaclePoseValues,
+    AugmentedState as AugmentedState,
+    PhysicalState as PhysicalState,
+    VirtualState as VirtualState,
     MpccPlots as MpccPlots,
     PlotSelection as PlotSelection,
     MpccVisualizer as MpccVisualizer,
@@ -10,7 +16,6 @@ from .mpcc import (
     VirtualStateSequence as VirtualStateSequence,
     AugmentedStateSequence as AugmentedStateSequence,
     PathParameters as PathParameters,
-    TrackingErrors as TrackingErrors,
 )
 from .simulation import SimulationVisualizer as SimulationVisualizer
 from .config import OutputPath as OutputPath, configure as configure

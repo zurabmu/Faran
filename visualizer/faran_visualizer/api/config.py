@@ -22,6 +22,7 @@ class VisualizerConfig:
     output_directory: Path = Path.cwd() / "visualizations"
     theme: Theme = field(default_factory=Theme.default)
     renderer: Renderer = DEFAULT_RENDERER
+    view: bool = False
 
     def configure(
         self,
@@ -29,6 +30,7 @@ class VisualizerConfig:
         output_directory: OutputPath,
         theme: Theme = DEFAULT_THEME,
         renderer: Renderer = DEFAULT_RENDERER,
+        view: bool = False,
     ) -> None:
         """Configure the visualizer globally. Every setting is replaced, so a setting
         that is not passed returns to its default.
@@ -37,10 +39,12 @@ class VisualizerConfig:
             output_directory: The directory where visualizations will be saved.
             theme: The colors of the visualizations.
             renderer: The renderer used for generating the visualizations.
+            view: Whether visualizers open the renderer's viewer.
         """
         self.output_directory = Path(output_directory)
         self.theme = theme
         self.renderer = renderer
+        self.view = view
 
 
 config: Final = VisualizerConfig()

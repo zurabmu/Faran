@@ -1,9 +1,17 @@
-from typing import Sequence
+from typing import Mapping, Sequence
+from types import MappingProxyType
 from dataclasses import dataclass
 
 from faran import Control, DataType, DebugData
-from faran_visualizer import Array, JaxArray, MpccSimulationResult
-from tests.dsl.backends import Backend, States
+from faran_visualizer import (
+    Array,
+    JaxArray,
+    MpccVisualizationDescription,
+    Plot,
+    PlotSelection,
+    frames,
+)
+from tests.dsl.backends import Backend
 
 from jaxtyping import Float
 
@@ -44,25 +52,32 @@ class StubWeights:
 
 @dataclass(frozen=True)
 class MpccData:
-    """Builds MPCC simulation results with the arrays of one backend."""
+    """Builds MPCC visualization descriptions with the arrays of one backend."""
 
     backend: Backend
 
-    def states(
+    def frame(
         self,
         *,
-        x: Sequence[float],
-        path_parameters: Sequence[float] | None = None,
-    ) -> States:
-        count = len(x)
-        physical = np.zeros((count, 4))
-        physical[:, 0] = x
-        virtual = (
-            np.zeros((count, 1))
-            if path_parameters is None
-            else np.array(path_parameters, dtype=float).reshape(-1, 1)
+        x: float = 0.0,
+        y: float = 0.0,
+        path_parameter: float = 0.0,
+        contouring_error: float = 0.0,
+        lag_error: float = 0.0,
+        control: Control | None = None,
+        risk: StubRisk | None = None,
+        lines: Mapping[Plot.Line, float] = MappingProxyType({}),
+    ) -> MpccVisualizationDescription.Frame:
+        state = self.backend.state(x=x, y=y, path_parameter=path_parameter)
+        return MpccVisualizationDescription.Frame(
+            state=state,
+            traveled=[state],
+            contouring_error=contouring_error,
+            lag_error=lag_error,
+            control=control,
+            risk=risk,
+            lines=lines,
         )
-        return self.backend.states(physical=physical, virtual=virtual)
 
     def control(self, *, weights: Sequence[float]) -> Control:
         no_inputs = self.backend.no_inputs()
@@ -78,36 +93,27 @@ class MpccData:
         """Creates the risk of each rollout (columns) over the horizon (rows)."""
         return StubRisk(self.backend.array(values))
 
-    def result(
+    def description(
         self,
         *,
-        states: States | None = None,
+        frames_of_steps: Sequence[MpccVisualizationDescription.Frame] | None = None,
         path_length: float = 10.0,
-        contouring_errors: Sequence[float] | None = None,
-        lag_errors: Sequence[float] | None = None,
         max_contouring_error: float | None = None,
         max_lag_error: float | None = None,
-        risks: Sequence[StubRisk] | None = None,
-        controls: Sequence[Control] | None = None,
-    ) -> MpccSimulationResult:
-        states = states if states is not None else self.states(x=[0.0, 1.0])
-        step_count = len(np.asarray(states.virtual))
-        return MpccSimulationResult(
+        plots: PlotSelection = lambda plots: plots.default,
+    ) -> MpccVisualizationDescription:
+        steps = (
+            frames_of_steps
+            if frames_of_steps is not None
+            else [self.frame(), self.frame(x=1.0)]
+        )
+        return MpccVisualizationDescription(
             reference=self.backend.reference(path_length=path_length),
-            states=states,
-            contouring_errors=self.backend.array(
-                contouring_errors
-                if contouring_errors is not None
-                else np.zeros(step_count)
-            ),
-            lag_errors=self.backend.array(
-                lag_errors if lag_errors is not None else np.zeros(step_count)
-            ),
             time_step_size=0.1,
+            frames=frames.of(steps),
             wheelbase=2.0,
             vehicle_width=1.0,
             max_contouring_error=max_contouring_error,
             max_lag_error=max_lag_error,
-            risks=risks,
-            controls=controls,
+            plots=plots,
         )

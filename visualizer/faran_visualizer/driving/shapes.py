@@ -77,7 +77,7 @@ def box_from(sizes: Sizes, *, rendered: str) -> Box:
 
 def required(value: float | None, *, name: str, rendered: str) -> float:
     assert value is not None, (
-        f"MpccSimulationResult.{name} is required to render {rendered} with the chosen "
+        f"MpccVisualizationDescription.{name} is required to render {rendered} with the chosen "
         f"shape, but it is None."
     )
     return value

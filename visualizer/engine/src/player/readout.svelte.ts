@@ -1,29 +1,46 @@
-import type { Chart, ChartLine } from "@engine/animation";
-import { formatValue } from "@engine/player/format";
-import { cssColor } from "@engine/style";
+import type { Chart, Frame } from "@engine/data";
+import { charts } from "@engine/player/charts";
+import { format } from "@engine/player/format";
+import { style } from "@engine/style";
 
 /**
- * The value of one chart line at a step, formatted, with the CSS color of the line.
+ * The sample of one chart line at a step, formatted, with the CSS color of the line.
  */
 export interface LineReading {
     readonly name: string;
-    readonly value: string;
+    readonly sample: string;
     readonly color: string;
 }
 
 /**
- * The values of a chart's lines at the step under the pointer. It has no readings while the
+ * The chart, the frames whose samples it plots, and the position of the chart's samples in a frame.
+ */
+export interface ChartSamples {
+    readonly chart: Chart;
+    readonly chartIndex: number;
+    readonly frames: readonly Frame[];
+}
+
+/**
+ * The samples of a chart's lines at the frame under the pointer. There are no readings while the
  * pointer is off the chart.
  */
 export class ChartReadout {
     step = $state(0);
     readings: readonly LineReading[] = $state([]);
 
-    constructor(private readonly chart: () => Chart) {}
+    constructor(private readonly samples: () => ChartSamples) {}
 
-    hover(step: number): void {
-        this.step = step;
-        this.readings = this.chart().lines.flatMap((line) => readingsOf(line, step));
+    /**
+     * Reads the frame at `index`.
+     */
+    hover(index: number): void {
+        const { chart, chartIndex, frames } = this.samples();
+        const frame = frames[index];
+        const isOverFrame = frame !== undefined;
+        if (!isOverFrame) return this.leave();
+        this.step = frame.step;
+        this.readings = readingsOf(frame, { chart, chartIndex });
     }
 
     leave(): void {
@@ -31,8 +48,10 @@ export class ChartReadout {
     }
 }
 
-function readingsOf(line: ChartLine, step: number): LineReading[] {
-    const value = line.values[step];
-    const hasValueAtStep = value !== undefined;
-    return hasValueAtStep ? [{ name: line.name, value: formatValue(value), color: cssColor(line.style.color) }] : [];
+function readingsOf(frame: Frame, { chart, chartIndex }: { chart: Chart; chartIndex: number }): LineReading[] {
+    return chart.lines.map((line, lineIndex) => ({
+        name: line.name,
+        sample: format.value(charts.sampleOf(frame, { chartIndex, lineIndex })),
+        color: style.cssColor(line.style.color),
+    }));
 }

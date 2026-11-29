@@ -1,10 +1,15 @@
 from dataclasses import dataclass
-from functools import partial
 from pathlib import Path
 
 from faran_visualizer.api.config import OutputPath, config
-from faran_visualizer.visualization import Renderer, VisualizationDescription, data_from
-from faran_visualizer.storage import path_in, save
+from faran_visualizer.visualization import (
+    Renderer,
+    RetainingSink,
+    VisualizationDescription,
+    retention,
+    stream,
+)
+from faran_visualizer.storage import FileSink, path_in
 from faran_visualizer.theme import Theme
 
 import anyio
@@ -15,6 +20,7 @@ class SimulationVisualizer:
     output: Path
     renderer: Renderer
     theme: Theme
+    view: bool = False
 
     @staticmethod
     def create(
@@ -23,10 +29,11 @@ class SimulationVisualizer:
         output_directory: OutputPath | None = None,
         theme: Theme | None = None,
         renderer: Renderer | None = None,
+        view: bool | None = None,
     ) -> "SimulationVisualizer":
         """Creates a visualizer that saves visualizations in
-        `<output_directory>/<output>`. Omitted configuration values
-        are taken from the global configuration."""
+        `<output_directory>/<output>`, and opens the renderer's viewer if `view` is
+        true. Omitted configuration values are taken from the global configuration."""
         directory = (
             Path(output_directory)
             if output_directory is not None
@@ -36,25 +43,43 @@ class SimulationVisualizer:
             output=directory / output,
             renderer=renderer if renderer is not None else config.renderer,
             theme=theme if theme is not None else config.theme,
+            view=view if view is not None else config.view,
         )
 
     async def __call__(
         self, description: VisualizationDescription, *, key: str
     ) -> None:
-        """Saves the visualization description as the visualization file `<output>/<key>.frn`.
+        """Saves the visualization as the file `<output>/<key>.frn`.
 
         Raises:
-            InconsistentRenderingsError: If the steps of the visualization description render differently
-                named renderings.
+            InconsistentRenderingsError: If the frames hold different renderings.
+                Renderings differ when their names or their order differ.
         """
         path = path_in(self.output, key=key)
-        data = data_from(description, theme=self.theme)
-
         await anyio.Path(self.output).mkdir(parents=True, exist_ok=True)
-        await anyio.to_thread.run_sync(
-            partial(save, data, renderer=self.renderer, to=path)
+        await stream(
+            description,
+            theme=self.theme,
+            sinks=[
+                RetainingSink(
+                    retention=description.retention,
+                    sink=FileSink(path, renderer=self.renderer),
+                ),
+                *self._viewer_sinks(key=key),
+            ],
         )
         print(f"Saved: {path}")
 
     async def can_visualize(self, data: object) -> bool:
         return isinstance(data, VisualizationDescription)
+
+    def _viewer_sinks(self, *, key: str) -> list[RetainingSink]:
+        if not self.view:
+            return []
+
+        return [
+            RetainingSink(
+                retention=retention.last(steps=1),
+                sink=self.renderer.viewer(title=key),
+            )
+        ]

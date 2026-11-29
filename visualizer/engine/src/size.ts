@@ -5,12 +5,17 @@
 export type SizeWatcher = (onResize: () => void) => () => void;
 
 /**
- * Watches the size of `element` on screen.
+ * Creates size watchers.
  */
-export function sizeWatcherOf(element: Element): SizeWatcher {
-    return (onResize) => {
-        const resizes = new ResizeObserver(onResize);
-        resizes.observe(element);
-        return () => resizes.disconnect();
-    };
-}
+export const sizeWatcher = {
+    /**
+     * Watches the size of `element` on screen.
+     */
+    of(element: Element): SizeWatcher {
+        return (onResize) => {
+            const resizes = new ResizeObserver(onResize);
+            resizes.observe(element);
+            return () => resizes.disconnect();
+        };
+    },
+};

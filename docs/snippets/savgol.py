@@ -2,7 +2,13 @@ import asyncio
 
 import numpy as np
 from faran.numpy import filters, model, sampler, types
-from faran_visualizer import Plot, VisualizationDescription, render, visualizer
+from faran_visualizer import (
+    Plot,
+    VisualizationDescription,
+    frames,
+    render,
+    visualizer,
+)
 
 WINDOW_LENGTH = 11  # Odd number of time steps. Try 5 or 21.
 POLYNOMIAL_ORDER = 3  # Less than the window length. Try 1.
@@ -34,40 +40,54 @@ paths = {
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step=0.1,
-            step_count=STEPS,
-            at_step=lambda step: [
-                render.lines(
-                    name="sampled",
-                    label="Sampled path",
-                    strips=[paths["sampled"][: step + 2]],
-                    color="#7f83f0",
-                ),
-                render.lines(
-                    name="smoothed",
-                    label="Smoothed path",
-                    strips=[paths["smoothed"][: step + 2]],
-                    color="#ffa487",
-                ),
-            ],
+            time_step_size=0.1,
             plots=[
                 Plot.Chart(
                     name="Steering angle",
                     plots=[
-                        Plot.line(
+                        Plot(
                             name="sampled",
-                            values=sampled.steering_angles(),
-                            color="#7f83f0",
+                            lines=[
+                                sampled_angle := Plot.Line(
+                                    label="sampled", color="#7f83f0"
+                                )
+                            ],
                         ),
-                        Plot.line(
+                        Plot(
                             name="smoothed",
-                            values=smoothed.steering_angles(),
-                            color="#ffa487",
+                            lines=[
+                                smoothed_angle := Plot.Line(
+                                    label="smoothed", color="#ffa487"
+                                )
+                            ],
                         ),
                     ],
                     unit="rad",
                 )
             ],
+            frames=frames.of(
+                VisualizationDescription.Frame(
+                    renderings=[
+                        render.lines(
+                            name="sampled",
+                            label="Sampled path",
+                            strips=[paths["sampled"][: step + 2]],
+                            color="#7f83f0",
+                        ),
+                        render.lines(
+                            name="smoothed",
+                            label="Smoothed path",
+                            strips=[paths["smoothed"][: step + 2]],
+                            color="#ffa487",
+                        ),
+                    ],
+                    lines={
+                        sampled_angle: sampled.steering_angles()[step],
+                        smoothed_angle: smoothed.steering_angles()[step],
+                    },
+                )
+                for step in range(STEPS)
+            ),
         ),
         key="savgol",
     )

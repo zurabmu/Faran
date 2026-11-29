@@ -1,53 +1,39 @@
-import type { Frame } from "@engine";
+import type { VisualizationData } from "@engine/data";
+import { decode } from "@engine/decode";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
-import { wait } from "@/shared/wait";
-import { type Motion, type NavigationLayout, type NavigationStep, STEP_MILLISECONDS } from "@/docsmap/messages";
+import type { NavigationLayout } from "@/docsmap/messages";
 
 interface Navigation {
-    background(): string;
+    run(sink: (part: string) => void): Promise<void>;
     aim(place: number): void;
-    advance(): string;
+    arrive_instantly(place: number): void;
 }
 
 interface NavigationFactory {
     from_layout(layout: string): Navigation;
 }
 
-interface Advanced {
-    readonly frame: Frame;
-    readonly motion: Motion;
-    readonly moving: boolean;
-    readonly fading: boolean;
-}
-
-const loadNavigationFactory = labExport<NavigationFactory>("Navigation");
-let navigation: Promise<Navigation> | undefined;
-let running = false;
+const loadNavigationFactory = labExport<NavigationFactory>("DocsMap");
+let navigation: Navigation | undefined;
 
 const navigationWorker = {
     /**
-     * Loads the planner for `layout` on the first call and returns the frame of the obstacles.
-     * `report` receives status texts.
+     * Loads the planner for `layout` and runs it until the worker ends. `report` receives status
+     * texts, and `show` receives the visualization data of each planner step.
      */
-    async start(options: { assetsUrl: string; layout: NavigationLayout }, report: (text: string) => void): Promise<Frame> {
-        navigation ??= createNavigation(options, report);
-        return JSON.parse((await navigation).background()) as Frame;
+    async start(options: { assetsUrl: string; layout: NavigationLayout }, report: (text: string) => void, show: (data: VisualizationData) => void): Promise<void> {
+        navigation = await createNavigation(options, report);
+        await navigation.run(stepsTo(show));
     },
 
     /**
-     * Calls `show` with every planner step towards the place until the robot has arrived and its
-     * trail has faded, or only with the last step when `instantly` is set.
+     * Moves towards the place one step at a time, or arrives there at once when `instantly` is set.
      */
-    async aim({ place, instantly }: { place: number; instantly: boolean }, show: (step: NavigationStep) => void): Promise<void> {
+    aim({ place, instantly }: { place: number; instantly: boolean }): void {
         if (navigation === undefined) throw new Error("The docs map worker got a place to aim at before it was started.");
-        const planner = await navigation;
-        planner.aim(place);
-        if (instantly) return showLastStep(planner, show);
-        if (running) return;
-        running = true;
-        await showEveryStep(planner, show);
-        running = false;
+        if (instantly) navigation.arrive_instantly(place);
+        else navigation.aim(place);
     },
 };
 
@@ -63,23 +49,10 @@ async function createNavigation({ assetsUrl, layout }: { assetsUrl: string; layo
     return factory.from_layout(JSON.stringify(layout));
 }
 
-function showLastStep(planner: Navigation, show: (step: NavigationStep) => void): void {
-    let advanced = advance(planner);
-    while (advanced.moving) advanced = advance(planner);
-    show({ frame: advanced.frame, motion: advanced.motion, milliseconds: 0 });
-}
-
-async function showEveryStep(planner: Navigation, show: (step: NavigationStep) => void): Promise<void> {
-    for (;;) {
-        const started = performance.now();
-        const advanced = advance(planner);
-        show({ frame: advanced.frame, motion: advanced.motion, milliseconds: performance.now() - started });
-        const isSettled = !advanced.moving && !advanced.fading;
-        if (isSettled) return;
-        await wait(Math.max(0, STEP_MILLISECONDS - (performance.now() - started)));
-    }
-}
-
-function advance(planner: Navigation): Advanced {
-    return JSON.parse(planner.advance()) as Advanced;
+function stepsTo(show: (data: VisualizationData) => void): (part: string) => void {
+    let data: string | undefined;
+    return (part) => {
+        if (data === undefined) data = part;
+        else show(decode.dataWithFrame({ data, frame: part }));
+    };
 }

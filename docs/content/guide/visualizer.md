@@ -18,7 +18,7 @@ In order to view a visualization, you need to open it in the same version of `fa
 
 ## How It Works
 
-1. You describe what to show as a `VisualizationDescription`: renderings in the x-y plane, plots over time, and an info table. For MPCC simulations, `MpccSimulationResult` builds the description for you.
+1. You describe what to show as a `VisualizationDescription`: renderings in the x-y plane, plots over time, and an info table. For MPCC simulations, `MpccVisualizationDescription` describes the same with the data of an MPCC planner.
 2. You call a visualizer factory (e.g. `visualizer.simulation()` or `visualizer.mpcc()`) to create a visualizer.
 3. The visualizer creates a visualization from the description.
 
@@ -51,47 +51,63 @@ visualize = visualizer.mpcc(renderer=RerunRenderer())
 
 ## MPCC Visualization
 
-For planners created with `mppi.mpcc()`, use `MpccSimulationResult` for convenience:
+For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.
 
 ```python
 import asyncio
-from faran_visualizer import visualizer, MpccSimulationResult, configure
+from faran_visualizer import MpccVisualizationDescription, configure, frames, visualizer
 
-result = MpccSimulationResult(
+description = MpccVisualizationDescription(
     reference=reference,
-    states=collected_states,
-    contouring_errors=errors.contouring,
-    lag_errors=errors.lag,
     time_step_size=0.1,
+    frames=frames.of(
+        MpccVisualizationDescription.Frame(
+            state=state,
+            traveled=states[: step + 1],
+            contouring_error=float(errors.contouring[step]),
+            lag_error=float(errors.lag[step]),
+            optimal=plan.optimal,
+            nominal=plan.nominal,
+        )
+        for step, (state, plan) in enumerate(zip(states, plans))
+    ),
     wheelbase=2.5,
 )
 
 configure(output_directory=".")
-asyncio.run(visualizer.mpcc()(result, key="my-simulation"))
+asyncio.run(visualizer.mpcc()(description, key="my-simulation"))
 ```
 
-The fields of [`MpccSimulationResult`](../api/visualizer/index.md#faran_visualizer.MpccSimulationResult) say what each one renders and which ones are required.
+The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_visualizer.MpccVisualizationDescription) say what each one renders and which ones are required.
 
 ## Generic Visualization
 
-For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and `at_step` returns the renderings of one step. Every step must return renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
+For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
+
+Plots and info rows are defined once in the description. Each frame holds the samples of the plots and info rows at the step of the frame.
 
 ```python
 import asyncio
-from faran_visualizer import Info, Plot, VisualizationDescription, render, visualizer
+from faran_visualizer import Info, Plot, VisualizationDescription, frames, render, visualizer
 
 description = VisualizationDescription(
-    time_step=0.05,
-    step_count=len(positions),
+    time_step_size=0.05,
+    plots=[Plot(name="Thrust", lines=[thrust := Plot.Line(label="Thrust")], unit="N")],
+    info=[altitude := Info(label="Altitude", unit="m")],
     background=[
         render.dots(name="waypoints", label="Waypoints", positions=waypoints, color="#457b9d", size=6.0),
     ],
-    at_step=lambda step: [
-        render.lines(name="drone/path", label="Traveled path", strips=[positions[: step + 1]], color="#e63946"),
-        render.lines(name="drone/plan", label="Plan", strips=[plans[step]], color="#e63946", pattern="dashed"),
-    ],
-    plots=[Plot.line(name="Thrust", values=thrust, unit="N")],
-    info=[Info(label="Altitude", values=altitudes, unit="m")],
+    frames=frames.of(
+        VisualizationDescription.Frame(
+            renderings=[
+                render.lines(name="drone/path", label="Traveled path", strips=[positions[: step + 1]], color="#e63946"),
+                render.lines(name="drone/plan", label="Plan", strips=[plans[step]], color="#e63946", pattern="dashed"),
+            ],
+            lines={thrust: thrusts[step]},
+            info={altitude: altitudes[step]},
+        )
+        for step in range(len(positions))
+    ),
 )
 
 asyncio.run(visualizer.simulation()(description, key="my-simulation"))
@@ -99,66 +115,72 @@ asyncio.run(visualizer.simulation()(description, key="my-simulation"))
 
 Colors are hex colors such as `"#3498db"` or `"#3498db80"`, or basic color names such as `"red"`.
 
-## Custom Plots
+## Real-Time Visualization
 
-Attach additional time-series plots with optional bounds and uncertainty bands:
+A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream()`, and the visualizer runs at the same time. Leaving the `with` block closes the stream:
 
 ```python
-from faran_visualizer import Plot
+import anyio
+from dataclasses import replace
+from functools import partial
+from faran_visualizer import frames, visualizer
+
+visualize = visualizer.simulation(view=True)
+
+async with anyio.create_task_group() as tasks:
+    with frames.stream() as stream:
+        tasks.start_soon(partial(visualize, replace(description, frames=stream), key="live"))
+        for step in range(step_count):
+            state = simulate(state)
+            stream.write(frame_of(state))
+```
+
+An async generator function is a frame provider too, so `frames=simulation` works for `async def simulation()` that yields frames. With `view=True`, the renderer's viewer opens with the first frame and shows every frame as it is provided.
+
+The `retention` of a description decides which frames are kept in the saved file. The default, `retention.last(steps=1000)`, keeps the last 1000 frames, so a run of any length needs a bounded amount of memory. The file is written while the run goes on, and the viewer shows every frame whatever the retention keeps.
+
+## Custom Plots
+
+A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every part of the plot. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+
+```python
+from faran_visualizer import Plot, VisualizationDescription, frames
 
 description = VisualizationDescription(
     ...,
     plots=[
-        speed := Plot.line(name="Speed", values=speeds, unit="m/s"),
-        risk := Plot(
+        Plot(
             name="Risk",
             scale="log",
-            lines=[
-                Plot.Line(label="Selected", values=selected, color="red"),
-                Plot.Line(label="Median", values=median),
-            ],
-            bands=[Plot.Band(label="10-90%", lower=low, upper=high)],
-            bounds=[Plot.Bound(label="Limit", values=1.0)],
-        ),
+            lines=[selected := Plot.Line(label="Selected", color="red"), median := Plot.Line(label="Median")],
+            bands=[spread := Plot.Band(label="10-90%")],
+            bounds=[limit := Plot.Bound(label="Limit")],
+        )
     ],
-)
-```
-
-TODO: `Plot.line`, `Plot.Bound`.
-
-TODO: `Plot.Chart`.
-
-```python
-plots = [
-    errors := Plot.Chart(
-        name="Tracking Errors",
-        unit="m",
-        plots=[
-            contouring := Plot.line(name="Contouring Error", values=contouring_errors),
-            lag := Plot.line(name="Lag Error", values=lag_errors),
-        ],
+    frames=frames.of(
+        VisualizationDescription.Frame(
+            lines={selected: 0.2, median: 0.1},
+            bands={spread: (0.01, 0.5)},
+            bounds={limit: 1.0},
+        )
+        for _ in range(step_count)
     ),
-]
+)
 ```
 
-TODO: MPCC plots (`plots_from`, `MpccPlots`, overriding and extending with `create(plots=...)`, `PlotSelection`).
+`Plot.Chart` shows several plots in one chart with one y axis.
+
+`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames hold the samples of the added plots:
 
 ```python
-from dataclasses import replace
-from faran_visualizer import MpccVisualizer
+from faran_visualizer import MpccVisualizationDescription, Plot
 
-renamed = MpccVisualizer.create(
-    plots=lambda plots, result: [
-        plots.progress,
-        replace(plots.tracking_errors, name="Errors"),
-    ]
+speed = Plot.Line(label="Speed")
+description = MpccVisualizationDescription(
+    ...,
+    plots=lambda plots: [*plots.default, plots.risk, Plot(name="Speed", lines=[speed], unit="m/s")],
 )
-extended = MpccVisualizer.create(
-    plots=lambda plots, result: [
-        *plots.all,
-        Plot.line(name="Speed", values=speed_of(result.states)),
-    ]
-)
+frame = MpccVisualizationDescription.Frame(..., lines={speed: speed_of(state)})
 ```
 
 For API signatures and detailed options, see the [Visualizer API reference](../api/visualizer/index.md).

@@ -1,4 +1,5 @@
-import type { Animation } from "@engine";
+import type { VisualizationData } from "@engine/data";
+import { decode } from "@engine/decode";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 
@@ -9,13 +10,13 @@ let queue: Promise<unknown> = Promise.resolve();
 
 const snippetWorker = {
     /**
-     * Runs a snippet after the ones requested before it and returns the animation it saved.
+     * Runs a snippet after the snippets requested before, and returns the visualization that the snippet saved.
      * `report` receives status texts.
      */
-    run({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<Animation> {
-        const animation = queue.then(() => runInTurn({ source, assetsUrl }, report));
-        queue = animation.catch(() => undefined);
-        return animation;
+    run({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<VisualizationData> {
+        const visualization = queue.then(() => runInTurn({ source, assetsUrl }, report));
+        queue = visualization.catch(() => undefined);
+        return visualization;
     },
 };
 
@@ -26,8 +27,8 @@ export type SnippetWorker = typeof snippetWorker;
 
 expose(snippetWorker);
 
-async function runInTurn({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<Animation> {
+async function runInTurn({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<VisualizationData> {
     const runSnippet = await loadRunSnippet({ assetsUrl, report });
     report("Running");
-    return JSON.parse(await runSnippet(source)) as Animation;
+    return decode.data(await runSnippet(source));
 }

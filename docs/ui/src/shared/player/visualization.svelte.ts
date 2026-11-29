@@ -2,10 +2,10 @@ import type { Playback } from "@engine";
 import type { PlayerControls } from "@/shared/player/controls";
 
 /**
- * Player controls for an animation of the canvas engine. It is not ready until `connect` gives
+ * Player controls for a visualization of the canvas engine. It is not ready until `connect` gives
  * it a playback.
  */
-export class AnimationPlayer implements PlayerControls {
+export class VisualizationPlayer implements PlayerControls {
     readonly first = 0;
     ready = $state(false);
     playing = $state(false);
@@ -28,8 +28,8 @@ export class AnimationPlayer implements PlayerControls {
             this.playing = playback.playing;
             this.step = playback.step;
             this.last = playback.stepCount - 1;
-            this.seconds = playback.step * playback.timeStep;
-            this.endSeconds = this.last * playback.timeStep;
+            this.seconds = playback.step * playback.timeStepSize;
+            this.endSeconds = this.last * playback.timeStepSize;
         };
         mirror();
         const stopMirroring = playback.onChange(mirror);
@@ -58,7 +58,7 @@ export class AnimationPlayer implements PlayerControls {
     }
 
     #connected(): Playback {
-        if (this.#playback === undefined) throw new Error("The animation player is not connected to a playback.");
+        if (this.#playback === undefined) throw new Error("The visualization player is not connected to a playback.");
         return this.#playback;
     }
 }

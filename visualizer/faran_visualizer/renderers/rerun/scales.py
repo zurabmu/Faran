@@ -1,20 +1,15 @@
-from faran_visualizer.array import Array
+import math
+
 from faran_visualizer.visualization import VisualizationData
 
-from jaxtyping import Float
 
-import numpy as np
-
-
-def plotted_values(
-    values: Float[Array, " N"], *, chart: VisualizationData.Chart
-) -> Float[Array, " N"]:
-    # NOTE: The plots of the viewer have no log axis, so log scales plot log10 values.
+def plotted_sample(sample: float, *, chart: VisualizationData.Chart) -> float:
+    # NOTE: The plots of the viewer have no log axis, so log scales plot log10 samples.
     match chart.scale:
         case "linear":
-            return values
+            return sample
         case "log":
-            return np.log10(values)
+            return math.log10(sample)
 
 
 def axis_label(chart: VisualizationData.Chart) -> str:
