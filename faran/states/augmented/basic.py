@@ -6,7 +6,6 @@ from faran.types import (
     Array,
     NumPyState,
     NumPyStateSequence,
-    NumPyStateSequenceOf,
     NumPyStateBatch,
     NumPyControlInputSequence,
     NumPyControlInputBatch,
@@ -117,11 +116,7 @@ class NumPyAugmentedStateSequence[P: NumPyStateSequence, V: NumPyStateSequence](
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.inner.__array__(dtype=dtype)
 
-    def step[PS: NumPyState, VS: NumPyState](
-        self: "NumPyAugmentedStateSequence[NumPyStateSequenceOf[PS], NumPyStateSequenceOf[VS]]",
-        index: int,
-    ) -> NumPyAugmentedState[PS, VS]:
-        """Returns the state at the given time step index."""
+    def step(self, index: int) -> NumPyAugmentedState[NumPyState, NumPyState]:
         return NumPyAugmentedState.of(
             physical=self.physical.step(index), virtual=self.virtual.step(index)
         )

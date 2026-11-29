@@ -29,15 +29,13 @@ class JaxState(State, Protocol):
 
 
 class JaxStateSequence[StateBatchT = Any](StateSequence[StateBatchT], Protocol):
+    def step(self, index: int) -> JaxState:
+        """Returns the state at the given time step index."""
+        ...
+
     @property
     def array(self) -> Float[JaxArray, "T D_x"]:
         """Returns the underlying JAX array representing the state sequence."""
-        ...
-
-
-class JaxStateSequenceOf[StateT: JaxState](JaxStateSequence, Protocol):
-    def step(self, index: int) -> StateT:
-        """Returns the state at the given time step index."""
         ...
 
 
