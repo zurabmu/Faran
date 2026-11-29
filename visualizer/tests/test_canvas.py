@@ -1,3 +1,4 @@
+from typing import AsyncIterator
 from pathlib import Path
 from faran_visualizer import (
     CanvasRenderer,
@@ -217,6 +218,60 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
 
     served = Visualization(data=canvas.served_visualization(server.events()))
     assert served.steps() == [0, 1, 2]
+
+
+async def test_that_the_live_viewer_serves_frames_written_after_the_browser_connects(
+    tmp_path: Path,
+) -> None:
+    server = StubServer()
+
+    async def frames_with_the_browser_connecting() -> AsyncIterator[
+        VisualizationDescription.Frame
+    ]:
+        yield robot.at(0.0)
+        server.connect()
+        yield robot.at(1.0)
+        yield robot.at(2.0)
+
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(browser=StubBrowser(), server=server),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames_with_the_browser_connecting
+        ),
+        key="run",
+    )
+
+    served = Visualization(data=canvas.served_visualization(server.events()))
+    assert served.steps() == [0, 1, 2]
+
+
+async def test_that_the_live_viewer_serves_only_the_buffered_frames_to_a_late_browser(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(
+            browser=StubBrowser(), server=(server := StubServer()), buffered_frames=2
+        ),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+        ),
+        key="run",
+    )
+
+    served = Visualization(data=canvas.served_visualization(server.events()))
+    assert served.steps() == [1, 2]
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(

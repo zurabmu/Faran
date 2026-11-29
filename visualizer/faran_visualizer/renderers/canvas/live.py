@@ -1,4 +1,4 @@
-from typing import Final, Iterator, NamedTuple
+from typing import Iterator, NamedTuple
 from collections import deque
 from dataclasses import dataclass, field
 from threading import Condition
@@ -8,8 +8,6 @@ from faran_visualizer.renderers.canvas.encoding import data_line, frame_line
 from faran_visualizer.renderers.canvas.page import live_page_html
 from faran_visualizer.renderers.canvas.server import Event, Server
 from faran_visualizer.visualization import VisualizationData, HandledFrames
-
-BUFFERED_FRAME_LIMIT: Final = 10000
 
 
 class Batch(NamedTuple):
@@ -21,12 +19,10 @@ class Batch(NamedTuple):
 @dataclass
 class LiveLines:
     """The encoded visualization of a run that has not finished, readable from other
-    threads. Only the last frames are kept."""
+    threads. Only the last frames are kept, as many as `frames` holds."""
 
     data: str
-    frames: deque[str] = field(
-        default_factory=lambda: deque(maxlen=BUFFERED_FRAME_LIMIT)
-    )
+    frames: deque[str]
     frame_count: int = 0
     has_finished: bool = False
     condition: Condition = field(default_factory=Condition)
@@ -70,11 +66,13 @@ class LiveLines:
 
 @dataclass
 class CanvasViewer:
-    """A frame sink that shows the frames in `browser`, served by `server`."""
+    """A frame sink that shows the frames in `browser`, served by `server`. A browser
+    that connects late gets the last `buffered_frames` frames."""
 
     title: str
     browser: Browser
     server: Server
+    buffered_frames: int
     handled: HandledFrames = field(default_factory=HandledFrames)
     lines: LiveLines = field(init=False)
 
@@ -89,7 +87,9 @@ class CanvasViewer:
             self.lines.finish()
 
     def open(self, data: VisualizationData) -> None:
-        self.lines = LiveLines(data=data_line(data))
+        self.lines = LiveLines(
+            data=data_line(data), frames=deque(maxlen=self.buffered_frames)
+        )
         url = self.server.serve(
             page=live_page_html(title=self.title), events=self.lines.events
         )

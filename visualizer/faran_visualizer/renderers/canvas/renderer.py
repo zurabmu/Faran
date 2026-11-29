@@ -32,10 +32,12 @@ class CanvasEncoder:
 
 @dataclass(frozen=True)
 class CanvasRenderer:
-    """Saves visualizations that the canvas engine renders in the browser."""
+    """Saves visualizations that the canvas engine renders in the browser. A live
+    viewer that connects late gets the last `buffered_frames` frames."""
 
     browser: Browser = field(default_factory=SystemBrowser)
     server: Server = field(default_factory=LocalServer)
+    buffered_frames: int = 10_000
 
     @property
     def name(self) -> str:
@@ -46,7 +48,12 @@ class CanvasRenderer:
 
     def viewer(self, *, title: str) -> FrameSink:
         """Opens a viewer in `browser`, served by `server`."""
-        return CanvasViewer(title=title, browser=self.browser, server=self.server)
+        return CanvasViewer(
+            title=title,
+            browser=self.browser,
+            server=self.server,
+            buffered_frames=self.buffered_frames,
+        )
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         """Opens each visualization in `browser` and returns once they are open."""
