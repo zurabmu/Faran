@@ -7,6 +7,7 @@ from faran.types import (
     Array,
     JaxState,
     JaxStateSequence,
+    JaxStateSequenceOf,
     JaxStateBatch,
     JaxControlInputSequence,
     JaxControlInputBatch,
@@ -118,6 +119,15 @@ class JaxAugmentedStateSequence[P: JaxStateSequence, V: JaxStateSequence](
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.inner.__array__(dtype=dtype)
+
+    def step[PS: JaxState, VS: JaxState](
+        self: "JaxAugmentedStateSequence[JaxStateSequenceOf[PS], JaxStateSequenceOf[VS]]",
+        index: int,
+    ) -> JaxAugmentedState[PS, VS]:
+        """Returns the state at the given time step index."""
+        return JaxAugmentedState.of(
+            physical=self.physical.step(index), virtual=self.virtual.step(index)
+        )
 
     def batched(self) -> "JaxAugmentedStateBatch":
         return JaxAugmentedStateBatch(self.inner.batched())

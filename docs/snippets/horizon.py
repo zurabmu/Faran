@@ -74,7 +74,8 @@ for _ in range(100):
 
 plans = registry.data(access.trajectories.require())
 tracking = registry.get(errors)
-visited = states.collected(take=len(plans))
+state_sequence = registry.data(access.states.require())
+visited = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 asyncio.run(
     visualizer.mpcc()(
         MpccVisualizationDescription(

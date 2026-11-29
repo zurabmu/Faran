@@ -19,6 +19,7 @@ from .common import (
 from .basic import (
     NumPyState as NumPyState,
     NumPyStateSequence as NumPyStateSequence,
+    NumPyStateSequenceOf as NumPyStateSequenceOf,
     NumPyStateBatch as NumPyStateBatch,
     NumPyControlInputSequence as NumPyControlInputSequence,
     NumPyControlInputBatch as NumPyControlInputBatch,
@@ -33,6 +34,7 @@ from .basic import (
 from .accelerated import (
     JaxState as JaxState,
     JaxStateSequence as JaxStateSequence,
+    JaxStateSequenceOf as JaxStateSequenceOf,
     JaxStateBatch as JaxStateBatch,
     JaxControlInputSequence as JaxControlInputSequence,
     JaxControlInputBatch as JaxControlInputBatch,

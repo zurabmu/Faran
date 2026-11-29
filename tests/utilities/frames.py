@@ -1,6 +1,6 @@
 from typing import Any, Protocol, Sequence
 
-from faran import Control, MpccErrorMetricResult, Risk, StateCollector
+from faran import Control, MpccErrorMetricResult, Risk
 from faran.types import StateTrajectories
 from faran_visualizer import (
     AugmentedState,
@@ -13,6 +13,17 @@ from faran_visualizer import (
 )
 
 
+class MpccStates(Protocol):
+    @property
+    def horizon(self) -> int:
+        """Returns the number of collected states."""
+        ...
+
+    def step(self, index: int) -> AugmentedState:
+        """Returns the state at the given time step index."""
+        ...
+
+
 class ObstacleHistory(Protocol):
     def at(self, *, time_step: int) -> ObstaclePoses:
         """Returns the obstacle poses at the step."""
@@ -21,7 +32,7 @@ class ObstacleHistory(Protocol):
 
 def mpcc_frames(
     *,
-    states: StateCollector[AugmentedState],
+    states: MpccStates,
     errors: MpccErrorMetricResult,
     trajectories: Sequence[StateTrajectories[Any]],
     obstacles: ObstacleHistory | None = None,
@@ -32,7 +43,7 @@ def mpcc_frames(
 ) -> FrameProvider[MpccVisualizationDescription.Frame]:
     """Provides one MPCC frame per planner step of a finished run, from the data that
     was collected during the run."""
-    collected = states.collected(take=len(trajectories))
+    collected = [states.step(it) for it in range(states.horizon)]
     return frames.of(
         MpccVisualizationDescription.Frame(
             state=state,

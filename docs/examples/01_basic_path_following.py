@@ -95,7 +95,7 @@ def create():
         collectors=collectors.registry(state_collector, trajectories_collector),
     )
 
-    return planner, augmented_model, registry, error_metric, state_collector
+    return planner, augmented_model, registry, error_metric
 
 
 # --8<-- [end:setup]
@@ -140,10 +140,11 @@ class Result:
 
 
 # --8<-- [start:extract]
-def extract_simulation_results(current_state, registry, error_metric, state_collector):
+def extract_simulation_results(current_state, registry, error_metric):
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
-    states = state_collector.collected(take=len(trajectories))
+    state_sequence = registry.data(access.states.require())
+    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
@@ -176,7 +177,7 @@ def extract_simulation_results(current_state, registry, error_metric, state_coll
 
 
 # --8<-- [start:loop]
-def run(planner, augmented_model, registry, error_metric, state_collector):
+def run(planner, augmented_model, registry, error_metric):
     current_state = types.augmented.state.of(
         physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
         virtual=types.simple.state.zeroes(dimension=1),
@@ -206,9 +207,7 @@ def run(planner, augmented_model, registry, error_metric, state_collector):
 
         bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
 
-    return extract_simulation_results(
-        current_state, registry, error_metric, state_collector
-    )
+    return extract_simulation_results(current_state, registry, error_metric)
 
 
 # --8<-- [end:loop]
@@ -238,8 +237,8 @@ async def visualize(result: Result) -> None:
 if __name__ == "__main__":
     import asyncio
 
-    components = create()
-    result = run(*components)
+    planner, augmented_model, registry, error_metric = create()
+    result = run(planner, augmented_model, registry, error_metric)
     print(f"Path progress: {result.progress:.1f} / {REFERENCE.path_length}")
     print(f"Reached goal: {result.reached_goal}")
     print(f"Collision detected: {result.collision_detected}")

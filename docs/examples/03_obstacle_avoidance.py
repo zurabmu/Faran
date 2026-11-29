@@ -220,7 +220,6 @@ def create():
         augmented_model,
         registry,
         error_metric,
-        state_collector,
         collision_metric,
         obstacle_simulator.with_time_step_size(DT),
         obstacle_collector,
@@ -234,7 +233,6 @@ def run(
     augmented_model,
     registry,
     error_metric,
-    state_collector,
     collision_metric,
     obstacle_simulator,
     obstacle_observer,
@@ -275,7 +273,8 @@ def run(
     obstacles = registry.data(access.obstacle_states.require())
     forecasts = registry.data(access.obstacle_forecasts.require())
     errors = registry.get(error_metric)
-    states = state_collector.collected(take=len(trajectories))
+    state_sequence = registry.data(access.states.require())
+    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 
     return Result(
         final_state=current_state,

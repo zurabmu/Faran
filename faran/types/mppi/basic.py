@@ -33,6 +33,12 @@ class NumPyStateSequence[StateBatchT = Any](StateSequence[StateBatchT], Protocol
         ...
 
 
+class NumPyStateSequenceOf[StateT: NumPyState](NumPyStateSequence, Protocol):
+    def step(self, index: int) -> StateT:
+        """Returns the state at the given time step index."""
+        ...
+
+
 class NumPyStateBatch(StateBatch, Protocol):
     @property
     def array(self) -> Float[Array, "T D_x M"]:

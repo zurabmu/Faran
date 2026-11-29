@@ -1,7 +1,6 @@
 from typing import Protocol
 
 from faran import (
-    StateCollector,
     AugmentedState,
     StateSequence,
     StateBatch,
@@ -27,7 +26,13 @@ from faran_visualizer import (
     configure as configure_visualizer,
 )
 
-from tests.utilities import VisualizationData, mpcc_frames, mpcc_plots, project_root
+from tests.utilities import (
+    MpccStates,
+    VisualizationData,
+    mpcc_frames,
+    mpcc_plots,
+    project_root,
+)
 from tests.examples import mpcc, reference, obstacles, sampling, weights
 from pytest import mark, fixture
 from tests.dsl import backends
@@ -92,11 +97,6 @@ class MpccBicyclePlannerConfiguration[
     @property
     def metrics(self) -> tuple[MpccErrorMetric, CollisionMetric | None]:
         """Returns the metrics used by the planner."""
-        ...
-
-    @property
-    def state_collector(self) -> StateCollector:
-        """Returns the collector of the state at each planner step."""
         ...
 
     @property
@@ -178,11 +178,6 @@ class MpccUnicyclePlannerConfiguration[
     @property
     def metrics(self) -> tuple[MpccErrorMetric, CollisionMetric | None]:
         """Returns the metrics used by the planner."""
-        ...
-
-    @property
-    def state_collector(self) -> StateCollector:
-        """Returns the collector of the state at each planner step."""
         ...
 
     @property
@@ -287,7 +282,7 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=configuration.state_collector,
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
             ),
@@ -495,7 +490,7 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=configuration.state_collector,
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
@@ -630,7 +625,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=configuration.state_collector,
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
@@ -757,7 +752,7 @@ def test_that_planner_avoids_pedestrians[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=configuration.state_collector,
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),

@@ -78,6 +78,9 @@ class NumPySimpleStateSequence(NumPyStateSequence):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.array
 
+    def step(self, index: int) -> NumPySimpleState:
+        return NumPySimpleState(self.array[index])
+
     def batched(self) -> "NumPySimpleStateBatch":
         return NumPySimpleStateBatch.wrap(self.array[..., np.newaxis])
 

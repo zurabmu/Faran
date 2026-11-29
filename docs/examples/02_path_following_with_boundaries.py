@@ -144,13 +144,11 @@ def create():
         collectors=collectors.registry(state_collector, trajectories_collector),
     )
 
-    return planner, augmented_model, registry, error_metric, state_collector, corridor
+    return planner, augmented_model, registry, error_metric, corridor
 
 
 # --8<-- [start:loop]
-def run(
-    planner, augmented_model, registry, error_metric, state_collector, corridor
-) -> Result:
+def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
     current_state = types.augmented.state.of(
         physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
         virtual=types.simple.state.zeroes(dimension=1),
@@ -183,7 +181,8 @@ def run(
 
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
-    states = state_collector.collected(take=len(trajectories))
+    state_sequence = registry.data(access.states.require())
+    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
 
     return Result(
         final_state=current_state,
@@ -235,8 +234,8 @@ async def visualize(result: Result) -> None:
 if __name__ == "__main__":
     import asyncio
 
-    components = create()
-    result = run(*components)
+    planner, augmented_model, registry, error_metric, corridor = create()
+    result = run(planner, augmented_model, registry, error_metric, corridor)
     print(f"Path progress: {result.progress:.1f} / {REFERENCE.path_length}")
     print(f"Reached goal: {result.reached_goal}")
     print(f"Collision detected: {result.collision_detected}")
