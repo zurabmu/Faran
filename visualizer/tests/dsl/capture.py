@@ -64,8 +64,7 @@ class files:
 
     @staticmethod
     def canvas_lines(visualization: Path) -> list[CanvasLine]:
-        """Returns the JSON lines of a visualization file of the canvas renderer: the
-        visualization data without its frames, then one line per frame."""
+        """Returns the parsed lines of a visualization file of the canvas renderer."""
         contents = read(visualization, renderer=CanvasRenderer()).contents
         return [json.loads(line) for line in contents.decode("utf-8").splitlines()]
 
@@ -73,4 +72,5 @@ class files:
     def canvas_steps(visualization: Path) -> list[int]:
         """Returns the steps of the frames in a visualization file of the canvas
         renderer."""
-        return [frame["step"] for frame in files.canvas_lines(visualization)[1:]]
+        contents = read(visualization, renderer=CanvasRenderer()).contents
+        return CanvasRenderer.steps(contents.decode("utf-8"))

@@ -36,7 +36,7 @@ async def test_that_canvas_renderer_saves_a_visualization_file(tmp_path: Path) -
     assert files.in_directory(tmp_path / "results") == ["run.frn"]
 
 
-async def test_that_frames_of_a_saved_visualization_are_counted(tmp_path: Path) -> None:
+async def test_that_steps_of_a_saved_visualization_are_read(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
@@ -49,7 +49,7 @@ async def test_that_frames_of_a_saved_visualization_are_counted(tmp_path: Path) 
     )
     saved = read(tmp_path / "results" / "run.frn", renderer=CanvasRenderer())
 
-    assert CanvasRenderer.frame_count(saved.contents.decode("utf-8")) == 2
+    assert CanvasRenderer.steps(saved.contents.decode("utf-8")) == [0, 1]
 
 
 async def test_that_canvas_visualization_holds_one_line_per_frame(

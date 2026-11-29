@@ -122,9 +122,13 @@ def frame_line(frame: VisualizationData.Frame) -> str:
     return line_of(frame_of(frame))
 
 
-def frame_count(lines: str) -> int:
+class SavedStepJson(msgspec.Struct):
+    step: int
+
+
+def steps_in(lines: str) -> list[int]:
     _, *frames = lines.splitlines()
-    return len(frames)
+    return [msgspec.json.decode(frame, type=SavedStepJson).step for frame in frames]
 
 
 def frame_json(frame: VisualizationData.Frame) -> str:

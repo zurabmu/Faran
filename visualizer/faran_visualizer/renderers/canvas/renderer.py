@@ -2,7 +2,7 @@ from typing import Sequence
 
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
-    frame_count,
+    steps_in,
     frame_json,
     frame_line,
 )
@@ -50,10 +50,10 @@ class CanvasRenderer:
         show(visualization)
 
     @staticmethod
-    def frame_count(contents: str) -> int:
-        """Returns the number of frames in the contents of a visualization that this
+    def steps(contents: str) -> list[int]:
+        """Returns the steps of the frames in the contents of a visualization that this
         renderer saved."""
-        return frame_count(contents)
+        return steps_in(contents)
 
     @staticmethod
     def frame_json(*, renderings: Sequence[Rendering]) -> str:
