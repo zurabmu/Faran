@@ -1,6 +1,5 @@
 from typing import Final, Sequence
-from urllib.parse import urljoin
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import re
 
 from faran_visualizer import (
@@ -18,7 +17,6 @@ from faran_visualizer import (
 import msgspec
 import numpy as np
 
-EVENTS_PATH: Final = "events"
 READ_TIMEOUT: Final = 5.0
 EMBEDDED_VISUALIZATION: Final = re.compile(
     r'<script type="text/plain" id="visualization-data">(.*?)</script>', re.S
@@ -130,8 +128,9 @@ class canvas:
     @staticmethod
     def served_visualization(page_url: str) -> VisualizationData:
         """Returns the visualization data that the live canvas viewer at `page_url`
-        serves, read the way its page reads it."""
-        with urlopen(urljoin(page_url, EVENTS_PATH), timeout=READ_TIMEOUT) as response:
+        serves as server-sent events."""
+        request = Request(page_url, headers={"Accept": "text/event-stream"})
+        with urlopen(request, timeout=READ_TIMEOUT) as response:
             events = response.read().decode("utf-8")
         parts = [data for name, data in SERVED_EVENT.findall(events) if name != "end"]
         return canvas.visualization("\n".join(parts))

@@ -23,7 +23,7 @@
         <script>
             const LIVE_FRAME_LIMIT = 10000;
             const container = document.getElementById("player");
-            const frames = new EventSource("events");
+            const frames = new EventSource(document.URL);
             let data = "";
             let mounted;
 

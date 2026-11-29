@@ -6,6 +6,7 @@ from threading import Thread
 
 HOST: Final = "127.0.0.1"
 ANY_FREE_PORT: Final = 0
+EVENT_STREAM: Final = "text/event-stream"
 
 
 class Event(NamedTuple):
@@ -24,8 +25,8 @@ class EventServer:
 
     @staticmethod
     def start(*, page: str, events: Events) -> "EventServer":
-        """Starts serving `page` at the returned URL and the events of `events()` at
-        `events` relative to that URL."""
+        """Starts serving `page` at the returned URL, and the events of `events()` at
+        the same URL to clients that accept server-sent events."""
         server = ThreadingHTTPServer(
             (HOST, ANY_FREE_PORT), partial(Handler, page=page, events=events)
         )
@@ -40,13 +41,16 @@ class Handler(BaseHTTPRequestHandler):
         super().__init__(*arguments, **keywords)
 
     def do_GET(self) -> None:
-        match self.path:
-            case "/":
-                self.send_page()
-            case "/events":
-                self.send_events()
-            case _:
-                self.send_error(404)
+        if self.path != "/":
+            self.send_error(404)
+        elif self.accepts_events:
+            self.send_events()
+        else:
+            self.send_page()
+
+    @property
+    def accepts_events(self) -> bool:
+        return EVENT_STREAM in self.headers.get("Accept", "")
 
     def send_page(self) -> None:
         body = self.page.encode("utf-8")
@@ -58,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_events(self) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Type", EVENT_STREAM)
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         for event in self.events():
