@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `collectors.rollouts`, which collects the rollouts of each planner step. It simulates them from the samples that `collectors.samples` collected when they are read.
 - Real-time visualization in `faran-visualizer`. A visualization is a stream of frames that may never end: `frames.of` provides the frames of a finished run, `frames.empty()` provides frames that show only the background, and a running simulation writes its frames to `frames.stream()`, and the stream closes when the `with` block of the stream ends. `view=True` in `configure`, `SimulationVisualizer.create` or `MpccVisualizer.create` opens the renderer's viewer, which shows every frame as it is provided.
 - `step(index)` on simple and augmented state sequences, which returns the state at a time step, as on bicycle and unicycle state sequences.
+- `CanvasRenderer(browser=..., server=...)` opens its viewers through a `Browser` and serves the live viewer through a `Server`. By default they are the system browser and a server on this computer.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 
 ### Changed

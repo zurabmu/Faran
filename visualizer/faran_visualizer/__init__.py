@@ -73,6 +73,9 @@ from .api import (
 from .renderers import (
     Browser as Browser,
     CanvasRenderer as CanvasRenderer,
+    Event as Event,
+    Events as Events,
+    Server as Server,
     EngineMissingError as EngineMissingError,
     RerunRenderer as RerunRenderer,
 )

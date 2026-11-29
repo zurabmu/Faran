@@ -1,21 +1,34 @@
 from typing import Sequence
 from dataclasses import dataclass, field
-from urllib.request import urlopen
 
-from faran_visualizer import FrameSink, VisualizationData, Visualization
+from faran_visualizer import Event, Events, FrameSink, VisualizationData, Visualization
 
 
 @dataclass
 class StubBrowser:
-    """A browser that keeps the URLs it is asked to open, and the pages at them."""
+    """A browser that keeps the URLs it is asked to open."""
 
     opened: list[str] = field(default_factory=list)
-    pages: list[str] = field(default_factory=list)
 
     def open(self, url: str) -> None:
         self.opened.append(url)
-        with urlopen(url, timeout=5) as page:
-            self.pages.append(page.read().decode("utf-8"))
+
+
+@dataclass
+class StubServer:
+    """A server that keeps the events it is asked to serve, at a fixed URL."""
+
+    url: str = "http://stub/"
+    served: list[Events] = field(default_factory=list)
+
+    def serve(self, *, page: str, events: Events) -> str:
+        self.served.append(events)
+        return self.url
+
+    def events(self) -> list[Event]:
+        """Returns the events of the one served page, until they end."""
+        (events,) = self.served
+        return list(events())
 
 
 @dataclass

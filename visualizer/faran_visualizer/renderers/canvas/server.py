@@ -1,4 +1,4 @@
-from typing import Callable, Final, Iterator, NamedTuple
+from typing import Callable, Final, Iterator, NamedTuple, Protocol
 from dataclasses import dataclass
 from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,21 +17,24 @@ class Event(NamedTuple):
 type Events = Callable[[], Iterator[Event]]
 
 
+class Server(Protocol):
+    def serve(self, *, page: str, events: Events) -> str:
+        """Starts serving `page` and the events of `events()`, and returns the URL of
+        the page."""
+        ...
+
+
 @dataclass(frozen=True)
-class EventServer:
-    """Serves a page and a stream of server-sent events on this computer."""
+class LocalServer:
+    """Serves on this computer, at the same URL for the page and, to clients that
+    accept server-sent events, the events."""
 
-    url: str
-
-    @staticmethod
-    def start(*, page: str, events: Events) -> "EventServer":
-        """Starts serving `page` at the returned URL, and the events of `events()` at
-        the same URL to clients that accept server-sent events."""
+    def serve(self, *, page: str, events: Events) -> str:
         server = ThreadingHTTPServer(
             (HOST, ANY_FREE_PORT), partial(Handler, page=page, events=events)
         )
         Thread(target=server.serve_forever, daemon=True).start()
-        return EventServer(url=f"http://{HOST}:{server.server_port}/")
+        return f"http://{HOST}:{server.server_port}/"
 
 
 class Handler(BaseHTTPRequestHandler):
