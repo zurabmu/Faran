@@ -6,8 +6,7 @@ import msgspec
 
 import numpy as np
 
-from faran import DynamicalModel
-from faran.collectors import RolloutCollector
+from faran import DynamicalModel, RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import CanvasRenderer, Rendering, render
 
