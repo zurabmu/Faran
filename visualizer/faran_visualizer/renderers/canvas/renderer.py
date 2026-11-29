@@ -10,6 +10,7 @@ from faran_visualizer.renderers.canvas.encoding import (
 )
 from faran_visualizer.renderers.canvas.live import CanvasViewer
 from faran_visualizer.renderers.canvas.notebook import show
+from faran_visualizer.renderers.canvas.server import LocalServer, Server
 from faran_visualizer.renderers.canvas.viewer import view
 from faran_visualizer.visualization import (
     FrameSink,
@@ -34,6 +35,7 @@ class CanvasRenderer:
     """Saves visualizations that the canvas engine renders in the browser."""
 
     browser: Browser = field(default_factory=SystemBrowser)
+    server: Server = field(default_factory=LocalServer)
 
     @property
     def name(self) -> str:
@@ -43,8 +45,8 @@ class CanvasRenderer:
         return CanvasEncoder()
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Opens a viewer in `browser`."""
-        return CanvasViewer(title=title, browser=self.browser)
+        """Opens a viewer in `browser`, served by `server`."""
+        return CanvasViewer(title=title, browser=self.browser, server=self.server)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         """Opens each visualization in `browser` and returns once they are open."""

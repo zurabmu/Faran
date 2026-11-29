@@ -15,7 +15,7 @@ from faran_visualizer import (
     view,
     visualizer,
 )
-from tests.dsl import StubBrowser, Visualization, files, robot
+from tests.dsl import StubBrowser, StubServer, Visualization, files, robot
 from tests.dsl.canvas import canvas
 
 from pytest import raises
@@ -159,33 +159,52 @@ def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
     )
 
 
-async def test_that_viewing_a_canvas_visualization_opens_a_page_with_it(
+async def test_that_viewing_opens_a_page_for_each_visualization(
     tmp_path: Path,
 ) -> None:
     renderer = CanvasRenderer(browser=(browser := StubBrowser()))
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=renderer
     )
-    await visualize(
-        VisualizationDescription(
-            time_step_size=0.1, frames=frames.of([robot.at(0.0), robot.at(1.0)])
-        ),
-        key="run",
+    for key in ["first", "second"]:
+        await visualize(
+            VisualizationDescription(
+                time_step_size=0.1, frames=frames.of([robot.at(0.0)])
+            ),
+            key=key,
+        )
+
+    view(
+        [tmp_path / "results" / "first.frn", tmp_path / "results" / "second.frn"],
+        renderers=[renderer],
     )
 
-    view(tmp_path / "results" / "run.frn", renderers=[renderer])
-
-    (page,) = browser.pages
-    assert Visualization(data=canvas.page_visualization(page)).steps() == [0, 1]
+    assert len(browser.opened) == 2
 
 
-async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
-    tmp_path: Path,
-) -> None:
+async def test_that_the_live_viewer_opens_the_served_page(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results",
         output_directory=tmp_path,
-        renderer=CanvasRenderer(browser=(browser := StubBrowser())),
+        renderer=CanvasRenderer(
+            browser=(browser := StubBrowser()), server=(server := StubServer())
+        ),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        key="run",
+    )
+
+    assert browser.opened == [server.url]
+
+
+async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(browser=StubBrowser(), server=(server := StubServer())),
         view=True,
     )
 
@@ -196,8 +215,7 @@ async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
         key="run",
     )
 
-    (url,) = browser.opened
-    served = Visualization(data=canvas.served_visualization(url))
+    served = Visualization(data=canvas.served_visualization(server.events()))
     assert served.steps() == [0, 1, 2]
 
 

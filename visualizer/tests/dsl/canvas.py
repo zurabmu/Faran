@@ -1,9 +1,8 @@
-from typing import Final, Sequence
-from urllib.request import Request, urlopen
-import re
+from typing import Sequence
 
 from faran_visualizer import (
     Color,
+    Event,
     Dots,
     DotStyle,
     LinePattern,
@@ -17,11 +16,6 @@ from faran_visualizer import (
 import msgspec
 import numpy as np
 
-READ_TIMEOUT: Final = 5.0
-EMBEDDED_VISUALIZATION: Final = re.compile(
-    r'<script type="text/plain" id="visualization-data">(.*?)</script>', re.S
-)
-SERVED_EVENT: Final = re.compile(r"event: (\w+)\ndata: (.*)")
 
 type ColorJson = tuple[int, int, int, int]
 type PointsJson = list[list[float]]
@@ -119,21 +113,12 @@ class canvas:
         )
 
     @staticmethod
-    def page_visualization(page: str) -> VisualizationData:
-        """Returns the visualization data that a page of the canvas renderer embeds."""
-        match = EMBEDDED_VISUALIZATION.search(page)
-        assert match is not None, "Expected the page to embed a visualization."
-        return canvas.visualization(match.group(1).replace(r"<\/", "</"))
-
-    @staticmethod
-    def served_visualization(page_url: str) -> VisualizationData:
-        """Returns the visualization data that the live canvas viewer at `page_url`
-        serves as server-sent events."""
-        request = Request(page_url, headers={"Accept": "text/event-stream"})
-        with urlopen(request, timeout=READ_TIMEOUT) as response:
-            events = response.read().decode("utf-8")
-        parts = [data for name, data in SERVED_EVENT.findall(events) if name != "end"]
-        return canvas.visualization("\n".join(parts))
+    def served_visualization(events: Sequence[Event]) -> VisualizationData:
+        """Returns the visualization data in the events that the live canvas viewer
+        serves."""
+        return canvas.visualization(
+            "\n".join(event.data for event in events if event.data)
+        )
 
     @staticmethod
     def frame(encoded: str) -> VisualizationData.Frame:

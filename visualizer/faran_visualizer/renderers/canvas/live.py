@@ -6,7 +6,7 @@ from threading import Condition
 from faran_visualizer.renderers.canvas.browser import Browser
 from faran_visualizer.renderers.canvas.encoding import data_line, frame_line
 from faran_visualizer.renderers.canvas.page import live_page_html
-from faran_visualizer.renderers.canvas.server import Event, EventServer
+from faran_visualizer.renderers.canvas.server import Event, Server
 from faran_visualizer.visualization import VisualizationData, HandledFrames
 
 BUFFERED_FRAME_LIMIT: Final = 10000
@@ -70,10 +70,11 @@ class LiveLines:
 
 @dataclass
 class CanvasViewer:
-    """A frame sink that shows the frames in `browser`."""
+    """A frame sink that shows the frames in `browser`, served by `server`."""
 
     title: str
     browser: Browser
+    server: Server
     handled: HandledFrames = field(default_factory=HandledFrames)
     lines: LiveLines = field(init=False)
 
@@ -89,7 +90,7 @@ class CanvasViewer:
 
     def open(self, data: VisualizationData) -> None:
         self.lines = LiveLines(data=data_line(data))
-        server = EventServer.start(
+        url = self.server.serve(
             page=live_page_html(title=self.title), events=self.lines.events
         )
-        self.browser.open(server.url)
+        self.browser.open(url)
