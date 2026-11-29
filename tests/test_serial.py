@@ -32,8 +32,8 @@ class test_that_joint_order_is_retained_in_state:
         return [
             (
                 state := serial_types.state.create(
-                    positions=(positions := [0.2, 0.9, -0.4]),
-                    velocities=(velocities := [0.1, -0.3, 0.8]),
+                    positions=(positions := np.array([0.2, 0.9, -0.4])),
+                    velocities=(velocities := np.array([0.1, -0.3, 0.8])),
                 ),
                 expected_positions := np.array(positions),
                 expected_velocities := np.array(velocities),
@@ -83,13 +83,13 @@ class test_that_revolute_joint_turns_link_about_its_origin:
             (
                 model := serial.chain_on_fixed_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=1.0,
                             center_of_mass=(0.5, 0.0),
                             inertia=0.1,
                         ),
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(
                                 origin_x := 1.0,
                                 origin_y := 0.5,
@@ -107,11 +107,13 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[
-                                parent_angle := np.pi / 2,
-                                joint_angle := 0.3,
-                            ],
-                            velocities=[0.0, 0.0],
+                            positions=np.array(
+                                [
+                                    parent_angle := np.pi / 2,
+                                    joint_angle := 0.3,
+                                ]
+                            ),
+                            velocities=np.array([0.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -165,13 +167,13 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
             (
                 model := serial.chain_on_fixed_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=1.0,
                             center_of_mass=(0.5, 0.0),
                             inertia=0.1,
                         ),
-                        types.serial.link.prismatic(
+                        serial_types.link.prismatic(
                             origin=(
                                 origin_x := 1.0,
                                 origin_y := 0.5,
@@ -187,8 +189,10 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[parent_angle := np.pi / 2, distance := 0.3],
-                            velocities=[0.0, 0.0],
+                            positions=np.array(
+                                [parent_angle := np.pi / 2, distance := 0.3]
+                            ),
+                            velocities=np.array([0.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -242,7 +246,7 @@ class test_that_energy_of_resting_upright_link_is_its_potential_energy:
             (
                 model := serial.chain_on_rail(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 2.0),
                             center_of_mass=(center_of_mass := 0.5, 0.0),
@@ -257,8 +261,8 @@ class test_that_energy_of_resting_upright_link_is_its_potential_energy:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[0.0, upright := np.pi / 2],
-                            velocities=[0.0, 0.0],
+                            positions=np.array([0.0, upright := np.pi / 2]),
+                            velocities=np.array([0.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -282,8 +286,8 @@ class test_that_energy_of_resting_upright_link_is_its_potential_energy:
     ) -> None:
         energy = model.energy(states)
 
-        assert np.allclose(energy.kinetic, expected_kinetic, atol=1e-6)
-        assert np.allclose(energy.potential, expected_potential)
+        assert np.allclose(energy.kinetic(), expected_kinetic, atol=1e-6)
+        assert np.allclose(energy.potential(), expected_potential)
 
 
 class test_that_center_of_mass_above_horizontal_link_gives_it_potential_energy:
@@ -293,7 +297,7 @@ class test_that_center_of_mass_above_horizontal_link_gives_it_potential_energy:
             (
                 model := serial.chain_on_fixed_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 2.0),
                             center_of_mass=(0.0, height := 0.5),
@@ -307,7 +311,8 @@ class test_that_center_of_mass_above_horizontal_link_gives_it_potential_energy:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[horizontal := 0.0], velocities=[0.0]
+                            positions=np.array([horizontal := 0.0]),
+                            velocities=np.array([0.0]),
                         )
                     ]
                 ).batched(),
@@ -327,7 +332,7 @@ class test_that_center_of_mass_above_horizontal_link_gives_it_potential_energy:
         states: StateBatchT,
         expected_potential: Array,
     ) -> None:
-        assert np.allclose(model.energy(states).potential, expected_potential)
+        assert np.allclose(model.energy(states).potential(), expected_potential)
 
 
 class test_that_energy_of_spinning_link_includes_kinetic_energy_of_center_of_mass:
@@ -337,7 +342,7 @@ class test_that_energy_of_spinning_link_includes_kinetic_energy_of_center_of_mas
             (
                 model := serial.chain_on_rail(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 2.0),
                             center_of_mass=(center_of_mass := 0.5, 0.0),
@@ -352,8 +357,8 @@ class test_that_energy_of_spinning_link_includes_kinetic_energy_of_center_of_mas
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[0.0, 0.0],
-                            velocities=[0.0, angular_velocity := 2.0],
+                            positions=np.array([0.0, 0.0]),
+                            velocities=np.array([0.0, angular_velocity := 2.0]),
                         )
                     ]
                 ).batched(),
@@ -385,7 +390,7 @@ class test_that_energy_of_moving_cart_with_massless_link_is_cart_kinetic_energy:
             (
                 model := serial.chain_on_rail(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=0.0,
                             center_of_mass=(0.5, 0.0),
@@ -400,8 +405,8 @@ class test_that_energy_of_moving_cart_with_massless_link_is_cart_kinetic_energy:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[5.0, 0.3],
-                            velocities=[cart_velocity := 2.0, 0.0],
+                            positions=np.array([5.0, 0.3]),
+                            velocities=np.array([cart_velocity := 2.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -431,13 +436,13 @@ class test_that_motion_of_outer_link_caused_by_inner_joint_is_included_in_energy
             (
                 model := serial.chain_on_resting_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=0.0,
                             center_of_mass=(0.5, 0.0),
                             inertia=0.0,
                         ),
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(inner_length := 1.0, 0.0, 0.0),
                             mass=(outer_mass := 2.0),
                             center_of_mass=(0.0, 0.0),
@@ -452,8 +457,8 @@ class test_that_motion_of_outer_link_caused_by_inner_joint_is_included_in_energy
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[0.0, 0.0],
-                            velocities=[inner_angular_velocity := 3.0, 0.0],
+                            positions=np.array([0.0, 0.0]),
+                            velocities=np.array([inner_angular_velocity := 3.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -485,7 +490,7 @@ class test_that_motion_of_moving_mount_is_included_in_energy:
             (
                 model := serial.upper_body(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 2.0),
                             center_of_mass=(0.5, 0.0),
@@ -510,7 +515,11 @@ class test_that_motion_of_moving_mount_is_included_in_energy:
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
-                    [serial_types.state.create(positions=[0.0], velocities=[0.0])]
+                    [
+                        serial_types.state.create(
+                            positions=np.array([0.0]), velocities=np.array([0.0])
+                        )
+                    ]
                 ).batched(),
                 # ½ m v², since the link moves with the mount
                 expected_kinetic := np.array([[0.5 * mass * mount_speed**2]]),
@@ -536,7 +545,7 @@ class test_that_motion_of_moving_mount_is_included_in_energy:
         states: StateBatchT,
         expected_kinetic: Array,
     ) -> None:
-        assert np.allclose(model.energy(states).kinetic, expected_kinetic)
+        assert np.allclose(model.energy(states).kinetic(), expected_kinetic)
 
 
 class test_that_resting_link_is_included_in_momentum_of_moving_cart:
@@ -546,7 +555,7 @@ class test_that_resting_link_is_included_in_momentum_of_moving_cart:
             (
                 model := serial.chain_on_rail(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(link_mass := 2.0),
                             center_of_mass=(0.5, 0.0),
@@ -561,8 +570,8 @@ class test_that_resting_link_is_included_in_momentum_of_moving_cart:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[0.0, 0.0],
-                            velocities=[cart_velocity := 2.0, 0.0],
+                            positions=np.array([0.0, 0.0]),
+                            velocities=np.array([cart_velocity := 2.0, 0.0]),
                         )
                     ]
                 ).batched(),
@@ -588,8 +597,8 @@ class test_that_resting_link_is_included_in_momentum_of_moving_cart:
     ) -> None:
         momentum = model.momentum(states)
 
-        assert np.allclose(momentum.horizontal, expected_horizontal)
-        assert np.allclose(momentum.vertical, expected_vertical, atol=1e-6)
+        assert np.allclose(momentum.horizontal(), expected_horizontal)
+        assert np.allclose(momentum.vertical(), expected_vertical, atol=1e-6)
 
 
 class test_that_momentum_of_upright_link_rotating_counterclockwise_points_along_negative_x:
@@ -599,7 +608,7 @@ class test_that_momentum_of_upright_link_rotating_counterclockwise_points_along_
             (
                 model := serial.chain_on_rail(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 2.0),
                             center_of_mass=(center_of_mass := 0.5, 0.0),
@@ -614,8 +623,8 @@ class test_that_momentum_of_upright_link_rotating_counterclockwise_points_along_
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            positions=[0.0, upright := np.pi / 2],
-                            velocities=[0.0, angular_velocity := 2.0],
+                            positions=np.array([0.0, upright := np.pi / 2]),
+                            velocities=np.array([0.0, angular_velocity := 2.0]),
                         )
                     ]
                 ).batched(),
@@ -637,7 +646,7 @@ class test_that_momentum_of_upright_link_rotating_counterclockwise_points_along_
         states: StateBatchT,
         expected_horizontal: Array,
     ) -> None:
-        assert np.allclose(model.momentum(states).horizontal, expected_horizontal)
+        assert np.allclose(model.momentum(states).horizontal(), expected_horizontal)
 
 
 class test_that_simulating_individual_steps_matches_horizon_simulation:
@@ -662,7 +671,8 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
                     for effort in efforts
                 ],
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 1.0, -0.5, 0.3], velocities=[0.0, 0.0, 0.0, 0.0]
+                    positions=np.array([0.0, 1.0, -0.5, 0.3]),
+                    velocities=np.array([0.0, 0.0, 0.0, 0.0]),
                 ),
             ),
         ]
@@ -705,10 +715,10 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                 model := create_serial.dynamical(
                     mount=create_serial.mount.fixed(),
                     links=[
-                        types.serial.link.prismatic(
+                        serial_types.link.prismatic(
                             mass=3.0, effort_limits=(-5.0, cart_upper_limit := 5.0)
                         ),
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=1.2,
                             center_of_mass=(0.3, 0.0),
@@ -729,7 +739,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                     efforts=np.tile([cart_upper_limit, link_lower_limit], (horizon, 1)),
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 0.5], velocities=[0.0, 0.0]
+                    positions=np.array([0.0, 0.5]), velocities=np.array([0.0, 0.0])
                 ),
             ),
         ]
@@ -771,13 +781,13 @@ class test_that_horizontal_chain_is_held_at_rest_by_joint_torques_that_balance_g
             (
                 model := serial.chain_on_resting_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(inner_mass := 0.8),
                             center_of_mass=(inner_center_of_mass := 0.25, 0.0),
                             inertia=0.017,
                         ),
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(inner_length := 0.5, 0.0, 0.0),
                             mass=(outer_mass := 0.4),
                             center_of_mass=(outer_center_of_mass := 0.15, 0.0),
@@ -804,7 +814,7 @@ class test_that_horizontal_chain_is_held_at_rest_by_joint_torques_that_balance_g
                     ),
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 0.0], velocities=[0.0, 0.0]
+                    positions=np.array([0.0, 0.0]), velocities=np.array([0.0, 0.0])
                 ),
                 expected_positions := np.zeros((horizon, 2)),
                 expected_velocities := np.zeros((horizon, 2)),
@@ -852,7 +862,7 @@ class test_that_vertical_sliding_link_is_held_at_rest_by_effort_equal_to_its_wei
                 model := create_serial.dynamical(
                     mount=create_serial.mount.fixed(),
                     links=[
-                        types.serial.link.prismatic(
+                        serial_types.link.prismatic(
                             mass=(mass := 2.0),
                             origin=(0.0, 0.0, vertical := np.pi / 2),
                         )
@@ -868,7 +878,7 @@ class test_that_vertical_sliding_link_is_held_at_rest_by_effort_equal_to_its_wei
                     efforts=np.full((horizon := 50, 1), mass * gravity)
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0], velocities=[0.0]
+                    positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
                 expected_positions := np.zeros((horizon, 1)),
                 expected_velocities := np.zeros((horizon, 1)),
@@ -920,7 +930,7 @@ class test_that_link_is_held_at_rest_by_effort_that_balances_moment_of_tip_force
                 model := create_serial.dynamical(
                     mount=create_serial.mount.fixed(),
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=1.0,
                             center_of_mass=(0.5, 0.0),
@@ -949,7 +959,7 @@ class test_that_link_is_held_at_rest_by_effort_that_balances_moment_of_tip_force
                     )
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0], velocities=[0.0]
+                    positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
                 expected_positions := np.zeros((horizon, 1)),
                 expected_velocities := np.zeros((horizon, 1)),
@@ -1000,13 +1010,13 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_its_weight:
             (
                 model := serial.chain_on_resting_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(inner_mass := 0.8),
                             center_of_mass=(0.25, 0.0),
                             inertia=0.017,
                         ),
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.5, 0.0, 0.0),
                             mass=(outer_mass := 0.4),
                             center_of_mass=(0.15, 0.0),
@@ -1022,7 +1032,8 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_its_weight:
                     efforts=np.zeros((horizon, 2))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[hanging := -np.pi / 2, 0.0], velocities=[0.0, 0.0]
+                    positions=np.array([hanging := -np.pi / 2, 0.0]),
+                    velocities=np.array([0.0, 0.0]),
                 ),
                 expected_force_x := 0.0,
                 # The total weight (m₁ + m₂) g, pointing up
@@ -1081,7 +1092,7 @@ class test_that_moment_of_rail_wrench_on_resting_cart_is_taken_about_rail_origin
         return [
             (
                 model := serial.chain_on_fixed_mount(
-                    links=[types.serial.link.prismatic(mass=(mass := 3.0))],
+                    links=[serial_types.link.prismatic(mass=(mass := 3.0))],
                     gravity=(gravity := 9.81),
                     time_step_size=0.01,
                     substep_count=4,
@@ -1090,7 +1101,7 @@ class test_that_moment_of_rail_wrench_on_resting_cart_is_taken_about_rail_origin
                     efforts=np.zeros((horizon := 5, 1))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[distance := 2.0], velocities=[0.0]
+                    positions=np.array([distance := 2.0]), velocities=np.array([0.0])
                 ),
                 expected_force_x := 0.0,
                 # The rail carries the weight m g at a distance d from its origin
@@ -1150,7 +1161,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
             (
                 model := serial.chain_on_resting_mount(
                     links=[
-                        types.serial.link.revolute(
+                        serial_types.link.revolute(
                             origin=(0.0, 0.0, 0.0),
                             mass=(mass := 1.0),
                             center_of_mass=(center_of_mass := 0.5, 0.0),
@@ -1166,8 +1177,8 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
                     efforts=np.zeros((horizon, 1))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[(hanging := -np.pi / 2) + (amplitude := 0.01)],
-                    velocities=[0.0],
+                    positions=np.array([(hanging := -np.pi / 2) + (amplitude := 0.01)]),
+                    velocities=np.array([0.0]),
                 ),
                 # Physical pendulum: T = 2π √((I + m c²) / (m g c))
                 period_steps := round(
@@ -1251,7 +1262,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
                 initial_state := serial_types.state.create(
-                    positions=[0.0], velocities=[0.0]
+                    positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
                 expected_x := x
                 + velocity_x
@@ -1320,10 +1331,11 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
         assert np.allclose(pose.heading(), expected_heading, atol=1e-3)
 
 
-class test_that_energy_drift_of_chain_on_rail_halves_when_time_step_halves_and_inputs_are_zero:
+class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
+            # Chain on a rail.
             (
                 coarse := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
@@ -1346,61 +1358,29 @@ class test_that_energy_drift_of_chain_on_rail_halves_when_time_step_halves_and_i
                     efforts=np.zeros((1000, 4))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 1.2, -0.8, 0.5], velocities=[0.0, 0.0, 0.0, 0.0]
+                    positions=np.array([0.0, 1.2, -0.8, 0.5]),
+                    velocities=np.array([0.0, 0.0, 0.0, 0.0]),
                 ),
                 energy_drift := serial.energy_drift,
             ),
-        ]
-
-    @backends.parametrize(
-        [
-            "coarse",
-            "fine",
-            "coarse_inputs",
-            "fine_inputs",
-            "initial_state",
-            "energy_drift",
-        ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
-    )
-    def test[ModelT, InputSequenceT, StateT](
-        self,
-        coarse: ModelT,
-        fine: ModelT,
-        coarse_inputs: InputSequenceT,
-        fine_inputs: InputSequenceT,
-        initial_state: StateT,
-        energy_drift: serial.Drift[ModelT, InputSequenceT, StateT],
-    ) -> None:
-        assert energy_drift(
-            fine, inputs=fine_inputs, initial_state=initial_state
-        ) / energy_drift(
-            coarse, inputs=coarse_inputs, initial_state=initial_state
-        ) == approx(0.5, abs=0.1)
-
-
-class test_that_energy_drift_of_chain_with_sliding_link_halves_when_time_step_halves_and_inputs_are_zero:
-    @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
-        return [
+            # Chain with a sliding link.
             (
                 coarse := serial.chain_on_fixed_mount(
                     links=(
                         links := [
-                            types.serial.link.revolute(
+                            serial_types.link.revolute(
                                 origin=(0.0, 0.0, 0.0),
                                 mass=1.0,
                                 center_of_mass=(0.25, 0.0),
                                 inertia=0.02,
                             ),
-                            types.serial.link.prismatic(
+                            serial_types.link.prismatic(
                                 mass=0.7,
                                 origin=(0.5, 0.0, 0.3),
                                 center_of_mass=(0.1, 0.0),
                                 inertia=0.01,
                             ),
-                            types.serial.link.revolute(
+                            serial_types.link.revolute(
                                 origin=(0.2, 0.0, 0.0),
                                 mass=0.5,
                                 center_of_mass=(0.2, 0.0),
@@ -1422,61 +1402,29 @@ class test_that_energy_drift_of_chain_with_sliding_link_halves_when_time_step_ha
                     efforts=np.zeros((1000, 3))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.6, 0.15, -0.8], velocities=[1.5, 0.4, -2.0]
+                    positions=np.array([0.6, 0.15, -0.8]),
+                    velocities=np.array([1.5, 0.4, -2.0]),
                 ),
                 energy_drift := serial.energy_drift,
             ),
-        ]
-
-    @backends.parametrize(
-        [
-            "coarse",
-            "fine",
-            "coarse_inputs",
-            "fine_inputs",
-            "initial_state",
-            "energy_drift",
-        ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
-    )
-    def test[ModelT, InputSequenceT, StateT](
-        self,
-        coarse: ModelT,
-        fine: ModelT,
-        coarse_inputs: InputSequenceT,
-        fine_inputs: InputSequenceT,
-        initial_state: StateT,
-        energy_drift: serial.Drift[ModelT, InputSequenceT, StateT],
-    ) -> None:
-        assert energy_drift(
-            fine, inputs=fine_inputs, initial_state=initial_state
-        ) / energy_drift(
-            coarse, inputs=coarse_inputs, initial_state=initial_state
-        ) == approx(0.5, abs=0.1)
-
-
-class test_that_energy_drift_of_chain_with_offset_joints_and_centers_of_mass_halves_when_time_step_halves_and_inputs_are_zero:
-    @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
-        return [
+            # Chain with offset joints and centers of mass.
             (
                 coarse := serial.chain_on_fixed_mount(
                     links=(
                         links := [
-                            types.serial.link.revolute(
+                            serial_types.link.revolute(
                                 origin=(0.1, -0.05, 0.2),
                                 mass=1.0,
                                 center_of_mass=(0.25, 0.08),
                                 inertia=0.02,
                             ),
-                            types.serial.link.prismatic(
+                            serial_types.link.prismatic(
                                 mass=0.7,
                                 origin=(0.5, 0.1, 0.6),
                                 center_of_mass=(0.1, -0.05),
                                 inertia=0.01,
                             ),
-                            types.serial.link.revolute(
+                            serial_types.link.revolute(
                                 origin=(0.2, -0.1, -0.4),
                                 mass=0.5,
                                 center_of_mass=(0.2, 0.06),
@@ -1498,7 +1446,8 @@ class test_that_energy_drift_of_chain_with_offset_joints_and_centers_of_mass_hal
                     efforts=np.zeros((1000, 3))
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.6, 0.15, -0.8], velocities=[1.5, 0.4, -2.0]
+                    positions=np.array([0.6, 0.15, -0.8]),
+                    velocities=np.array([1.5, 0.4, -2.0]),
                 ),
                 energy_drift := serial.energy_drift,
             ),
@@ -1558,7 +1507,8 @@ class test_that_momentum_drift_of_chain_on_rail_halves_when_time_step_halves_and
                     efforts=np.tile([0.0, 2.0, -1.0, 0.5], (1000, 1)),
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 1.0, -0.5, 0.3], velocities=[0.5, 1.0, -2.0, 0.0]
+                    positions=np.array([0.0, 1.0, -0.5, 0.3]),
+                    velocities=np.array([0.5, 1.0, -2.0, 0.0]),
                 ),
                 momentum_drift := serial.momentum_drift,
             ),
@@ -1601,7 +1551,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                     metric := metrics.energy(
                         model=serial.chain_on_rail(
                             links=[
-                                types.serial.link.revolute(
+                                serial_types.link.revolute(
                                     origin=(0.0, 0.0, 0.0),
                                     mass=(mass := 2.0),
                                     center_of_mass=(center_of_mass := 0.5, 0.0),
@@ -1628,10 +1578,12 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                 ),
                 states := [
                     serial_types.state.create(
-                        positions=[0.0, upright := np.pi / 2], velocities=[0.0, 0.0]
+                        positions=np.array([0.0, upright := np.pi / 2]),
+                        velocities=np.array([0.0, 0.0]),
                     ),
                     serial_types.state.create(
-                        positions=[0.0, horizontal := 0.0], velocities=[0.0, 0.0]
+                        positions=np.array([0.0, horizontal := 0.0]),
+                        velocities=np.array([0.0, 0.0]),
                     ),
                 ],
                 # m g c when upright, zero when horizontal
@@ -1689,7 +1641,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                     metric := metrics.momentum(
                         model=serial.chain_on_rail(
                             links=[
-                                types.serial.link.revolute(
+                                serial_types.link.revolute(
                                     origin=(0.0, 0.0, 0.0),
                                     mass=(link_mass := 2.0),
                                     center_of_mass=(0.5, 0.0),
@@ -1716,10 +1668,12 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                 ),
                 states := [
                     serial_types.state.create(
-                        positions=[0.0, 0.0], velocities=[first_velocity := 2.0, 0.0]
+                        positions=np.array([0.0, 0.0]),
+                        velocities=np.array([first_velocity := 2.0, 0.0]),
                     ),
                     serial_types.state.create(
-                        positions=[0.0, 0.0], velocities=[second_velocity := -1.0, 0.0]
+                        positions=np.array([0.0, 0.0]),
+                        velocities=np.array([second_velocity := -1.0, 0.0]),
                     ),
                 ],
                 # (M + m) v for each state
@@ -1818,13 +1772,14 @@ class test_that_lower_and_upper_body_models_reproduce_full_model_when_given_its_
                     efforts=efforts[:, 2:]
                 ),
                 initial_state := serial_types.state.create(
-                    positions=[0.2, 0.9, -0.4, 0.6], velocities=[0.1, -0.3, 0.8, 0.0]
+                    positions=np.array([0.2, 0.9, -0.4, 0.6]),
+                    velocities=np.array([0.1, -0.3, 0.8, 0.0]),
                 ),
                 lower_initial_state := serial_types.state.create(
-                    positions=[0.2, 0.9], velocities=[0.1, -0.3]
+                    positions=np.array([0.2, 0.9]), velocities=np.array([0.1, -0.3])
                 ),
                 upper_initial_state := serial_types.state.create(
-                    positions=[-0.4, 0.6], velocities=[0.8, 0.0]
+                    positions=np.array([-0.4, 0.6]), velocities=np.array([0.8, 0.0])
                 ),
             ),
         ]
@@ -1976,7 +1931,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                 ),
                 nominal_input,
                 initial_state := serial_types.state.create(
-                    positions=[0.0, 0.5], velocities=[0.0, 0.0]
+                    positions=np.array([0.0, 0.5]), velocities=np.array([0.0, 0.0])
                 ),
                 optimal_input := serial.optimal_input,
             ),
@@ -2091,7 +2046,7 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                 ),
                 nominal_input,
                 initial_state := serial_types.state.create(
-                    positions=[-1.0, 0.5], velocities=[0.0, 0.0]
+                    positions=np.array([-1.0, 0.5]), velocities=np.array([0.0, 0.0])
                 ),
                 optimal_input := serial.optimal_input,
             ),

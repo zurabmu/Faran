@@ -1,0 +1,90 @@
+from typing import Sequence
+
+from faran.models.serial.basic.chain import NumPySerialChain
+from faran.models.serial.basic.frames import (
+    offset_by,
+    placed_at,
+    Frame,
+    LinkFrames,
+    MovingBody,
+    Values,
+)
+from faran.models.serial.basic.joints import NumPySerialLink
+
+
+import numpy as np
+
+
+def mount_and_link_frames(
+    *,
+    chain: NumPySerialChain,
+    mount: Frame,
+    positions: Sequence[Values],
+    velocities: Sequence[Values],
+    accelerations: Sequence[Values],
+) -> list[Frame]:
+    frames = link_frames(
+        links=chain.links,
+        mount=mount,
+        positions=positions,
+        velocities=velocities,
+        accelerations=accelerations,
+    )
+
+    return [mount, *(link.link for link in frames)]
+
+
+def moving_bodies(
+    *,
+    chain: NumPySerialChain,
+    mount: Frame,
+    positions: Sequence[Values],
+    velocities: Sequence[Values],
+) -> list[MovingBody]:
+    zeros = [np.zeros_like(position) for position in positions]
+    frames = link_frames(
+        links=chain.links,
+        mount=mount,
+        positions=positions,
+        velocities=velocities,
+        accelerations=zeros,
+    )
+
+    return [
+        MovingBody(
+            mass=link.mass,
+            inertia=link.inertia,
+            center=offset_by(frame.link, offset=link.center_of_mass),
+        )
+        for link, frame in zip(chain.links, frames, strict=True)
+    ]
+
+
+def link_frames(
+    *,
+    links: Sequence[NumPySerialLink],
+    mount: Frame,
+    positions: Sequence[Values],
+    velocities: Sequence[Values],
+    accelerations: Sequence[Values],
+) -> list[LinkFrames]:
+    parent = mount
+    frames = []
+
+    for link, position, velocity, acceleration in zip(
+        links, positions, velocities, accelerations, strict=True
+    ):
+        joint = placed_at(parent, origin=link.origin)
+        frame = LinkFrames(
+            joint=joint,
+            link=link.joint.moved(
+                joint,
+                position=position,
+                velocity=velocity,
+                acceleration=acceleration,
+            ),
+        )
+        frames.append(frame)
+        parent = frame.link
+
+    return frames

@@ -59,10 +59,14 @@ from .unicycle import (
     JaxUnicycleObstacleModel as JaxUnicycleObstacleModel,
 )
 from .serial import (
-    SerialLink as SerialLink,
-    SerialJoint as SerialJoint,
-    SerialRevoluteJoint as SerialRevoluteJoint,
-    SerialPrismaticJoint as SerialPrismaticJoint,
+    NumPySerialLink as NumPySerialLink,
+    NumPySerialJoint as NumPySerialJoint,
+    NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint as NumPySerialPrismaticJoint,
+    JaxSerialLink as JaxSerialLink,
+    JaxSerialJoint as JaxSerialJoint,
+    JaxSerialRevoluteJoint as JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint as JaxSerialPrismaticJoint,
     NumPySerialState as NumPySerialState,
     NumPySerialStateSequence as NumPySerialStateSequence,
     NumPySerialStateBatch as NumPySerialStateBatch,

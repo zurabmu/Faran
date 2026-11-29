@@ -1,0 +1,143 @@
+from typing import Protocol
+from dataclasses import dataclass
+
+from faran.models.serial.basic.frames import Values, Frame, slid_along
+from faran.models.serial.basic.spatial import MotionSubspace, Wrench
+from faran.models.serial.common import NO_LIMITS
+
+import numpy as np
+
+
+class NumPySerialJoint(Protocol):
+    def moved(
+        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+    ) -> Frame:
+        """Returns the joint frame moved by the joint coordinate and its rates."""
+        ...
+
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
+        """Returns the motion that a unit rate of the joint coordinate causes, given the
+        moved frame."""
+        ...
+
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+        """Returns the part of the wrench on the link that acts along the joint, given
+        the moved frame."""
+        ...
+
+
+@dataclass(frozen=True)
+class NumPySerialRevoluteJoint(NumPySerialJoint):
+    """Turns the link about its origin. The coordinate is the angle from the
+    link's pose at joint position zero, counterclockwise, in radians."""
+
+    def moved(
+        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+    ) -> Frame:
+        return frame._replace(
+            angle=frame.angle + position,
+            angular_velocity=frame.angular_velocity + velocity,
+            angular_acceleration=frame.angular_acceleration + acceleration,
+        )
+
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
+        return MotionSubspace(
+            angular=np.ones_like(frame.x), linear_x=frame.y, linear_y=-frame.x
+        )
+
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+        return wrench.moment
+
+
+@dataclass(frozen=True)
+class NumPySerialPrismaticJoint(NumPySerialJoint):
+    """Slides the link along its x axis. The coordinate is the distance from the
+    link's pose at joint position zero, in meters."""
+
+    def moved(
+        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+    ) -> Frame:
+        return slid_along(
+            frame, distance=position, velocity=velocity, acceleration=acceleration
+        )
+
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
+        return MotionSubspace(
+            angular=np.zeros_like(frame.x),
+            linear_x=np.cos(frame.angle) + np.zeros_like(frame.x),
+            linear_y=np.sin(frame.angle) + np.zeros_like(frame.x),
+        )
+
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+        return wrench.force_x * np.cos(frame.angle) + wrench.force_y * np.sin(
+            frame.angle
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
+class NumPySerialLink:
+    """A rigid link of a planar serial chain and the joint that attaches it to its
+    parent."""
+
+    joint: NumPySerialJoint
+    origin: tuple[float, float, float]
+    mass: float
+    center_of_mass: tuple[float, float]
+    inertia: float
+    effort_limits: tuple[float, float]
+
+    @staticmethod
+    def revolute(
+        *,
+        origin: tuple[float, float, float],
+        mass: float,
+        center_of_mass: tuple[float, float],
+        inertia: float,
+        effort_limits: tuple[float, float] = NO_LIMITS,
+    ) -> "NumPySerialLink":
+        """Creates a link attached by a revolute joint.
+
+        Args:
+            origin: Pose [x, y, angle] of the link at joint position zero, relative to
+                its parent, in meters and radians.
+            mass: In kilograms.
+            center_of_mass: Position [x, y] relative to the link, in meters.
+            inertia: Moment of inertia about the center of mass, in kg m².
+            effort_limits: Lower and upper limit of the joint torque, in N m.
+        """
+        return NumPySerialLink(
+            joint=NumPySerialRevoluteJoint(),
+            origin=origin,
+            mass=mass,
+            center_of_mass=center_of_mass,
+            inertia=inertia,
+            effort_limits=effort_limits,
+        )
+
+    @staticmethod
+    def prismatic(
+        *,
+        mass: float,
+        origin: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        center_of_mass: tuple[float, float] = (0.0, 0.0),
+        inertia: float = 0.0,
+        effort_limits: tuple[float, float] = NO_LIMITS,
+    ) -> "NumPySerialLink":
+        """Creates a link attached by a prismatic joint, such as a cart on a rail.
+
+        Args:
+            mass: In kilograms.
+            origin: Pose [x, y, angle] of the link at joint position zero, relative to
+                its parent, in meters and radians.
+            center_of_mass: Position [x, y] relative to the link, in meters.
+            inertia: Moment of inertia about the center of mass, in kg m².
+            effort_limits: Lower and upper limit of the joint force, in N.
+        """
+        return NumPySerialLink(
+            joint=NumPySerialPrismaticJoint(),
+            origin=origin,
+            mass=mass,
+            center_of_mass=center_of_mass,
+            inertia=inertia,
+            effort_limits=effort_limits,
+        )

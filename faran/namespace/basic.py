@@ -73,6 +73,7 @@ from faran.models import (
     NumPySerialWrenchSequence,
     NumPySerialMotion,
     NumPySerialPoses,
+    NumPySerialLink,
 )
 from faran.costs import (
     NumPyPreference,
@@ -271,6 +272,7 @@ class types:
         type WrenchSequence = NumPySerialWrenchSequence
         type Motion = NumPySerialMotion
         type Poses = NumPySerialPoses
+        type Link = NumPySerialLink
 
         state: Final = NumPySerialState
         state_sequence: Final = NumPySerialStateSequence
@@ -278,6 +280,7 @@ class types:
         control_input_sequence: Final = NumPySerialControlInputSequence
         wrench_sequence: Final = NumPySerialWrenchSequence
         motion: Final = NumPySerialMotion
+        link: Final = NumPySerialLink
 
     class augmented:
         type State[P: NumPyState, V: NumPyState] = NumPyAugmentedState[P, V]
@@ -386,6 +389,7 @@ class classes:
         WrenchSequence: Final = NumPySerialWrenchSequence
         Motion: Final = NumPySerialMotion
         Poses: Final = NumPySerialPoses
+        Link: Final = NumPySerialLink
 
     class augmented:
         State: Final = NumPyAugmentedState

@@ -49,7 +49,6 @@ from faran.types import (
     AugmentedControlInputSequence,
     AugmentedControlInputBatch,
 )
-from faran.models import SerialLink
 from faran.optional import loaded_on_access
 from faran.namespace.basic import types as numpy_types, classes as numpy_classes
 
@@ -135,9 +134,6 @@ class types:
         ]
         type StoredTipWrench[WrenchSequenceT] = SerialStoredTipWrench[WrenchSequenceT]
         type StoredMotion[MotionT] = SerialStoredMotion[MotionT]
-        type Link = SerialLink
-
-        link: Final = SerialLink
 
     class augmented:
         type State[P, V] = AugmentedState[P, V]
@@ -201,7 +197,6 @@ class classes:
         Model: Final = SerialModel
         StoredTipWrench: Final = SerialStoredTipWrench
         StoredMotion: Final = SerialStoredMotion
-        Link: Final = SerialLink
 
     class augmented:
         State: Final = AugmentedState

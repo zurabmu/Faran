@@ -12,8 +12,6 @@ from faran.collectors import access
 
 from jaxtyping import Float
 
-import numpy as np
-
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
@@ -49,8 +47,8 @@ class EnergyMetric[StateBatchT](Metric[EnergyMetricResult]):
     def compute(self, data: SimulationData) -> EnergyMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         energy = self.model.energy(states.batched())
-        kinetic = np.asarray(energy.kinetic)[:, 0]
-        potential = np.asarray(energy.potential)[:, 0]
+        kinetic = energy.kinetic()[:, 0]
+        potential = energy.potential()[:, 0]
 
         return EnergyMetricResult(
             kinetic=kinetic, potential=potential, total=kinetic + potential

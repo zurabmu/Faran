@@ -1,58 +1,48 @@
-from .chain import (
-    SerialLink as SerialLink,
-    SerialJoint as SerialJoint,
-    SerialRevoluteJoint as SerialRevoluteJoint,
-    SerialPrismaticJoint as SerialPrismaticJoint,
-)
-from .states import (
+from .basic import (
+    NumPySerialLink as NumPySerialLink,
+    NumPySerialJoint as NumPySerialJoint,
+    NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint as NumPySerialPrismaticJoint,
     NumPySerialState as NumPySerialState,
     NumPySerialStateSequence as NumPySerialStateSequence,
     NumPySerialStateBatch as NumPySerialStateBatch,
     NumPySerialControlInputSequence as NumPySerialControlInputSequence,
-    JaxSerialState as JaxSerialState,
-    JaxSerialStateSequence as JaxSerialStateSequence,
-    JaxSerialStateBatch as JaxSerialStateBatch,
-    JaxSerialControlInputSequence as JaxSerialControlInputSequence,
-)
-from .pose import (
     NumPySerialPoses as NumPySerialPoses,
-    JaxSerialPoses as JaxSerialPoses,
-)
-from .energy import (
     NumPySerialEnergy as NumPySerialEnergy,
-    JaxSerialEnergy as JaxSerialEnergy,
-)
-from .momentum import (
     NumPySerialMomentum as NumPySerialMomentum,
-    JaxSerialMomentum as JaxSerialMomentum,
-)
-from .tip import (
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
     NumPySerialStoredTipWrench as NumPySerialStoredTipWrench,
     NumPySerialNoTipWrench as NumPySerialNoTipWrench,
     NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
-    JaxSerialWrenchSequence as JaxSerialWrenchSequence,
-    JaxSerialStoredTipWrench as JaxSerialStoredTipWrench,
-    JaxSerialNoTipWrench as JaxSerialNoTipWrench,
-    JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,
-)
-from .mount import (
     NumPySerialMotion as NumPySerialMotion,
     NumPySerialStoredMotion as NumPySerialStoredMotion,
     NumPySerialFixedMount as NumPySerialFixedMount,
     NumPySerialMovingMount as NumPySerialMovingMount,
+    NumPySerialIntegrationScheme as NumPySerialIntegrationScheme,
+    NumPySerialSemiImplicitEuler as NumPySerialSemiImplicitEuler,
+    NumPySerialModel as NumPySerialModel,
+)
+from .accelerated import (
+    JaxSerialLink as JaxSerialLink,
+    JaxSerialJoint as JaxSerialJoint,
+    JaxSerialRevoluteJoint as JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint as JaxSerialPrismaticJoint,
+    JaxSerialState as JaxSerialState,
+    JaxSerialStateSequence as JaxSerialStateSequence,
+    JaxSerialStateBatch as JaxSerialStateBatch,
+    JaxSerialControlInputSequence as JaxSerialControlInputSequence,
+    JaxSerialPoses as JaxSerialPoses,
+    JaxSerialEnergy as JaxSerialEnergy,
+    JaxSerialMomentum as JaxSerialMomentum,
+    JaxSerialWrenchSequence as JaxSerialWrenchSequence,
+    JaxSerialStoredTipWrench as JaxSerialStoredTipWrench,
+    JaxSerialNoTipWrench as JaxSerialNoTipWrench,
+    JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,
     JaxSerialMotion as JaxSerialMotion,
     JaxSerialStoredMotion as JaxSerialStoredMotion,
     JaxSerialFixedMount as JaxSerialFixedMount,
     JaxSerialMovingMount as JaxSerialMovingMount,
-)
-from .integration import (
-    NumPySerialIntegrationScheme as NumPySerialIntegrationScheme,
-    NumPySerialSemiImplicitEuler as NumPySerialSemiImplicitEuler,
     JaxSerialIntegrationScheme as JaxSerialIntegrationScheme,
     JaxSerialSemiImplicitEuler as JaxSerialSemiImplicitEuler,
-)
-from .model import (
-    NumPySerialModel as NumPySerialModel,
     JaxSerialModel as JaxSerialModel,
 )

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol, Sequence
+from typing import TYPE_CHECKING, Callable, Protocol, Sequence
 
 from faran import model as create_model, mppi as create_mppi, types, Mppi
 from faran.types import NumPyControlInputBatch
 from faran.models import (
-    SerialLink,
+    NumPySerialLink,
     NumPySerialMotion,
     NumPySerialMovingMount,
     NumPySerialControlInputSequence,
@@ -26,6 +26,7 @@ from tests.dsl.stubs import Sampler
 if TYPE_CHECKING:
     from faran.types import JaxControlInputBatch
     from faran.models import (
+        JaxSerialLink,
         JaxSerialMotion,
         JaxSerialMovingMount,
         JaxSerialControlInputSequence,
@@ -56,15 +57,15 @@ class OptimalInput[StateT, InputSequenceT](Protocol):
         ...
 
 
-def triple_pendulum_links() -> list[SerialLink]:
+def triple_pendulum_links[LinkT](revolute: Callable[..., LinkT]) -> list[LinkT]:
     return [
-        SerialLink.revolute(
+        revolute(
             origin=(0.0, 0.0, 0.0), mass=1.2, center_of_mass=(0.3, 0.0), inertia=0.036
         ),
-        SerialLink.revolute(
+        revolute(
             origin=(0.6, 0.0, 0.0), mass=0.8, center_of_mass=(0.25, 0.0), inertia=0.017
         ),
-        SerialLink.revolute(
+        revolute(
             origin=(0.5, 0.0, 0.0), mass=0.4, center_of_mass=(0.15, 0.0), inertia=0.003
         ),
     ]
@@ -76,9 +77,9 @@ def largest_change(values: Float[Array, " T"]) -> float:
 
 class numpy:
     @staticmethod
-    def triple_pendulum_links() -> list[SerialLink]:
+    def triple_pendulum_links() -> list[NumPySerialLink]:
         """Returns the three links of the testbed's triple pendulum, as uniform rods."""
-        return triple_pendulum_links()
+        return triple_pendulum_links(types.numpy.serial.link.revolute)
 
     @staticmethod
     def resting_motion(*, horizon: int) -> NumPySerialMotion:
@@ -97,7 +98,7 @@ class numpy:
     @staticmethod
     def chain_on_rail(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[NumPySerialLink],
         cart_mass: float,
         gravity: float,
         time_step_size: float,
@@ -108,7 +109,7 @@ class numpy:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.serial.link.prismatic(mass=cart_mass), *links],
+            links=[types.numpy.serial.link.prismatic(mass=cart_mass), *links],
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -119,7 +120,7 @@ class numpy:
     @staticmethod
     def chain_on_fixed_mount(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[NumPySerialLink],
         gravity: float,
         time_step_size: float,
         substep_count: int,
@@ -140,7 +141,7 @@ class numpy:
     @staticmethod
     def chain_on_resting_mount(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[NumPySerialLink],
         horizon: int,
         gravity: float,
         time_step_size: float,
@@ -163,7 +164,7 @@ class numpy:
     @staticmethod
     def lower_body(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[NumPySerialLink],
         cart_mass: float,
         tip_wrench: NumPySerialStoredTipWrench,
         tip_point: tuple[float, float],
@@ -177,7 +178,7 @@ class numpy:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.serial.link.prismatic(mass=cart_mass), *links],
+            links=[types.numpy.serial.link.prismatic(mass=cart_mass), *links],
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -188,7 +189,7 @@ class numpy:
     @staticmethod
     def upper_body(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[NumPySerialLink],
         mount_motion: NumPySerialStoredMotion,
         gravity: float,
         time_step_size: float,
@@ -249,7 +250,7 @@ class numpy:
         the simulated inputs, in J."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(np.asarray(model.energy(states).total())[:, 0])
+        return largest_change(model.energy(states).total()[:, 0])
 
     @staticmethod
     def momentum_drift(
@@ -262,14 +263,14 @@ class numpy:
         over the simulated inputs, in kg m/s."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(np.asarray(model.momentum(states).horizontal)[:, 0])
+        return largest_change(model.momentum(states).horizontal()[:, 0])
 
 
 class jax:
     @staticmethod
-    def triple_pendulum_links() -> list[SerialLink]:
+    def triple_pendulum_links() -> list[JaxSerialLink]:
         """Returns the three links of the testbed's triple pendulum, as uniform rods."""
-        return triple_pendulum_links()
+        return triple_pendulum_links(types.jax.serial.link.revolute)
 
     @staticmethod
     def resting_motion(*, horizon: int) -> JaxSerialMotion:
@@ -288,7 +289,7 @@ class jax:
     @staticmethod
     def chain_on_rail(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[JaxSerialLink],
         cart_mass: float,
         gravity: float,
         time_step_size: float,
@@ -299,7 +300,7 @@ class jax:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.serial.link.prismatic(mass=cart_mass), *links],
+            links=[types.jax.serial.link.prismatic(mass=cart_mass), *links],
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -310,7 +311,7 @@ class jax:
     @staticmethod
     def chain_on_fixed_mount(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[JaxSerialLink],
         gravity: float,
         time_step_size: float,
         substep_count: int,
@@ -331,7 +332,7 @@ class jax:
     @staticmethod
     def chain_on_resting_mount(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[JaxSerialLink],
         horizon: int,
         gravity: float,
         time_step_size: float,
@@ -354,7 +355,7 @@ class jax:
     @staticmethod
     def lower_body(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[JaxSerialLink],
         cart_mass: float,
         tip_wrench: JaxSerialStoredTipWrench,
         tip_point: tuple[float, float],
@@ -368,7 +369,7 @@ class jax:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.serial.link.prismatic(mass=cart_mass), *links],
+            links=[types.jax.serial.link.prismatic(mass=cart_mass), *links],
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -379,7 +380,7 @@ class jax:
     @staticmethod
     def upper_body(
         *,
-        links: Sequence[SerialLink],
+        links: Sequence[JaxSerialLink],
         mount_motion: JaxSerialStoredMotion,
         gravity: float,
         time_step_size: float,
@@ -440,7 +441,7 @@ class jax:
         the simulated inputs, in J."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(np.asarray(model.energy(states).total())[:, 0])
+        return largest_change(model.energy(states).total()[:, 0])
 
     @staticmethod
     def momentum_drift(
@@ -453,4 +454,4 @@ class jax:
         over the simulated inputs, in kg m/s."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(np.asarray(model.momentum(states).horizontal)[:, 0])
+        return largest_change(model.momentum(states).horizontal()[:, 0])

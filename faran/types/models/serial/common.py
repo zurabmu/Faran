@@ -1,4 +1,4 @@
-from typing import Any, Protocol
+from typing import Protocol
 
 from faran.types.array import Array, DataType
 from faran.types.mppi import DynamicalModel
@@ -189,32 +189,26 @@ class SerialPoses(Protocol):
 
 
 class SerialEnergy(Protocol):
-    @property
-    def kinetic(self) -> Any:
-        """Kinetic energy per time step and rollout, in J, as a NumPy or JAX array."""
+    def kinetic(self) -> Float[Array, "T M"]:
+        """Returns the kinetic energy per time step and rollout, in J."""
         ...
 
-    @property
-    def potential(self) -> Any:
-        """Potential energy per time step and rollout, in J, as a NumPy or JAX array."""
+    def potential(self) -> Float[Array, "T M"]:
+        """Returns the potential energy per time step and rollout, in J."""
         ...
 
-    def total(self) -> Any:
-        """Total energy per time step and rollout, in J, as a NumPy or JAX array."""
+    def total(self) -> Float[Array, "T M"]:
+        """Returns the total energy per time step and rollout, in J."""
         ...
 
 
 class SerialMomentum(Protocol):
-    @property
-    def horizontal(self) -> Any:
-        """Horizontal linear momentum per time step and rollout, in kg m/s, as a NumPy
-        or JAX array."""
+    def horizontal(self) -> Float[Array, "T M"]:
+        """Returns the horizontal linear momentum per time step and rollout, in kg m/s."""
         ...
 
-    @property
-    def vertical(self) -> Any:
-        """Vertical linear momentum per time step and rollout, in kg m/s, as a NumPy or
-        JAX array."""
+    def vertical(self) -> Float[Array, "T M"]:
+        """Returns the vertical linear momentum per time step and rollout, in kg m/s."""
         ...
 
 

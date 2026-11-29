@@ -73,6 +73,7 @@ from faran.models import (
     JaxSerialWrenchSequence,
     JaxSerialMotion,
     JaxSerialPoses,
+    JaxSerialLink,
 )
 from faran.costs import (
     JaxPreference,
@@ -271,6 +272,7 @@ class types:
         type WrenchSequence = JaxSerialWrenchSequence
         type Motion = JaxSerialMotion
         type Poses = JaxSerialPoses
+        type Link = JaxSerialLink
 
         state: Final = JaxSerialState
         state_sequence: Final = JaxSerialStateSequence
@@ -278,6 +280,7 @@ class types:
         control_input_sequence: Final = JaxSerialControlInputSequence
         wrench_sequence: Final = JaxSerialWrenchSequence
         motion: Final = JaxSerialMotion
+        link: Final = JaxSerialLink
 
     class augmented:
         type State[P: JaxState, V: JaxState] = JaxAugmentedState[P, V]
@@ -385,6 +388,7 @@ class classes:
         WrenchSequence: Final = JaxSerialWrenchSequence
         Motion: Final = JaxSerialMotion
         Poses: Final = JaxSerialPoses
+        Link: Final = JaxSerialLink
 
     class augmented:
         State: Final = JaxAugmentedState

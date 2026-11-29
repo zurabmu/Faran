@@ -12,8 +12,6 @@ from faran.collectors import access
 
 from jaxtyping import Float
 
-import numpy as np
-
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
@@ -50,8 +48,8 @@ class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
         momentum = self.model.momentum(states.batched())
 
         return MomentumMetricResult(
-            horizontal=np.asarray(momentum.horizontal)[:, 0],
-            vertical=np.asarray(momentum.vertical)[:, 0],
+            horizontal=momentum.horizontal()[:, 0],
+            vertical=momentum.vertical()[:, 0],
         )
 
     @property
