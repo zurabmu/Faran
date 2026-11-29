@@ -32,14 +32,14 @@
             });
             frames.addEventListener("frame", (event) => {
                 if (mounted === undefined) {
-                    const first = FaranCanvas.dataWithFrame({ data, frame: event.data });
-                    mounted = FaranCanvas.mountPlayer(container, first, {
+                    const first = FaranCanvas.decode.dataWithFrame({ data, frame: event.data });
+                    mounted = FaranCanvas.player.mount(container, first, {
                         autoplay: false,
                         controls: true,
                         frameLimit: LIVE_FRAME_LIMIT,
                     });
                 } else {
-                    mounted.add(FaranCanvas.frameFrom(event.data));
+                    mounted.add(FaranCanvas.decode.frame(event.data));
                 }
             });
             frames.addEventListener("end", () => frames.close());

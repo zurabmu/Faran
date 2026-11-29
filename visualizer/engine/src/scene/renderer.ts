@@ -19,11 +19,16 @@ export interface SceneRenderer {
 }
 
 /**
- * Creates a renderer that draws with WebGL on the canvas, on a transparent background.
+ * Creates scene renderers.
  */
-export function webGLRendererOn(canvas: HTMLCanvasElement): SceneRenderer {
-    return new WebGLSceneRenderer(canvas);
-}
+export const sceneRenderer = {
+    /**
+     * Creates a renderer that draws with WebGL on the canvas, on a transparent background.
+     */
+    webGL(canvas: HTMLCanvasElement): SceneRenderer {
+        return new WebGLSceneRenderer(canvas);
+    },
+};
 
 class WebGLSceneRenderer implements SceneRenderer {
     readonly #renderer: WebGLRenderer;

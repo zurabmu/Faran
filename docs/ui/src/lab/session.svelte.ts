@@ -79,8 +79,8 @@ export class LabSession {
     }
 
     async #showBackground(background: Frame): Promise<void> {
-        const { boundsOf } = await import("@engine");
-        this.bounds = boundsOf(background.renderings);
+        const { view } = await import("@engine");
+        this.bounds = view.boundsOf(background.renderings);
         this.background = background;
         this.moving = EMPTY_FRAME;
     }

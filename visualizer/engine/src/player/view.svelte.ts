@@ -1,6 +1,6 @@
 import type { VisualizationData, Frame, Rendering } from "@engine/data";
 import type { Playback } from "@engine/playback.svelte";
-import { type Bounds, boundsOf } from "@engine/view";
+import { type Bounds, view } from "@engine/view";
 
 /**
  * What the player shows of the visualization data at the playback's step, which is the index of a frame.
@@ -14,7 +14,7 @@ export class PlayerView {
     constructor(shown: () => { readonly data: VisualizationData; readonly playback: Playback }) {
         this.frame = $derived(frameAt(shown().data, shown().playback.step));
         this.lastFrame = $derived(frameAt(shown().data, shown().data.frames.length - 1));
-        this.bounds = $derived(boundsOf(everyRenderingOf(shown().data)));
+        this.bounds = $derived(view.boundsOf(everyRenderingOf(shown().data)));
         this.hasSidePanel = $derived(hasInfoOrCharts(shown().data));
     }
 }

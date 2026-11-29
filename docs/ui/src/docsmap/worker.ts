@@ -1,4 +1,5 @@
-import { dataWithFrame, type VisualizationData } from "@engine/data";
+import type { VisualizationData } from "@engine/data";
+import { decode } from "@engine/decode";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 import type { NavigationLayout } from "@/docsmap/messages";
@@ -52,6 +53,6 @@ function stepsTo(show: (data: VisualizationData) => void): (part: string) => voi
     let data: string | undefined;
     return (part) => {
         if (data === undefined) data = part;
-        else show(dataWithFrame({ data, frame: part }));
+        else show(decode.dataWithFrame({ data, frame: part }));
     };
 }

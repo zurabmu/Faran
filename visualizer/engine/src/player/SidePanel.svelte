@@ -2,12 +2,12 @@
     import uPlotStyles from "uplot/dist/uPlot.min.css?raw";
     import type { Chart, Frame, Row } from "@engine/data";
     import ChartFigure from "@engine/player/ChartFigure.svelte";
-    import { formatValue } from "@engine/player/format";
+    import { format } from "@engine/player/format";
 
     let { rows, charts, frames, index, seek }: { rows: readonly Row[]; charts: readonly Chart[]; frames: readonly Frame[]; index: number; seek: (index: number) => void } = $props();
 
     function valueWithUnit(row: Row): string {
-        const value = formatValue(row.value);
+        const value = format.value(row.value);
         const hasUnit = row.unit !== "";
         return hasUnit ? `${value} ${row.unit}` : value;
     }

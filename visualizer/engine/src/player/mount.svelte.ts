@@ -21,27 +21,32 @@ export interface MountedPlayer {
 }
 
 /**
- * Mounts a player of `data` in `container`. If `controls` is `false`, the caller controls the
- * playback. The player keeps at most `frameLimit` frames.
+ * Mounts players that show visualization data.
  */
-export function mountPlayer(
-    container: HTMLElement,
-    data: VisualizationData,
-    { autoplay, controls, frameLimit = Number.POSITIVE_INFINITY }: { autoplay: boolean; controls: boolean; frameLimit?: number },
-): MountedPlayer {
-    const playback = new Playback({ stepCount: data.frames.length, timeStepSize: data.timeStepSize });
-    const shown = new Shown(data);
-    const player = mountComponent(container, { shown, playback, controls });
-    if (autoplay && hasSeveralFrames(data)) playback.play();
-    return {
-        playback,
-        add: (frame) => addFrame(frame, { shown, playback, frameLimit }),
-        destroy() {
-            playback.pause();
-            void unmount(player);
-        },
-    };
-}
+export const player = {
+    /**
+     * Mounts a player of `data` in `container`. If `controls` is `false`, the caller controls the
+     * playback. The player keeps at most `frameLimit` frames.
+     */
+    mount(
+        container: HTMLElement,
+        data: VisualizationData,
+        { autoplay, controls, frameLimit = Number.POSITIVE_INFINITY }: { autoplay: boolean; controls: boolean; frameLimit?: number },
+    ): MountedPlayer {
+        const playback = new Playback({ stepCount: data.frames.length, timeStepSize: data.timeStepSize });
+        const shown = new Shown(data);
+        const component = mountComponent(container, { shown, playback, controls });
+        if (autoplay && hasSeveralFrames(data)) playback.play();
+        return {
+            playback,
+            add: (frame) => addFrame(frame, { shown, playback, frameLimit }),
+            destroy() {
+                playback.pause();
+                void unmount(component);
+            },
+        };
+    },
+};
 
 class Shown {
     data: VisualizationData;

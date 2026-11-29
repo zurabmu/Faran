@@ -1,4 +1,5 @@
-import { type VisualizationData, dataFrom } from "@engine/data";
+import type { VisualizationData } from "@engine/data";
+import { decode } from "@engine/decode";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 
@@ -29,5 +30,5 @@ expose(snippetWorker);
 async function runInTurn({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<VisualizationData> {
     const runSnippet = await loadRunSnippet({ assetsUrl, report });
     report("Running");
-    return dataFrom(await runSnippet(source));
+    return decode.data(await runSnippet(source));
 }

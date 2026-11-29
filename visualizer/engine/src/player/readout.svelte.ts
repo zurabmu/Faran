@@ -1,7 +1,7 @@
 import type { Chart, Frame } from "@engine/data";
-import { sampleOf } from "@engine/player/charts";
-import { formatValue } from "@engine/player/format";
-import { cssColor } from "@engine/style";
+import { charts } from "@engine/player/charts";
+import { format } from "@engine/player/format";
+import { style } from "@engine/style";
 
 /**
  * The sample of one chart line at a step, formatted, with the CSS color of the line.
@@ -51,7 +51,7 @@ export class ChartReadout {
 function readingsOf(frame: Frame, { chart, chartIndex }: { chart: Chart; chartIndex: number }): LineReading[] {
     return chart.lines.map((line, lineIndex) => ({
         name: line.name,
-        sample: formatValue(sampleOf(frame, { chartIndex, lineIndex })),
-        color: cssColor(line.style.color),
+        sample: format.value(charts.sampleOf(frame, { chartIndex, lineIndex })),
+        color: style.cssColor(line.style.color),
     }));
 }

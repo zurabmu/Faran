@@ -22,9 +22,9 @@
         <script>$engine</script>
         <script type="text/plain" id="visualization-data">$visualization</script>
         <script>
-            FaranCanvas.mountPlayer(
+            FaranCanvas.player.mount(
                 document.getElementById("player"),
-                FaranCanvas.dataFrom(document.getElementById("visualization-data").textContent),
+                FaranCanvas.decode.data(document.getElementById("visualization-data").textContent),
                 { autoplay: true, controls: true },
             );
         </script>

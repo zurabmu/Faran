@@ -180,7 +180,7 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
 
     (url,) = opened
     page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
-    assert "FaranCanvas.mountPlayer" in page
+    assert "FaranCanvas.player.mount" in page
     assert '"timeStepSize":0.1' in page
 
 
@@ -209,7 +209,7 @@ async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
     with urlopen(url, timeout=5) as response:
         page = response.read().decode("utf-8")
     assert events.count("event: frame") == 3
-    assert "FaranCanvas.mountPlayer" in page
+    assert "FaranCanvas.player.mount" in page
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(

@@ -1,8 +1,8 @@
 <script lang="ts">
     import type { Chart, Frame } from "@engine/data";
-    import { ChartPlot, chartThemeOf } from "@engine/player/charts";
+    import { ChartPlot, charts } from "@engine/player/charts";
     import { ChartReadout } from "@engine/player/readout.svelte";
-    import { sizeWatcherOf } from "@engine/size";
+    import { sizeWatcher } from "@engine/size";
 
     let { chart, chartIndex, frames, index, seek }: { chart: Chart; chartIndex: number; frames: readonly Frame[]; index: number; seek: (index: number) => void } =
         $props();
@@ -13,7 +13,7 @@
 
     function attachPlot(area: HTMLElement): () => void {
         const pointer = { hover: (index: number) => readout.hover(index), leave: () => readout.leave(), seek };
-        const plot = new ChartPlot({ container: area, chart, theme: chartThemeOf(area), watchSize: sizeWatcherOf(area), pointer });
+        const plot = new ChartPlot({ container: area, chart, theme: charts.themeOf(area), watchSize: sizeWatcher.of(area), pointer });
         $effect(() => plot.plot({ frames, chartIndex }));
         $effect(() => plot.show(index));
         return () => plot.destroy();

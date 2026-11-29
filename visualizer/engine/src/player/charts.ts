@@ -1,7 +1,7 @@
 import uPlot from "uplot";
 import type { Chart, ChartLine, Frame } from "@engine/data";
 import type { SizeWatcher } from "@engine/size";
-import { cssColor, customPropertiesOf, dashesFor } from "@engine/style";
+import { style } from "@engine/style";
 
 const LINEAR_DISTRIBUTION = 1;
 const LOG_DISTRIBUTION = 3;
@@ -53,7 +53,7 @@ export class ChartPlot {
     plot({ frames, chartIndex }: { frames: readonly Frame[]; chartIndex: number }): void {
         this.#steps = frames.map((frame) => frame.step);
         const lineIndices = Array.from({ length: this.#plot.series.length - 1 }, (_, lineIndex) => lineIndex);
-        const lines = lineIndices.map((lineIndex) => frames.map((frame) => sampleOf(frame, { chartIndex, lineIndex })));
+        const lines = lineIndices.map((lineIndex) => frames.map((frame) => charts.sampleOf(frame, { chartIndex, lineIndex })));
         this.#plot.setData([[...this.#steps], ...lines]);
     }
 
@@ -125,27 +125,32 @@ export class ChartPlot {
 }
 
 /**
- * Returns the sample of the chart line at `lineIndex` of the chart at `chartIndex` in the frame.
- * Fails when the frame has no such sample.
+ * Reads the samples and the theme of the charts of the player.
  */
-export function sampleOf(frame: Frame, { chartIndex, lineIndex }: { chartIndex: number; lineIndex: number }): number {
-    const sample = frame.samples[chartIndex]?.[lineIndex];
-    if (sample === undefined) throw new Error(`Expected the frame of step ${frame.step} to have a sample of line ${lineIndex} of chart ${chartIndex}, but it has none.`);
-    return sample;
-}
+export const charts = {
+    /**
+     * Returns the sample of the chart line at `lineIndex` of the chart at `chartIndex` in the frame.
+     * Fails when the frame has no such sample.
+     */
+    sampleOf(frame: Frame, { chartIndex, lineIndex }: { chartIndex: number; lineIndex: number }): number {
+        const sample = frame.samples[chartIndex]?.[lineIndex];
+        if (sample === undefined) throw new Error(`Expected the frame of step ${frame.step} to have a sample of line ${lineIndex} of chart ${chartIndex}, but it has none.`);
+        return sample;
+    },
+
+    /**
+     * Returns the chart theme from the custom properties that the player defines for `element`, and
+     * from the font family of `element`.
+     */
+    themeOf(element: HTMLElement): ChartTheme {
+        const colors = style.customPropertiesOf(element, { axis: "--rule-strong", grid: "--rule", label: "--faint", cursor: "--accent" });
+        return { ...colors, font: `${LABEL_FONT_SIZE} ${getComputedStyle(element).fontFamily}` };
+    },
+};
 
 function nearestIndex(steps: readonly number[], step: number): number {
     const distances = steps.map((candidate) => Math.abs(candidate - step));
     return distances.indexOf(Math.min(...distances));
-}
-
-/**
- * Returns the chart theme from the custom properties that the player defines for `element`, and
- * from the font family of `element`.
- */
-export function chartThemeOf(element: HTMLElement): ChartTheme {
-    const colors = customPropertiesOf(element, { axis: "--rule-strong", grid: "--rule", label: "--faint", cursor: "--accent" });
-    return { ...colors, font: `${LABEL_FONT_SIZE} ${getComputedStyle(element).fontFamily}` };
 }
 
 function axisStyle(theme: ChartTheme): uPlot.Axis {
@@ -161,9 +166,9 @@ function axisStyle(theme: ChartTheme): uPlot.Axis {
 function lineSeries(line: ChartLine): uPlot.Series {
     return {
         label: line.name,
-        stroke: cssColor(line.style.color),
+        stroke: style.cssColor(line.style.color),
         width: line.style.width,
-        dash: dashesFor(line.style.pattern, line.style.width),
+        dash: style.dashesFor(line.style.pattern, line.style.width),
         points: { show: false },
     };
 }

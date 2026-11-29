@@ -3,11 +3,11 @@ import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import type { LineStyle, Point, Rendering } from "@engine/data";
-import { type Dashes, dashesFor } from "@engine/style";
+import { type Dashes, style } from "@engine/style";
 import type { CameraBox } from "@engine/view";
 import type { Layer, Viewport } from "@engine/scene/layer";
-import { paint } from "@engine/scene/paint";
-import { markWritten } from "@engine/scene/upload";
+import { materials } from "@engine/scene/paint";
+import { buffers } from "@engine/scene/upload";
 
 const POINT_FLOATS = 3;
 const DISTANCE_FLOATS = 1;
@@ -47,8 +47,8 @@ export class LinesLayer implements Layer {
         const material = this.#line.material;
         material.linewidth = width;
         material.resolution.set(viewport.width, viewport.height);
-        this.#applyDashes(dashesFor(pattern, width), viewport.box);
-        paint(material, color);
+        this.#applyDashes(style.dashesFor(pattern, width), viewport.box);
+        materials.paint(material, color);
     }
 
     #applyDashes(dashes: Dashes, { scale }: CameraBox): void {
@@ -97,8 +97,8 @@ class Segments {
     write(strips: readonly (readonly Point[])[], count: number): void {
         let firstIndex = 0;
         for (const strip of strips) firstIndex = this.#writeStrip(strip, { firstIndex });
-        markWritten(this.#positions, count * SEGMENT_POSITION_FLOATS);
-        markWritten(this.#distances, count * SEGMENT_DISTANCE_FLOATS);
+        buffers.markWritten(this.#positions, { floats: count * SEGMENT_POSITION_FLOATS });
+        buffers.markWritten(this.#distances, { floats: count * SEGMENT_DISTANCE_FLOATS });
         this.geometry.instanceCount = count;
     }
 

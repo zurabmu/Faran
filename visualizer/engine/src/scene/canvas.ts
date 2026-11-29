@@ -1,11 +1,11 @@
 import { CircleGeometry, OrthographicCamera, Scene } from "three";
 import type { Rendering } from "@engine/data";
-import { type Bounds, type CameraBox, cameraBox } from "@engine/view";
+import { type Bounds, type CameraBox, view } from "@engine/view";
 import { DotsLayer } from "@engine/scene/dots";
 import type { Layer, Viewport } from "@engine/scene/layer";
 import { LinesLayer } from "@engine/scene/lines";
-import { type SceneRenderer, webGLRendererOn } from "@engine/scene/renderer";
-import { type SizeWatcher, sizeWatcherOf } from "@engine/size";
+import { type SceneRenderer, sceneRenderer } from "@engine/scene/renderer";
+import { type SizeWatcher, sizeWatcher } from "@engine/size";
 
 const CIRCLE_SEGMENTS = 24;
 
@@ -42,7 +42,7 @@ export class SceneCanvas {
      * Creates a scene canvas that draws with WebGL on the canvas.
      */
     static on(canvas: HTMLCanvasElement): SceneCanvas {
-        return new SceneCanvas(webGLRendererOn(canvas), sizeWatcherOf(canvas));
+        return new SceneCanvas(sceneRenderer.webGL(canvas), sizeWatcher.of(canvas));
     }
 
     draw(drawing: Drawing): void {
@@ -75,7 +75,7 @@ export class SceneCanvas {
         const width = Math.max(1, clientWidth);
         const height = Math.max(1, clientHeight);
         this.renderer.fitDrawingTo({ width, height });
-        const box = cameraBox({ bounds, width, height, padding });
+        const box = view.cameraBox({ bounds, width, height, padding });
         this.#pointCameraAt(box);
         return { box, width, height };
     }

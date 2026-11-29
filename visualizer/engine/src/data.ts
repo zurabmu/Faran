@@ -115,32 +115,3 @@ export interface VisualizationData {
     readonly charts: readonly Chart[];
     readonly legend: readonly LegendEntry[];
 }
-
-/**
- * Returns the visualization data in `lines`, as the canvas renderer saves it. Fails when there
- * is no first line.
- */
-export function dataFrom(lines: string): VisualizationData {
-    const [dataLine, ...frames] = lines.split("\n").filter((line) => line.trim() !== "");
-    if (dataLine === undefined) throw new Error("Expected a line with the visualization data before the frames, but the text is empty.");
-    return { ...withoutFramesFrom(dataLine), frames: frames.map(frameFrom) };
-}
-
-/**
- * Returns the visualization data that the canvas renderer encoded in `data`, with the one frame that it
- * encoded in `frame`.
- */
-export function dataWithFrame({ data, frame }: { data: string; frame: string }): VisualizationData {
-    return { ...withoutFramesFrom(data), frames: [frameFrom(frame)] };
-}
-
-/**
- * Returns the frame that the canvas renderer encoded in `frame`.
- */
-export function frameFrom(frame: string): Frame {
-    return JSON.parse(frame) as Frame;
-}
-
-function withoutFramesFrom(data: string): Omit<VisualizationData, "frames"> {
-    return JSON.parse(data) as Omit<VisualizationData, "frames">;
-}

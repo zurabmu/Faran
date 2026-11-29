@@ -26,7 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `MpccVisualizationDescription.plots` chooses the MPCC plots and adds others, instead of `MpccVisualizer.create(plots=...)`. `MpccPlots.default` holds the default plots. The risk plot is no longer shown by default: add `plots.risk` when the frames have a control and a risk.
 - **Breaking:** `time_step` is renamed to `time_step_size` in `VisualizationDescription` and `VisualizationData`, so that a step always means the index.
 - **Breaking:** canvas visualizations are JSON lines: the visualization data without its frames, then one line per frame.
-- **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `dataFrom` and `mountPlayer` instead of `animationFrom` and `mountAnimation`.
+- **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `decode.data` and `player.mount` instead of `animationFrom` and `mountAnimation`.
 
 ### Fixed
 

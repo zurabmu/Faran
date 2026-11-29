@@ -1,46 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { dataFrom, dataWithFrame, frameFrom, boundsOf, cssColor, Playback } from "@engine";
+import { decode, Playback, style, view } from "@engine";
+import { encoded } from "@test/dsl/encoded";
 import { dots, lines, square } from "@test/dsl/renderings";
 import { StubFrames } from "@test/stubs/frames";
 
 describe("view", () => {
     it("bounds cover lines and dots alike", () => {
-        expect(boundsOf([lines([square({ side: 10 })]), dots([[-5, 20]])])).toEqual({ left: -5, right: 10, bottom: 0, top: 20 });
+        expect(view.boundsOf([lines([square({ side: 10 })]), dots([[-5, 20]])])).toEqual({ left: -5, right: 10, bottom: 0, top: 20 });
     });
 });
 
-describe("visualization data", () => {
-    it("frames keep the steps they were saved with", () => {
-        const withoutFrames = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
-        const frame = (step: number) => ({ step, renderings: [], info: [], samples: [] });
-
-        const data = dataFrom([withoutFrames, frame(3), frame(4)].map((line) => JSON.stringify(line)).join("\n"));
-
-        expect(data.timeStepSize).toBe(0.5);
-        expect(data.frames.map((it) => it.step)).toEqual([3, 4]);
+describe("decoding", () => {
+    it("a saved visualization keeps the steps of its frames", () => {
+        expect(decode.data(encoded.visualization({ steps: [3, 4] })).frames.map((it) => it.step)).toEqual([3, 4]);
     });
 
-    it("visualization data holds the frame it is combined with", () => {
-        const withoutFrames = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
-        const frame = { step: 7, renderings: [], info: [], samples: [] };
-
-        const data = dataWithFrame({ data: JSON.stringify(withoutFrames), frame: JSON.stringify(frame) });
+    it("visualization data holds the frame it is decoded with", () => {
+        const data = decode.dataWithFrame({ data: encoded.data(), frame: encoded.frame({ step: 7 }) });
 
         expect(data.frames.map((it) => it.step)).toEqual([7]);
     });
 
     it("a frame keeps its step", () => {
-        expect(frameFrom(JSON.stringify({ step: 7, renderings: [], info: [], samples: [] })).step).toBe(7);
+        expect(decode.frame(encoded.frame({ step: 7 })).step).toBe(7);
     });
 
-    it("visualization data cannot be read from empty text", () => {
-        expect(() => dataFrom("\n")).toThrow("the text is empty");
+    it("visualization data cannot be decoded from empty text", () => {
+        expect(() => decode.data("")).toThrow("the text is empty");
     });
 });
 
 describe("style", () => {
     it("colors keep their alpha", () => {
-        expect(cssColor([255, 128, 0, 51])).toBe("rgba(255, 128, 0, 0.2)");
+        expect(style.cssColor([255, 128, 0, 51])).toBe("rgba(255, 128, 0, 0.2)");
     });
 });
 

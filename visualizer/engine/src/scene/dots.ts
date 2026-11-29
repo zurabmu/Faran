@@ -1,8 +1,8 @@
 import { type CircleGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from "three";
 import type { Point, Rendering } from "@engine/data";
 import type { Layer, Viewport } from "@engine/scene/layer";
-import { paint } from "@engine/scene/paint";
-import { markWritten } from "@engine/scene/upload";
+import { materials } from "@engine/scene/paint";
+import { buffers } from "@engine/scene/upload";
 
 const MATRIX_FLOATS = 16;
 const NO_POSITIONS: readonly Point[] = [];
@@ -27,7 +27,7 @@ export class DotsLayer implements Layer {
 
     show(rendering: Rendering, { box }: Viewport): boolean {
         if (rendering.kind !== "dots") return false;
-        paint(this.#material, rendering.style.color);
+        materials.paint(this.#material, rendering.style.color);
         const radius = rendering.style.size / 2 / box.scale;
         const placementChanged = rendering.positions !== this.#positions || radius !== this.#radius;
         if (placementChanged) this.#place(rendering.positions, radius);
@@ -45,7 +45,7 @@ export class DotsLayer implements Layer {
         this.#reserve(positions.length);
         positions.forEach((position, index) => this.#mesh.setMatrixAt(index, this.#circleAt(position, radius)));
         this.#mesh.count = positions.length;
-        markWritten(this.#mesh.instanceMatrix, positions.length * MATRIX_FLOATS);
+        buffers.markWritten(this.#mesh.instanceMatrix, { floats: positions.length * MATRIX_FLOATS });
     }
 
     #circleAt([x, y]: Point, radius: number): Matrix4 {

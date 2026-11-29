@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { VisualizationData } from "@engine/data";
     import type { Playback } from "@engine/playback.svelte";
-    import { cssColor } from "@engine/style";
+    import { style } from "@engine/style";
     import Controls from "@engine/player/Controls.svelte";
     import Legend from "@engine/player/Legend.svelte";
     import SceneView from "@engine/player/SceneView.svelte";
@@ -15,7 +15,7 @@
 </script>
 
 <div class="player">
-    <div class="layout" class:single-column={!view.hasSidePanel} style:background-color={cssColor(data.backgroundColor)}>
+    <div class="layout" class:single-column={!view.hasSidePanel} style:background-color={style.cssColor(data.backgroundColor)}>
         <div class="stage">
             <SceneView renderings={[...data.background, ...view.frame.renderings]} bounds={view.bounds} />
             <Legend entries={data.legend} open={legendOpen} />
