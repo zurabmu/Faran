@@ -4,7 +4,7 @@ import { labExport } from "@/shared/python";
 import type { NavigationLayout } from "@/docsmap/messages";
 
 interface Navigation {
-    run(send: (part: string) => void): Promise<void>;
+    run(sink: (part: string) => void): Promise<void>;
     aim(place: number): void;
     arrive_instantly(place: number): void;
 }
