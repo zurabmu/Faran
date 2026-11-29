@@ -1,5 +1,4 @@
 import asyncio
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from tempfile import mkdtemp
@@ -9,7 +8,7 @@ import anyio
 from faran_visualizer import FrameStream, SimulationVisualizer, frames
 
 from .config import NAVIGATION_CONFIG
-from .forwarding import ForwardingRenderer
+from .forwarding import ForwardingRenderer, LineSender
 from .navigation import Frame, Navigation
 from .theme import dusk
 from .threads import threadless
@@ -30,7 +29,7 @@ class DocsMap:
         `obstacles` and `start` of the map in field units."""
         return DocsMap(navigation=Navigation.from_layout(layout_json))
 
-    async def run(self, send: Callable[[str], None]) -> None:
+    async def run(self, send: LineSender) -> None:
         """Visualizes the navigation until cancelled, sending the visualization to
         `send`."""
         visualize = SimulationVisualizer.create(

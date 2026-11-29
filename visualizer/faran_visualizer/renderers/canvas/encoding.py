@@ -122,6 +122,11 @@ def frame_line(frame: VisualizationData.Frame) -> str:
     return line_of(frame_of(frame))
 
 
+def frame_count(lines: str) -> int:
+    _, *frames = lines.splitlines()
+    return len(frames)
+
+
 def frame_json(frame: VisualizationData.Frame) -> str:
     """Returns one frame in the JSON form that the canvas engine draws."""
     return encoded(frame_of(frame))

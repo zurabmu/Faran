@@ -1,5 +1,6 @@
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
+from typing import Protocol
 
 from faran_visualizer import (
     CanvasRenderer,
@@ -11,11 +12,17 @@ from faran_visualizer import (
 )
 
 
+class LineSender(Protocol):
+    def __call__(self, line: str) -> None:
+        """Sends one line of a canvas visualization."""
+        ...
+
+
 @dataclass(frozen=True)
 class ForwardingRenderer:
     """The canvas renderer, with a viewer that sends the visualization to `send`."""
 
-    send: Callable[[str], None]
+    send: LineSender
     canvas: CanvasRenderer = field(default_factory=CanvasRenderer)
 
     @property
@@ -37,7 +44,7 @@ class ForwardingRenderer:
 
 @dataclass(frozen=True)
 class ForwardingSink:
-    send: Callable[[str], None]
+    send: LineSender
     encoder: Encoder
     written: WrittenFrames = field(default_factory=WrittenFrames)
 

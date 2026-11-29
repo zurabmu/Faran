@@ -27,7 +27,7 @@ const navigationWorker = {
     },
 
     /**
-     * Drives towards the place one step at a time, or arrives there at once when `instantly` is set.
+     * Moves towards the place one step at a time, or arrives there at once when `instantly` is set.
      */
     aim({ place, instantly }: { place: number; instantly: boolean }): void {
         if (navigation === undefined) throw new Error("The docs map worker got a place to aim at before it was started.");

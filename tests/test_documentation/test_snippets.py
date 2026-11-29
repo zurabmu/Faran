@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from docs.lab import SnippetVisualizationError, run_snippet
-from tests.utilities import canvas
+from faran_visualizer import CanvasRenderer
 
 from pytest import mark, raises
 
@@ -18,7 +18,7 @@ async def test_that_documentation_snippet_saves_a_visualization_with_frames(
 ) -> None:
     visualization = await run_snippet(snippet.read_text(encoding="utf-8"))
 
-    assert canvas.frame_count(visualization) > 0
+    assert CanvasRenderer.frame_count(visualization) > 0
 
 
 @mark.asyncio

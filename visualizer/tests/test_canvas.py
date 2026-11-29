@@ -10,6 +10,7 @@ from faran_visualizer import (
     VisualizationDescription,
     UnknownVisualizationError,
     frames,
+    read,
     render,
     show,
     view,
@@ -33,6 +34,22 @@ async def test_that_canvas_renderer_saves_a_visualization_file(tmp_path: Path) -
     )
 
     assert files.in_directory(tmp_path / "results") == ["run.frn"]
+
+
+async def test_that_frames_of_a_saved_visualization_are_counted(tmp_path: Path) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of([robot.at(0.0), robot.at(1.0)])
+        ),
+        key="run",
+    )
+    saved = read(tmp_path / "results" / "run.frn", renderer=CanvasRenderer())
+
+    assert CanvasRenderer.frame_count(saved.contents.decode("utf-8")) == 2
 
 
 async def test_that_canvas_visualization_holds_one_line_per_frame(
