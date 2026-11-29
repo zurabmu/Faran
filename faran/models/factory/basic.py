@@ -20,6 +20,16 @@ from faran.models.unicycle import (
     NumPyFiniteDifferenceUnicycleStateEstimator,
     NumPyKfUnicycleStateEstimator,
 )
+from faran.models.serial import (
+    NumPySerialStoredTipWrench,
+    NumPySerialStoredMotion,
+    NumPySerialFixedMount,
+    NumPySerialMovingMount,
+    NumPySerialNoTipWrench,
+    NumPySerialProvidedTipWrench,
+    NumPySerialModel,
+    NumPySerialSemiImplicitEuler,
+)
 
 
 class model:
@@ -54,3 +64,21 @@ class model:
             )
             ekf: Final = NumPyKfUnicycleStateEstimator.ekf
             ukf: Final = NumPyKfUnicycleStateEstimator.ukf
+
+    class serial:
+        dynamical: Final = NumPySerialModel.create
+
+        class mount:
+            fixed: Final = NumPySerialFixedMount.create
+            moving: Final = NumPySerialMovingMount.create
+
+        class tip_wrench:
+            none: Final = NumPySerialNoTipWrench
+            provided: Final = NumPySerialProvidedTipWrench.create
+
+        class provider:
+            stored_tip_wrench: Final = NumPySerialStoredTipWrench.create
+            stored_motion: Final = NumPySerialStoredMotion.create
+
+        class integration_scheme:
+            semi_implicit_euler: Final = NumPySerialSemiImplicitEuler.create

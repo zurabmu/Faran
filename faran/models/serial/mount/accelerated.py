@@ -1,0 +1,214 @@
+from dataclasses import dataclass, replace
+from functools import partial
+
+from faran.types import (
+    jaxtyped,
+    pytree,
+    Array,
+    SerialMotionProvider,
+    SerialStoredMotion,
+)
+from faran.models.serial.chain.common import assert_covers_horizon
+from faran.models.serial.chain.accelerated import JaxSerialMount
+from faran.models.serial.kinematics.common import MountFrames
+from faran.models.serial.kinematics.accelerated import frame_of_components
+from faran.models.serial.integration import JaxSerialIntegrationScheme
+
+from jaxtyping import Array as JaxArray, Float
+
+import jax
+import jax.numpy as jnp
+
+
+@jaxtyped
+@pytree
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialMotion:
+    """Planar motion of the mount or a link: its pose and velocity before the first time
+    step, and its acceleration in each time step. Positions are in m and angles in rad,
+    counterclockwise from the x axis. Each acceleration is held constant over its time
+    step."""
+
+    x: Float[JaxArray, ""]
+    y: Float[JaxArray, ""]
+    heading: Float[JaxArray, ""]
+    velocity_x: Float[JaxArray, ""]
+    velocity_y: Float[JaxArray, ""]
+    angular_velocity: Float[JaxArray, ""]
+    acceleration_x: Float[JaxArray, " T"]
+    acceleration_y: Float[JaxArray, " T"]
+    angular_acceleration: Float[JaxArray, " T"]
+
+    @staticmethod
+    def create(
+        *,
+        x: float | Float[JaxArray, ""],
+        y: float | Float[JaxArray, ""],
+        heading: float | Float[JaxArray, ""],
+        velocity_x: float | Float[JaxArray, ""],
+        velocity_y: float | Float[JaxArray, ""],
+        angular_velocity: float | Float[JaxArray, ""],
+        acceleration_x: Float[Array, " T"] | Float[JaxArray, " T"],
+        acceleration_y: Float[Array, " T"] | Float[JaxArray, " T"],
+        angular_acceleration: Float[Array, " T"] | Float[JaxArray, " T"],
+    ) -> "JaxSerialMotion":
+        return JaxSerialMotion(
+            x=jnp.asarray(x, dtype=float),
+            y=jnp.asarray(y, dtype=float),
+            heading=jnp.asarray(heading, dtype=float),
+            velocity_x=jnp.asarray(velocity_x, dtype=float),
+            velocity_y=jnp.asarray(velocity_y, dtype=float),
+            angular_velocity=jnp.asarray(angular_velocity, dtype=float),
+            acceleration_x=jnp.asarray(acceleration_x, dtype=float),
+            acceleration_y=jnp.asarray(acceleration_y, dtype=float),
+            angular_acceleration=jnp.asarray(angular_acceleration, dtype=float),
+        )
+
+    @staticmethod
+    def at_rest(*, horizon: int) -> "JaxSerialMotion":
+        """Returns a motion that stays at the origin for the given horizon."""
+        zeros = jnp.zeros(horizon)
+
+        return JaxSerialMotion.create(
+            x=0.0,
+            y=0.0,
+            heading=0.0,
+            velocity_x=0.0,
+            velocity_y=0.0,
+            angular_velocity=0.0,
+            acceleration_x=zeros,
+            acceleration_y=zeros,
+            angular_acceleration=zeros,
+        )
+
+    @property
+    def horizon(self) -> int:
+        return self.acceleration_x.shape[0]
+
+
+@dataclass(frozen=True)
+class JaxSerialStoredMotion(SerialStoredMotion[JaxSerialMotion]):
+    """Provides the motion stored last. Inside compiled planner steps, it provides
+    the motion stored before the step."""
+
+    motion: pytree.Variable[JaxSerialMotion]
+
+    @staticmethod
+    def create(motion: JaxSerialMotion) -> "JaxSerialStoredMotion":
+        return JaxSerialStoredMotion(pytree.variable(motion))
+
+    def __call__(self) -> JaxSerialMotion:
+        return self.motion.get()
+
+    def replace(self, motion: JaxSerialMotion) -> None:
+        self.motion.set(motion)
+
+
+@dataclass(frozen=True)
+class JaxSerialFixedMount(JaxSerialMount):
+    """Mounts the chain on the world frame."""
+
+    @staticmethod
+    def create() -> "JaxSerialFixedMount":
+        return JaxSerialFixedMount()
+
+    def mount_frames(
+        self, *, horizon: int, integration_scheme: JaxSerialIntegrationScheme
+    ) -> MountFrames:
+        return integrated_mount_frames(
+            JaxSerialMotion.at_rest(horizon=horizon),
+            integration_scheme=integration_scheme,
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialMovingMount(JaxSerialMount):
+    """Mounts the chain on a base that moves as its provider prescribes."""
+
+    motion: SerialMotionProvider[JaxSerialMotion]
+
+    @staticmethod
+    def create(
+        *, motion: SerialMotionProvider[JaxSerialMotion]
+    ) -> "JaxSerialMovingMount":
+        """Creates a moving mount.
+
+        Args:
+            motion: Provides the motion of the mount over at least the simulated
+                horizon.
+        """
+        return JaxSerialMovingMount(motion=motion)
+
+    def mount_frames(
+        self, *, horizon: int, integration_scheme: JaxSerialIntegrationScheme
+    ) -> MountFrames:
+        motion = self.motion()
+
+        assert_covers_horizon(
+            name="mount motion",
+            length=motion.horizon,
+            horizon=horizon,
+        )
+
+        return integrated_mount_frames(
+            replace(
+                motion,
+                acceleration_x=motion.acceleration_x[:horizon],
+                acceleration_y=motion.acceleration_y[:horizon],
+                angular_acceleration=motion.angular_acceleration[:horizon],
+            ),
+            integration_scheme=integration_scheme,
+        )
+
+
+@partial(jax.jit, static_argnames=("integration_scheme",))
+def integrated_mount_frames(
+    motion: JaxSerialMotion, *, integration_scheme: JaxSerialIntegrationScheme
+) -> MountFrames:
+    def given_accelerations(
+        positions: Float[JaxArray, "3 1"],
+        velocities: Float[JaxArray, "3 1"],
+        step: Float[JaxArray, "3 1"],
+        evaluation: None,
+    ) -> Float[JaxArray, "3 1"]:
+        return step
+
+    integration = integration_scheme.integrate(
+        jnp.stack([motion.x, motion.y, motion.heading])[:, None],
+        jnp.stack([motion.velocity_x, motion.velocity_y, motion.angular_velocity])[
+            :, None
+        ],
+        steps=jnp.stack(
+            [
+                motion.acceleration_x,
+                motion.acceleration_y,
+                motion.angular_acceleration,
+            ],
+            axis=1,
+        )[:, :, None],
+        evaluations=None,
+        accelerations=given_accelerations,
+    )
+
+    return MountFrames(
+        evaluations=frame_of_components(
+            jnp.concatenate(
+                [
+                    integration.positions,
+                    integration.velocities,
+                    integration.accelerations,
+                ],
+                axis=2,
+            )
+        ),
+        step_ends=frame_of_components(
+            jnp.concatenate(
+                [
+                    integration.step_positions,
+                    integration.step_velocities,
+                    integration.accelerations[:, -1],
+                ],
+                axis=1,
+            )
+        ),
+    )

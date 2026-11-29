@@ -66,6 +66,13 @@ from faran.models import (
     JaxUnicycleObstacleStates,
     JaxUnicycleObstacleInputs,
     JaxUnicycleObstacleStateSequences,
+    JaxSerialState,
+    JaxSerialStateSequence,
+    JaxSerialStateBatch,
+    JaxSerialControlInputSequence,
+    JaxSerialWrenchSequence,
+    JaxSerialMotion,
+    JaxSerialPoses,
 )
 from faran.costs import (
     JaxPreference,
@@ -256,6 +263,22 @@ class types:
         obstacle_inputs: Final = JaxUnicycleObstacleInputs
         obstacle_state_sequences: Final = JaxUnicycleObstacleStateSequences
 
+    class serial:
+        type State = JaxSerialState
+        type StateSequence = JaxSerialStateSequence
+        type StateBatch = JaxSerialStateBatch
+        type ControlInputSequence = JaxSerialControlInputSequence
+        type WrenchSequence = JaxSerialWrenchSequence
+        type Motion = JaxSerialMotion
+        type Poses = JaxSerialPoses
+
+        state: Final = JaxSerialState
+        state_sequence: Final = JaxSerialStateSequence
+        state_batch: Final = JaxSerialStateBatch
+        control_input_sequence: Final = JaxSerialControlInputSequence
+        wrench_sequence: Final = JaxSerialWrenchSequence
+        motion: Final = JaxSerialMotion
+
     class augmented:
         type State[P: JaxState, V: JaxState] = JaxAugmentedState[P, V]
         type StateSequence[P: JaxStateSequence, V: JaxStateSequence] = (
@@ -353,6 +376,15 @@ class classes:
         ControlInputSequence: Final = JaxUnicycleControlInputSequence
         ControlInputBatch: Final = JaxUnicycleControlInputBatch
         ObstacleStateSequences: Final = JaxUnicycleObstacleStateSequences
+
+    class serial:
+        State: Final = JaxSerialState
+        StateSequence: Final = JaxSerialStateSequence
+        StateBatch: Final = JaxSerialStateBatch
+        ControlInputSequence: Final = JaxSerialControlInputSequence
+        WrenchSequence: Final = JaxSerialWrenchSequence
+        Motion: Final = JaxSerialMotion
+        Poses: Final = JaxSerialPoses
 
     class augmented:
         State: Final = JaxAugmentedState

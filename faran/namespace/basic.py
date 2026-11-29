@@ -66,6 +66,13 @@ from faran.models import (
     NumPyUnicycleObstacleStates,
     NumPyUnicycleObstacleInputs,
     NumPyUnicycleObstacleStateSequences,
+    NumPySerialState,
+    NumPySerialStateSequence,
+    NumPySerialStateBatch,
+    NumPySerialControlInputSequence,
+    NumPySerialWrenchSequence,
+    NumPySerialMotion,
+    NumPySerialPoses,
 )
 from faran.costs import (
     NumPyPreference,
@@ -256,6 +263,22 @@ class types:
         obstacle_inputs: Final = NumPyUnicycleObstacleInputs
         obstacle_state_sequences: Final = NumPyUnicycleObstacleStateSequences
 
+    class serial:
+        type State = NumPySerialState
+        type StateSequence = NumPySerialStateSequence
+        type StateBatch = NumPySerialStateBatch
+        type ControlInputSequence = NumPySerialControlInputSequence
+        type WrenchSequence = NumPySerialWrenchSequence
+        type Motion = NumPySerialMotion
+        type Poses = NumPySerialPoses
+
+        state: Final = NumPySerialState
+        state_sequence: Final = NumPySerialStateSequence
+        state_batch: Final = NumPySerialStateBatch
+        control_input_sequence: Final = NumPySerialControlInputSequence
+        wrench_sequence: Final = NumPySerialWrenchSequence
+        motion: Final = NumPySerialMotion
+
     class augmented:
         type State[P: NumPyState, V: NumPyState] = NumPyAugmentedState[P, V]
         type StateSequence[P: NumPyStateSequence, V: NumPyStateSequence] = (
@@ -354,6 +377,15 @@ class classes:
         ControlInputSequence: Final = NumPyUnicycleControlInputSequence
         ControlInputBatch: Final = NumPyUnicycleControlInputBatch
         ObstacleStateSequences: Final = NumPyUnicycleObstacleStateSequences
+
+    class serial:
+        State: Final = NumPySerialState
+        StateSequence: Final = NumPySerialStateSequence
+        StateBatch: Final = NumPySerialStateBatch
+        ControlInputSequence: Final = NumPySerialControlInputSequence
+        WrenchSequence: Final = NumPySerialWrenchSequence
+        Motion: Final = NumPySerialMotion
+        Poses: Final = NumPySerialPoses
 
     class augmented:
         State: Final = NumPyAugmentedState

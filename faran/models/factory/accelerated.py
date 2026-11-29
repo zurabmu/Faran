@@ -20,6 +20,16 @@ from faran.models.unicycle import (
     JaxFiniteDifferenceUnicycleStateEstimator,
     JaxKfUnicycleStateEstimator,
 )
+from faran.models.serial import (
+    JaxSerialStoredTipWrench,
+    JaxSerialStoredMotion,
+    JaxSerialFixedMount,
+    JaxSerialMovingMount,
+    JaxSerialNoTipWrench,
+    JaxSerialProvidedTipWrench,
+    JaxSerialModel,
+    JaxSerialSemiImplicitEuler,
+)
 
 
 class model:
@@ -52,3 +62,21 @@ class model:
             finite_difference: Final = JaxFiniteDifferenceUnicycleStateEstimator.create
             ekf: Final = JaxKfUnicycleStateEstimator.ekf
             ukf: Final = JaxKfUnicycleStateEstimator.ukf
+
+    class serial:
+        dynamical: Final = JaxSerialModel.create
+
+        class mount:
+            fixed: Final = JaxSerialFixedMount.create
+            moving: Final = JaxSerialMovingMount.create
+
+        class tip_wrench:
+            none: Final = JaxSerialNoTipWrench
+            provided: Final = JaxSerialProvidedTipWrench.create
+
+        class provider:
+            stored_tip_wrench: Final = JaxSerialStoredTipWrench.create
+            stored_motion: Final = JaxSerialStoredMotion.create
+
+        class integration_scheme:
+            semi_implicit_euler: Final = JaxSerialSemiImplicitEuler.create

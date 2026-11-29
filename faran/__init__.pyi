@@ -150,4 +150,8 @@ from .metrics import (
     ConstraintViolationMetric as ConstraintViolationMetric,
     ComfortMetricResult as ComfortMetricResult,
     ComfortMetric as ComfortMetric,
+    EnergyMetricResult as EnergyMetricResult,
+    EnergyMetric as EnergyMetric,
+    MomentumMetricResult as MomentumMetricResult,
+    MomentumMetric as MomentumMetric,
 )
