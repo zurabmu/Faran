@@ -88,7 +88,8 @@ Switching `from faran.numpy` to `from faran.jax` uses the JAX backend. Since bot
 To see how the planner works, we can collect runtime data as follows:
 
 ```python
-from faran import access, collectors, metrics
+from faran import access, metrics
+from faran.numpy import collectors
 
 planner = collectors.states.decorating(
     planner,
@@ -118,9 +119,7 @@ nominal = types.augmented.control_input_sequence.of(
     virtual=types.simple.control_input_sequence.zeroes(horizon=30, dimension=1),
 )
 
-visited = []
 for _ in range(100):
-    visited.append(state)
     control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
     state = augmented_model.step(inputs=control.optimal, state=state)
     nominal = control.nominal
@@ -132,11 +131,24 @@ Finally, we can visualize the results:
 import asyncio
 from faran_visualizer import MpccVisualizationDescription, configure, frames, visualizer
 
+collected = registry.data(access.states.require())
+states = [collected.step(it) for it in range(collected.horizon)]
+errors = registry.get(error_metric)
+
 description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
-    frames=frames.of(MpccVisualizationDescription.Frame(state=it) for it in visited),
+    frames=frames.of(
+        MpccVisualizationDescription.Frame(
+            state=state,
+            traveled=states[: step + 1],
+            contouring_error=float(errors.contouring[step]),
+            lag_error=float(errors.lag[step]),
+        )
+        for step, state in enumerate(states)
+    ),
     wheelbase=2.5,
+    vehicle_width=1.2,
 )
 
 configure(output_directory=".")

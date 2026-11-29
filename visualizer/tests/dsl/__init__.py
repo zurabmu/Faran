@@ -3,7 +3,7 @@ from .renderers import (
     CapturingRenderer as CapturingRenderer,
     StubRenderer as StubRenderer,
 )
-from .capture import Visualize as Visualize, files as files
+from .capture import Streaming as Streaming, Visualize as Visualize, files as files
 from .backends import (
     Backend as Backend,
     JaxBackend as JaxBackend,

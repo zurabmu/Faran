@@ -1,5 +1,4 @@
 from dataclasses import replace
-from functools import partial
 from pathlib import Path
 
 from faran_visualizer import (
@@ -16,11 +15,10 @@ from faran_visualizer import (
     retention,
     visualizer,
 )
-from tests.dsl import StubRenderer, Visualize, files, robot
+from tests.dsl import Streaming, StubRenderer, Visualize, files, robot
 
 from pytest import approx, mark, raises
 
-import anyio
 import numpy as np
 
 
@@ -495,23 +493,13 @@ async def test_that_a_legend_sample_shows_the_first_line_and_dot_of_its_label(
 
 
 async def test_that_frames_written_to_a_stream_are_saved(
-    tmp_path: Path,
+    streaming: Streaming,
 ) -> None:
-    visualize = visualizer.simulation(output_directory=tmp_path, output="results")
-    with anyio.fail_after(5):
-        async with anyio.create_task_group() as tasks:
-            with frames.stream() as stream:
-                tasks.start_soon(
-                    partial(
-                        visualize,
-                        VisualizationDescription(time_step_size=0.1, frames=stream),
-                        key="run",
-                    )
-                )
-                for x in [0.0, 1.0, 2.0]:
-                    stream.write(robot.at(x))
+    saved = await streaming.saved_steps(
+        [robot.at(x) for x in [0.0, 1.0, 2.0]], retention=retention.last(steps=10)
+    )
 
-    assert files.canvas_steps(tmp_path / "results" / "run.frn") == [0, 1, 2]
+    assert saved == [0, 1, 2]
 
 
 async def test_that_correct_frames_are_retained(
@@ -532,28 +520,24 @@ async def test_that_correct_frames_are_retained(
 
 
 async def test_that_a_file_being_written_holds_at_most_twice_the_retained_frames(
-    tmp_path: Path,
+    streaming: Streaming,
 ) -> None:
-    visualize = visualizer.simulation(output_directory=tmp_path, output="results")
+    saved = await streaming.saved_steps_while_writing(
+        [robot.at(float(x)) for x in range(7)],
+        retention=retention.last(steps=(kept := 2)),
+    )
 
-    async with anyio.create_task_group() as tasks:
-        with frames.stream() as stream:
-            tasks.start_soon(
-                partial(
-                    visualize,
-                    VisualizationDescription(
-                        time_step_size=0.1,
-                        frames=stream,
-                        retention=retention.last(steps=2),
-                    ),
-                    key="run",
-                )
-            )
-            for x in range(7):
-                stream.write(robot.at(float(x)))
-            await anyio.wait_all_tasks_blocked()
+    assert max(len(steps) for steps in saved) <= 2 * kept
 
-            assert files.canvas_steps(tmp_path / "results" / "run.frn") == [3, 4, 5, 6]
+
+async def test_that_a_file_being_written_holds_the_retained_frames(
+    streaming: Streaming,
+) -> None:
+    saved = await streaming.saved_steps_while_writing(
+        [robot.at(float(x)) for x in range(5)], retention=retention.last(steps=2)
+    )
+
+    assert [steps[-2:] for steps in saved] == [[0], [0, 1], [1, 2], [2, 3], [3, 4]]
 
 
 async def test_that_the_viewer_shows_every_frame_regardless_of_the_retention(
