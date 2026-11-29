@@ -120,7 +120,7 @@
         text-align: right;
     }
 
-    @container faran-animation (max-width: 40rem) {
+    @container faran-player (max-width: 40rem) {
         .controls {
             grid-row: 2;
         }

@@ -1,5 +1,5 @@
 import { CircleGeometry, OrthographicCamera, Scene } from "three";
-import type { Rendering } from "@engine/animation";
+import type { Rendering } from "@engine/data";
 import { type Bounds, type CameraBox, cameraBox } from "@engine/view";
 import { DotsLayer } from "@engine/scene/dots";
 import type { Layer, Viewport } from "@engine/scene/layer";

@@ -12,18 +12,18 @@
                 background: #0f0d17;
             }
 
-            #animation {
+            #player {
                 height: 100%;
             }
         </style>
     </head>
     <body>
-        <div id="animation"></div>
+        <div id="player"></div>
         <script>$engine</script>
         <script>
             const LIVE_FRAME_LIMIT = 10000;
-            const container = document.getElementById("animation");
-            const frames = new EventSource("frames");
+            const container = document.getElementById("player");
+            const frames = new EventSource("events");
             let fixedPart = "";
             let mounted;
 
@@ -32,8 +32,8 @@
             });
             frames.addEventListener("frame", (event) => {
                 if (mounted === undefined) {
-                    const animation = FaranCanvas.animationFrom(fixedPart + "\n" + event.data);
-                    mounted = FaranCanvas.mountAnimation(container, animation, {
+                    const data = FaranCanvas.dataFrom(fixedPart + "\n" + event.data);
+                    mounted = FaranCanvas.mountPlayer(container, data, {
                         autoplay: false,
                         controls: true,
                         frameLimit: LIVE_FRAME_LIMIT,

@@ -1,5 +1,5 @@
 from typing import Final, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import os
 
@@ -8,6 +8,7 @@ from faran_visualizer.visualization import (
     Renderer,
     Visualization,
     VisualizationData,
+    WrittenFrames,
 )
 from faran_visualizer.storage.header import (
     UnknownVisualizationError,
@@ -16,7 +17,6 @@ from faran_visualizer.storage.header import (
 )
 
 EXTENSION: Final = ".frn"
-NO_STEP: Final = -1
 
 
 @dataclass(frozen=True)
@@ -30,56 +30,51 @@ def path_in(directory: Path, *, key: str) -> Path:
     return directory / f"{key}{EXTENSION}"
 
 
+@dataclass
 class FileSink:
-    """Keeps a visualization file of `renderer` up to date with the frames written to it,
-    titled with the file's name without its extension. It appends new frames, and
-    rewrites the file with the kept frames once it holds more frames that are no longer
-    kept than kept frames, and once more when it closes."""
+    """Keeps a visualization file of `renderer` up to date with the frames written to
+    it, titled with the file's name without its extension."""
 
-    _latest: VisualizationData
-    _encoder: Encoder
-
-    def __init__(self, path: Path, *, renderer: Renderer) -> None:
-        self._path = path
-        self._renderer = renderer
-        self._encoder = renderer.encoder(title=path.stem)
-        self._written_count = 0
-        self._last_step = NO_STEP
-        self._has_started = False
+    path: Path
+    renderer: Renderer
+    written: WrittenFrames = field(default_factory=WrittenFrames)
+    file_frame_count: int = 0
+    encoder: Encoder = field(init=False)
+    latest: VisualizationData = field(init=False)
 
     def write(self, data: VisualizationData) -> None:
-        if not self._has_started:
-            self._rewrite(data)
+        if self.written.is_empty:
+            self.rewrite(data)
             return
 
-        self._append([it for it in data.frames if it.step > self._last_step])
-        self._latest = data
-        if self._unkept_count > len(data.frames):
-            self._rewrite(data)
+        self.append(self.written.take_new(data.frames), data=data)
+        if self.unkept_count > len(data.frames):
+            self.rewrite(data)
 
     def close(self) -> None:
-        if self._has_started and self._unkept_count > 0:
-            self._rewrite(self._latest)
+        if not self.written.is_empty and self.unkept_count > 0:
+            self.rewrite(self.latest)
 
     @property
-    def _unkept_count(self) -> int:
-        return self._written_count - len(self._latest.frames)
+    def unkept_count(self) -> int:
+        return self.file_frame_count - len(self.latest.frames)
 
-    def _rewrite(self, data: VisualizationData) -> None:
-        self._encoder = self._renderer.encoder(title=self._path.stem)
-        contents = with_header(self._encoder.encode(data), renderer=self._renderer.name)
-        replace_contents(self._path, contents=contents)
-        self._latest = data
-        self._written_count = len(data.frames)
-        self._last_step = last_step_of(data.frames, after=NO_STEP)
-        self._has_started = True
+    def rewrite(self, data: VisualizationData) -> None:
+        self.encoder = self.renderer.encoder(title=self.path.stem)
+        contents = with_header(self.encoder.encode(data), renderer=self.renderer.name)
+        replace_contents(self.path, contents=contents)
+        self.latest = data
+        self.file_frame_count = len(data.frames)
+        _ = self.written.take_new(data.frames)
 
-    def _append(self, frames: Sequence[VisualizationData.Frame]) -> None:
-        with self._path.open("ab") as file:
+    def append(
+        self, frames: Sequence[VisualizationData.Frame], *, data: VisualizationData
+    ) -> None:
+        with self.path.open("ab") as file:
             for frame in frames:
-                _ = file.write(self._encoder.encode_frame(frame))
-        self._written_count += len(frames)
-        self._last_step = last_step_of(frames, after=self._last_step)
+                _ = file.write(self.encoder.encode_frame(frame, data=data))
+        self.latest = data
+        self.file_frame_count += len(frames)
 
 
 def load(path: Path, *, renderers: Sequence[Renderer]) -> Loaded:
@@ -101,10 +96,6 @@ def replace_contents(path: Path, *, contents: bytes) -> None:
     temporary = path.with_name(f"{path.name}.partial")
     _ = temporary.write_bytes(contents)
     os.replace(temporary, path)
-
-
-def last_step_of(frames: Sequence[VisualizationData.Frame], *, after: int) -> int:
-    return max((frame.step for frame in frames), default=after)
 
 
 def renderer_named(name: str, *, renderers: Sequence[Renderer], path: Path) -> Renderer:

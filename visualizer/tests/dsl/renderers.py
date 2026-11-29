@@ -36,7 +36,9 @@ class CapturingEncoder:
         self.renderer.encoded.append(data)
         return b""
 
-    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
+    def encode_frame(
+        self, frame: VisualizationData.Frame, *, data: VisualizationData
+    ) -> bytes:
         self.renderer.appended.append(frame)
         return b""
 
@@ -72,7 +74,9 @@ class StubEncoder:
     def encode(self, data: VisualizationData) -> bytes:
         return self.contents
 
-    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
+    def encode_frame(
+        self, frame: VisualizationData.Frame, *, data: VisualizationData
+    ) -> bytes:
         return b""
 
 

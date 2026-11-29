@@ -17,7 +17,7 @@ class ego_info:
     rows: Final = (time, x, y, heading, path_parameter, progress)
 
     @staticmethod
-    def numbers(
+    def samples(
         *,
         time: float,
         x: float,
@@ -26,7 +26,7 @@ class ego_info:
         path_parameter: float,
         path_length: float,
     ) -> dict[Info, float]:
-        """Returns the number of each row at one step. `heading` is in radians and is
+        """Returns the sample of each row at one step. `heading` is in radians and is
         shown in degrees."""
         return {
             ego_info.time: time,

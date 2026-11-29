@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Chart, Frame } from "@engine/animation";
+    import type { Chart, Frame } from "@engine/data";
     import { ChartPlot, chartThemeOf } from "@engine/player/charts";
     import { ChartReadout } from "@engine/player/readout.svelte";
     import { sizeWatcherOf } from "@engine/size";
@@ -26,7 +26,7 @@
         {#if isHovered}
             <span>Step {readout.step}</span>
             {#each readout.readings as reading (reading.name)}
-                <span style:color={reading.color}>{reading.name} {reading.value}</span>
+                <span style:color={reading.color}>{reading.name} {reading.sample}</span>
             {/each}
         {/if}
     </p>

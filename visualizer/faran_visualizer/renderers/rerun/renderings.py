@@ -23,7 +23,7 @@ class Patterns:
     dotted: DashPattern
 
     @staticmethod
-    def for_animation(data: VisualizationData) -> "Patterns":
+    def of(data: VisualizationData) -> "Patterns":
         points = [
             strip
             for rendering in data.background

@@ -144,11 +144,13 @@ def create():
         collectors=collectors.registry(state_collector, trajectories_collector),
     )
 
-    return planner, augmented_model, registry, error_metric, corridor
+    return planner, augmented_model, registry, error_metric, state_collector, corridor
 
 
 # --8<-- [start:loop]
-def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
+def run(
+    planner, augmented_model, registry, error_metric, state_collector, corridor
+) -> Result:
     current_state = types.augmented.state.of(
         physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
         virtual=types.simple.state.zeroes(dimension=1),
@@ -161,9 +163,7 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
     )
 
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
-    states = []
     for step in bar:
-        states.append(current_state)
         control = planner.step(
             temperature=TEMPERATURE,
             nominal_input=nominal,
@@ -183,6 +183,7 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
 
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
+    states = state_collector.collected(take=len(trajectories))
 
     return Result(
         final_state=current_state,
@@ -192,6 +193,9 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,
+                    traveled=states[: step + 1],
+                    contouring_error=float(errors.contouring[step]),
+                    lag_error=float(errors.lag[step]),
                     optimal=trajectory.optimal,
                     nominal=trajectory.nominal,
                 )
@@ -231,8 +235,8 @@ async def visualize(result: Result) -> None:
 if __name__ == "__main__":
     import asyncio
 
-    planner, augmented_model, registry, error_metric, corridor = create()
-    result = run(planner, augmented_model, registry, error_metric, corridor)
+    components = create()
+    result = run(*components)
     print(f"Path progress: {result.progress:.1f} / {REFERENCE.path_length}")
     print(f"Reached goal: {result.reached_goal}")
     print(f"Collision detected: {result.collision_detected}")

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Animation } from "@engine/animation";
+    import type { VisualizationData } from "@engine/data";
     import type { Playback } from "@engine/playback.svelte";
     import { cssColor } from "@engine/style";
     import Controls from "@engine/player/Controls.svelte";
@@ -8,20 +8,20 @@
     import SidePanel from "@engine/player/SidePanel.svelte";
     import { PlayerView } from "@engine/player/view.svelte";
 
-    let { animation, playback, showsControls, legendOpen }: { animation: Animation; playback: Playback; showsControls: boolean; legendOpen: boolean } =
+    let { data, playback, showsControls, legendOpen }: { data: VisualizationData; playback: Playback; showsControls: boolean; legendOpen: boolean } =
         $props();
 
-    const view = new PlayerView(() => ({ animation, playback }));
+    const view = new PlayerView(() => ({ data, playback }));
 </script>
 
 <div class="player">
-    <div class="animation" class:single-column={!view.hasSidePanel} style:background-color={cssColor(animation.backgroundColor)}>
+    <div class="layout" class:single-column={!view.hasSidePanel} style:background-color={cssColor(data.backgroundColor)}>
         <div class="stage">
-            <SceneView renderings={[...animation.background, ...view.frame.renderings]} bounds={view.bounds} />
-            <Legend entries={animation.legend} open={legendOpen} />
+            <SceneView renderings={[...data.background, ...view.frame.renderings]} bounds={view.bounds} />
+            <Legend entries={data.legend} open={legendOpen} />
         </div>
         {#if view.hasSidePanel}
-            <SidePanel rows={view.frame.info} charts={animation.charts} frames={animation.frames} index={playback.step} seek={(index) => playback.seek(index)} />
+            <SidePanel rows={view.frame.info} charts={data.charts} frames={data.frames} index={playback.step} seek={(index) => playback.seek(index)} />
         {/if}
         {#if showsControls}
             <Controls {playback} shownStep={view.frame.step} lastStep={view.lastFrame.step} />
@@ -31,7 +31,7 @@
 
 <style>
     .player {
-        container: faran-animation / inline-size;
+        container: faran-player / inline-size;
         width: 100%;
         height: 100%;
     }
@@ -40,7 +40,7 @@
         box-sizing: border-box;
     }
 
-    .animation {
+    .layout {
         --text: var(--faran-text, #f1ecf4);
         --muted: var(--faran-text-muted, #b8afc6);
         --faint: var(--faran-text-faint, #a59cb5);
@@ -58,7 +58,7 @@
         font: 13px/1.45 var(--faran-font-text, "Source Sans 3", system-ui, sans-serif);
     }
 
-    .animation.single-column {
+    .layout.single-column {
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -68,8 +68,8 @@
         min-height: 0;
     }
 
-    @container faran-animation (max-width: 40rem) {
-        .animation {
+    @container faran-player (max-width: 40rem) {
+        .layout {
             grid-template-columns: minmax(0, 1fr);
             grid-template-rows: minmax(14rem, 1fr) auto minmax(0, 8.5rem);
         }

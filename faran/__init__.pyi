@@ -134,6 +134,7 @@ from .collectors import (
     CollectorRegistry as CollectorRegistry,
     NoCollectedDataWarning as NoCollectedDataWarning,
     RolloutCollector as RolloutCollector,
+    StateCollector as StateCollector,
     collectors as collectors,
     access as access,
 )

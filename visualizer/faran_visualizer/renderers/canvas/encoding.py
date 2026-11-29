@@ -99,15 +99,13 @@ class FixedPartJson(msgspec.Struct, rename="camel"):
     legend: list[LegendEntryJson]
 
 
-def animation_lines(data: VisualizationData) -> str:
-    """Returns the visualization data in the JSON lines form that the canvas engine
-    draws: the parts that stay the same for the whole run, then one line per frame."""
+def data_lines(data: VisualizationData) -> str:
+    """Returns the visualization data in the form that the canvas engine renders."""
     return "".join([fixed_part_line(data), *(frame_line(it) for it in data.frames)])
 
 
 def fixed_part_line(data: VisualizationData) -> str:
-    """Returns the parts of the visualization data that stay the same for the whole run,
-    as one JSON line."""
+    """Returns the visualization data without its frames, as one line."""
     return line_of(
         FixedPartJson(
             time_step_size=data.time_step_size,
@@ -142,7 +140,7 @@ def frame_of(frame: VisualizationData.Frame) -> FrameJson:
         step=frame.step,
         renderings=renderings_of(frame.renderings),
         info=[row_of(row) for row in frame.info],
-        samples=[numbers_of(chart) for chart in frame.samples],
+        samples=[significant_samples(samples) for samples in frame.samples],
     )
 
 
@@ -207,11 +205,11 @@ def points_of(points: Points) -> PointsJson:
     return cast(PointsJson, rounded(points).tolist())
 
 
-def numbers_of(numbers: Sequence[float]) -> list[float]:
+def significant_samples(samples: Sequence[float]) -> list[float]:
     # NOTE: Chart samples keep significant digits instead of decimals, so that small
-    # numbers on a log scale stay above zero.
-    array = checked_finite(np.asarray(numbers, dtype=float))
-    return [float(f"{number:.{SIGNIFICANT_DIGITS}g}") for number in array.tolist()]
+    # samples on a log scale stay above zero.
+    array = checked_finite(np.asarray(samples, dtype=float))
+    return [float(f"{sample:.{SIGNIFICANT_DIGITS}g}") for sample in array.tolist()]
 
 
 def rounded(values: Array) -> Array:

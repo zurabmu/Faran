@@ -6,8 +6,8 @@
     import Failure from "@/shared/Failure.svelte";
     import { Hint, HintTour } from "@/shared/hint";
     import Loader from "@/shared/Loader.svelte";
-    import { AnimationPlayer, Player } from "@/shared/player";
-    import Animation from "@/live/Animation.svelte";
+    import { VisualizationPlayer, Player } from "@/shared/player";
+    import Visualization from "@/live/Visualization.svelte";
     import { LiveSession } from "@/live/session.svelte";
     import { sourceOf } from "@/live/source";
     import Start from "@/live/Start.svelte";
@@ -15,7 +15,7 @@
     let { caption, still = false }: { caption: string; still: boolean } = $props();
 
     const session = new LiveSession(sourceOf($host()));
-    const player = new AnimationPlayer();
+    const player = new VisualizationPlayer();
     const tour = new HintTour({ name: "live-preview-hint", texts: ["You can edit the code here.", "Then click here to run it."] });
 </script>
 
@@ -29,8 +29,8 @@
         {/snippet}
         <div class="live">
             <div class="player">
-                {#if session.animation !== undefined}
-                    <Animation animation={session.animation} {player} />
+                {#if session.visualization !== undefined}
+                    <Visualization data={session.visualization} {player} />
                 {:else if !session.running}
                     <Start status={session.status} onstart={() => session.run()} />
                 {/if}

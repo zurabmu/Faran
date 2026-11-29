@@ -2,8 +2,8 @@ import { type FrameClock, screenFrames } from "@engine/frames";
 import { StepTimer } from "@engine/timer";
 
 /**
- * Steps through an animation, one step every `timeStepSize` seconds of real time at the playback
- * speed. Playing from the last step starts over. Time passes by the frames of `clock`.
+ * Steps through the frames of a visualization, one step every `timeStepSize` seconds of real time
+ * at the playback speed. Playing from the last step starts over. Time passes by the frames of `clock`.
  */
 export class Playback {
     readonly timeStepSize: number;
@@ -90,7 +90,7 @@ export class Playback {
     }
 
     /**
-     * Pauses and moves to `step`, clamped to the steps of the animation.
+     * Pauses and moves to `step`, clamped to the steps of the visualization.
      */
     seek(step: number): void {
         this.#stop();
@@ -137,5 +137,5 @@ export class Playback {
 }
 
 function checkStepCount(stepCount: number): void {
-    if (stepCount < 1) throw new Error(`Expected an animation with at least one step, but it has ${stepCount}.`);
+    if (stepCount < 1) throw new Error(`Expected a visualization with at least one step, but it has ${stepCount}.`);
 }

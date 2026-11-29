@@ -1,12 +1,7 @@
-import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from functools import partial
-from tempfile import mkdtemp
-from time import perf_counter
-from typing import Final, Protocol
+from typing import Final, NamedTuple, Protocol
 
-import anyio
 import msgspec
 
 import numpy as np
@@ -14,21 +9,17 @@ import numpy as np
 from faran import DynamicalModel, RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import (
-    FrameStream,
+    FrameProvider,
     Info,
     Rendering,
-    SimulationVisualizer,
     VisualizationDescription,
-    frames,
     render,
     retention,
 )
 
 from .config import NAVIGATION_CONFIG
 from .arrays import Position, Positions, Radii
-from .forwarding import ForwardingRenderer
-from .theme import dusk
-from .threads import threadless
+from .timing import timed
 from .trail import Trail
 
 type Frame = VisualizationDescription.Frame
@@ -102,13 +93,18 @@ class Planning:
     plan: Sequence[Positions] = ()
 
 
+class MotionStep(NamedTuple):
+    state: State
+    planning: Planning
+
+
 class Motion(Protocol):
     @property
     def moving(self) -> bool:
         """Whether `step` changes the state."""
         ...
 
-    def step(self, state: State) -> tuple[State, Planning]:
+    def step(self, state: State) -> MotionStep:
         """Returns the next state and the planning that led to it."""
         ...
 
@@ -120,8 +116,8 @@ class Resting:
     def moving(self) -> bool:
         return False
 
-    def step(self, state: State) -> tuple[State, Planning]:
-        return state, Planning()
+    def step(self, state: State) -> MotionStep:
+        return MotionStep(state=state, planning=Planning())
 
 
 @dataclass
@@ -184,7 +180,7 @@ class Moving:
     def moving(self) -> bool:
         return not self.arrived and self.steps < NAVIGATION_CONFIG.step_limit
 
-    def step(self, state: State) -> tuple[State, Planning]:
+    def step(self, state: State) -> MotionStep:
         control = self.planner.step(
             temperature=NAVIGATION_CONFIG.temperature,
             nominal_input=self.nominal,
@@ -192,9 +188,12 @@ class Moving:
         )
         next_state = self.dynamics.step(control.optimal, state)
         self.record_step(nominal=control.nominal, reached=next_state)
-        return next_state, Planning(
-            rollouts=self.rollout_paths(state),
-            plan=[path_from(state, self.dynamics.forward(control.optimal, state))],
+        return MotionStep(
+            state=next_state,
+            planning=Planning(
+                rollouts=self.rollout_paths(state),
+                plan=[path_from(state, self.dynamics.forward(control.optimal, state))],
+            ),
         )
 
     def record_step(self, *, nominal: Inputs, reached: State) -> None:
@@ -212,8 +211,7 @@ class Moving:
 
 @dataclass
 class Navigation:
-    """Drives a unicycle across the docs map with Faran's MPPI planner and visualizes
-    each planner step as it runs."""
+    """Drives a unicycle across the docs map with Faran's MPPI planner."""
 
     places: Positions
     obstacles: Circles
@@ -224,8 +222,6 @@ class Navigation:
     planning_time: Info = field(
         default_factory=lambda: Info(label="Planning time", unit="ms")
     )
-    stream: FrameStream[Frame] = field(default_factory=lambda: frame_stream())
-    aimed: asyncio.Event = field(default_factory=asyncio.Event)
     step_index: int = 0
 
     @staticmethod
@@ -245,57 +241,30 @@ class Navigation:
             ),
         )
 
-    async def run(self, send: Callable[[str], None]) -> None:
-        """Visualizes the unicycle until cancelled, sending the JSON lines of the canvas
-        renderer to `send`: first the obstacles, then one line per planner step."""
-        visualizer = SimulationVisualizer.create(
-            output_directory=mkdtemp(prefix="docs-map-"),
-            theme=dusk,
-            renderer=ForwardingRenderer(send=send),
-            view=True,
-        )
-        with threadless():
-            async with anyio.create_task_group() as tasks:
-                tasks.start_soon(
-                    partial(visualizer, self.description(), key="docs-map")
-                )
-                await self.write_steps()
-
     def aim(self, place: int) -> None:
-        """Starts moving towards the place with the given index, one step at a time."""
         self.motion = Moving.towards(self.places[place], obstacles=self.obstacles)
-        self.aimed.set()
 
-    def arrive_instantly(self, place: int) -> None:
-        """Moves the unicycle to the place with the given index at once, planning every
-        step on the way without showing it, and clears the trail."""
+    def arrive_instantly(self, place: int) -> Frame:
+        """Moves the unicycle to the place with the given index at once, without a
+        trail, and returns the frame of its arrival."""
         self.aim(place)
         while self.motion.moving:
             _ = self.move()
         self.trail = Trail()
-        self.stream.write(self.frame(planning_time=0.0))
+        return self.resting_frame()
 
-    def description(self) -> VisualizationDescription:
+    @property
+    def is_changing(self) -> bool:
+        return self.motion.moving or self.trail.fading
+
+    def description(self, *, frames: FrameProvider[Frame]) -> VisualizationDescription:
         return VisualizationDescription(
             time_step_size=NAVIGATION_CONFIG.time_step_size,
-            frames=self.stream,
+            frames=frames,
             background=[obstacle_lines(self.obstacles)],
             info=[self.planning_time],
             retention=retention.last(steps=1),
         )
-
-    async def write_steps(self) -> None:
-        self.stream.write(self.frame(planning_time=0.0))
-        while True:
-            await self.wait_until_changing()
-            started = perf_counter()
-            self.stream.write(self.advance())
-            await anyio.sleep(remaining_step_time(since=started))
-
-    async def wait_until_changing(self) -> None:
-        while not (self.motion.moving or self.trail.fading):
-            self.aimed.clear()
-            await self.aimed.wait()
 
     def advance(self) -> Frame:
         planning_time = self.move() if self.motion.moving else self.rest()
@@ -306,18 +275,20 @@ class Navigation:
         """Runs one planner step and returns how long it took, in milliseconds."""
         self.step_index += 1
         start = position_of(self.state)
-        started = perf_counter()
-        self.state, self.planning = self.motion.step(self.state)
-        planning_time = (perf_counter() - started) * 1000
+        with timed() as planning:
+            self.state, self.planning = self.motion.step(self.state)
         self.trail.extend(
             start=start, end=position_of(self.state), step=self.step_index
         )
-        return planning_time
+        return planning.milliseconds
 
     def rest(self) -> float:
         """Lets one step pass without planning, and returns the planning time of zero."""
         self.step_index += 1
         return 0.0
+
+    def resting_frame(self) -> Frame:
+        return self.frame(planning_time=0.0)
 
     def frame(self, *, planning_time: float) -> Frame:
         planning = self.planning if self.motion.moving else Planning()
@@ -339,27 +310,23 @@ def unicycle() -> Unicycle:
     )
 
 
-def frame_stream() -> FrameStream[Frame]:
-    return frames.stream()
-
-
-def remaining_step_time(*, since: float) -> float:
-    return max(0.0, NAVIGATION_CONFIG.step_interval - (perf_counter() - since))
-
-
 def obstacle_lines(obstacles: Circles) -> Rendering:
-    angles = np.linspace(0.0, 2.0 * np.pi, CIRCLE_POINT_COUNT)
     return render.lines(
         name="obstacles",
         label="Obstacles",
         strips=[
-            np.column_stack([x + r * np.cos(angles), y + r * np.sin(angles)])
-            for (x, y), r in zip(obstacles.centers, obstacles.radii)
+            circle(center, radius=radius)
+            for center, radius in zip(obstacles.centers, obstacles.radii)
         ],
         color=NAVIGATION_CONFIG.obstacle_color,
         width=1.0,
         pattern="dashed",
     )
+
+
+def circle(center: Position, *, radius: float) -> Positions:
+    angles = np.linspace(0.0, 2.0 * np.pi, CIRCLE_POINT_COUNT)
+    return center + radius * np.column_stack([np.cos(angles), np.sin(angles)])
 
 
 def planning_renderings(planning: Planning) -> list[Rendering]:

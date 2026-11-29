@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from docs.lab import SnippetVisualizationError, run_snippet
+from tests.utilities import canvas
 
 from pytest import mark, raises
 
@@ -12,12 +13,12 @@ def snippets() -> list[Path]:
 @mark.docs
 @mark.asyncio
 @mark.parametrize("snippet", snippets(), ids=lambda path: path.stem)
-async def test_that_documentation_snippet_saves_one_visualization(
+async def test_that_documentation_snippet_saves_a_visualization_with_frames(
     snippet: Path,
 ) -> None:
-    _, *frames = (await run_snippet(snippet.read_text(encoding="utf-8"))).splitlines()
+    visualization = await run_snippet(snippet.read_text(encoding="utf-8"))
 
-    assert len(frames) > 0
+    assert canvas.frame_count(visualization) > 0
 
 
 @mark.asyncio

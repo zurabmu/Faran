@@ -1,4 +1,4 @@
-import type { Animation, Frame, Rendering } from "@engine";
+import type { Frame, Rendering, VisualizationData } from "@engine";
 import { proxy } from "comlink";
 import { prefersReducedMotion } from "svelte/motion";
 import { pythonAssetsUrl } from "@/shared/site";
@@ -26,7 +26,7 @@ export class MapSession {
     readonly #worker = new RestartingWorker<NavigationWorker>({ create: createNavigationWorker, onStart: (worker) => void this.#loadPlanner(worker) });
     readonly #playback = new FramePlayback((frame) => (this.frame = frame));
     readonly #showStatusProxy = proxy((text: string) => this.#showStatus(text));
-    readonly #showStepProxy = proxy((animation: Animation) => this.#showStep(animation));
+    readonly #showStepProxy = proxy((data: VisualizationData) => this.#showStep(data));
 
     constructor(private readonly layout: MapLayout) {}
 
@@ -80,7 +80,7 @@ export class MapSession {
         this.status = `${text}…`;
     }
 
-    #showStep({ background, frames }: Animation): void {
+    #showStep({ background, frames }: VisualizationData): void {
         if (!this.ready) this.#becomeReady(background);
         for (const frame of frames) this.#playFrame(frame);
     }

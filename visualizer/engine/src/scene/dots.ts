@@ -1,5 +1,5 @@
 import { type CircleGeometry, DynamicDrawUsage, Group, InstancedMesh, Matrix4, MeshBasicMaterial } from "three";
-import type { Point, Rendering } from "@engine/animation";
+import type { Point, Rendering } from "@engine/data";
 import type { Layer, Viewport } from "@engine/scene/layer";
 import { paint } from "@engine/scene/paint";
 import { markWritten } from "@engine/scene/upload";

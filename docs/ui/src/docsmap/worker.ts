@@ -1,4 +1,4 @@
-import { type Animation, animationFrom } from "@engine/animation";
+import { dataFrom, type VisualizationData } from "@engine/data";
 import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 import type { NavigationLayout } from "@/docsmap/messages";
@@ -13,17 +13,17 @@ interface NavigationFactory {
     from_layout(layout: string): Navigation;
 }
 
-const loadNavigationFactory = labExport<NavigationFactory>("Navigation");
+const loadNavigationFactory = labExport<NavigationFactory>("DocsMap");
 let navigation: Navigation | undefined;
 
 const navigationWorker = {
     /**
      * Loads the planner for `layout` and runs it until the worker ends. `report` receives status
-     * texts, and `show` receives each planner step as an animation with that one frame.
+     * texts, and `show` receives the visualization data of each planner step.
      */
-    async start(options: { assetsUrl: string; layout: NavigationLayout }, report: (text: string) => void, show: (animation: Animation) => void): Promise<void> {
+    async start(options: { assetsUrl: string; layout: NavigationLayout }, report: (text: string) => void, show: (data: VisualizationData) => void): Promise<void> {
         navigation = await createNavigation(options, report);
-        await navigation.run(animationsTo(show));
+        await navigation.run(stepsTo(show));
     },
 
     /**
@@ -48,10 +48,10 @@ async function createNavigation({ assetsUrl, layout }: { assetsUrl: string; layo
     return factory.from_layout(JSON.stringify(layout));
 }
 
-function animationsTo(show: (animation: Animation) => void): (line: string) => void {
+function stepsTo(show: (data: VisualizationData) => void): (line: string) => void {
     let fixedPart: string | undefined;
     return (line) => {
         if (fixedPart === undefined) fixedPart = line;
-        else show(animationFrom(`${fixedPart}\n${line}`));
+        else show(dataFrom(`${fixedPart}\n${line}`));
     };
 }

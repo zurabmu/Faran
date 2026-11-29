@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { animationFrom, boundsOf, cssColor, Playback } from "@engine";
+import { dataFrom, boundsOf, cssColor, Playback } from "@engine";
 import { dots, lines, square } from "@test/dsl/renderings";
 import { StubFrames } from "@test/stubs/frames";
 
@@ -9,19 +9,19 @@ describe("view", () => {
     });
 });
 
-describe("animation", () => {
-    it("the first line holds the fixed parts and each further line a frame", () => {
+describe("visualization data", () => {
+    it("frames keep the steps they were saved with", () => {
         const fixedPart = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
         const frame = (step: number) => ({ step, renderings: [], info: [], samples: [] });
 
-        const animation = animationFrom([fixedPart, frame(3), frame(4)].map((line) => JSON.stringify(line)).join("\n"));
+        const data = dataFrom([fixedPart, frame(3), frame(4)].map((line) => JSON.stringify(line)).join("\n"));
 
-        expect(animation.timeStepSize).toBe(0.5);
-        expect(animation.frames.map((it) => it.step)).toEqual([3, 4]);
+        expect(data.timeStepSize).toBe(0.5);
+        expect(data.frames.map((it) => it.step)).toEqual([3, 4]);
     });
 
-    it("an animation needs a first line", () => {
-        expect(() => animationFrom("\n")).toThrow("start with a line");
+    it("visualization data needs the parts that stay the same", () => {
+        expect(() => dataFrom("\n")).toThrow("start with a line");
     });
 });
 
@@ -32,7 +32,7 @@ describe("style", () => {
 });
 
 describe("playback", () => {
-    it("seeking stays within the steps of the animation", () => {
+    it("seeking stays within the steps of the visualization", () => {
         const playback = new Playback({ stepCount: 10, timeStepSize: 0.1 });
 
         playback.seek(42);
@@ -40,7 +40,7 @@ describe("playback", () => {
         expect(playback.step).toBe(9);
     });
 
-    it("an animation needs at least one step", () => {
+    it("a visualization needs at least one step", () => {
         expect(() => new Playback({ stepCount: 0, timeStepSize: 0.1 })).toThrow("at least one step");
     });
 
@@ -50,14 +50,16 @@ describe("playback", () => {
 
     it("resizing keeps the step within the new steps", () => {
         const playback = new Playback({ stepCount: 10, timeStepSize: 0.1 });
+        playback.seek(8);
 
-        playback.resize({ stepCount: 5, step: 8 });
+        playback.resize({ stepCount: 5, step: playback.step });
 
         expect(playback.step).toBe(4);
     });
 
     it("resizing to more steps moves to the given step", () => {
         const playback = new Playback({ stepCount: 2, timeStepSize: 0.1 });
+        playback.seek(1);
 
         playback.resize({ stepCount: 3, step: 2 });
 

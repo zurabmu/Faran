@@ -95,7 +95,7 @@ def create():
         collectors=collectors.registry(state_collector, trajectories_collector),
     )
 
-    return planner, augmented_model, registry, error_metric
+    return planner, augmented_model, registry, error_metric, state_collector
 
 
 # --8<-- [end:setup]
@@ -140,9 +140,10 @@ class Result:
 
 
 # --8<-- [start:extract]
-def extract_simulation_results(current_state, states, registry, error_metric):
+def extract_simulation_results(current_state, registry, error_metric, state_collector):
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
+    states = state_collector.collected(take=len(trajectories))
 
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
@@ -150,6 +151,9 @@ def extract_simulation_results(current_state, states, registry, error_metric):
         frames=frames.of(
             MpccVisualizationDescription.Frame(
                 state=state,
+                traveled=states[: step + 1],
+                contouring_error=float(errors.contouring[step]),
+                lag_error=float(errors.lag[step]),
                 optimal=trajectory.optimal,
                 nominal=trajectory.nominal,
             )
@@ -172,7 +176,7 @@ def extract_simulation_results(current_state, states, registry, error_metric):
 
 
 # --8<-- [start:loop]
-def run(planner, augmented_model, registry, error_metric):
+def run(planner, augmented_model, registry, error_metric, state_collector):
     current_state = types.augmented.state.of(
         physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
         virtual=types.simple.state.zeroes(dimension=1),
@@ -185,9 +189,7 @@ def run(planner, augmented_model, registry, error_metric):
     )
 
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
-    states = []
     for step in bar:
-        states.append(current_state)
         control = planner.step(
             temperature=TEMPERATURE,
             nominal_input=nominal,
@@ -204,7 +206,9 @@ def run(planner, augmented_model, registry, error_metric):
 
         bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
 
-    return extract_simulation_results(current_state, states, registry, error_metric)
+    return extract_simulation_results(
+        current_state, registry, error_metric, state_collector
+    )
 
 
 # --8<-- [end:loop]
@@ -234,8 +238,8 @@ async def visualize(result: Result) -> None:
 if __name__ == "__main__":
     import asyncio
 
-    planner, augmented_model, registry, error_metric = create()
-    result = run(planner, augmented_model, registry, error_metric)
+    components = create()
+    result = run(*components)
     print(f"Path progress: {result.progress:.1f} / {REFERENCE.path_length}")
     print(f"Reached goal: {result.reached_goal}")
     print(f"Collision detected: {result.collision_detected}")

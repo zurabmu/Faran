@@ -2,6 +2,7 @@ from typing import Final, Callable
 from dataclasses import dataclass, field
 
 from faran import (
+    StateCollector,
     Mppi,
     AugmentedModel,
     DynamicalModel,
@@ -127,6 +128,7 @@ class NumPyMpccBicyclePlannerConfiguration:
     wheelbase: float
     vehicle_width: float
     registry: MetricRegistry
+    state_collector: StateCollector
     metrics: tuple[MpccErrorMetric, CollisionMetric | None]
 
     obstacle_simulator: ObstacleSimulator | None = None
@@ -161,6 +163,7 @@ class NumPyMpccUnicyclePlannerConfiguration:
     vehicle_radius: float
     obstacle_radius: float
     registry: MetricRegistry
+    state_collector: StateCollector
     metrics: tuple[MpccErrorMetric, CollisionMetric | None]
 
     obstacle_simulator: ObstacleSimulator | None = None
@@ -542,6 +545,7 @@ class configure:
             model=augmented_model,
             wheelbase=L,
             vehicle_width=1.2,
+            state_collector=state_collector,
             registry=metrics.registry(
                 mpcc_error_metrics := metrics.mpcc_error(
                     contouring=contouring_cost, lag=lag_cost
@@ -715,6 +719,7 @@ class configure:
             model=augmented_model,
             wheelbase=L,
             vehicle_width=1.2,
+            state_collector=state_collector,
             registry=metrics.registry(
                 mpcc_error_metrics := metrics.mpcc_error(
                     contouring=contouring_cost, lag=lag_cost
@@ -939,6 +944,7 @@ class configure:
             model=augmented_model,
             wheelbase=L,
             vehicle_width=(W := 1.2),
+            state_collector=state_collector,
             registry=metrics.registry(
                 mpcc_error_metrics := metrics.mpcc_error(
                     contouring=contouring_cost, lag=lag_cost
@@ -1104,6 +1110,7 @@ class configure:
             model=augmented_model,
             vehicle_radius=vehicle_radius,
             obstacle_radius=obstacle_radius,
+            state_collector=state_collector,
             registry=metrics.registry(
                 mpcc_error_metrics := metrics.mpcc_error(
                     contouring=contouring_cost, lag=lag_cost

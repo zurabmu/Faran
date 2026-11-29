@@ -23,13 +23,13 @@ def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
 def samples_of(
     plots: Plots, *, frame: VisualizationDescription.Frame, step: int
 ) -> list[list[float]]:
-    """Returns the numbers of the frame for each chart, in the order of the lines that
+    """Returns the samples of the frame for each chart, in the order of the lines that
     `charts_from` gives the chart."""
     return [
         [
-            number
+            sample
             for plot in plots_in(entry)
-            for number in plot_samples_of(plot, frame=frame, step=step)
+            for sample in plot_samples_of(plot, frame=frame, step=step)
         ]
         for entry in plots
     ]
@@ -83,24 +83,24 @@ def plot_samples_of(
     plot: Plot, *, frame: VisualizationDescription.Frame, step: int
 ) -> list[float]:
     return [
-        *(number_of(line, numbers=frame.lines, step=step) for line in plot.lines),
-        *(number_of(bound, numbers=frame.bounds, step=step) for bound in plot.bounds),
+        *(sample_of(line, samples=frame.lines, step=step) for line in plot.lines),
+        *(sample_of(bound, samples=frame.bounds, step=step) for bound in plot.bounds),
         *(
-            number
+            sample
             for band in plot.bands
-            for number in number_of(band, numbers=frame.bands, step=step)
+            for sample in sample_of(band, samples=frame.bands, step=step)
         ),
     ]
 
 
-def number_of[P: Plot.Line | Plot.Bound | Plot.Band, N](
-    part: P, *, numbers: Mapping[P, N], step: int
-) -> N:
-    assert part in numbers, (
-        f"Expected the frame of step {step} to give a number for '{part.label}', "
-        f"but it gives numbers only for {[it.label for it in numbers]}."
+def sample_of[P: Plot.Line | Plot.Bound | Plot.Band, S](
+    part: P, *, samples: Mapping[P, S], step: int
+) -> S:
+    assert part in samples, (
+        f"Expected the frame of step {step} to give a sample for '{part.label}', "
+        f"but it gives samples only for {[it.label for it in samples]}."
     )
-    return numbers[part]
+    return samples[part]
 
 
 def bound_line(bound: Plot.Bound, *, color: Color) -> VisualizationData.ChartLine:

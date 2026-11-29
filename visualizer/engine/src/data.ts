@@ -81,7 +81,7 @@ export interface Row {
 
 /**
  * What is shown at one step. Later renderings are drawn on top. `samples` holds one list per chart,
- * with the number of each chart line at this step, in the order of the chart's lines.
+ * with the sample of each chart line at this step, in the order of the chart's lines.
  */
 export interface Frame {
     readonly step: number;
@@ -90,9 +90,6 @@ export interface Frame {
     readonly samples: readonly (readonly number[])[];
 }
 
-/**
- * One line of a chart. Its numbers are the samples of the frames.
- */
 export interface ChartLine {
     readonly name: string;
     readonly style: LineStyle;
@@ -107,10 +104,10 @@ export interface Chart {
 }
 
 /**
- * An animation as the canvas renderer of `faran_visualizer` saves it. Background renderings are
- * drawn below the renderings of every frame. The frames are in step order and may skip steps.
+ * Visualization data as the canvas renderer of `faran_visualizer` saves it. The frames are in step
+ * order and may skip steps.
  */
-export interface Animation {
+export interface VisualizationData {
     readonly timeStepSize: number;
     readonly backgroundColor: Color;
     readonly background: readonly Rendering[];
@@ -120,11 +117,11 @@ export interface Animation {
 }
 
 /**
- * Returns the animation in the JSON lines that the canvas renderer saves: the parts that stay the
- * same for the whole run, then one line per frame. Fails when there is no first line.
+ * Returns the visualization data in `lines`, as the canvas renderer saves it. Fails when there
+ * is no first line.
  */
-export function animationFrom(lines: string): Animation {
+export function dataFrom(lines: string): VisualizationData {
     const [fixedPart, ...frames] = lines.split("\n").filter((line) => line.trim() !== "");
-    if (fixedPart === undefined) throw new Error("Expected the animation to start with a line of the parts that stay the same, but it is empty.");
-    return { ...(JSON.parse(fixedPart) as Omit<Animation, "frames">), frames: frames.map((frame) => JSON.parse(frame) as Frame) };
+    if (fixedPart === undefined) throw new Error("Expected the visualization data to start with a line of the parts that stay the same, but it is empty.");
+    return { ...(JSON.parse(fixedPart) as Omit<VisualizationData, "frames">), frames: frames.map((frame) => JSON.parse(frame) as Frame) };
 }

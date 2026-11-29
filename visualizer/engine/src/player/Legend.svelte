@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { LegendEntry } from "@engine/animation";
+    import type { LegendEntry } from "@engine/data";
     import LegendSample from "@engine/player/LegendSample.svelte";
 
     let { entries, open }: { entries: readonly LegendEntry[]; open: boolean } = $props();

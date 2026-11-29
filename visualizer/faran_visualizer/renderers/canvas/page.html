@@ -12,19 +12,19 @@
                 background: #0f0d17;
             }
 
-            #animation {
+            #player {
                 height: 100%;
             }
         </style>
     </head>
     <body>
-        <div id="animation"></div>
+        <div id="player"></div>
         <script>$engine</script>
-        <script type="text/plain" id="animation-data">$animation</script>
+        <script type="text/plain" id="visualization-data">$visualization</script>
         <script>
-            FaranCanvas.mountAnimation(
-                document.getElementById("animation"),
-                FaranCanvas.animationFrom(document.getElementById("animation-data").textContent),
+            FaranCanvas.mountPlayer(
+                document.getElementById("player"),
+                FaranCanvas.dataFrom(document.getElementById("visualization-data").textContent),
                 { autoplay: true, controls: true },
             );
         </script>

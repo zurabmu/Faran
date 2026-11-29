@@ -15,7 +15,7 @@ class Types:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Plot:
-    """A time series plot shown next to the scene. Each frame gives the numbers of its
+    """A time series plot shown next to the scene. Each frame gives the samples of its
     lines, bands and bounds at that step.
 
     Keep the plot object to refer to the plot later. Two plots are the same plot only
@@ -26,7 +26,7 @@ class Plot:
         lines: The lines of the plot.
         bands: Ranges between a lower and an upper line.
         bounds: Limits shown as guide lines.
-        unit: The unit of the plotted numbers, shown on the y axis.
+        unit: The unit of the samples, shown on the y axis.
         scale: Whether the y axis is linear or logarithmic.
     """
 
@@ -45,7 +45,7 @@ class Plot:
         Attributes:
             name: The title of the chart.
             plots: The plots rendered in the chart.
-            unit: The unit of the plotted numbers, shown on the y axis.
+            unit: The unit of the samples, shown on the y axis.
             scale: Whether the y axis is linear or logarithmic.
         """
 

@@ -60,9 +60,7 @@ its label is the text of its legend entry."""
 @dataclass(kw_only=True, frozen=True)
 class VisualizationData:
     """A visualization description with its frames resolved, in the form a renderer
-    encodes. It holds only the frames that the retention keeps, oldest first.
-    Background renderings are rendered below the renderings of every frame. The legend
-    has one entry per label, in the order the labels first appear."""
+    encodes."""
 
     time_step_size: float
     background_color: Color

@@ -1,5 +1,5 @@
 import type { Frame } from "@engine";
-import { interpolateFrames } from "@/docsmap/interpolation";
+import { interpolate } from "@/docsmap/interpolation";
 
 const FIRST_STEP_MILLISECONDS = 45;
 const SMOOTHING = 0.2;
@@ -7,8 +7,8 @@ const PAUSE_FACTOR = 4;
 const EMPTY_FRAME: Frame = { step: 0, renderings: [], info: [], samples: [] };
 
 /**
- * Moves from the frame of the previous planner step to the frame of the latest one, over the
- * time that steps usually take to arrive.
+ * Moves the renderings smoothly from the previous frame to the latest frame. The move takes about
+ * as long as the time between two frames.
  */
 export class FramePlayback {
     #start: Frame = EMPTY_FRAME;
@@ -46,7 +46,7 @@ export class FramePlayback {
 
     #showAt(time: number): void {
         const fraction = Math.min(1, Math.max(0, (time - this.#startedAt) / this.#stepMilliseconds));
-        this.show(interpolateFrames(this.#start, this.#end, fraction));
+        this.show(interpolate.frames(this.#start, this.#end, fraction));
         if (fraction < 1) this.#animationFrame = requestAnimationFrame((next) => this.#showAt(next));
     }
 }

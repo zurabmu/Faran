@@ -1,6 +1,7 @@
 from typing import Protocol
 
 from faran import (
+    StateCollector,
     AugmentedState,
     StateSequence,
     StateBatch,
@@ -22,7 +23,6 @@ from faran import (
 )
 from faran_visualizer import (
     MpccVisualizationDescription,
-    frames,
     visualizer,
     configure as configure_visualizer,
 )
@@ -92,6 +92,11 @@ class MpccBicyclePlannerConfiguration[
     @property
     def metrics(self) -> tuple[MpccErrorMetric, CollisionMetric | None]:
         """Returns the metrics used by the planner."""
+        ...
+
+    @property
+    def state_collector(self) -> StateCollector:
+        """Returns the collector of the state at each planner step."""
         ...
 
     @property
@@ -176,6 +181,11 @@ class MpccUnicyclePlannerConfiguration[
         ...
 
     @property
+    def state_collector(self) -> StateCollector:
+        """Returns the collector of the state at each planner step."""
+        ...
+
+    @property
     def obstacle_simulator(
         self,
     ) -> ObstacleSimulator[ObstacleStatesForTimeStepT] | None:
@@ -256,10 +266,7 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
     min_progress = reference.path_length * 0.9
     progress = 0.0
 
-    states = []
-
     for t in range(max_steps := 150):
-        states.append(current_state)
         control = planner.step(
             temperature=temperature,
             nominal_input=nominal_input,
@@ -279,7 +286,11 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=model.time_step_size,
-            frames=frames.of(mpcc_frames(states, trajectories)),
+            frames=mpcc_frames(
+                states=configuration.state_collector,
+                errors=errors,
+                trajectories=trajectories,
+            ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 2.5),
@@ -461,10 +472,7 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
     min_progress = reference.path_length * 0.7
     progress = 0.0
 
-    states = []
-
     for t in range(max_steps := 350):
-        states.append(current_state)
         control = planner.step(
             temperature=temperature,
             nominal_input=nominal_input,
@@ -486,18 +494,15 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=model.time_step_size,
-            frames=frames.of(
-                mpcc_frames(
-                    states,
-                    trajectories,
-                    obstacles=registry.data(access.obstacle_states.require()),
-                    obstacle_observations=registry.data(access.obstacle_observations),
-                    obstacle_forecasts=registry.data(
-                        access.obstacle_forecasts.require()
-                    ),
-                    controls=registry.data(access.controls.require()),
-                    risks=registry.data(access.risks),
-                )
+            frames=mpcc_frames(
+                states=configuration.state_collector,
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_observations=registry.data(access.obstacle_observations),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -595,10 +600,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     previous_progress = float(current_state.virtual.array[0])
     completed_laps = 0
 
-    states = []
-
     for t in range(max_steps := 450):
-        states.append(current_state)
         control = planner.step(
             temperature=temperature,
             nominal_input=nominal_input,
@@ -627,17 +629,14 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=model.time_step_size,
-            frames=frames.of(
-                mpcc_frames(
-                    states,
-                    trajectories,
-                    obstacles=registry.data(access.obstacle_states.require()),
-                    obstacle_forecasts=registry.data(
-                        access.obstacle_forecasts.require()
-                    ),
-                    controls=registry.data(access.controls.require()),
-                    risks=registry.data(access.risks),
-                )
+            frames=mpcc_frames(
+                states=configuration.state_collector,
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -735,10 +734,7 @@ def test_that_planner_avoids_pedestrians[
     min_progress = reference.path_length * 0.7
     progress = 0.0
 
-    states = []
-
     for t in range(max_steps := 350):
-        states.append(current_state)
         control = planner.step(
             temperature=temperature,
             nominal_input=nominal_input,
@@ -760,17 +756,14 @@ def test_that_planner_avoids_pedestrians[
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=model.time_step_size,
-            frames=frames.of(
-                mpcc_frames(
-                    states,
-                    trajectories,
-                    obstacles=registry.data(access.obstacle_states.require()),
-                    obstacle_forecasts=registry.data(
-                        access.obstacle_forecasts.require()
-                    ),
-                    controls=registry.data(access.controls.require()),
-                    risks=registry.data(access.risks),
-                )
+            frames=mpcc_frames(
+                states=configuration.state_collector,
+                errors=errors,
+                trajectories=trajectories,
+                obstacles=registry.data(access.obstacle_states.require()),
+                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                controls=registry.data(access.controls.require()),
+                risks=registry.data(access.risks),
             ),
             vehicle_type="circle",
             vehicle_radius=configuration.vehicle_radius,

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { Rendering } from "@engine/animation";
+    import type { Rendering } from "@engine/data";
     import { SceneCanvas } from "@engine/scene";
     import type { Bounds } from "@engine/view";
 

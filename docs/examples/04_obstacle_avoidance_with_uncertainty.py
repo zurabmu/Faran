@@ -246,6 +246,7 @@ def create():
         augmented_model,
         registry,
         error_metric,
+        state_collector,
         collision_metric,
         obstacle_simulator.with_time_step_size(DT),
         obstacle_collector,
@@ -259,6 +260,7 @@ def run(
     augmented_model,
     registry,
     error_metric,
+    state_collector,
     collision_metric,
     obstacle_simulator,
     obstacle_observer,
@@ -276,9 +278,7 @@ def run(
     )
 
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
-    states = []
     for step in bar:
-        states.append(current_state)
         control = planner.step(
             temperature=TEMPERATURE,
             nominal_input=nominal,
@@ -303,6 +303,7 @@ def run(
     controls = registry.data(access.controls.require())
     risks = registry.data(access.risks.require())
     errors = registry.get(error_metric)
+    states = state_collector.collected(take=len(trajectories))
 
     return Result(
         final_state=current_state,
@@ -312,6 +313,9 @@ def run(
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,
+                    traveled=states[: step + 1],
+                    contouring_error=float(errors.contouring[step]),
+                    lag_error=float(errors.lag[step]),
                     optimal=trajectory.optimal,
                     nominal=trajectory.nominal,
                     obstacles=obstacles.at(time_step=step),
@@ -326,7 +330,7 @@ def run(
             max_contouring_error=5.0,
             max_lag_error=7.5,
             boundary=corridor,
-            plots=lambda plots: [*plots.all, plots.risk],
+            plots=lambda plots: [*plots.default, plots.risk],
         ),
         tracking_errors=errors,
         collision_detected=registry.get(collision_metric).collision_detected,

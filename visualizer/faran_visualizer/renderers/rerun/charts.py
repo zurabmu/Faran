@@ -1,7 +1,7 @@
-from typing import Final
+from typing import Final, Sequence
 
 from faran_visualizer.renderers.rerun.entities import entities
-from faran_visualizer.renderers.rerun.scales import plotted_number
+from faran_visualizer.renderers.rerun.scales import plotted_sample
 from faran_visualizer.visualization import VisualizationData
 
 import rerun as rr
@@ -24,14 +24,33 @@ def log_samples(
     *,
     frame: VisualizationData.Frame,
 ) -> None:
-    """Logs the samples of the frame at the step that is set on the stream."""
     for chart, samples in zip(data.charts, frame.samples):
-        for index, (line, sample) in enumerate(zip(chart.lines, samples)):
-            if is_logged_at(frame.step, line=line):
-                stream.log(
-                    entities.line(chart.id, index=index),
-                    rr.Scalars(plotted_number(sample, chart=chart)),
-                )
+        log_chart_samples(stream, chart, samples=samples, step=frame.step)
+
+
+def log_chart_samples(
+    stream: rr.RecordingStream,
+    chart: VisualizationData.Chart,
+    *,
+    samples: Sequence[float],
+    step: int,
+) -> None:
+    for index, (line, sample) in enumerate(zip(chart.lines, samples)):
+        if is_logged_at(step, line=line):
+            log_sample(stream, chart=chart, index=index, sample=sample)
+
+
+def log_sample(
+    stream: rr.RecordingStream,
+    *,
+    chart: VisualizationData.Chart,
+    index: int,
+    sample: float,
+) -> None:
+    stream.log(
+        entities.line(chart.id, index=index),
+        rr.Scalars(plotted_sample(sample, chart=chart)),
+    )
 
 
 def style_of(line: VisualizationData.ChartLine) -> rr.SeriesLines | rr.SeriesPoints:

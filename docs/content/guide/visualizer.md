@@ -51,7 +51,7 @@ visualize = visualizer.mpcc(renderer=RerunRenderer())
 
 ## MPCC Visualization
 
-For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame holds the state of one step, and optionally its plans, obstacles, control and risk. The visualizer computes the contouring and lag errors from the state and the reference.
+For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame holds the state of one step, the states traveled so far, and the contouring and lag errors that `metrics.mpcc_error` computes. It optionally holds the plans, obstacles, control and risk of the step.
 
 ```python
 import asyncio
@@ -61,8 +61,15 @@ description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
     frames=frames.of(
-        MpccVisualizationDescription.Frame(state=state, optimal=plan.optimal, nominal=plan.nominal)
-        for state, plan in zip(states, plans)
+        MpccVisualizationDescription.Frame(
+            state=state,
+            traveled=states[: step + 1],
+            contouring_error=float(errors.contouring[step]),
+            lag_error=float(errors.lag[step]),
+            optimal=plan.optimal,
+            nominal=plan.nominal,
+        )
+        for step, (state, plan) in enumerate(zip(states, plans))
     ),
     wheelbase=2.5,
 )
@@ -77,17 +84,16 @@ The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_
 
 For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must render the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
-Plots and info rows are defined once in the description. Each frame gives their numbers at its step, keyed by the line, band, bound or info row itself.
+Plots and info rows are defined once in the description. Each frame gives their samples at its step, keyed by the line, band, bound or info row itself.
 
 ```python
 import asyncio
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render, visualizer
 
-thrust = Plot.Line(label="Thrust")
-altitude = Info(label="Altitude", unit="m")
-
 description = VisualizationDescription(
     time_step_size=0.05,
+    plots=[Plot(name="Thrust", lines=[thrust := Plot.Line(label="Thrust")], unit="N")],
+    info=[altitude := Info(label="Altitude", unit="m")],
     background=[
         render.dots(name="waypoints", label="Waypoints", positions=waypoints, color="#457b9d", size=6.0),
     ],
@@ -102,8 +108,6 @@ description = VisualizationDescription(
         )
         for step in range(len(positions))
     ),
-    plots=[Plot(name="Thrust", lines=[thrust], unit="N")],
-    info=[altitude],
 )
 
 asyncio.run(visualizer.simulation()(description, key="my-simulation"))
@@ -137,7 +141,7 @@ The `retention` of a description decides which frames the saved file keeps. The 
 
 ## Custom Plots
 
-A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame gives every one of them a number. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame gives every one of them a sample. A band gets a `(lower, upper)` pair, and a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot
@@ -157,7 +161,7 @@ frame = VisualizationDescription.Frame(
 
 `Plot.Chart` shows several plots in one chart with one y axis.
 
-`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.all` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames give the numbers of the added plots:
+`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames give the samples of the added plots:
 
 ```python
 from faran_visualizer import MpccVisualizationDescription, Plot
@@ -165,9 +169,9 @@ from faran_visualizer import MpccVisualizationDescription, Plot
 speed = Plot.Line(label="Speed")
 description = MpccVisualizationDescription(
     ...,
-    plots=lambda plots: [*plots.all, plots.risk, Plot(name="Speed", lines=[speed], unit="m/s")],
+    plots=lambda plots: [*plots.default, plots.risk, Plot(name="Speed", lines=[speed], unit="m/s")],
 )
-frame = MpccVisualizationDescription.Frame(state=state, lines={speed: speed_of(state)})
+frame = MpccVisualizationDescription.Frame(..., lines={speed: speed_of(state)})
 ```
 
 For API signatures and detailed options, see the [Visualizer API reference](../api/visualizer/index.md).

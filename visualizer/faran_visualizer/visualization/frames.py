@@ -1,11 +1,15 @@
-from typing import AsyncIterator, Iterable
+from typing import AsyncIterator, Iterable, NamedTuple
 from dataclasses import dataclass
 from types import TracebackType
 import math
 
-from faran_visualizer.visualization.description import FrameProvider
+from faran_visualizer.visualization.description import (
+    FrameProvider,
+    VisualizationDescription,
+)
 
 import anyio
+from anyio.streams.memory import MemoryObjectReceiveStream, MemoryObjectSendStream
 
 
 @dataclass(frozen=True)
@@ -17,14 +21,13 @@ class IterableFrames[F]:
             yield frame
 
 
+@dataclass(frozen=True)
 class FrameStream[F]:
-    """Frames that a running simulation writes while a visualizer reads them on the same
-    event loop. Leaving a `with` block closes the stream."""
+    """Frames that are visualized as they are written. Leaving a `with` block closes
+    the stream."""
 
-    def __init__(self) -> None:
-        self._sender, self._receiver = anyio.create_memory_object_stream[F](
-            max_buffer_size=math.inf
-        )
+    sender: MemoryObjectSendStream[F]
+    receiver: MemoryObjectReceiveStream[F]
 
     def __enter__(self) -> "FrameStream[F]":
         return self
@@ -39,16 +42,29 @@ class FrameStream[F]:
 
     def write(self, frame: F) -> None:
         """Adds the frame of the next step."""
-        self._sender.send_nowait(frame)
+        self.sender.send_nowait(frame)
 
     def close(self) -> None:
         """Ends the frames, so the visualizer finishes once it has read them."""
-        self._sender.close()
+        self.sender.close()
 
     async def __call__(self) -> AsyncIterator[F]:
-        async with self._receiver:
-            async for frame in self._receiver:
+        async with self.receiver:
+            async for frame in self.receiver:
                 yield frame
+
+
+class NumberedFrame[F](NamedTuple):
+    step: int
+    frame: F
+
+
+async def numbered[F](frames: AsyncIterator[F]) -> AsyncIterator[NumberedFrame[F]]:
+    """Returns each frame with its step."""
+    step = 0
+    async for frame in frames:
+        yield NumberedFrame(step=step, frame=frame)
+        step += 1
 
 
 class frames:
@@ -58,6 +74,14 @@ class frames:
         return IterableFrames(iterable)
 
     @staticmethod
+    def empty(count: int = 1) -> "FrameProvider[VisualizationDescription.Frame]":
+        """Provides frames that show only the background."""
+        return IterableFrames([VisualizationDescription.Frame()] * count)
+
+    @staticmethod
     def stream[F]() -> FrameStream[F]:
-        """Provides the frames that a running simulation writes."""
-        return FrameStream()
+        """Provides the frames that are written to the returned stream."""
+        sender, receiver = anyio.create_memory_object_stream[F](
+            max_buffer_size=math.inf
+        )
+        return FrameStream(sender=sender, receiver=receiver)

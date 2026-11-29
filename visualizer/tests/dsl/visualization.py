@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
 from faran_visualizer import (
+    Info,
+    Plot,
     VisualizationData,
     Color,
     Dots,
@@ -31,8 +33,16 @@ class Visualization:
         assert isinstance(dots, Dots), f"Expected {at} to render dots, got {dots}."
         return np.asarray(dots.positions).tolist()
 
+    def samples(self, *, of: Plot.Line | Plot.Bound) -> list[float]:
+        """Returns the sample of the plot line or bound at each step."""
+        return self.plot_line(at=of.label)
+
+    def band_samples(self, *, of: Plot.Band) -> tuple[list[float], list[float]]:
+        """Returns the lower and the upper sample of the band at each step."""
+        return self.plot_line(at=of.lower_name), self.plot_line(at=of.upper_name)
+
     def plot_line(self, *, at: str) -> list[float]:
-        """Returns the number of the plot line with the name in its legend at each step."""
+        """Returns the sample of the plot line with the name in its legend at each step."""
         chart = self.data.charts.index(self._chart_of(at))
         line = [line.name for line in self.data.charts[chart].lines].index(at)
         return [float(frame.samples[chart][line]) for frame in self.data.frames]
@@ -41,10 +51,10 @@ class Visualization:
         """Returns the steps of the frames, in order."""
         return [frame.step for frame in self.data.frames]
 
-    def plot_of(self, *, at: str) -> str:
-        """Returns the plot that the named plot line is rendered in. Lines rendered
-        together return the same plot."""
-        return self._chart_of(at).id
+    def plot_of(self, *, line: Plot.Line) -> str:
+        """Returns the plot that the line is rendered in. Lines rendered together
+        return the same plot."""
+        return self._chart_of(line.label).id
 
     def plot_line_names(self) -> list[str]:
         """Returns the legend names of every plot line, sorted."""
@@ -64,9 +74,9 @@ class Visualization:
         """Returns the color behind the scene and the charts, as `#rrggbbaa`."""
         return hex_of(self.data.background_color)
 
-    def info(self, *, at: str, step: int) -> float:
-        """Returns the number of the labeled row of the info table at the step."""
-        (row,) = [row for row in self.data.frames[step].info if row.label == at]
+    def info(self, *, of: Info, step: int) -> float:
+        """Returns the sample of the info row at the step."""
+        (row,) = [row for row in self.data.frames[step].info if row.label == of.label]
         return row.value
 
     def legend(self) -> list[str]:

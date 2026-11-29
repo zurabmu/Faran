@@ -1,5 +1,5 @@
 import type { Group } from "three";
-import type { Rendering } from "@engine/animation";
+import type { Rendering } from "@engine/data";
 import type { CameraBox } from "@engine/view";
 
 /**

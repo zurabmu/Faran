@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { LineMark, Mark } from "@engine/animation";
+    import type { LineMark, Mark } from "@engine/data";
     import { cssColor, dashesFor } from "@engine/style";
 
     const WIDTH = 28;

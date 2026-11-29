@@ -23,13 +23,12 @@ class RerunRenderer:
     def encoder(self, *, title: str) -> Encoder:
         from faran_visualizer.renderers.rerun.visualization import RerunEncoder
 
-        return RerunEncoder(title=title)
+        return RerunEncoder.create(title=title)
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Starts the Rerun viewer once the first frame arrives."""
         from faran_visualizer.renderers.rerun.visualization import RerunViewer
 
-        return RerunViewer(title=title)
+        return RerunViewer.spawn(title=title)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
         """Opens the visualizations in the Rerun viewer and returns when it closes."""

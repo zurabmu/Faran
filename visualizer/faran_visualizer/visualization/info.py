@@ -14,8 +14,8 @@ def row_of(
     row: Info, *, frame: VisualizationDescription.Frame, step: int
 ) -> VisualizationData.InfoRow:
     assert row in frame.info, (
-        f"Expected the frame of step {step} to give a number for the info row "
-        f"'{row.label}', but it gives numbers only for "
+        f"Expected the frame of step {step} to give a sample for the info row "
+        f"'{row.label}', but it gives samples only for "
         f"{[it.label for it in frame.info]}."
     )
     return VisualizationData.InfoRow(

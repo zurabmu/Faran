@@ -28,7 +28,7 @@ asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
             time_step_size=0.1,
-            frames=frames.of([VisualizationDescription.Frame()]),
+            frames=frames.empty(),
             background=[
                 render.lines(
                     name="rollouts",

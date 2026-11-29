@@ -1,4 +1,3 @@
-from typing import AsyncIterator
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
@@ -33,9 +32,7 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
     )
 
     await visualize(
-        VisualizationDescription(
-            time_step_size=0.1, frames=frames.of([VisualizationDescription.Frame()])
-        ),
+        VisualizationDescription(time_step_size=0.1, frames=frames.empty()),
         key="run",
     )
 
@@ -47,7 +44,7 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
     [
         (
             candidate := VisualizationDescription(
-                time_step_size=0.1, frames=frames.of([VisualizationDescription.Frame()])
+                time_step_size=0.1, frames=frames.empty()
             ),
             can_visualize := True,
         ),
@@ -113,13 +110,7 @@ async def test_that_the_background_is_shown_at_every_step(
 ) -> None:
     description = VisualizationDescription(
         time_step_size=0.1,
-        frames=frames.of(
-            [
-                VisualizationDescription.Frame(),
-                VisualizationDescription.Frame(),
-                VisualizationDescription.Frame(),
-            ]
-        ),
+        frames=frames.empty(3),
         background=[
             render.lines(
                 name="reference",
@@ -161,22 +152,22 @@ async def test_that_renderings_that_change_between_steps_are_rejected(
         await visualize.description(description)
 
 
-async def test_that_the_numbers_of_a_plot_are_rendered_at_each_step(
+async def test_that_the_samples_of_a_plot_are_rendered_at_each_step(
     visualize: Visualize,
 ) -> None:
     speed = Plot.Line(label="Speed")
     description = VisualizationDescription(
         time_step_size=0.1,
         frames=frames.of(
-            VisualizationDescription.Frame(lines={speed: number})
-            for number in [1.0, 2.0, 3.0]
+            VisualizationDescription.Frame(lines={speed: sample})
+            for sample in [1.0, 2.0, 3.0]
         ),
         plots=[Plot(name="Speed", lines=[speed])],
     )
 
     visualization = await visualize.description(description)
 
-    assert visualization.plot_line(at="Speed") == approx([1.0, 2.0, 3.0])
+    assert visualization.samples(of=speed) == approx([1.0, 2.0, 3.0])
 
 
 async def test_that_a_bound_of_a_plot_can_change_between_steps(
@@ -195,7 +186,7 @@ async def test_that_a_bound_of_a_plot_can_change_between_steps(
 
     visualization = await visualize.description(description)
 
-    assert visualization.plot_line(at="Limit") == approx([5.0, 10.0])
+    assert visualization.samples(of=limit) == approx([5.0, 10.0])
 
 
 async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
@@ -215,8 +206,10 @@ async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
 
     visualization = await visualize.description(description)
 
-    assert visualization.plot_line(at="Minimum") == approx([1.0, 2.0])
-    assert visualization.plot_line(at="Maximum") == approx([3.0, 4.0])
+    assert visualization.band_samples(of=spread) == (
+        approx([1.0, 2.0]),
+        approx([3.0, 4.0]),
+    )
 
 
 async def test_that_the_lines_of_several_bands_have_different_names_by_default(
@@ -280,8 +273,8 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
 
     visualization = await visualize.description(description)
 
-    assert visualization.plot_of(at="Contouring") == visualization.plot_of(at="Lag")
-    assert visualization.plot_of(at="Speed") != visualization.plot_of(at="Contouring")
+    assert visualization.plot_of(line=contouring) == visualization.plot_of(line=lag)
+    assert visualization.plot_of(line=speed) != visualization.plot_of(line=contouring)
 
 
 async def test_that_lines_with_the_same_label_are_different_lines(
@@ -337,24 +330,24 @@ def test_that_colors_that_are_not_supported_are_rejected(color: str) -> None:
         )
 
 
-async def test_that_the_info_number_of_each_step_is_shown(
+async def test_that_the_info_sample_of_each_step_is_shown(
     visualize: Visualize,
 ) -> None:
     altitude = Info(label="Altitude", unit="m")
     description = VisualizationDescription(
         time_step_size=0.1,
         frames=frames.of(
-            VisualizationDescription.Frame(info={altitude: number})
-            for number in [1.0, 2.0, 3.0]
+            VisualizationDescription.Frame(info={altitude: sample})
+            for sample in [1.0, 2.0, 3.0]
         ),
         info=[altitude],
     )
 
     visualization = await visualize.description(description)
 
-    assert visualization.info(at="Altitude", step=0) == approx(1.0)
-    assert visualization.info(at="Altitude", step=1) == approx(2.0)
-    assert visualization.info(at="Altitude", step=2) == approx(3.0)
+    assert visualization.info(of=altitude, step=0) == approx(1.0)
+    assert visualization.info(of=altitude, step=1) == approx(2.0)
+    assert visualization.info(of=altitude, step=2) == approx(3.0)
 
 
 def test_that_a_visualizer_uses_the_globally_configured_theme_when_none_is_given(
@@ -484,21 +477,7 @@ async def test_that_a_legend_sample_shows_the_first_line_and_dot_of_its_label(
     ]
 
 
-async def test_that_an_async_generator_function_provides_frames(
-    visualize: Visualize,
-) -> None:
-    async def simulation() -> AsyncIterator[VisualizationDescription.Frame]:
-        for x in [0.0, 1.0]:
-            yield robot.at(x)
-
-    visualization = await visualize.description(
-        VisualizationDescription(time_step_size=0.1, frames=simulation)
-    )
-
-    assert visualization.dots(at="robot", step=1) == [[1.0, 0.0]]
-
-
-async def test_that_frames_written_while_a_simulation_runs_are_saved(
+async def test_that_frames_written_to_a_stream_are_saved(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(output_directory=tmp_path, output="results")
@@ -518,7 +497,7 @@ async def test_that_frames_written_while_a_simulation_runs_are_saved(
     assert files.canvas_steps(tmp_path / "results" / "run.frn") == [0, 1, 2]
 
 
-async def test_that_a_saved_visualization_keeps_the_frames_its_retention_keeps(
+async def test_that_correct_frames_are_retained(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(output_directory=tmp_path, output="results")
@@ -535,30 +514,32 @@ async def test_that_a_saved_visualization_keeps_the_frames_its_retention_keeps(
     assert files.canvas_steps(tmp_path / "results" / "run.frn") == [2, 3]
 
 
-async def test_that_a_visualization_being_written_holds_at_most_twice_the_kept_frames(
+async def test_that_a_file_being_written_holds_at_most_twice_the_retained_frames(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(output_directory=tmp_path, output="results")
-    stream = frames.stream()
-    description = VisualizationDescription(
-        time_step_size=0.1, frames=stream, retention=retention.last(steps=2)
-    )
-
-    written: list[int] = []
 
     async with anyio.create_task_group() as tasks:
-        tasks.start_soon(partial(visualize, description, key="run"))
-        for x in range(7):
-            stream.write(robot.at(float(x)))
-        await anyio.wait_all_tasks_blocked()
-        written.extend(files.canvas_steps(tmp_path / "results" / "run.frn"))
-        stream.close()
+        with frames.stream() as stream:
+            tasks.start_soon(
+                partial(
+                    visualize,
+                    VisualizationDescription(
+                        time_step_size=0.1,
+                        frames=stream,
+                        retention=retention.last(steps=2),
+                    ),
+                    key="run",
+                )
+            )
+            for x in range(7):
+                stream.write(robot.at(float(x)))
+            await anyio.wait_all_tasks_blocked()
 
-    assert written[-1] == 6
-    assert len(written) <= 4
+            assert files.canvas_steps(tmp_path / "results" / "run.frn") == [3, 4, 5, 6]
 
 
-async def test_that_the_viewer_shows_every_frame_whatever_the_retention_keeps(
+async def test_that_the_viewer_shows_every_frame_regardless_of_the_retention(
     tmp_path: Path,
 ) -> None:
     renderer = StubRenderer(name="stub")
@@ -578,7 +559,9 @@ async def test_that_the_viewer_shows_every_frame_whatever_the_retention_keeps(
     assert renderer.viewer_steps == [0, 1, 2, 3]
 
 
-async def test_that_no_viewer_is_opened_unless_asked_for(tmp_path: Path) -> None:
+async def test_that_viewer_does_not_show_any_frames_when_viewer_is_disabled(
+    tmp_path: Path,
+) -> None:
     renderer = StubRenderer(name="stub")
     visualize = visualizer.simulation(
         output_directory=tmp_path, renderer=renderer, view=False

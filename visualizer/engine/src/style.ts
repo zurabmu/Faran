@@ -1,4 +1,4 @@
-import type { Color, LinePattern } from "@engine/animation";
+import type { Color, LinePattern } from "@engine/data";
 
 /**
  * The dash and gap lengths of a line, in screen points. A solid line has none.

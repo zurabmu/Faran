@@ -1,7 +1,7 @@
 from typing import Sequence
 
 from faran_visualizer.renderers.canvas.encoding import (
-    animation_lines,
+    data_lines,
     frame_json,
     frame_line,
 )
@@ -18,15 +18,16 @@ from faran_visualizer.visualization import (
 
 class CanvasEncoder:
     def encode(self, data: VisualizationData) -> bytes:
-        return animation_lines(data).encode("utf-8")
+        return data_lines(data).encode("utf-8")
 
-    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
+    def encode_frame(
+        self, frame: VisualizationData.Frame, *, data: VisualizationData
+    ) -> bytes:
         return frame_line(frame).encode("utf-8")
 
 
 class CanvasRenderer:
-    """Saves visualizations as JSON lines that a canvas engine in the browser draws. It
-    needs no packages beyond the visualizer's own, so it also works in Pyodide."""
+    """Saves visualizations that the canvas engine renders in the browser."""
 
     @property
     def name(self) -> str:
@@ -36,8 +37,7 @@ class CanvasRenderer:
         return CanvasEncoder()
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Serves a page on this computer that shows the frames as they arrive, and opens
-        it in the default browser once the first frame arrives."""
+        """Opens a viewer in the default browser."""
         return CanvasViewer(title=title)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:

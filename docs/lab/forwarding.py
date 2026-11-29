@@ -1,6 +1,5 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Final
 
 from faran_visualizer import (
     CanvasRenderer,
@@ -8,16 +7,13 @@ from faran_visualizer import (
     FrameSink,
     Visualization,
     VisualizationData,
+    WrittenFrames,
 )
-
-NO_STEP: Final = -1
 
 
 @dataclass(frozen=True)
 class ForwardingRenderer:
-    """The canvas renderer, with a viewer that sends the JSON lines of the visualization
-    to `send` instead of opening a page: first the parts that stay the same, then one
-    line per frame."""
+    """The canvas renderer, with a viewer that sends the visualization to `send`."""
 
     send: Callable[[str], None]
     canvas: CanvasRenderer = field(default_factory=CanvasRenderer)
@@ -39,25 +35,26 @@ class ForwardingRenderer:
         self.canvas.show(visualization)
 
 
-@dataclass
+@dataclass(frozen=True)
 class ForwardingSink:
     send: Callable[[str], None]
     encoder: Encoder
-    has_started: bool = False
-    last_step: int = NO_STEP
+    written: WrittenFrames = field(default_factory=WrittenFrames)
 
     def write(self, data: VisualizationData) -> None:
-        if not self.has_started:
-            self.send_line(self.encoder.encode(replace(data, frames=[])))
-            self.has_started = True
-
-        for frame in data.frames:
-            if frame.step > self.last_step:
-                self.send_line(self.encoder.encode_frame(frame))
-                self.last_step = frame.step
+        if self.written.is_empty:
+            self.send_fixed_part(data)
+        self.send_new_frames(data)
 
     def close(self) -> None:
         pass
+
+    def send_fixed_part(self, data: VisualizationData) -> None:
+        self.send_line(self.encoder.encode(replace(data, frames=[])))
+
+    def send_new_frames(self, data: VisualizationData) -> None:
+        for frame in self.written.take_new(data.frames):
+            self.send_line(self.encoder.encode_frame(frame, data=data))
 
     def send_line(self, line: bytes) -> None:
         self.send(line.decode("utf-8").strip())

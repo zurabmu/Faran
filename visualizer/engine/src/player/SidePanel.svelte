@@ -1,6 +1,6 @@
 <script lang="ts">
     import uPlotStyles from "uplot/dist/uPlot.min.css?raw";
-    import type { Chart, Frame, Row } from "@engine/animation";
+    import type { Chart, Frame, Row } from "@engine/data";
     import ChartFigure from "@engine/player/ChartFigure.svelte";
     import { formatValue } from "@engine/player/format";
 
@@ -60,7 +60,7 @@
         text-align: right;
     }
 
-    @container faran-animation (max-width: 40rem) {
+    @container faran-player (max-width: 40rem) {
         .side {
             border-left: none;
             border-top: 1px solid var(--rule);

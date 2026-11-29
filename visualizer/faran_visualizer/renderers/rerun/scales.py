@@ -3,13 +3,13 @@ import math
 from faran_visualizer.visualization import VisualizationData
 
 
-def plotted_number(number: float, *, chart: VisualizationData.Chart) -> float:
-    # NOTE: The plots of the viewer have no log axis, so log scales plot log10 numbers.
+def plotted_sample(sample: float, *, chart: VisualizationData.Chart) -> float:
+    # NOTE: The plots of the viewer have no log axis, so log scales plot log10 samples.
     match chart.scale:
         case "linear":
-            return number
+            return sample
         case "log":
-            return math.log10(number)
+            return math.log10(sample)
 
 
 def axis_label(chart: VisualizationData.Chart) -> str:

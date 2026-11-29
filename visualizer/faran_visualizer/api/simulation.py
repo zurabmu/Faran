@@ -49,13 +49,11 @@ class SimulationVisualizer:
     async def __call__(
         self, description: VisualizationDescription, *, key: str
     ) -> None:
-        """Saves the frames that the description's retention keeps as the visualization
-        file `<output>/<key>.frn`, writing each frame as it arrives. The viewer, if
-        opened, shows every frame.
+        """Saves the visualization as the file `<output>/<key>.frn`.
 
         Raises:
-            InconsistentRenderingsError: If the frames of the visualization description
-                render differently named renderings.
+            InconsistentRenderingsError: If the frames render different renderings.
+                Renderings differ when their names or their order differ.
         """
         path = path_in(self.output, key=key)
         await anyio.Path(self.output).mkdir(parents=True, exist_ok=True)

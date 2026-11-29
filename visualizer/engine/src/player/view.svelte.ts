@@ -1,9 +1,9 @@
-import type { Animation, Frame, Rendering } from "@engine/animation";
+import type { VisualizationData, Frame, Rendering } from "@engine/data";
 import type { Playback } from "@engine/playback.svelte";
 import { type Bounds, boundsOf } from "@engine/view";
 
 /**
- * What the player shows of an animation at the playback's step, which is the index of a frame.
+ * What the player shows of the visualization data at the playback's step, which is the index of a frame.
  */
 export class PlayerView {
     readonly frame: Frame;
@@ -11,24 +11,24 @@ export class PlayerView {
     readonly bounds: Bounds;
     readonly hasSidePanel: boolean;
 
-    constructor(shown: () => { readonly animation: Animation; readonly playback: Playback }) {
-        this.frame = $derived(frameAt(shown().animation, shown().playback.step));
-        this.lastFrame = $derived(frameAt(shown().animation, shown().animation.frames.length - 1));
-        this.bounds = $derived(boundsOf(everyRenderingOf(shown().animation)));
-        this.hasSidePanel = $derived(hasInfoOrCharts(shown().animation));
+    constructor(shown: () => { readonly data: VisualizationData; readonly playback: Playback }) {
+        this.frame = $derived(frameAt(shown().data, shown().playback.step));
+        this.lastFrame = $derived(frameAt(shown().data, shown().data.frames.length - 1));
+        this.bounds = $derived(boundsOf(everyRenderingOf(shown().data)));
+        this.hasSidePanel = $derived(hasInfoOrCharts(shown().data));
     }
 }
 
-function frameAt(animation: Animation, index: number): Frame {
-    const frame = animation.frames[index];
-    if (frame === undefined) throw new Error(`Expected the animation to have a frame at index ${index}, but it has ${animation.frames.length} frames.`);
+function frameAt(data: VisualizationData, index: number): Frame {
+    const frame = data.frames[index];
+    if (frame === undefined) throw new Error(`Expected the visualization data to have a frame at index ${index}, but it has ${data.frames.length} frames.`);
     return frame;
 }
 
-function hasInfoOrCharts(animation: Animation): boolean {
-    return animation.charts.length > 0 || animation.frames.some((frame) => frame.info.length > 0);
+function hasInfoOrCharts(data: VisualizationData): boolean {
+    return data.charts.length > 0 || data.frames.some((frame) => frame.info.length > 0);
 }
 
-function everyRenderingOf(animation: Animation): Rendering[] {
-    return [...animation.background, ...animation.frames.flatMap((frame) => frame.renderings)];
+function everyRenderingOf(data: VisualizationData): Rendering[] {
+    return [...data.background, ...data.frames.flatMap((frame) => frame.renderings)];
 }

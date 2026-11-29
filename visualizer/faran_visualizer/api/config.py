@@ -39,8 +39,7 @@ class VisualizerConfig:
             output_directory: The directory where visualizations will be saved.
             theme: The colors of the visualizations.
             renderer: The renderer used for generating the visualizations.
-            view: Whether visualizers open the renderer's viewer, which shows every
-                frame as it arrives.
+            view: Whether visualizers open the renderer's viewer.
         """
         self.output_directory = Path(output_directory)
         self.theme = theme

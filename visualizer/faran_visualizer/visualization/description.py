@@ -61,7 +61,7 @@ class render:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Info:
-    """A row of the info table. Each frame gives its number at that step."""
+    """A row of the info table. Each frame gives its sample at that step."""
 
     label: str
     unit: str | None = None
@@ -80,11 +80,11 @@ class VisualizationDescription:
 
     Attributes:
         time_step_size: The time between two steps, in seconds.
-        frames: Provides one frame per step. The visualizer calls it once.
+        frames: Provides one frame per step.
         background: Renderings shown at every step, below the renderings of the step.
         plots: The plots shown next to the scene.
         info: The rows of the info table.
-        retention: Decides which frames the saved visualization keeps.
+        retention: Decides which frames are kept.
     """
 
     time_step_size: float
@@ -97,15 +97,15 @@ class VisualizationDescription:
     @dataclass(kw_only=True, frozen=True)
     class Frame:
         """What a step shows. Every frame must render the same rendering names in the
-        same order, and give a number for every line, band and bound of the plots and
+        same order, and give a sample for every line, band and bound of the plots and
         for every info row.
 
         Attributes:
             renderings: The renderings of the step, rendered above the background.
-            lines: The number of each plot line at this step.
-            bands: The lower and upper number of each plot band at this step.
-            bounds: The number of each plot bound at this step.
-            info: The number of each info row at this step.
+            lines: The sample of each plot line at this step.
+            bands: The lower and upper sample of each plot band at this step.
+            bounds: The sample of each plot bound at this step.
+            info: The sample of each info row at this step.
         """
 
         renderings: Sequence[Rendering] = ()

@@ -16,13 +16,12 @@ def page_html(visualization: Visualization) -> str:
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
         title=escape(visualization.title),
         engine=engine_bundle(),
-        animation=script_safe(visualization.contents.decode("utf-8")),
+        visualization=script_safe(visualization.contents.decode("utf-8")),
     )
 
 
 def live_page_html(*, title: str) -> str:
-    """Returns an HTML page that shows the frames of the server it comes from as they
-    arrive."""
+    """Returns an HTML page that shows a visualization while its frames are written."""
     return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
         title=escape(title), engine=engine_bundle()
     )

@@ -1,8 +1,9 @@
-from typing import AsyncIterator, Sequence
+from typing import AsyncIterator, NamedTuple, Sequence
 from dataclasses import replace
 
 from faran_visualizer.visualization.charts import charts_from, samples_of
 from faran_visualizer.visualization.description import VisualizationDescription
+from faran_visualizer.visualization.frames import numbered
 from faran_visualizer.visualization.info import rows_of
 from faran_visualizer.visualization.legend import legend_of
 from faran_visualizer.visualization.data import VisualizationData, Rendering
@@ -17,8 +18,6 @@ class InconsistentRenderingsError(ValueError):
 def fixed_data_of(
     description: VisualizationDescription, *, theme: Theme
 ) -> VisualizationData:
-    """Returns the parts of the visualization data that stay the same for the whole run,
-    in the colors of the theme where the description sets none, without frames."""
     return VisualizationData(
         time_step_size=description.time_step_size,
         background_color=color(theme.background),
@@ -29,32 +28,36 @@ def fixed_data_of(
     )
 
 
+class ResolvedFrame(NamedTuple):
+    data: VisualizationData
+    frame: VisualizationData.Frame
+
+
+async def resolved_frames_of(
+    description: VisualizationDescription, *, theme: Theme
+) -> AsyncIterator[ResolvedFrame]:
+    """Resolves the frames of the description as they arrive, each with the
+    visualization data it belongs to. The data holds no frames.
+
+    Raises:
+        InconsistentRenderingsError: If a frame renders different renderings than the
+            first frame.
+    """
+    data = fixed_data_of(description, theme=theme)
+    first_names: list[str] = []
+    async for step, frame in numbered(description.frames()):
+        resolved = frame_of(frame, step=step, description=description)
+        if step == 0:
+            data = with_legend_of(data, first=resolved)
+            first_names = names_of(resolved.renderings)
+        check_names(resolved, expected=first_names)
+        yield ResolvedFrame(data=data, frame=resolved)
+
+
 def with_legend_of(
     data: VisualizationData, *, first: VisualizationData.Frame
 ) -> VisualizationData:
-    """Returns the data with the legend of its background and the first frame."""
     return replace(data, legend=legend_of([*data.background, *first.renderings]))
-
-
-async def frames_from(
-    description: VisualizationDescription,
-) -> AsyncIterator[VisualizationData.Frame]:
-    """Resolves the frames of the description one at a time, as its frame provider
-    gives them.
-
-    Raises:
-        InconsistentRenderingsError: If a frame renders renderings with other names, or
-            in another order, than the first frame.
-    """
-    step = 0
-    first_names: list[str] = []
-    async for frame in description.frames():
-        resolved = frame_of(frame, step=step, description=description)
-        if step == 0:
-            first_names = names_of(resolved.renderings)
-        check_names(resolved, expected=first_names)
-        yield resolved
-        step += 1
 
 
 def frame_of(

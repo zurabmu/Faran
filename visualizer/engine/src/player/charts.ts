@@ -1,5 +1,5 @@
 import uPlot from "uplot";
-import type { Chart, ChartLine, Frame } from "@engine/animation";
+import type { Chart, ChartLine, Frame } from "@engine/data";
 import type { SizeWatcher } from "@engine/size";
 import { cssColor, customPropertiesOf, dashesFor } from "@engine/style";
 
@@ -42,20 +42,7 @@ export class ChartPlot {
 
     constructor({ container, chart, theme, watchSize, pointer }: { container: HTMLElement; chart: Chart; theme: ChartTheme; watchSize: SizeWatcher; pointer: ChartPointer }) {
         this.#container = container;
-        const axis = axisStyle(theme);
-        this.#plot = new uPlot(
-            {
-                ...this.#containerSize(),
-                legend: { show: false },
-                cursor: { y: false, drag: { x: false, y: false, setScale: false } },
-                scales: { x: { time: false }, y: { distr: chart.scale === "log" ? LOG_DISTRIBUTION : LINEAR_DISTRIBUTION } },
-                axes: [{ ...axis, show: false }, axis],
-                series: [{}, ...chart.lines.map(lineSeries)],
-                plugins: [{ hooks: { draw: (plot: uPlot) => this.#drawCursor(plot, theme.cursor), setCursor: (plot: uPlot) => reportHover(plot, pointer) } }],
-            },
-            [[], ...chart.lines.map(() => [])],
-            container,
-        );
+        this.#plot = new uPlot(this.#options({ chart, theme, pointer }), [[], ...chart.lines.map(() => [])], container);
         this.#stopWatchingSize = watchSize(() => this.#fitContainer());
         this.#seekOnPress(pointer);
     }
@@ -65,8 +52,8 @@ export class ChartPlot {
      */
     plot({ frames, chartIndex }: { frames: readonly Frame[]; chartIndex: number }): void {
         this.#steps = frames.map((frame) => frame.step);
-        const lineCount = this.#plot.series.length - 1;
-        const lines = Array.from({ length: lineCount }, (_, lineIndex) => frames.map((frame) => sampleOf(frame, { chartIndex, lineIndex })));
+        const lineIndices = Array.from({ length: this.#plot.series.length - 1 }, (_, lineIndex) => lineIndex);
+        const lines = lineIndices.map((lineIndex) => frames.map((frame) => sampleOf(frame, { chartIndex, lineIndex })));
         this.#plot.setData([[...this.#steps], ...lines]);
     }
 
@@ -81,6 +68,23 @@ export class ChartPlot {
     destroy(): void {
         this.#stopWatchingSize();
         this.#plot.destroy();
+    }
+
+    #options({ chart, theme, pointer }: { chart: Chart; theme: ChartTheme; pointer: ChartPointer }): uPlot.Options {
+        const axis = axisStyle(theme);
+        return {
+            ...this.#containerSize(),
+            legend: { show: false },
+            cursor: { y: false, drag: { x: false, y: false, setScale: false } },
+            scales: { x: { time: false }, y: { distr: chart.scale === "log" ? LOG_DISTRIBUTION : LINEAR_DISTRIBUTION } },
+            axes: [{ ...axis, show: false }, axis],
+            series: [{}, ...chart.lines.map(lineSeries)],
+            plugins: [this.#cursorPlugin({ theme, pointer })],
+        };
+    }
+
+    #cursorPlugin({ theme, pointer }: { theme: ChartTheme; pointer: ChartPointer }): uPlot.Plugin {
+        return { hooks: { draw: (plot: uPlot) => this.#drawCursor(plot, theme.cursor), setCursor: (plot: uPlot) => reportHover(plot, pointer) } };
     }
 
     #fitContainer(): void {
@@ -101,21 +105,27 @@ export class ChartPlot {
     }
 
     #seekOnPress(pointer: ChartPointer): void {
-        const plot = this.#plot;
-        const seekAt = (event: PointerEvent) => pointer.seek(nearestIndex(this.#steps, plot.posToVal(event.offsetX, "x")));
-        plot.over.addEventListener("pointerdown", (event) => {
-            plot.over.setPointerCapture(event.pointerId);
-            seekAt(event);
-        });
-        plot.over.addEventListener("pointermove", (event) => {
-            const isDragging = plot.over.hasPointerCapture(event.pointerId);
-            if (isDragging) seekAt(event);
-        });
+        this.#plot.over.addEventListener("pointerdown", (event) => this.#startSeeking(event, pointer));
+        this.#plot.over.addEventListener("pointermove", (event) => this.#seekWhileDragging(event, pointer));
+    }
+
+    #startSeeking(event: PointerEvent, pointer: ChartPointer): void {
+        this.#plot.over.setPointerCapture(event.pointerId);
+        this.#seekAt(event, pointer);
+    }
+
+    #seekWhileDragging(event: PointerEvent, pointer: ChartPointer): void {
+        const isDragging = this.#plot.over.hasPointerCapture(event.pointerId);
+        if (isDragging) this.#seekAt(event, pointer);
+    }
+
+    #seekAt(event: PointerEvent, pointer: ChartPointer): void {
+        pointer.seek(nearestIndex(this.#steps, this.#plot.posToVal(event.offsetX, "x")));
     }
 }
 
 /**
- * Returns the number of the chart line at `lineIndex` of the chart at `chartIndex` in the frame.
+ * Returns the sample of the chart line at `lineIndex` of the chart at `chartIndex` in the frame.
  * Fails when the frame has no such sample.
  */
 export function sampleOf(frame: Frame, { chartIndex, lineIndex }: { chartIndex: number; lineIndex: number }): number {

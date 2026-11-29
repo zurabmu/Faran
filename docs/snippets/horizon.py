@@ -42,10 +42,20 @@ planner, augmented_model, contouring, lag = mppi.mpcc(
     },
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
+planner = states = collectors.states.decorating(
+    planner,
+    transformer=types.augmented.state_sequence.of_states(
+        physical=types.bicycle.state_sequence.of_states,
+        virtual=types.simple.state_sequence.of_states,
+    ),
+)
 planner = trajectories = collectors.trajectories.decorating(
     planner, model=augmented_model
 )
-registry = metrics.registry(collectors=collectors.registry(trajectories))
+registry = metrics.registry(
+    errors := metrics.mpcc_error(contouring=contouring, lag=lag),
+    collectors=collectors.registry(states, trajectories),
+)
 
 state = types.augmented.state.of(
     physical=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=0.0),
@@ -55,9 +65,7 @@ nominal = types.augmented.control_input_sequence.of(
     physical=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON),
     virtual=types.simple.control_input_sequence.zeroes(horizon=HORIZON, dimension=1),
 )
-states = []
 for _ in range(100):
-    states.append(state)
     control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
     nominal = control.nominal
     state = augmented_model.step(inputs=control.optimal, state=state)
@@ -65,6 +73,8 @@ for _ in range(100):
         break
 
 plans = registry.data(access.trajectories.require())
+tracking = registry.get(errors)
+visited = states.collected(take=len(plans))
 asyncio.run(
     visualizer.mpcc()(
         MpccVisualizationDescription(
@@ -72,9 +82,14 @@ asyncio.run(
             time_step_size=TIME_STEP,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
-                    state=state, optimal=plan.optimal, nominal=plan.nominal
+                    state=state,
+                    traveled=visited[: step + 1],
+                    contouring_error=float(tracking.contouring[step]),
+                    lag_error=float(tracking.lag[step]),
+                    optimal=plan.optimal,
+                    nominal=plan.nominal,
                 )
-                for state, plan in zip(states, plans)
+                for step, (state, plan) in enumerate(zip(visited, plans))
             ),
             wheelbase=2.5,
             vehicle_width=1.2,

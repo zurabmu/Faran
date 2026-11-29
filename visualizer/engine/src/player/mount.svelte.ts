@@ -1,14 +1,14 @@
 import { mount, unmount } from "svelte";
-import type { Animation, Frame } from "@engine/animation";
+import type { Frame, VisualizationData } from "@engine/data";
 import { Playback } from "@engine/playback.svelte";
 import Player from "@engine/player/Player.svelte";
 
 const OPEN_LEGEND_MINIMUM_WIDTH = 560;
 
 /**
- * A mounted animation player.
+ * A mounted player.
  */
-export interface MountedAnimation {
+export interface MountedPlayer {
     readonly playback: Playback;
 
     /**
@@ -21,41 +21,21 @@ export interface MountedAnimation {
 }
 
 /**
- * Mounts an animation player in `container`. If `controls` is `false`, the caller controls the
+ * Mounts a player of `data` in `container`. If `controls` is `false`, the caller controls the
  * playback. The player keeps at most `frameLimit` frames.
  */
-export function mountAnimation(
+export function mountPlayer(
     container: HTMLElement,
-    animation: Animation,
+    data: VisualizationData,
     { autoplay, controls, frameLimit = Number.POSITIVE_INFINITY }: { autoplay: boolean; controls: boolean; frameLimit?: number },
-): MountedAnimation {
-    const playback = new Playback({ stepCount: animation.frames.length, timeStepSize: animation.timeStepSize });
-    const isWide = container.clientWidth >= OPEN_LEGEND_MINIMUM_WIDTH;
-    let shown = $state.raw(animation);
-    const player = mount(Player, {
-        target: container,
-        props: {
-            get animation() {
-                return shown;
-            },
-            get showsControls() {
-                return hasSeveralFrames(shown) && controls;
-            },
-            playback,
-            legendOpen: isWide,
-        },
-    });
-    const startsPlaying = autoplay && hasSeveralFrames(animation);
-    if (startsPlaying) playback.play();
+): MountedPlayer {
+    const playback = new Playback({ stepCount: data.frames.length, timeStepSize: data.timeStepSize });
+    const shown = new Shown(data);
+    const player = mountComponent(container, { shown, playback, controls });
+    if (autoplay && hasSeveralFrames(data)) playback.play();
     return {
         playback,
-        add(frame) {
-            const showsLastFrame = playback.step === shown.frames.length - 1;
-            const { animation: next, dropped } = withFrame(shown, { frame, frameLimit });
-            shown = next;
-            const lastStep = next.frames.length - 1;
-            playback.resize({ stepCount: next.frames.length, step: showsLastFrame ? lastStep : playback.step - dropped });
-        },
+        add: (frame) => addFrame(frame, { shown, playback, frameLimit }),
         destroy() {
             playback.pause();
             void unmount(player);
@@ -63,12 +43,44 @@ export function mountAnimation(
     };
 }
 
-function withFrame(animation: Animation, { frame, frameLimit }: { frame: Frame; frameLimit: number }): { animation: Animation; dropped: number } {
-    const frames = [...animation.frames, frame];
-    const dropped = Math.max(0, frames.length - frameLimit);
-    return { animation: { ...animation, frames: frames.slice(dropped) }, dropped };
+class Shown {
+    data: VisualizationData;
+
+    constructor(data: VisualizationData) {
+        this.data = $state.raw(data);
+    }
 }
 
-function hasSeveralFrames(animation: Animation): boolean {
-    return animation.frames.length > 1;
+function mountComponent(container: HTMLElement, { shown, playback, controls }: { shown: Shown; playback: Playback; controls: boolean }): ReturnType<typeof mount> {
+    return mount(Player, {
+        target: container,
+        props: {
+            get data() {
+                return shown.data;
+            },
+            get showsControls() {
+                return hasSeveralFrames(shown.data) && controls;
+            },
+            playback,
+            legendOpen: container.clientWidth >= OPEN_LEGEND_MINIMUM_WIDTH,
+        },
+    });
+}
+
+function addFrame(frame: Frame, { shown, playback, frameLimit }: { shown: Shown; playback: Playback; frameLimit: number }): void {
+    const showsLastFrame = playback.step === shown.data.frames.length - 1;
+    const { data, dropped } = withFrame(shown.data, { frame, frameLimit });
+    shown.data = data;
+    const lastStep = data.frames.length - 1;
+    playback.resize({ stepCount: data.frames.length, step: showsLastFrame ? lastStep : playback.step - dropped });
+}
+
+function withFrame(data: VisualizationData, { frame, frameLimit }: { frame: Frame; frameLimit: number }): { data: VisualizationData; dropped: number } {
+    const frames = [...data.frames, frame];
+    const dropped = Math.max(0, frames.length - frameLimit);
+    return { data: { ...data, frames: frames.slice(dropped) }, dropped };
+}
+
+function hasSeveralFrames(data: VisualizationData): boolean {
+    return data.frames.length > 1;
 }

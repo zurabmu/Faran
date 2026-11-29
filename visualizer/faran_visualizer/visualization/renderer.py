@@ -14,8 +14,7 @@ class Visualization:
 
 class FrameSink(Protocol):
     def write(self, data: VisualizationData) -> None:
-        """Brings the output up to date with the frames of `data`, which are the frames
-        currently kept. Every call gives the same parts besides the frames."""
+        """Brings the output up to date with `data`."""
         ...
 
     def close(self) -> None:
@@ -28,8 +27,10 @@ class Encoder(Protocol):
         """Returns the data with all of its frames, as the start of a visualization."""
         ...
 
-    def encode_frame(self, frame: VisualizationData.Frame) -> bytes:
-        """Returns one more frame, to append after the bytes returned before."""
+    def encode_frame(
+        self, frame: VisualizationData.Frame, *, data: VisualizationData
+    ) -> bytes:
+        """Returns one more frame of `data`, to append after the bytes returned before."""
         ...
 
 

@@ -62,12 +62,18 @@ class MpccData:
         x: float = 0.0,
         y: float = 0.0,
         path_parameter: float = 0.0,
+        contouring_error: float = 0.0,
+        lag_error: float = 0.0,
         control: Control | None = None,
         risk: StubRisk | None = None,
         lines: Mapping[Plot.Line, float] = MappingProxyType({}),
     ) -> MpccVisualizationDescription.Frame:
+        state = self.backend.state(x=x, y=y, path_parameter=path_parameter)
         return MpccVisualizationDescription.Frame(
-            state=self.backend.state(x=x, y=y, path_parameter=path_parameter),
+            state=state,
+            traveled=[state],
+            contouring_error=contouring_error,
+            lag_error=lag_error,
             control=control,
             risk=risk,
             lines=lines,
@@ -94,7 +100,7 @@ class MpccData:
         path_length: float = 10.0,
         max_contouring_error: float | None = None,
         max_lag_error: float | None = None,
-        plots: PlotSelection = lambda plots: plots.all,
+        plots: PlotSelection = lambda plots: plots.default,
     ) -> MpccVisualizationDescription:
         steps = (
             frames_of_steps
