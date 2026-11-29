@@ -1,4 +1,5 @@
-from typing import Sequence
+from typing import Final, Sequence
+import re
 
 from faran_visualizer import (
     Color,
@@ -14,6 +15,11 @@ from faran_visualizer import (
 
 import msgspec
 import numpy as np
+
+EMBEDDED_VISUALIZATION: Final = re.compile(
+    r'<script type="text/plain" id="visualization-data">(.*?)</script>', re.S
+)
+SERVED_EVENT: Final = re.compile(r"event: (\w+)\ndata: (.*)")
 
 type ColorJson = tuple[int, int, int, int]
 type PointsJson = list[list[float]]
@@ -109,6 +115,20 @@ class canvas:
             legend=[entry_from(entry) for entry in decoded.legend],
             frames=[canvas.frame(frame) for frame in frames],
         )
+
+    @staticmethod
+    def page_visualization(page: str) -> VisualizationData:
+        """Returns the visualization data that a page of the canvas renderer embeds."""
+        match = EMBEDDED_VISUALIZATION.search(page)
+        assert match is not None, "Expected the page to embed a visualization."
+        return canvas.visualization(match.group(1).replace(r"<\/", "</"))
+
+    @staticmethod
+    def served_visualization(events: str) -> VisualizationData:
+        """Returns the visualization data that the live canvas viewer served as
+        server-sent events."""
+        parts = [data for name, data in SERVED_EVENT.findall(events) if name != "end"]
+        return canvas.visualization("\n".join(parts))
 
     @staticmethod
     def frame(encoded: str) -> VisualizationData.Frame:

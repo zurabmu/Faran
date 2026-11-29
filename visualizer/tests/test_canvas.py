@@ -17,7 +17,7 @@ from faran_visualizer import (
     view,
     visualizer,
 )
-from tests.dsl import files, robot
+from tests.dsl import Visualization, files, robot
 from tests.dsl.canvas import canvas
 
 from pytest import MonkeyPatch, raises
@@ -161,7 +161,7 @@ def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
     )
 
 
-async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
+async def test_that_viewing_a_canvas_visualization_opens_a_page_with_it(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     opened: list[str] = []
@@ -170,7 +170,9 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of([robot.at(0.0), robot.at(1.0)])
+        ),
         key="run",
     )
 
@@ -178,8 +180,7 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
 
     (url,) = opened
     page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
-    assert "FaranCanvas.player.mount" in page
-    assert '"timeStepSize":0.1' in page
+    assert Visualization(data=canvas.page_visualization(page)).steps() == [0, 1]
 
 
 async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
@@ -204,10 +205,8 @@ async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
     (url,) = opened
     with urlopen(url + "events", timeout=5) as response:
         events = response.read().decode("utf-8")
-    with urlopen(url, timeout=5) as response:
-        page = response.read().decode("utf-8")
-    assert events.count("event: frame") == 3
-    assert "FaranCanvas.player.mount" in page
+    served = Visualization(data=canvas.served_visualization(events))
+    assert served.steps() == [0, 1, 2]
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
