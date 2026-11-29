@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol, Sequence
 
 from faran import model as create_model, mppi as create_mppi, types, Mppi
-from faran.types import NumPyControlInputBatch, JaxControlInputBatch
+from faran.types import NumPyControlInputBatch
 from faran.models import (
     SerialLink,
     NumPySerialMotion,
@@ -24,6 +24,7 @@ from tests.dsl.costs import numpy as numpy_costs, jax as jax_costs
 from tests.dsl.stubs import Sampler
 
 if TYPE_CHECKING:
+    from faran.types import JaxControlInputBatch
     from faran.models import (
         JaxSerialMotion,
         JaxSerialMovingMount,
