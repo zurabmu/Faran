@@ -36,13 +36,35 @@ paths = {
         ("smoothed", bicycle.forward(inputs=smoothed, state=start)),
     )
 }
-sampled_angle = Plot.Line(label="sampled", color="#7f83f0")
-smoothed_angle = Plot.Line(label="smoothed", color="#ffa487")
 
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
             time_step_size=0.1,
+            plots=[
+                Plot.Chart(
+                    name="Steering angle",
+                    plots=[
+                        Plot(
+                            name="sampled",
+                            lines=[
+                                sampled_angle := Plot.Line(
+                                    label="sampled", color="#7f83f0"
+                                )
+                            ],
+                        ),
+                        Plot(
+                            name="smoothed",
+                            lines=[
+                                smoothed_angle := Plot.Line(
+                                    label="smoothed", color="#ffa487"
+                                )
+                            ],
+                        ),
+                    ],
+                    unit="rad",
+                )
+            ],
             frames=frames.of(
                 VisualizationDescription.Frame(
                     renderings=[
@@ -66,16 +88,6 @@ asyncio.run(
                 )
                 for step in range(STEPS)
             ),
-            plots=[
-                Plot.Chart(
-                    name="Steering angle",
-                    plots=[
-                        Plot(name="sampled", lines=[sampled_angle]),
-                        Plot(name="smoothed", lines=[smoothed_angle]),
-                    ],
-                    unit="rad",
-                )
-            ],
         ),
         key="savgol",
     )

@@ -88,7 +88,6 @@ path = reference.query(
     types.path_parameters(np.linspace(0, 30, 200)[:, None])
 ).positions
 
-heavy_count = Plot.Line(label="Rollouts above average weight")
 
 asyncio.run(
     visualizer.simulation()(
@@ -100,6 +99,14 @@ asyncio.run(
                     label="Reference path",
                     strips=[path[:, :, 0]],
                     color="#f1e4ecaa",
+                )
+            ],
+            plots=[
+                Plot(
+                    name="Rollouts above average weight",
+                    lines=[
+                        heavy_count := Plot.Line(label="Rollouts above average weight")
+                    ],
                 )
             ],
             frames=frames.of(
@@ -144,7 +151,6 @@ asyncio.run(
                 )
                 for step in range(STEPS)
             ),
-            plots=[Plot(name="Rollouts above average weight", lines=[heavy_count])],
         ),
         key="rollouts",
     )

@@ -259,6 +259,7 @@ class MpccVisualizationDescription:
 class PlotParts:
     """The lines, bands and bounds of the plots that `MpccVisualizer` creates."""
 
+    plots: MpccPlots
     progress: Plot.Line
     path_length: Plot.Bound
     contouring_error: Plot.Line
@@ -272,46 +273,58 @@ class PlotParts:
 
     @staticmethod
     def of(description: MpccVisualizationDescription) -> "PlotParts":
-        return PlotParts(
-            progress=Plot.Line(label="Progress"),
-            path_length=Plot.Bound(label="Path Length"),
-            contouring_error=Plot.Line(label="Contouring Error"),
-            contouring_bounds=symmetric_bounds(description.max_contouring_error),
-            lag_error=Plot.Line(label="Lag Error"),
-            lag_bounds=symmetric_bounds(description.max_lag_error),
-            selected_risk=Plot.Line(label="Selected"),
-            median_risk=Plot.Line(label="Median"),
-            wide_risk_band=Plot.Band(label="10-90%"),
-            narrow_risk_band=Plot.Band(label="25-75%"),
-        )
-
-    def plots(self) -> MpccPlots:
-        contouring_error = Plot(
-            name="Contouring Error",
-            lines=[self.contouring_error],
-            bounds=list(self.contouring_bounds),
-        )
-        lag_error = Plot(
-            name="Lag Error", lines=[self.lag_error], bounds=list(self.lag_bounds)
-        )
-        return MpccPlots(
+        contouring_bounds = symmetric_bounds(description.max_contouring_error)
+        lag_bounds = symmetric_bounds(description.max_lag_error)
+        plots = MpccPlots(
             progress=Plot(
                 name="Path Progress",
                 unit="m",
-                lines=[self.progress],
-                bounds=[self.path_length],
+                lines=[progress := Plot.Line(label="Progress")],
+                bounds=[path_length := Plot.Bound(label="Path Length")],
             ),
             tracking_errors=Plot.Chart(
-                name="Tracking Errors", unit="m", plots=[contouring_error, lag_error]
+                name="Tracking Errors",
+                unit="m",
+                plots=[
+                    contouring_error := Plot(
+                        name="Contouring Error",
+                        lines=[contouring_line := Plot.Line(label="Contouring Error")],
+                        bounds=list(contouring_bounds),
+                    ),
+                    lag_error := Plot(
+                        name="Lag Error",
+                        lines=[lag_line := Plot.Line(label="Lag Error")],
+                        bounds=list(lag_bounds),
+                    ),
+                ],
             ),
             contouring_error=contouring_error,
             lag_error=lag_error,
             risk=Plot(
                 name="Risk",
                 scale="log",
-                lines=[self.selected_risk, self.median_risk],
-                bands=[self.wide_risk_band, self.narrow_risk_band],
+                lines=[
+                    selected_risk := Plot.Line(label="Selected"),
+                    median_risk := Plot.Line(label="Median"),
+                ],
+                bands=[
+                    wide_risk_band := Plot.Band(label="10-90%"),
+                    narrow_risk_band := Plot.Band(label="25-75%"),
+                ],
             ),
+        )
+        return PlotParts(
+            plots=plots,
+            progress=progress,
+            path_length=path_length,
+            contouring_error=contouring_line,
+            contouring_bounds=contouring_bounds,
+            lag_error=lag_line,
+            lag_bounds=lag_bounds,
+            selected_risk=selected_risk,
+            median_risk=median_risk,
+            wide_risk_band=wide_risk_band,
+            narrow_risk_band=narrow_risk_band,
         )
 
 
@@ -375,7 +388,7 @@ class MpccVisualizer:
 
     def plots_from(self, description: MpccVisualizationDescription) -> MpccPlots:
         """Returns the plots `MpccVisualizer` creates for the visualization description."""
-        return PlotParts.of(description).plots()
+        return PlotParts.of(description).plots
 
     def description_of(
         self, description: MpccVisualizationDescription
@@ -388,7 +401,7 @@ class MpccVisualizer:
             time_step_size=description.time_step_size,
             frames=MpccFrames(visualizer=self, description=description, parts=parts),
             background=self._background_from(description),
-            plots=description.plots(parts.plots()),
+            plots=description.plots(parts.plots),
             info=list(ego_info.rows),
             retention=description.retention,
         )

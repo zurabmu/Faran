@@ -155,14 +155,13 @@ async def test_that_renderings_that_change_between_steps_are_rejected(
 async def test_that_the_samples_of_a_plot_are_rendered_at_each_step(
     visualize: Visualize,
 ) -> None:
-    speed = Plot.Line(label="Speed")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")])],
         frames=frames.of(
             VisualizationDescription.Frame(lines={speed: sample})
             for sample in [1.0, 2.0, 3.0]
         ),
-        plots=[Plot(name="Speed", lines=[speed])],
     )
 
     visualization = await visualize.description(description)
@@ -173,15 +172,19 @@ async def test_that_the_samples_of_a_plot_are_rendered_at_each_step(
 async def test_that_a_bound_of_a_plot_can_change_between_steps(
     visualize: Visualize,
 ) -> None:
-    speed = Plot.Line(label="Speed")
-    limit = Plot.Bound(label="Limit")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot(
+                name="Speed",
+                lines=[speed := Plot.Line(label="Speed")],
+                bounds=[limit := Plot.Bound(label="Limit")],
+            )
+        ],
         frames=frames.of(
             VisualizationDescription.Frame(lines={speed: 1.0}, bounds={limit: bound})
             for bound in [5.0, 10.0]
         ),
-        plots=[Plot(name="Speed", lines=[speed], bounds=[limit])],
     )
 
     visualization = await visualize.description(description)
@@ -192,16 +195,24 @@ async def test_that_a_bound_of_a_plot_can_change_between_steps(
 async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
     visualize: Visualize,
 ) -> None:
-    spread = Plot.Band(label="Spread", lower_label="Minimum", upper_label="Maximum")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot(
+                name="Risk",
+                bands=[
+                    spread := Plot.Band(
+                        label="Spread", lower_label="Minimum", upper_label="Maximum"
+                    )
+                ],
+            )
+        ],
         frames=frames.of(
             [
                 VisualizationDescription.Frame(bands={spread: (1.0, 3.0)}),
                 VisualizationDescription.Frame(bands={spread: (2.0, 4.0)}),
             ]
         ),
-        plots=[Plot(name="Risk", bands=[spread])],
     )
 
     visualization = await visualize.description(description)
@@ -215,10 +226,17 @@ async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
 async def test_that_the_lines_of_several_bands_have_different_names_by_default(
     visualize: Visualize,
 ) -> None:
-    inner = Plot.Band(label="Inner")
-    outer = Plot.Band(label="Outer")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot(
+                name="Risk",
+                bands=[
+                    inner := Plot.Band(label="Inner"),
+                    outer := Plot.Band(label="Outer"),
+                ],
+            )
+        ],
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -229,7 +247,6 @@ async def test_that_the_lines_of_several_bands_have_different_names_by_default(
                 ),
             ]
         ),
-        plots=[Plot(name="Risk", bands=[inner, outer])],
     )
 
     visualization = await visualize.description(description)
@@ -247,11 +264,21 @@ async def test_that_the_lines_of_several_bands_have_different_names_by_default(
 async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
     visualize: Visualize,
 ) -> None:
-    contouring = Plot.Line(label="Contouring")
-    lag = Plot.Line(label="Lag")
-    speed = Plot.Line(label="Speed")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot.Chart(
+                name="Errors",
+                plots=[
+                    Plot(
+                        name="Contouring",
+                        lines=[contouring := Plot.Line(label="Contouring")],
+                    ),
+                    Plot(name="Lag", lines=[lag := Plot.Line(label="Lag")]),
+                ],
+            ),
+            Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")]),
+        ],
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -259,16 +286,6 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
                 )
             ]
         ),
-        plots=[
-            Plot.Chart(
-                name="Errors",
-                plots=[
-                    Plot(name="Contouring", lines=[contouring]),
-                    Plot(name="Lag", lines=[lag]),
-                ],
-            ),
-            Plot(name="Speed", lines=[speed]),
-        ],
     )
 
     visualization = await visualize.description(description)
@@ -280,14 +297,15 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
 async def test_that_lines_with_the_same_label_are_different_lines(
     visualize: Visualize,
 ) -> None:
-    first = Plot.Line(label="Speed")
-    second = Plot.Line(label="Speed")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot(name="First", lines=[first := Plot.Line(label="Speed")]),
+            Plot(name="Second", lines=[second := Plot.Line(label="Speed")]),
+        ],
         frames=frames.of(
             [VisualizationDescription.Frame(lines={first: 1.0, second: 2.0})]
         ),
-        plots=[Plot(name="First", lines=[first]), Plot(name="Second", lines=[second])],
     )
 
     visualization = await visualize.description(description)
@@ -333,14 +351,13 @@ def test_that_colors_that_are_not_supported_are_rejected(color: str) -> None:
 async def test_that_the_info_sample_of_each_step_is_shown(
     visualize: Visualize,
 ) -> None:
-    altitude = Info(label="Altitude", unit="m")
     description = VisualizationDescription(
         time_step_size=0.1,
+        info=[altitude := Info(label="Altitude", unit="m")],
         frames=frames.of(
             VisualizationDescription.Frame(info={altitude: sample})
             for sample in [1.0, 2.0, 3.0]
         ),
-        info=[altitude],
     )
 
     visualization = await visualize.description(description)

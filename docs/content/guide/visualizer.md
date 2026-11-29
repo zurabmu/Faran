@@ -144,18 +144,27 @@ The `retention` of a description decides which frames are kept in the saved file
 A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every line, band and bound. A band gets a `(lower, upper)` pair, and a bound may change between steps:
 
 ```python
-from faran_visualizer import Plot
+from faran_visualizer import Plot, VisualizationDescription, frames
 
-selected = Plot.Line(label="Selected", color="red")
-median = Plot.Line(label="Median")
-spread = Plot.Band(label="10-90%")
-limit = Plot.Bound(label="Limit")
-
-risk = Plot(name="Risk", scale="log", lines=[selected, median], bands=[spread], bounds=[limit])
-frame = VisualizationDescription.Frame(
-    lines={selected: 0.2, median: 0.1},
-    bands={spread: (0.01, 0.5)},
-    bounds={limit: 1.0},
+description = VisualizationDescription(
+    ...,
+    plots=[
+        Plot(
+            name="Risk",
+            scale="log",
+            lines=[selected := Plot.Line(label="Selected", color="red"), median := Plot.Line(label="Median")],
+            bands=[spread := Plot.Band(label="10-90%")],
+            bounds=[limit := Plot.Bound(label="Limit")],
+        )
+    ],
+    frames=frames.of(
+        VisualizationDescription.Frame(
+            lines={selected: 0.2, median: 0.1},
+            bands={spread: (0.01, 0.5)},
+            bounds={limit: 1.0},
+        )
+        for _ in range(step_count)
+    ),
 )
 ```
 

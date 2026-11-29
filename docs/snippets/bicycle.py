@@ -31,13 +31,21 @@ states = bicycle.forward(
     state=types.bicycle.state.create(x=0.0, y=0.0, heading=0.0, speed=2.0),
 )
 path = np.column_stack([states.x(), states.y()])
-speed = Plot.Line(label="Speed")
-heading = Plot.Line(label="Heading")
 
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
             time_step_size=0.1,
+            plots=[
+                Plot(
+                    name="Speed", lines=[speed := Plot.Line(label="Speed")], unit="m/s"
+                ),
+                Plot(
+                    name="Heading",
+                    lines=[heading := Plot.Line(label="Heading")],
+                    unit="rad",
+                ),
+            ],
             frames=frames.of(
                 VisualizationDescription.Frame(
                     renderings=[
@@ -62,10 +70,6 @@ asyncio.run(
                 )
                 for step in range(STEPS)
             ),
-            plots=[
-                Plot(name="Speed", lines=[speed], unit="m/s"),
-                Plot(name="Heading", lines=[heading], unit="rad"),
-            ],
         ),
         key="bicycle",
     )

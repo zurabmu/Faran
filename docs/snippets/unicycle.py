@@ -26,12 +26,18 @@ states = unicycle.forward(
     inputs=inputs, state=types.unicycle.state.create(x=0.0, y=0.0, heading=0.0)
 )
 path = np.column_stack([states.x(), states.y()])
-heading = Plot.Line(label="Heading")
 
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
             time_step_size=0.1,
+            plots=[
+                Plot(
+                    name="Heading",
+                    lines=[heading := Plot.Line(label="Heading")],
+                    unit="rad",
+                )
+            ],
             frames=frames.of(
                 VisualizationDescription.Frame(
                     renderings=[
@@ -53,7 +59,6 @@ asyncio.run(
                 )
                 for step in range(STEPS)
             ),
-            plots=[Plot(name="Heading", lines=[heading], unit="rad")],
         ),
         key="unicycle",
     )

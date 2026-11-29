@@ -41,9 +41,9 @@ async def test_that_canvas_visualization_holds_one_line_per_frame(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    speed = Info(label="Speed", unit="m/s")
     description = VisualizationDescription(
         time_step_size=0.5,
+        info=[speed := Info(label="Speed", unit="m/s")],
         frames=frames.of(
             VisualizationDescription.Frame(
                 renderings=[
@@ -58,7 +58,6 @@ async def test_that_canvas_visualization_holds_one_line_per_frame(
             )
             for step in range(2)
         ),
-        info=[speed],
     )
 
     await visualize(description, key="run")
@@ -80,14 +79,18 @@ async def test_that_canvas_visualization_holds_the_samples_of_each_chart(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    speed = Plot.Line(label="Speed")
-    limit = Plot.Bound(label="Limit")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[
+            Plot(
+                name="Speed",
+                lines=[speed := Plot.Line(label="Speed")],
+                bounds=[limit := Plot.Bound(label="Limit")],
+            )
+        ],
         frames=frames.of(
             [VisualizationDescription.Frame(lines={speed: 1.5}, bounds={limit: 3.0})]
         ),
-        plots=[Plot(name="Speed", lines=[speed], bounds=[limit])],
     )
 
     await visualize(description, key="run")
@@ -106,11 +109,10 @@ async def test_that_canvas_visualization_keeps_small_samples_above_zero(
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
-    risk = Plot.Line(label="Risk")
     description = VisualizationDescription(
         time_step_size=0.1,
+        plots=[Plot(name="Risk", lines=[risk := Plot.Line(label="Risk")], scale="log")],
         frames=frames.of([VisualizationDescription.Frame(lines={risk: 1.25e-10})]),
-        plots=[Plot(name="Risk", lines=[risk], scale="log")],
     )
 
     await visualize(description, key="run")
