@@ -1,4 +1,6 @@
 from typing import Final, Sequence
+from urllib.parse import urljoin
+from urllib.request import urlopen
 import re
 
 from faran_visualizer import (
@@ -16,6 +18,8 @@ from faran_visualizer import (
 import msgspec
 import numpy as np
 
+EVENTS_PATH: Final = "events"
+READ_TIMEOUT: Final = 5.0
 EMBEDDED_VISUALIZATION: Final = re.compile(
     r'<script type="text/plain" id="visualization-data">(.*?)</script>', re.S
 )
@@ -124,9 +128,11 @@ class canvas:
         return canvas.visualization(match.group(1).replace(r"<\/", "</"))
 
     @staticmethod
-    def served_visualization(events: str) -> VisualizationData:
-        """Returns the visualization data that the live canvas viewer served as
-        server-sent events."""
+    def served_visualization(page_url: str) -> VisualizationData:
+        """Returns the visualization data that the live canvas viewer at `page_url`
+        serves, read the way its page reads it."""
+        with urlopen(urljoin(page_url, EVENTS_PATH), timeout=READ_TIMEOUT) as response:
+            events = response.read().decode("utf-8")
         parts = [data for name, data in SERVED_EVENT.findall(events) if name != "end"]
         return canvas.visualization("\n".join(parts))
 

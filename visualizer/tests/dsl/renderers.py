@@ -1,17 +1,21 @@
 from typing import Sequence
 from dataclasses import dataclass, field
+from urllib.request import urlopen
 
 from faran_visualizer import FrameSink, VisualizationData, Visualization
 
 
 @dataclass
 class StubBrowser:
-    """A browser that keeps the URLs it is asked to open."""
+    """A browser that keeps the URLs it is asked to open, and the pages at them."""
 
     opened: list[str] = field(default_factory=list)
+    pages: list[str] = field(default_factory=list)
 
     def open(self, url: str) -> None:
         self.opened.append(url)
+        with urlopen(url, timeout=5) as page:
+            self.pages.append(page.read().decode("utf-8"))
 
 
 @dataclass

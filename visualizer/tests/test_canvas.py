@@ -1,6 +1,4 @@
 from pathlib import Path
-from urllib.parse import urlparse
-from urllib.request import url2pathname, urlopen
 from faran_visualizer import (
     CanvasRenderer,
     Color,
@@ -177,8 +175,7 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_with_it(
 
     view(tmp_path / "results" / "run.frn", renderers=[renderer])
 
-    (url,) = browser.opened
-    page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
+    (page,) = browser.pages
     assert Visualization(data=canvas.page_visualization(page)).steps() == [0, 1]
 
 
@@ -200,9 +197,7 @@ async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
     )
 
     (url,) = browser.opened
-    with urlopen(url + "events", timeout=5) as response:
-        events = response.read().decode("utf-8")
-    served = Visualization(data=canvas.served_visualization(events))
+    served = Visualization(data=canvas.served_visualization(url))
     assert served.steps() == [0, 1, 2]
 
 
