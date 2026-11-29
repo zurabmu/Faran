@@ -1,11 +1,12 @@
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname, urlopen
-import json
-
 from faran_visualizer import (
     CanvasRenderer,
+    Color,
     Info,
+    Lines,
+    LineStyle,
     Plot,
     VisualizationDescription,
     UnknownVisualizationError,
@@ -17,6 +18,7 @@ from faran_visualizer import (
     visualizer,
 )
 from tests.dsl import files, robot
+from tests.dsl.canvas import canvas
 
 from pytest import MonkeyPatch, raises
 
@@ -52,7 +54,7 @@ async def test_that_steps_of_a_saved_visualization_are_read(tmp_path: Path) -> N
     assert CanvasRenderer.steps(saved.contents.decode("utf-8")) == [0, 1]
 
 
-async def test_that_canvas_visualization_holds_one_line_per_frame(
+async def test_that_frames_are_the_same_after_saving(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
@@ -78,19 +80,19 @@ async def test_that_canvas_visualization_holds_one_line_per_frame(
     )
 
     await visualize(description, key="run")
-    data, *saved = files.canvas_lines(tmp_path / "results" / "run.frn")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
 
-    assert data["timeStepSize"] == 0.5
-    assert [frame["step"] for frame in saved] == [0, 1]
-    assert [frame["renderings"][0]["positions"] for frame in saved] == [
+    assert saved.data.time_step_size == 0.5
+    assert saved.steps() == [0, 1]
+    assert [saved.dots(at="robot", step=step) for step in [0, 1]] == [
         [[0.0, 2.0]],
         [[1.0, 2.0]],
     ]
-    assert saved[0]["renderings"][0]["style"]["color"] == [255, 0, 0, 128]
-    assert saved[1]["info"] == [{"label": "Speed", "value": 2.0, "unit": "m/s"}]
+    assert saved.color_of(at="robot", step=0) == "#ff000080"
+    assert saved.info(of=speed, step=1) == 2.0
 
 
-async def test_that_canvas_visualization_holds_the_samples_of_each_chart(
+async def test_that_chart_samples_are_the_same_after_saving(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
@@ -111,16 +113,13 @@ async def test_that_canvas_visualization_holds_the_samples_of_each_chart(
     )
 
     await visualize(description, key="run")
-    data, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
 
-    assert [line["name"] for line in data["charts"][0]["lines"]] == [
-        "Speed",
-        "Limit",
-    ]
-    assert frame["samples"] == [[1.5, 3.0]]
+    assert saved.samples(of=speed) == [1.5]
+    assert saved.samples(of=limit) == [3.0]
 
 
-async def test_that_canvas_visualization_keeps_small_samples_above_zero(
+async def test_that_small_samples_stay_above_zero_after_saving(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
@@ -133,13 +132,13 @@ async def test_that_canvas_visualization_keeps_small_samples_above_zero(
     )
 
     await visualize(description, key="run")
-    _, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
 
-    assert frame["samples"] == [[1.25e-10]]
+    assert saved.samples(of=risk) == [1.25e-10]
 
 
-def test_that_canvas_frame_holds_its_renderings() -> None:
-    frame = json.loads(
+def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
+    frame = canvas.frame(
         CanvasRenderer.frame_json(
             renderings=[
                 render.lines(
@@ -153,14 +152,13 @@ def test_that_canvas_frame_holds_its_renderings() -> None:
         )
     )
 
-    assert frame["renderings"] == [
-        {
-            "kind": "lines",
-            "name": "plan",
-            "strips": [[[0.0, 0.0], [1.0, 1.0]]],
-            "style": {"color": [0, 255, 0, 255], "width": 2.0, "pattern": "dashed"},
-        }
-    ]
+    (plan,) = frame.renderings
+    assert isinstance(plan, Lines)
+    assert plan.name == "plan"
+    assert [strip.tolist() for strip in plan.strips] == [[[0.0, 0.0], [1.0, 1.0]]]
+    assert plan.style == LineStyle(
+        color=Color(0, 255, 0, 255), width=2.0, pattern="dashed"
+    )
 
 
 async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
@@ -221,7 +219,7 @@ def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
         show(path)
 
 
-async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> None:
+async def test_that_the_legend_is_the_same_after_saving(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
@@ -252,19 +250,6 @@ async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> Non
     )
 
     await visualize(description, key="run")
-    data, *_ = files.canvas_lines(tmp_path / "results" / "run.frn")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
 
-    assert data["legend"] == [
-        {
-            "label": "Plan",
-            "marks": [
-                {
-                    "kind": "line",
-                    "color": [0, 255, 0, 255],
-                    "width": 2.0,
-                    "pattern": "dotted",
-                },
-                {"kind": "dot", "color": [0, 255, 0, 255], "size": 5.0},
-            ],
-        }
-    ]
+    assert saved.legend_sample(at="Plan") == ["dotted line #00ff00ff", "dot #00ff00ff"]

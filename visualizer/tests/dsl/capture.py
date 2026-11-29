@@ -1,7 +1,5 @@
-from typing import Any
 from dataclasses import dataclass, replace
 from pathlib import Path
-import json
 
 from faran_visualizer import (
     CanvasRenderer,
@@ -12,11 +10,9 @@ from faran_visualizer import (
     VisualizationDescription,
     read,
 )
+from tests.dsl.canvas import canvas
 from tests.dsl.renderers import CapturingRenderer
 from tests.dsl.visualization import Visualization
-
-# NOTE: JSON parsed from a file has no static type, so the lines are untyped.
-type CanvasLine = dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -63,10 +59,10 @@ class files:
         return sorted(it.name for it in directory.iterdir())
 
     @staticmethod
-    def canvas_lines(visualization: Path) -> list[CanvasLine]:
-        """Returns the parsed lines of a visualization file of the canvas renderer."""
+    def canvas_visualization(visualization: Path) -> Visualization:
+        """Returns the visualization in a visualization file of the canvas renderer."""
         contents = read(visualization, renderer=CanvasRenderer()).contents
-        return [json.loads(line) for line in contents.decode("utf-8").splitlines()]
+        return Visualization(data=canvas.visualization(contents.decode("utf-8")))
 
     @staticmethod
     def canvas_steps(visualization: Path) -> list[int]:
