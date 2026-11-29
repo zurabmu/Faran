@@ -17,10 +17,10 @@ from faran_visualizer import (
     view,
     visualizer,
 )
-from tests.dsl import Visualization, files, robot
+from tests.dsl import StubBrowser, Visualization, files, robot
 from tests.dsl.canvas import canvas
 
-from pytest import MonkeyPatch, raises
+from pytest import raises
 
 import numpy as np
 
@@ -162,12 +162,11 @@ def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
 
 
 async def test_that_viewing_a_canvas_visualization_opens_a_page_with_it(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    opened: list[str] = []
-    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url) or True)
+    renderer = CanvasRenderer(browser=(browser := StubBrowser()))
     visualize = visualizer.simulation(
-        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+        output="results", output_directory=tmp_path, renderer=renderer
     )
     await visualize(
         VisualizationDescription(
@@ -176,22 +175,20 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_with_it(
         key="run",
     )
 
-    view(tmp_path / "results" / "run.frn")
+    view(tmp_path / "results" / "run.frn", renderers=[renderer])
 
-    (url,) = opened
+    (url,) = browser.opened
     page = Path(url2pathname(urlparse(url).path)).read_text(encoding="utf-8")
     assert Visualization(data=canvas.page_visualization(page)).steps() == [0, 1]
 
 
 async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    opened: list[str] = []
-    monkeypatch.setattr("webbrowser.open", lambda url: opened.append(url) or True)
     visualize = visualizer.simulation(
         output="results",
         output_directory=tmp_path,
-        renderer=CanvasRenderer(),
+        renderer=CanvasRenderer(browser=(browser := StubBrowser())),
         view=True,
     )
 
@@ -202,7 +199,7 @@ async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
         key="run",
     )
 
-    (url,) = opened
+    (url,) = browser.opened
     with urlopen(url + "events", timeout=5) as response:
         events = response.read().decode("utf-8")
     served = Visualization(data=canvas.served_visualization(events))

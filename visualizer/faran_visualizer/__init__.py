@@ -71,6 +71,7 @@ from .api import (
     UnknownVisualizationError as UnknownVisualizationError,
 )
 from .renderers import (
+    Browser as Browser,
     CanvasRenderer as CanvasRenderer,
     EngineMissingError as EngineMissingError,
     RerunRenderer as RerunRenderer,

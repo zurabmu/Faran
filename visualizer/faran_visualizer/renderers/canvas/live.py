@@ -2,8 +2,8 @@ from typing import Final, Iterator, NamedTuple
 from collections import deque
 from dataclasses import dataclass, field
 from threading import Condition
-import webbrowser
 
+from faran_visualizer.renderers.canvas.browser import Browser
 from faran_visualizer.renderers.canvas.encoding import data_line, frame_line
 from faran_visualizer.renderers.canvas.page import live_page_html
 from faran_visualizer.renderers.canvas.server import Event, EventServer
@@ -70,9 +70,10 @@ class LiveLines:
 
 @dataclass
 class CanvasViewer:
-    """A frame sink that shows the frames in the default browser."""
+    """A frame sink that shows the frames in `browser`."""
 
     title: str
+    browser: Browser
     handled: HandledFrames = field(default_factory=HandledFrames)
     lines: LiveLines = field(init=False)
 
@@ -91,4 +92,4 @@ class CanvasViewer:
         server = EventServer.start(
             page=live_page_html(title=self.title), events=self.lines.events
         )
-        _ = webbrowser.open(server.url)
+        self.browser.open(server.url)

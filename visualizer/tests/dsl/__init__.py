@@ -1,6 +1,7 @@
 from .visualization import Visualization as Visualization
 from .renderers import (
     CapturingRenderer as CapturingRenderer,
+    StubBrowser as StubBrowser,
     StubRenderer as StubRenderer,
 )
 from .capture import Streaming as Streaming, Visualize as Visualize, files as files

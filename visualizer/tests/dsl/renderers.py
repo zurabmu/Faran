@@ -5,6 +5,16 @@ from faran_visualizer import FrameSink, VisualizationData, Visualization
 
 
 @dataclass
+class StubBrowser:
+    """A browser that keeps the URLs it is asked to open."""
+
+    opened: list[str] = field(default_factory=list)
+
+    def open(self, url: str) -> None:
+        self.opened.append(url)
+
+
+@dataclass
 class CapturingRenderer:
     """A renderer that keeps the visualization data and frames it encodes in memory."""
 

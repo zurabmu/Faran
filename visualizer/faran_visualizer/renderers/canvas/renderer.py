@@ -1,5 +1,7 @@
 from typing import Sequence
+from dataclasses import dataclass, field
 
+from faran_visualizer.renderers.canvas.browser import Browser, SystemBrowser
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
     steps_in,
@@ -27,8 +29,11 @@ class CanvasEncoder:
         return frame_line(frame).encode("utf-8")
 
 
+@dataclass(frozen=True)
 class CanvasRenderer:
     """Saves visualizations that the canvas engine renders in the browser."""
+
+    browser: Browser = field(default_factory=SystemBrowser)
 
     @property
     def name(self) -> str:
@@ -38,13 +43,12 @@ class CanvasRenderer:
         return CanvasEncoder()
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Opens a viewer in the default browser."""
-        return CanvasViewer(title=title)
+        """Opens a viewer in `browser`."""
+        return CanvasViewer(title=title, browser=self.browser)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
-        """Opens each visualization in the default browser and returns once they are
-        open."""
-        view(visualizations)
+        """Opens each visualization in `browser` and returns once they are open."""
+        view(visualizations, browser=self.browser)
 
     def show(self, visualization: Visualization) -> None:
         show(visualization)
