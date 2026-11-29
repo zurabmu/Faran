@@ -20,8 +20,8 @@ class Batch(NamedTuple):
 
 @dataclass
 class LiveLines:
-    """The lines of a visualization that is still being written, readable from other
-    threads. It keeps the data without frames and the last frames."""
+    """The encoded visualization of a run that has not finished, readable from other
+    threads. Only the last frames are kept."""
 
     data: str
     frames: deque[str] = field(
@@ -43,8 +43,8 @@ class LiveLines:
             self.condition.notify_all()
 
     def events(self) -> Iterator[Event]:
-        """Returns the data without frames, the buffered frames, then each new frame until the
-        last frame is written."""
+        """Returns the data without frames, the buffered frames, then each new frame until
+        `finish` is called."""
         yield Event(name="data", data=self.data.strip())
         sent = 0
         while not (batch := self.frames_after(sent)).has_ended:

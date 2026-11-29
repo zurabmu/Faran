@@ -21,7 +21,7 @@ def page_html(visualization: Visualization) -> str:
 
 
 def live_page_html(*, title: str) -> str:
-    """Returns an HTML page that shows a visualization while its frames are written."""
+    """Returns the HTML page of the live canvas viewer."""
     return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
         title=escape(title), engine=engine_bundle()
     )
