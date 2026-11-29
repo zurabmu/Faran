@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from threading import Condition
 import webbrowser
 
-from faran_visualizer.renderers.canvas.encoding import fixed_part_line, frame_line
+from faran_visualizer.renderers.canvas.encoding import data_line, frame_line
 from faran_visualizer.renderers.canvas.page import live_page_html
 from faran_visualizer.renderers.canvas.server import Event, EventServer
 from faran_visualizer.visualization import VisualizationData, WrittenFrames
@@ -21,9 +21,9 @@ class Batch(NamedTuple):
 @dataclass
 class LiveLines:
     """The lines of a visualization that is still being written, readable from other
-    threads. It keeps the fixed part and the last frames."""
+    threads. It keeps the data without frames and the last frames."""
 
-    fixed_part: str
+    data: str
     frames: deque[str] = field(
         default_factory=lambda: deque(maxlen=BUFFERED_FRAME_LIMIT)
     )
@@ -43,9 +43,9 @@ class LiveLines:
             self.condition.notify_all()
 
     def events(self) -> Iterator[Event]:
-        """Returns the fixed part, the buffered frames, then each new frame until the
-        lines finish."""
-        yield Event(name="fixed", data=self.fixed_part.strip())
+        """Returns the data without frames, the buffered frames, then each new frame until the
+        last frame is written."""
+        yield Event(name="data", data=self.data.strip())
         sent = 0
         while not (batch := self.frames_after(sent)).has_ended:
             yield from (
@@ -87,7 +87,7 @@ class CanvasViewer:
             self.lines.finish()
 
     def open(self, data: VisualizationData) -> None:
-        self.lines = LiveLines(fixed_part=fixed_part_line(data))
+        self.lines = LiveLines(data=data_line(data))
         server = EventServer.start(
             page=live_page_html(title=self.title), events=self.lines.events
         )

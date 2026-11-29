@@ -87,7 +87,7 @@ class ObstacleCost:
 
 @dataclass(frozen=True)
 class Planning:
-    """The rollouts that a planner step sampled and the plan it chose, as paths."""
+    """The rollouts sampled in a planner step and the plan chosen from them, as paths."""
 
     rollouts: Sequence[Positions] = ()
     plan: Sequence[Positions] = ()
@@ -105,7 +105,7 @@ class Motion(Protocol):
         ...
 
     def step(self, state: State) -> MotionStep:
-        """Returns the next state and the planning that led to it."""
+        """Returns the next state and the rollouts and plan it was computed with."""
         ...
 
 

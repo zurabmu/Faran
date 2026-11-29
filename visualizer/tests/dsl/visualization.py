@@ -52,8 +52,8 @@ class Visualization:
         return [frame.step for frame in self.data.frames]
 
     def plot_of(self, *, line: Plot.Line) -> str:
-        """Returns the plot that the line is rendered in. Lines rendered together
-        return the same plot."""
+        """Returns the plot that the line is rendered in, which is the same for lines
+        rendered together."""
         return self._chart_of(line.label).id
 
     def plot_line_names(self) -> list[str]:

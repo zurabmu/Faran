@@ -32,7 +32,7 @@ async def stream(
     """Writes the visualization of the description to the sinks and closes them.
 
     Raises:
-        InconsistentRenderingsError: If the frames render different renderings.
+        InconsistentRenderingsError: If the frames hold different renderings.
     """
     with closing(sinks):
         async for data, frame in resolved_frames_of(description, theme=theme):

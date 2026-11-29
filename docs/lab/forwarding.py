@@ -43,13 +43,13 @@ class ForwardingSink:
 
     def write(self, data: VisualizationData) -> None:
         if self.written.is_empty:
-            self.send_fixed_part(data)
+            self.send_data(data)
         self.send_new_frames(data)
 
     def close(self) -> None:
         pass
 
-    def send_fixed_part(self, data: VisualizationData) -> None:
+    def send_data(self, data: VisualizationData) -> None:
         self.send_line(self.encoder.encode(replace(data, frames=[])))
 
     def send_new_frames(self, data: VisualizationData) -> None:

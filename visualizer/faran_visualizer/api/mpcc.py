@@ -122,7 +122,7 @@ class MpccPlots:
         tracking_errors: The chart of the contouring and lag errors.
         contouring_error: The contouring error, bounded by its maximum if given.
         lag_error: The lag error, bounded by its maximum if given.
-        risk: The risk of the selected and median rollouts. Every frame must give a
+        risk: The risk of the selected and median rollouts. Every frame must hold a
             control and a risk when it is shown.
     """
 
@@ -367,7 +367,7 @@ class MpccVisualizer:
         self, description: MpccVisualizationDescription, *, key: str
     ) -> None:
         """Saves the simulation as the visualization file `<output>/<key>.frn`, writing
-        each frame as it arrives."""
+        each frame as it is provided."""
         await self.inner(self.description_of(description), key=key)
 
     async def can_visualize(self, data: object) -> bool:
@@ -382,7 +382,7 @@ class MpccVisualizer:
     ) -> VisualizationDescription:
         """Converts the MPCC visualization description into the visualization
         description that `SimulationVisualizer` shows. The frames are converted as
-        they arrive."""
+        they are provided."""
         parts = PlotParts.of(description)
         return VisualizationDescription(
             time_step_size=description.time_step_size,
@@ -560,7 +560,7 @@ class MpccVisualizer:
 @dataclass(frozen=True)
 class MpccFrames:
     """Converts the MPCC frames of a description into frames of a visualization
-    description as they arrive."""
+    description as they are provided."""
 
     visualizer: MpccVisualizer
     description: MpccVisualizationDescription

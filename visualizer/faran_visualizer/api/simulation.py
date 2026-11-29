@@ -52,7 +52,7 @@ class SimulationVisualizer:
         """Saves the visualization as the file `<output>/<key>.frn`.
 
         Raises:
-            InconsistentRenderingsError: If the frames render different renderings.
+            InconsistentRenderingsError: If the frames hold different renderings.
                 Renderings differ when their names or their order differ.
         """
         path = path_in(self.output, key=key)

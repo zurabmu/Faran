@@ -82,9 +82,9 @@ The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_
 
 ## Generic Visualization
 
-For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must render the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
+For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
-Plots and info rows are defined once in the description. Each frame gives their samples at its step, keyed by the line, band, bound or info row itself.
+Plots and info rows are defined once in the description. Each frame holds their samples at its step, keyed by the line, band, bound or info row itself.
 
 ```python
 import asyncio
@@ -117,7 +117,7 @@ Colors are hex colors such as `"#3498db"` or `"#3498db80"`, or basic color names
 
 ## Real-Time Visualization
 
-A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream()`, and the visualizer runs next to it. Leaving the `with` block closes the stream:
+A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream()`, and the visualizer runs at the same time. Leaving the `with` block closes the stream:
 
 ```python
 import anyio
@@ -135,13 +135,13 @@ async with anyio.create_task_group() as tasks:
             stream.write(frame_of(state))
 ```
 
-An async generator function is a frame provider too, so `frames=simulation` works for `async def simulation()` that yields frames. With `view=True`, the renderer's viewer opens with the first frame and shows every frame as it arrives.
+An async generator function is a frame provider too, so `frames=simulation` works for `async def simulation()` that yields frames. With `view=True`, the renderer's viewer opens with the first frame and shows every frame as it is provided.
 
-The `retention` of a description decides which frames the saved file keeps. The default, `retention.last(steps=1000)`, keeps the last 1000 frames, so a run of any length needs a bounded amount of memory. The file is written while the run goes on, and the viewer shows every frame whatever the retention keeps.
+The `retention` of a description decides which frames are kept in the saved file. The default, `retention.last(steps=1000)`, keeps the last 1000 frames, so a run of any length needs a bounded amount of memory. The file is written while the run goes on, and the viewer shows every frame whatever the retention keeps.
 
 ## Custom Plots
 
-A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame gives every one of them a sample. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every one of them. A band gets a `(lower, upper)` pair, and a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot
@@ -161,7 +161,7 @@ frame = VisualizationDescription.Frame(
 
 `Plot.Chart` shows several plots in one chart with one y axis.
 
-`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames give the samples of the added plots:
+`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames hold the samples of the added plots:
 
 ```python
 from faran_visualizer import MpccVisualizationDescription, Plot

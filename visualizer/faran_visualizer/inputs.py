@@ -15,7 +15,7 @@ class Types:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Plot:
-    """A time series plot shown next to the scene. Each frame gives the samples of its
+    """A time series plot shown next to the scene. Each frame holds the samples of its
     lines, bands and bounds at that step.
 
     Keep the plot object to refer to the plot later. Two plots are the same plot only

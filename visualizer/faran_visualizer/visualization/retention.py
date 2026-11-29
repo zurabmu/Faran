@@ -10,7 +10,7 @@ type Frames = Sequence[VisualizationData.Frame]
 
 class FrameRetention(Protocol):
     def add(self, frame: VisualizationData.Frame, *, to: Frames) -> Frames:
-        """Returns the frames to keep once `frame` arrives, in step order, given the
+        """Returns the frames to keep once `frame` is added, in step order, given the
         frames kept before it."""
         ...
 

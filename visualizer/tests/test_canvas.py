@@ -62,9 +62,9 @@ async def test_that_canvas_visualization_holds_one_line_per_frame(
     )
 
     await visualize(description, key="run")
-    fixed_part, *saved = files.canvas_lines(tmp_path / "results" / "run.frn")
+    data, *saved = files.canvas_lines(tmp_path / "results" / "run.frn")
 
-    assert fixed_part["timeStepSize"] == 0.5
+    assert data["timeStepSize"] == 0.5
     assert [frame["step"] for frame in saved] == [0, 1]
     assert [frame["renderings"][0]["positions"] for frame in saved] == [
         [[0.0, 2.0]],
@@ -91,9 +91,9 @@ async def test_that_canvas_visualization_holds_the_samples_of_each_chart(
     )
 
     await visualize(description, key="run")
-    fixed_part, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
+    data, frame = files.canvas_lines(tmp_path / "results" / "run.frn")
 
-    assert [line["name"] for line in fixed_part["charts"][0]["lines"]] == [
+    assert [line["name"] for line in data["charts"][0]["lines"]] == [
         "Speed",
         "Limit",
     ]
@@ -165,7 +165,7 @@ async def test_that_viewing_a_canvas_visualization_opens_a_page_that_plays_it(
     assert '"timeStepSize":0.1' in page
 
 
-async def test_that_the_canvas_viewer_serves_every_frame_as_it_arrives(
+async def test_that_the_canvas_viewer_serves_every_frame_as_it_is_written(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     opened: list[str] = []
@@ -233,9 +233,9 @@ async def test_that_canvas_visualization_holds_the_legend(tmp_path: Path) -> Non
     )
 
     await visualize(description, key="run")
-    fixed_part, *_ = files.canvas_lines(tmp_path / "results" / "run.frn")
+    data, *_ = files.canvas_lines(tmp_path / "results" / "run.frn")
 
-    assert fixed_part["legend"] == [
+    assert data["legend"] == [
         {
             "label": "Plan",
             "marks": [

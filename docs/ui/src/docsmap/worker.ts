@@ -49,9 +49,9 @@ async function createNavigation({ assetsUrl, layout }: { assetsUrl: string; layo
 }
 
 function stepsTo(show: (data: VisualizationData) => void): (line: string) => void {
-    let fixedPart: string | undefined;
+    let dataLine: string | undefined;
     return (line) => {
-        if (fixedPart === undefined) fixedPart = line;
-        else show(dataFrom(`${fixedPart}\n${line}`));
+        if (dataLine === undefined) dataLine = line;
+        else show(dataFrom(`${dataLine}\n${line}`));
     };
 }

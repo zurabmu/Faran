@@ -39,7 +39,7 @@ class RecordingLog:
             patterns=Patterns.of(data),
         )
 
-    def log_fixed_part(self, *, title: str) -> None:
+    def log_data(self, *, title: str) -> None:
         self.stream.send_blueprint(
             blueprint_for(self.data, timeline=self.timeline), make_default=True
         )
@@ -71,7 +71,7 @@ class RerunEncoder:
 
     def encode(self, data: VisualizationData) -> bytes:
         log = RecordingLog.create(self.stream, data=data)
-        log.log_fixed_part(title=self.title)
+        log.log_data(title=self.title)
         for frame in data.frames:
             log.log_frame(frame)
         return self.read()
@@ -103,7 +103,7 @@ class RerunViewer:
     def write(self, data: VisualizationData) -> None:
         log = RecordingLog.create(self.stream, data=data)
         if self.written.is_empty:
-            log.log_fixed_part(title=self.title)
+            log.log_data(title=self.title)
         for frame in self.written.take_new(data.frames):
             log.log_frame(frame)
 

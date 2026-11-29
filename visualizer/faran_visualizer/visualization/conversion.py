@@ -12,7 +12,7 @@ from faran_visualizer.theme import Theme
 
 
 class InconsistentRenderingsError(ValueError):
-    """Raised when the frames of a description render differently named renderings."""
+    """Raised when the frames of a description hold differently named renderings."""
 
 
 def fixed_data_of(
@@ -36,11 +36,11 @@ class ResolvedFrame(NamedTuple):
 async def resolved_frames_of(
     description: VisualizationDescription, *, theme: Theme
 ) -> AsyncIterator[ResolvedFrame]:
-    """Resolves the frames of the description as they arrive, each with the
+    """Resolves the frames of the description as they are provided, each with the
     visualization data it belongs to. The data holds no frames.
 
     Raises:
-        InconsistentRenderingsError: If a frame renders different renderings than the
+        InconsistentRenderingsError: If a frame holds different renderings than the
             first frame.
     """
     data = fixed_data_of(description, theme=theme)
@@ -77,8 +77,8 @@ def frame_of(
 def check_names(frame: VisualizationData.Frame, *, expected: list[str]) -> None:
     if (found := names_of(frame.renderings)) != expected:
         raise InconsistentRenderingsError(
-            f"Step {frame.step} renders {found}, but the first step renders {expected}. "
-            f"Every step must render the same names in the same order."
+            f"Step {frame.step} has renderings named {found}, but the first step has "
+            f"{expected}. Every step must have the same names in the same order."
         )
 
 

@@ -23,8 +23,8 @@ def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
 def samples_of(
     plots: Plots, *, frame: VisualizationDescription.Frame, step: int
 ) -> list[list[float]]:
-    """Returns the samples of the frame for each chart, in the order of the lines that
-    `charts_from` gives the chart."""
+    """Returns the samples of the frame for each chart, in the order of each chart's lines
+    in `charts_from`."""
     return [
         [
             sample
@@ -97,8 +97,8 @@ def sample_of[P: Plot.Line | Plot.Bound | Plot.Band, S](
     part: P, *, samples: Mapping[P, S], step: int
 ) -> S:
     assert part in samples, (
-        f"Expected the frame of step {step} to give a sample for '{part.label}', "
-        f"but it gives samples only for {[it.label for it in samples]}."
+        f"Expected the frame of step {step} to hold a sample for '{part.label}', "
+        f"but it holds samples only for {[it.label for it in samples]}."
     )
     return samples[part]
 

@@ -121,7 +121,7 @@ export interface VisualizationData {
  * is no first line.
  */
 export function dataFrom(lines: string): VisualizationData {
-    const [fixedPart, ...frames] = lines.split("\n").filter((line) => line.trim() !== "");
-    if (fixedPart === undefined) throw new Error("Expected the visualization data to start with a line of the parts that stay the same, but it is empty.");
-    return { ...(JSON.parse(fixedPart) as Omit<VisualizationData, "frames">), frames: frames.map((frame) => JSON.parse(frame) as Frame) };
+    const [dataLine, ...frames] = lines.split("\n").filter((line) => line.trim() !== "");
+    if (dataLine === undefined) throw new Error("Expected a line with the visualization data before the frames, but the text is empty.");
+    return { ...(JSON.parse(dataLine) as Omit<VisualizationData, "frames">), frames: frames.map((frame) => JSON.parse(frame) as Frame) };
 }

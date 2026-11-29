@@ -91,7 +91,7 @@ class ChartJson(msgspec.Struct, rename="camel"):
     lines: list[ChartLineJson]
 
 
-class FixedPartJson(msgspec.Struct, rename="camel"):
+class DataJson(msgspec.Struct, rename="camel"):
     time_step_size: float
     background_color: ColorJson
     background: list[LinesJson | DotsJson]
@@ -101,13 +101,13 @@ class FixedPartJson(msgspec.Struct, rename="camel"):
 
 def data_lines(data: VisualizationData) -> str:
     """Returns the visualization data in the form that the canvas engine renders."""
-    return "".join([fixed_part_line(data), *(frame_line(it) for it in data.frames)])
+    return "".join([data_line(data), *(frame_line(it) for it in data.frames)])
 
 
-def fixed_part_line(data: VisualizationData) -> str:
+def data_line(data: VisualizationData) -> str:
     """Returns the visualization data without its frames, as one line."""
     return line_of(
-        FixedPartJson(
+        DataJson(
             time_step_size=data.time_step_size,
             background_color=color_of(data.background_color),
             background=renderings_of(data.background),

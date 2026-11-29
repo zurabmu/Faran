@@ -46,7 +46,7 @@ class Renderer(Protocol):
 
     def viewer(self, *, title: str) -> FrameSink:
         """Opens a viewer that shows the frames written to the returned sink as they
-        arrive."""
+        are written."""
         ...
 
     def view(self, visualizations: Sequence[Visualization]) -> None:

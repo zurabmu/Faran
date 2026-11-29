@@ -11,17 +11,17 @@ describe("view", () => {
 
 describe("visualization data", () => {
     it("frames keep the steps they were saved with", () => {
-        const fixedPart = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
+        const withoutFrames = { timeStepSize: 0.5, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] };
         const frame = (step: number) => ({ step, renderings: [], info: [], samples: [] });
 
-        const data = dataFrom([fixedPart, frame(3), frame(4)].map((line) => JSON.stringify(line)).join("\n"));
+        const data = dataFrom([withoutFrames, frame(3), frame(4)].map((line) => JSON.stringify(line)).join("\n"));
 
         expect(data.timeStepSize).toBe(0.5);
         expect(data.frames.map((it) => it.step)).toEqual([3, 4]);
     });
 
-    it("visualization data needs the parts that stay the same", () => {
-        expect(() => dataFrom("\n")).toThrow("start with a line");
+    it("visualization data cannot be read from empty text", () => {
+        expect(() => dataFrom("\n")).toThrow("the text is empty");
     });
 });
 
@@ -40,7 +40,7 @@ describe("playback", () => {
         expect(playback.step).toBe(9);
     });
 
-    it("a visualization needs at least one step", () => {
+    it("a visualization must have at least one step", () => {
         expect(() => new Playback({ stepCount: 0, timeStepSize: 0.1 })).toThrow("at least one step");
     });
 

@@ -24,15 +24,15 @@
             const LIVE_FRAME_LIMIT = 10000;
             const container = document.getElementById("player");
             const frames = new EventSource("events");
-            let fixedPart = "";
+            let dataLine = "";
             let mounted;
 
-            frames.addEventListener("fixed", (event) => {
-                fixedPart = event.data;
+            frames.addEventListener("data", (event) => {
+                dataLine = event.data;
             });
             frames.addEventListener("frame", (event) => {
                 if (mounted === undefined) {
-                    const data = FaranCanvas.dataFrom(fixedPart + "\n" + event.data);
+                    const data = FaranCanvas.dataFrom(dataLine + "\n" + event.data);
                     mounted = FaranCanvas.mountPlayer(container, data, {
                         autoplay: false,
                         controls: true,

@@ -33,7 +33,7 @@ def path_in(directory: Path, *, key: str) -> Path:
 @dataclass
 class FileSink:
     """Keeps a visualization file of `renderer` up to date with the frames written to
-    it, titled with the file's name without its extension."""
+    the sink, titled with the file's name without its extension."""
 
     path: Path
     renderer: Renderer

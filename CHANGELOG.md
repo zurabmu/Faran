@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `costs.goal`, a cost on the squared distance to a goal position given as an (x, y) tuple, with an extra weight at the last time step.
 - `collectors.samples`, which collects the control input batch that a sampler draws in each planner step. It also works inside the compiled JAX planner step.
 - `collectors.rollouts`, which collects the rollouts of each planner step. It simulates them from the samples that `collectors.samples` collected when they are read.
-- Real-time visualization in `faran-visualizer`. A visualization is a stream of frames that may never end: `frames.of` provides the frames of a finished run, `frames.empty()` provides frames that show only the background, and a running simulation writes its frames to `frames.stream()`, which closes when its `with` block ends. `view=True` in `configure`, `SimulationVisualizer.create` or `MpccVisualizer.create` opens the renderer's viewer, which shows every frame as it arrives.
+- Real-time visualization in `faran-visualizer`. A visualization is a stream of frames that may never end: `frames.of` provides the frames of a finished run, `frames.empty()` provides frames that show only the background, and a running simulation writes its frames to `frames.stream()`, which closes when its `with` block ends. `view=True` in `configure`, `SimulationVisualizer.create` or `MpccVisualizer.create` opens the renderer's viewer, which shows every frame as it is provided.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 - `StateCollector` is exported from `faran`.
 
@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `MpccVisualizationDescription` replaces `MpccSimulationResult`. It holds what stays the same for the whole run and one `MpccVisualizationDescription.Frame` per step, with the state, the states traveled so far, the contouring and lag errors, and the plans, obstacles, control and risk of that step.
 - **Breaking:** `MpccVisualizationDescription.plots` chooses the MPCC plots and adds others, instead of `MpccVisualizer.create(plots=...)`. `MpccPlots.default` holds the default plots. The risk plot is no longer shown by default: add `plots.risk` when the frames have a control and a risk.
 - **Breaking:** `time_step` is renamed to `time_step_size` in `VisualizationDescription` and `VisualizationData`, so that a step always means the index.
-- **Breaking:** canvas visualizations are JSON lines: the parts that stay the same for the whole run, then one line per frame.
+- **Breaking:** canvas visualizations are JSON lines: the visualization data without its frames, then one line per frame.
 - **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `dataFrom` and `mountPlayer` instead of `animationFrom` and `mountAnimation`.
 
 ### Fixed

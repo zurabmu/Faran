@@ -45,7 +45,7 @@ class FrameStream[F]:
         self.sender.send_nowait(frame)
 
     def close(self) -> None:
-        """Ends the frames, so the visualizer finishes once it has read them."""
+        """Closes the stream. The visualizer finishes after the frames written before."""
         self.sender.close()
 
     async def __call__(self) -> AsyncIterator[F]:

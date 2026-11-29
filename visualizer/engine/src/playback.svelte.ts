@@ -3,7 +3,7 @@ import { StepTimer } from "@engine/timer";
 
 /**
  * Steps through the frames of a visualization, one step every `timeStepSize` seconds of real time
- * at the playback speed. Playing from the last step starts over. Time passes by the frames of `clock`.
+ * at the playback speed. Playing from the last step starts over. Time is measured at the frames of `clock`.
  */
 export class Playback {
     readonly timeStepSize: number;
