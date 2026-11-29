@@ -18,8 +18,8 @@ class SnippetVisualizationError(Exception):
 
 
 async def run_snippet(source: str) -> str:
-    """Runs a documentation snippet as `__main__` and returns the one visualization it
-    saved, in the format of the canvas renderer. Leaves the visualizer configured for
+    """Runs a documentation snippet as `__main__` and returns the one visualization that
+    the snippet saved, in the format of the canvas renderer. Leaves the visualizer configured for
     the canvas renderer.
 
     Raises:

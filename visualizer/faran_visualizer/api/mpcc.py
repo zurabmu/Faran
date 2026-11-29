@@ -123,7 +123,7 @@ class MpccPlots:
         contouring_error: The contouring error, bounded by its maximum if given.
         lag_error: The lag error, bounded by its maximum if given.
         risk: The risk of the selected and median rollouts. Every frame must hold a
-            control and a risk when it is shown.
+            control and a risk when the risk plot is shown.
     """
 
     progress: Plot

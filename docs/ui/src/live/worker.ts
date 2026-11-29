@@ -9,7 +9,7 @@ let queue: Promise<unknown> = Promise.resolve();
 
 const snippetWorker = {
     /**
-     * Runs a snippet after the ones requested before it and returns the visualization it saved.
+     * Runs a snippet after the snippets requested before, and returns the visualization that the snippet saved.
      * `report` receives status texts.
      */
     run({ source, assetsUrl }: { source: string; assetsUrl: string }, report: (text: string) => void): Promise<VisualizationData> {

@@ -246,7 +246,7 @@ class Navigation:
 
     def arrive_instantly(self, place: int) -> Frame:
         """Moves the unicycle to the place with the given index at once, without a
-        trail, and returns the frame of its arrival."""
+        trail, and returns the frame of the arrival."""
         self.aim(place)
         while self.motion.moving:
             _ = self.move()

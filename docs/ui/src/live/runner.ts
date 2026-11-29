@@ -11,7 +11,7 @@ class SnippetRunner {
     #worker: ConnectedWorker<SnippetWorker> | undefined;
 
     /**
-     * Runs `source` and returns the visualization it saved. Calls `report` with what the worker is doing.
+     * Runs `source` and returns the visualization that `source` saved. Calls `report` with what the worker is doing.
      */
     run(source: string, report: (text: string) => void): Promise<VisualizationData> {
         this.#worker ??= new ConnectedWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }));

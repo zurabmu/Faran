@@ -61,7 +61,7 @@ class render:
 
 @dataclass(kw_only=True, frozen=True, eq=False)
 class Info:
-    """A row of the info table. Each frame holds its sample at that step."""
+    """A row of the info table. Each frame holds the sample of the row at the step of the frame."""
 
     label: str
     unit: str | None = None

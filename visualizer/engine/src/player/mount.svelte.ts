@@ -12,8 +12,8 @@ export interface MountedPlayer {
     readonly playback: Playback;
 
     /**
-     * Adds the frame of a later step. The player keeps showing the last frame if it showed it
-     * before, and drops the oldest frames beyond the frame limit.
+     * Adds the frame of a later step. If the player showed the last frame, the player shows the
+     * added frame. The player drops the oldest frames beyond the frame limit.
      */
     add(frame: Frame): void;
 

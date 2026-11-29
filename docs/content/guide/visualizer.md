@@ -84,7 +84,7 @@ The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_
 
 For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
-Plots and info rows are defined once in the description. Each frame holds their samples at its step, keyed by the line, band, bound or info row itself.
+Plots and info rows are defined once in the description. Each frame holds the samples at the step of the frame, in dictionaries that map each line, band, bound and info row to a sample.
 
 ```python
 import asyncio
@@ -141,7 +141,7 @@ The `retention` of a description decides which frames are kept in the saved file
 
 ## Custom Plots
 
-A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every one of them. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every line, band and bound. A band gets a `(lower, upper)` pair, and a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot

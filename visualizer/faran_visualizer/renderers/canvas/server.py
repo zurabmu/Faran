@@ -25,7 +25,7 @@ class EventServer:
     @staticmethod
     def start(*, page: str, events: Events) -> "EventServer":
         """Starts serving `page` at the returned URL and the events of `events()` at
-        `events` relative to it."""
+        `events` relative to that URL."""
         server = ThreadingHTTPServer(
             (HOST, ANY_FREE_PORT), partial(Handler, page=page, events=events)
         )

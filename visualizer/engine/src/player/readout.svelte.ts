@@ -22,7 +22,7 @@ export interface ChartSamples {
 }
 
 /**
- * The samples of a chart's lines at the frame under the pointer. It has no readings while the
+ * The samples of a chart's lines at the frame under the pointer. There are no readings while the
  * pointer is off the chart.
  */
 export class ChartReadout {
