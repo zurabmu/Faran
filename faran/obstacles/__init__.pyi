@@ -3,20 +3,20 @@ from .provider import (
     JaxPredictingObstacleStateProvider as JaxPredictingObstacleStateProvider,
 )
 from .basic import (
-    NumPySampledObstacle2dPoses as NumPySampledObstacle2dPoses,
-    NumPyObstacle2dPoses as NumPyObstacle2dPoses,
-    NumPyObstacle2dPosesForTimeStep as NumPyObstacle2dPosesForTimeStep,
-    NumPyObstacle2dPositions as NumPyObstacle2dPositions,
-    NumPyObstacle2dPositionsForTimeStep as NumPyObstacle2dPositionsForTimeStep,
+    NumPySampledPlanarObstaclePoses as NumPySampledPlanarObstaclePoses,
+    NumPyPlanarObstaclePoses as NumPyPlanarObstaclePoses,
+    NumPyPlanarObstaclePosesForTimeStep as NumPyPlanarObstaclePosesForTimeStep,
+    NumPyPlanarObstaclePositions as NumPyPlanarObstaclePositions,
+    NumPyPlanarObstaclePositionsForTimeStep as NumPyPlanarObstaclePositionsForTimeStep,
     NumPyObstacleHeadings as NumPyObstacleHeadings,
     NumPyObstacleHeadingsForTimeStep as NumPyObstacleHeadingsForTimeStep,
 )
 from .accelerated import (
-    JaxSampledObstacle2dPoses as JaxSampledObstacle2dPoses,
-    JaxObstacle2dPoses as JaxObstacle2dPoses,
-    JaxObstacle2dPosesForTimeStep as JaxObstacle2dPosesForTimeStep,
-    JaxObstacle2dPositions as JaxObstacle2dPositions,
-    JaxObstacle2dPositionsForTimeStep as JaxObstacle2dPositionsForTimeStep,
+    JaxSampledPlanarObstaclePoses as JaxSampledPlanarObstaclePoses,
+    JaxPlanarObstaclePoses as JaxPlanarObstaclePoses,
+    JaxPlanarObstaclePosesForTimeStep as JaxPlanarObstaclePosesForTimeStep,
+    JaxPlanarObstaclePositions as JaxPlanarObstaclePositions,
+    JaxPlanarObstaclePositionsForTimeStep as JaxPlanarObstaclePositionsForTimeStep,
     JaxObstacleHeadings as JaxObstacleHeadings,
     JaxObstacleHeadingsForTimeStep as JaxObstacleHeadingsForTimeStep,
 )

@@ -23,8 +23,8 @@ class test_that_estimated_states_satisfy_basic_properties:
         dt = 0.1
         cases = []
 
-        def random_2d_poses(T: int, K: int):
-            return data.obstacle_2d_poses(
+        def random_planar_poses(T: int, K: int):
+            return data.planar_obstacle_poses(
                 x=array(np.random.randn(T, K), shape=(T, K)),
                 y=array(np.random.randn(T, K), shape=(T, K)),
                 heading=array(np.random.randn(T, K), shape=(T, K)),
@@ -42,7 +42,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                         estimator := model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=1.0
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
@@ -52,7 +52,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
@@ -62,14 +62,14 @@ class test_that_estimated_states_satisfy_basic_properties:
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
                         estimator := model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
@@ -78,7 +78,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
@@ -87,7 +87,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
-                        history := random_2d_poses(T, K),
+                        history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
@@ -149,7 +149,7 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[1.0, 2.0], [1.5, 2.5], [2.0, 3.0], [2.5, 3.5]],
                             shape=(T := 4, K := 2),
@@ -302,7 +302,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[1.0, 2.0], [1.0, 2.0], [1.0, 2.0]], shape=(T := 3, K := 2)
                         ),
@@ -344,7 +344,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[1.0, 2.0], [1.0, 2.0], [1.0, 2.0]], shape=(T := 3, K := 2)
                         ),
@@ -438,7 +438,7 @@ class test_that_velocity_direction_matches_motion_direction:
             *[  # Forward motion for bicycle model
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                         y=array([[0.0], [0.0]], shape=(T, K)),
                         heading=array([[0.0], [0.0]], shape=(T, K)),
@@ -467,7 +467,7 @@ class test_that_velocity_direction_matches_motion_direction:
             *[  # Backward motion for bicycle model
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                         y=array([[0.0], [1.0]], shape=(T, K)),
                         heading=array(
@@ -498,7 +498,7 @@ class test_that_velocity_direction_matches_motion_direction:
             *[  # Forward motion for unicycle model
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                         y=array([[0.0], [0.0]], shape=(T, K)),
                         heading=array([[0.0], [0.0]], shape=(T, K)),
@@ -523,7 +523,7 @@ class test_that_velocity_direction_matches_motion_direction:
             *[  # Backward motion for unicycle model
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                         y=array([[0.0], [1.0]], shape=(T, K)),
                         heading=array(
@@ -644,7 +644,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[velocity * dt * t] for t in range(T)],
                             shape=(T, K := 1),
@@ -686,7 +686,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[velocity * dt * t] for t in range(T)], shape=(T, K := 1)
                         ),
@@ -777,12 +777,12 @@ class test_that_estimates_are_independent_across_obstacles:
             *[
                 (
                     estimator,
-                    base_history := data.obstacle_2d_poses(
+                    base_history := data.planar_obstacle_poses(
                         x=array([[0.0, 10.0], [1.0, 10.0]], shape=(T := 2, K := 2)),
                         y=array([[0.0, 0.0], [0.0, 0.0]], shape=(T, K)),
                         heading=array([[0.0, 0.0], [0.0, 0.0]], shape=(T, K)),
                     ),
-                    perturbed_history := data.obstacle_2d_poses(
+                    perturbed_history := data.planar_obstacle_poses(
                         x=array([[0.0, 15.0], [1.0, 20.0]], shape=(T, K)),
                         y=array([[0.0, 5.0], [0.0, 10.0]], shape=(T, K)),
                         heading=array([[0.0, 0.5], [0.0, 1.0]], shape=(T, K)),
@@ -931,7 +931,7 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
                 acceleration=acceleration,
                 steering=steering,
             )
-            history = data.obstacle_2d_poses(
+            history = data.planar_obstacle_poses(
                 x=array(trajectory.positions.x(), shape=(T, 1)),
                 y=array(trajectory.positions.y(), shape=(T, 1)),
                 heading=array(trajectory.heading(), shape=(T, 1)),
@@ -1048,7 +1048,7 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
             trajectory = trajectory_for(
                 linear_velocity=linear_velocity, angular_velocity=angular_velocity
             )
-            history = data.obstacle_2d_poses(
+            history = data.planar_obstacle_poses(
                 x=array(trajectory.positions.x(), shape=(T, 1)),
                 y=array(trajectory.positions.y(), shape=(T, 1)),
                 heading=array(trajectory.heading(), shape=(T, 1)),
@@ -1140,7 +1140,7 @@ class test_that_estimates_are_missing_when_obstacle_is_missing:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [0.0, 0.0, 10.0],
@@ -1279,7 +1279,7 @@ class test_that_estimator_does_not_mutate_history:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[np.nan, 2.0]], shape=(T := 1, K := 2)),
                         y=array([[3.0, 4.0]], shape=(T, K)),
                         heading=array([[0.5, 1.0]], shape=(T, K)),

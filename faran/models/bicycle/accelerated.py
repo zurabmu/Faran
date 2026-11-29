@@ -39,7 +39,7 @@ from faran.filters import (
     JaxUnscentedKalmanFilter,
     jax_kalman_filter,
 )
-from faran.obstacles import JaxObstacle2dPoses
+from faran.obstacles import JaxPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
 from faran.models.accelerated import invalid_obstacle_filter_from
 
@@ -492,8 +492,8 @@ class JaxBicycleObstacleStateSequences:
     ) -> Float[JaxArray, f"T {BICYCLE_ESTIMATION_D_X} {BICYCLE_ESTIMATION_D_X} K"]:
         return self._covariance
 
-    def pose(self) -> JaxObstacle2dPoses:
-        return JaxObstacle2dPoses.create(
+    def pose(self) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.create(
             x=self.x_array,
             y=self.y_array,
             heading=self.heading_array,
@@ -541,6 +541,19 @@ class JaxBicycleObstacleStateSequences:
     @cached_property
     def _numpy_array(self) -> Float[Array, "T BicycleEstimationD_x K"]:
         return np.asarray(self._array)
+
+
+@dataclass(frozen=True)
+class JaxBicycleObstaclePredictionCreator:
+    """Creates planar pose predictions from predicted bicycle obstacle states."""
+
+    def __call__(
+        self, *, states: JaxBicycleObstacleStateSequences
+    ) -> JaxPlanarObstaclePoses:
+        return states.pose()
+
+    def empty(self, *, horizon: int) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.empty(horizon=horizon)
 
 
 @jaxtyped

@@ -19,7 +19,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[5.0, 10.0]], shape=(T := 1, K := 2)),
                         y=array([[3.0, 7.0]], shape=(T, K)),
                         heading=array([[0.5, 1.0]], shape=(T, K)),
@@ -85,13 +85,13 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
         tolerance = 1e-10
         histories = [
             # One historical state.
-            data.obstacle_2d_poses(
+            data.planar_obstacle_poses(
                 x=array([[0.0]], shape=(T := 1, K := 1)),
                 y=array([[0.0]], shape=(T, K)),
                 heading=array([[0.0]], shape=(T, K)),
             ),
             # Two historical states.
-            history := data.obstacle_2d_poses(
+            history := data.planar_obstacle_poses(
                 x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                 y=array([[0.0], [0.0]], shape=(T, K)),
                 heading=array([[0.0], [0.0]], shape=(T, K)),
@@ -134,7 +134,7 @@ class test_that_finite_difference_estimators_return_none_covariance:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0, 1.0], [0.5, 1.5]], shape=(T := 2, K := 2)),
                         y=array([[0.0, 0.0], [0.5, 0.5]], shape=(T, K)),
                         heading=array([[0.7, 0.7], [0.7, 0.7]], shape=(T, K)),
@@ -192,7 +192,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
                 y[missing_at] = np.nan
                 heading[missing_at] = np.nan
 
-            return data.obstacle_2d_poses(
+            return data.planar_obstacle_poses(
                 x=array(x, shape=(T, K)),
                 y=array(y, shape=(T, K)),
                 heading=array(heading, shape=(T, K)),
@@ -351,7 +351,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             *[  # Sufficient states for pose
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[np.nan], [np.nan], [2.0]],
                             shape=(T := 3, K := 1),
@@ -388,7 +388,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             *[  # Sufficient states for velocities
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[np.nan], [1.0], [2.0]], shape=(T := 3, K := 1)),
                         y=array([[np.nan], [0.0], [0.0]], shape=(T, K)),
                         heading=array([[np.nan], [0.0], [np.pi / 16]], shape=(T, K)),
@@ -424,7 +424,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                 estimator := model.bicycle.estimator.finite_difference(
                     time_step_size=dt, wheelbase=1.0
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array(
                         [[np.nan], [1.0], [2.0], [4.0]],
                         shape=(T := 4, K := 1),

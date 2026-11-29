@@ -9,12 +9,14 @@ from faran.models.integrator import (
 from faran.models.bicycle import (
     NumPyBicycleModel,
     NumPyBicycleObstacleModel,
+    NumPyBicycleObstaclePredictionCreator,
     NumPyFiniteDifferenceBicycleStateEstimator,
     NumPyKfBicycleStateEstimator,
 )
 from faran.models.unicycle import (
     NumPyUnicycleModel,
     NumPyUnicycleObstacleModel,
+    NumPyUnicycleObstaclePredictionCreator,
     NumPyFiniteDifferenceUnicycleStateEstimator,
     NumPyKfUnicycleStateEstimator,
 )
@@ -34,6 +36,7 @@ class model:
     class bicycle:
         dynamical: Final = NumPyBicycleModel.create
         obstacle: Final = NumPyBicycleObstacleModel.unscented
+        obstacle_prediction: Final = NumPyBicycleObstaclePredictionCreator
 
         class estimator:
             finite_difference: Final = NumPyFiniteDifferenceBicycleStateEstimator.create
@@ -43,6 +46,7 @@ class model:
     class unicycle:
         dynamical: Final = NumPyUnicycleModel.create
         obstacle: Final = NumPyUnicycleObstacleModel.unscented
+        obstacle_prediction: Final = NumPyUnicycleObstaclePredictionCreator
 
         class estimator:
             finite_difference: Final = (

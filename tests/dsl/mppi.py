@@ -20,10 +20,10 @@ type NumPyState = types.numpy.simple.State
 type NumPyStateBatch = types.numpy.simple.StateBatch
 type NumPyControlInputSequence = types.numpy.simple.ControlInputSequence
 type NumPyControlInputBatch = types.numpy.simple.ControlInputBatch
-type NumPySampledObstacle2dPoses = types.numpy.SampledObstacle2dPoses
+type NumPySampledPlanarObstaclePoses = types.numpy.SampledPlanarObstaclePoses
 type NumPyObstacleIds = types.numpy.ObstacleIds
-type NumPyObstacle2dPosesForTimeStep = types.numpy.Obstacle2dPosesForTimeStep
-type NumPyObstacle2dPoses = types.numpy.Obstacle2dPoses
+type NumPyPlanarObstaclePosesForTimeStep = types.numpy.PlanarObstaclePosesForTimeStep
+type NumPyPlanarObstaclePoses = types.numpy.PlanarObstaclePoses
 type NumPySimpleObstacleStates = types.numpy.simple.ObstacleStates
 type NumPyDistance = types.numpy.Distance
 type NumPyBoundaryDistance = types.numpy.BoundaryDistance
@@ -32,10 +32,10 @@ type JaxState = types.jax.simple.State
 type JaxStateBatch = types.jax.simple.StateBatch
 type JaxControlInputSequence = types.jax.simple.ControlInputSequence
 type JaxControlInputBatch = types.jax.simple.ControlInputBatch
-type JaxSampledObstacle2dPoses = types.jax.SampledObstacle2dPoses
+type JaxSampledPlanarObstaclePoses = types.jax.SampledPlanarObstaclePoses
 type JaxObstacleIds = types.jax.ObstacleIds
-type JaxObstacle2dPosesForTimeStep = types.jax.Obstacle2dPosesForTimeStep
-type JaxObstacle2dPoses = types.jax.Obstacle2dPoses
+type JaxPlanarObstaclePosesForTimeStep = types.jax.PlanarObstaclePosesForTimeStep
+type JaxPlanarObstaclePoses = types.jax.PlanarObstaclePoses
 type JaxSimpleObstacleStates = types.jax.simple.ObstacleStates
 type JaxDistance = types.jax.Distance
 type JaxBoundaryDistance = types.jax.BoundaryDistance
@@ -87,14 +87,14 @@ class numpy:
         return types.numpy.simple.obstacle_states_for_time_step.create(array=array)
 
     @staticmethod
-    def obstacle_2d_poses(
+    def planar_obstacle_poses(
         *,
         x: Float[Array, "T K"],
         y: Float[Array, "T K"],
         heading: Float[Array, "T K"] | None = None,
         covariance: Float[Array, "T D_o D_o K"] | None = None,
-    ) -> NumPyObstacle2dPoses:
-        return types.numpy.obstacle_2d_poses.create(
+    ) -> NumPyPlanarObstaclePoses:
+        return types.numpy.planar_obstacle_poses.create(
             x=x,
             y=y,
             heading=heading if heading is not None else np.zeros_like(x),
@@ -102,26 +102,26 @@ class numpy:
         )
 
     @staticmethod
-    def obstacle_2d_poses_for_time_step(
+    def planar_obstacle_poses_for_time_step(
         *,
         x: Float[Array, " K"],
         y: Float[Array, " K"],
         heading: Float[Array, " K"] | None = None,
-    ) -> NumPyObstacle2dPosesForTimeStep:
-        return types.numpy.obstacle_2d_poses_for_time_step.create(
+    ) -> NumPyPlanarObstaclePosesForTimeStep:
+        return types.numpy.planar_obstacle_poses_for_time_step.create(
             x=x,
             y=y,
             heading=heading if heading is not None else np.zeros_like(x),
         )
 
     @staticmethod
-    def obstacle_2d_pose_samples(
+    def planar_obstacle_pose_samples(
         *,
         x: Float[Array, "T K N"],
         y: Float[Array, "T K N"],
         heading: Float[Array, "T K N"] | None = None,
-    ) -> NumPySampledObstacle2dPoses:
-        return types.numpy.obstacle_2d_poses.sampled(
+    ) -> NumPySampledPlanarObstaclePoses:
+        return types.numpy.planar_obstacle_poses.sampled(
             x=x,
             y=y,
             heading=heading if heading is not None else np.zeros_like(x),
@@ -186,14 +186,14 @@ class jax:
         return types.jax.simple.obstacle_states_for_time_step.create(array=array)
 
     @staticmethod
-    def obstacle_2d_poses(
+    def planar_obstacle_poses(
         *,
         x: 'Float[Array, "T K"] | Float[JaxArray, "T K"]',
         y: 'Float[Array, "T K"] | Float[JaxArray, "T K"]',
         heading: 'Float[Array, "T K"] | Float[JaxArray, "T K"] | None' = None,
         covariance: 'Float[Array, "T D_o D_o K"] | Float[JaxArray, f"T {D_O} {D_O} K"] | None' = None,
-    ) -> JaxObstacle2dPoses:
-        return types.jax.obstacle_2d_poses.create(
+    ) -> JaxPlanarObstaclePoses:
+        return types.jax.planar_obstacle_poses.create(
             x=x,
             y=y,
             heading=heading if heading is not None else jnp.zeros_like(x),
@@ -201,26 +201,26 @@ class jax:
         )
 
     @staticmethod
-    def obstacle_2d_poses_for_time_step(
+    def planar_obstacle_poses_for_time_step(
         *,
         x: 'Float[Array, " K"] | Float[JaxArray, " K"]',
         y: 'Float[Array, " K"] | Float[JaxArray, " K"]',
         heading: 'Float[Array, " K"] | Float[JaxArray, " K"] | None' = None,
-    ) -> JaxObstacle2dPosesForTimeStep:
-        return types.jax.obstacle_2d_poses_for_time_step.create(
+    ) -> JaxPlanarObstaclePosesForTimeStep:
+        return types.jax.planar_obstacle_poses_for_time_step.create(
             x=x,
             y=y,
             heading=heading if heading is not None else jnp.zeros_like(x),
         )
 
     @staticmethod
-    def obstacle_2d_pose_samples(
+    def planar_obstacle_pose_samples(
         *,
         x: 'Float[Array, "T K N"] | Float[JaxArray, "T K N"]',
         y: 'Float[Array, "T K N"] | Float[JaxArray, "T K N"]',
         heading: 'Float[Array, "T K N"] | Float[JaxArray, "T K N"] | None' = None,
-    ) -> JaxSampledObstacle2dPoses:
-        return types.jax.obstacle_2d_poses.sampled(
+    ) -> JaxSampledPlanarObstaclePoses:
+        return types.jax.planar_obstacle_poses.sampled(
             x=x,
             y=y,
             heading=heading if heading is not None else jnp.zeros_like(x),

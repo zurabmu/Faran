@@ -479,13 +479,13 @@ class test_that_cost_increases_with_weight:
                 create_cost := partial(
                     lambda weight, *, expected_states: costs.safety.collision(
                         obstacle_states=stubs.ObstacleStateProvider.returns(
-                            obstacle_states := data.obstacle_2d_poses(
+                            obstacle_states := data.planar_obstacle_poses(
                                 x=np.random.uniform(size=(T := 3, K := 3)),
                                 y=np.random.uniform(size=(T, K)),
                             )
                         ),
                         sampler=stubs.ObstacleStateSampler.returns(
-                            obstacle_state_samples := data.obstacle_2d_pose_samples(
+                            obstacle_state_samples := data.planar_obstacle_pose_samples(
                                 x=np.random.uniform(size=(T, K, N := 1)),
                                 y=np.random.uniform(size=(T, K, N)),
                             ),
@@ -876,13 +876,13 @@ class test_that_collision_cost_decreases_with_distance:
             (
                 cost := costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=np.random.uniform(size=(T := 4, K := 1)),
                             y=np.random.uniform(size=(T, K)),
                         )
                     ),
                     sampler=stubs.ObstacleStateSampler.returns(
-                        obstacle_state_samples := data.obstacle_2d_pose_samples(
+                        obstacle_state_samples := data.planar_obstacle_pose_samples(
                             x=np.random.uniform(size=(T, K, N := 1)),
                             y=np.random.uniform(size=(T, K, N)),
                         ),
@@ -988,13 +988,13 @@ class test_that_collision_cost_uses_different_thresholds_for_different_parts:
             (
                 cost := costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=np.random.uniform(size=(T := 4, K := 1)),
                             y=np.random.uniform(size=(T, K)),
                         )
                     ),
                     sampler=stubs.ObstacleStateSampler.returns(
-                        obstacle_state_samples := data.obstacle_2d_pose_samples(
+                        obstacle_state_samples := data.planar_obstacle_pose_samples(
                             x=np.random.uniform(size=(T, K, N := 1)),
                             y=np.random.uniform(size=(T, K, N)),
                         ),
@@ -1068,13 +1068,13 @@ class test_that_collision_cost_is_zero_when_no_obstacles_are_present:
             (
                 cost := costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=np.random.uniform(size=(T := 2, K := 0)),
                             y=np.random.uniform(size=(T, K)),
                         )
                     ),
                     sampler=stubs.ObstacleStateSampler.returns(
-                        obstacle_state_samples := data.obstacle_2d_pose_samples(
+                        obstacle_state_samples := data.planar_obstacle_pose_samples(
                             x=np.random.uniform(size=(T, K, N := 1)),
                             y=np.random.uniform(size=(T, K, N)),
                         ),
@@ -1100,13 +1100,13 @@ class test_that_collision_cost_is_zero_when_no_obstacles_are_present:
                 (
                     cost := costs.safety.collision(
                         obstacle_states=stubs.ObstacleStateProvider.returns(
-                            obstacle_states := data.obstacle_2d_poses(
+                            obstacle_states := data.planar_obstacle_poses(
                                 x=np.random.uniform(size=(T := 2, K := 0)),
                                 y=np.random.uniform(size=(T, K)),
                             )
                         ),
                         sampler=stubs.ObstacleStateSampler.returns(
-                            obstacle_state_samples := data.obstacle_2d_pose_samples(
+                            obstacle_state_samples := data.planar_obstacle_pose_samples(
                                 x=np.random.uniform(size=(T, K, N := 1)),
                                 y=np.random.uniform(size=(T, K, N)),
                             ),
@@ -1187,7 +1187,7 @@ class test_that_collision_cost_with_uncertainty_is_consistent_with_deterministic
                 ),
                 create_cost := lambda metric, variance: costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=(rng := np.random.default_rng(seed=42)).uniform(
                                 low=-1.0, high=1.0, size=(T := 10, K := 5)
                             ),
@@ -1365,7 +1365,7 @@ class test_that_collision_cost_increases_with_higher_variance_in_obstacle_state_
                 ),
                 create_cost := lambda variance: costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=(rng := np.random.default_rng(seed=42)).uniform(
                                 low=-1.0, high=1.0, size=(T := 10, K := 5)
                             ),
@@ -1479,7 +1479,7 @@ class test_that_collision_cost_increases_linearly_with_weight:
                 ),
                 create_cost := lambda weight: costs.safety.collision(
                     obstacle_states=stubs.ObstacleStateProvider.returns(
-                        obstacle_states := data.obstacle_2d_poses(
+                        obstacle_states := data.planar_obstacle_poses(
                             x=(rng := np.random.default_rng(seed=42)).uniform(
                                 low=-1.0, high=1.0, size=(T := 10, K := 5)
                             ),
@@ -1768,3 +1768,93 @@ class test_that_preference_cost_is_uniform_across_timesteps:
         assert all(np.allclose(J[:, m], J[0, m], rtol=1e-6) for m in range(M)), (
             f"Cost should be uniform across timesteps. Got: {J}"
         )
+
+
+class test_that_goal_cost_increases_with_distance_to_goal:
+    @staticmethod
+    def cases(data, costs, types) -> Sequence[tuple]:
+        return [
+            (
+                cost := costs.goal(
+                    goal=(x_g := 1.0, y_g := 2.0),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :], y=states.array[:, 1, :]
+                    ),
+                    weight=1.0,
+                    terminal_weight=0.0,
+                ),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 2, M := 3))
+                ),
+                states := data.state_batch(
+                    array(
+                        [[[x_g, x_g, x_g + 3.0], [y_g, y_g + 1.0, y_g]]],
+                        shape=(T, D_x := 2, M),
+                    )
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "inputs", "states"],
+        numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
+    )
+    def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
+        self,
+        cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
+        inputs: ControlInputBatchT,
+        states: StateBatchT,
+    ) -> None:
+        at_goal, near_goal, far_from_goal = np.asarray(
+            cost(inputs=inputs, states=states)
+        )[0]
+
+        assert at_goal < near_goal < far_from_goal
+
+
+class test_that_goal_cost_adds_terminal_weight_at_last_time_step:
+    @staticmethod
+    def cases(data, costs, types) -> Sequence[tuple]:
+        def goal_cost(*, terminal_weight: float):
+            return costs.goal(
+                goal=(0.0, 0.0),
+                position_extractor=lambda states: types.positions(
+                    x=states.array[:, 0, :], y=states.array[:, 1, :]
+                ),
+                weight=1.0,
+                terminal_weight=terminal_weight,
+            )
+
+        return [
+            (
+                cost := goal_cost(terminal_weight=0.0),
+                cost_with_terminal_weight := goal_cost(terminal_weight=100.0),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 3, D_u := 2, M := 1))
+                ),
+                states := data.state_batch(
+                    np.tile(array([[2.0], [0.0]], shape=(D_x := 2, M)), (T, 1, 1))
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "cost_with_terminal_weight", "inputs", "states"],
+        numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
+    )
+    def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
+        self,
+        cost: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
+        cost_with_terminal_weight: CostFunction[
+            ControlInputBatchT, StateBatchT, CostsT
+        ],
+        inputs: ControlInputBatchT,
+        states: StateBatchT,
+    ) -> None:
+        J = np.asarray(cost(inputs=inputs, states=states))
+        J_terminal = np.asarray(cost_with_terminal_weight(inputs=inputs, states=states))
+
+        assert np.allclose(J_terminal[:-1], J[:-1])
+        assert np.all(J_terminal[-1] > J[-1])

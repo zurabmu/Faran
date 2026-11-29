@@ -70,9 +70,9 @@ class JaxHaltonSplineSampler[
         standard_deviation: StandardDeviationDescription,
         rollout_count: int,
         knot_count: int,
-        to_batch: JaxControlInputBatchCreator,
+        to_batch: JaxControlInputBatchCreator[B],
         seed: int,
-    ) -> "JaxHaltonSplineSampler":
+    ) -> "JaxHaltonSplineSampler[B]":
         """Creates a sampler generating temporally smooth perturbations using Halton
         sequences and cubic splines around the specified control input sequence.
 

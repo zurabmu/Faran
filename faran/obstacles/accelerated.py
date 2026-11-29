@@ -20,7 +20,7 @@ from faran.types import (
     JaxObstacleOrientations,
     JaxObstacleOrientationsForTimeStep,
 )
-from faran.obstacles.basic import NumPyObstacle2dPosesForTimeStep
+from faran.obstacles.basic import NumPyPlanarObstaclePosesForTimeStep
 
 from numtypes import D
 from jaxtyping import Array as JaxArray, Float
@@ -34,8 +34,8 @@ ObstacleCovarianceArray = Float[JaxArray, f"T {D_O} {D_O} K"]
 @jaxtyped
 @pytree
 @dataclass(kw_only=True, frozen=True)
-class JaxSampledObstacle2dPoses(JaxSampledObstacleStates):
-    """Sampled 2D poses (x, y, heading) with shape (T, POSE_D_O, K, N)."""
+class JaxSampledPlanarObstaclePoses(JaxSampledObstacleStates):
+    """Sampled planar poses (x, y, heading) with shape (T, POSE_D_O, K, N)."""
 
     _x: Float[JaxArray, "T K N"]
     _y: Float[JaxArray, "T K N"]
@@ -47,8 +47,8 @@ class JaxSampledObstacle2dPoses(JaxSampledObstacleStates):
         x: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
         y: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
         heading: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
-    ) -> "JaxSampledObstacle2dPoses":
-        return JaxSampledObstacle2dPoses(
+    ) -> "JaxSampledPlanarObstaclePoses":
+        return JaxSampledPlanarObstaclePoses(
             _x=jnp.asarray(x), _y=jnp.asarray(y), _heading=jnp.asarray(heading)
         )
 
@@ -70,8 +70,8 @@ class JaxSampledObstacle2dPoses(JaxSampledObstacleStates):
     def headings(self) -> JaxSampledObstacleHeadings:
         return JaxSampledObstacleHeadings.create(heading=self._heading)
 
-    def at(self, *, time_step: int, sample: int) -> "JaxObstacle2dPosesForTimeStep":
-        return JaxObstacle2dPosesForTimeStep.create(
+    def at(self, *, time_step: int, sample: int) -> "JaxPlanarObstaclePosesForTimeStep":
+        return JaxPlanarObstaclePosesForTimeStep.create(
             x=self._x[time_step, :, sample],
             y=self._y[time_step, :, sample],
             heading=self._heading[time_step, :, sample],
@@ -121,8 +121,8 @@ class JaxSampledObstacle2dPoses(JaxSampledObstacleStates):
 @jaxtyped
 @pytree
 @dataclass(kw_only=True, frozen=True)
-class JaxObstacle2dPositions(JaxObstaclePositions):
-    """2D positions (x, y) with shape (T, 2, K)."""
+class JaxPlanarObstaclePositions(JaxObstaclePositions):
+    """Planar positions (x, y) with shape (T, 2, K)."""
 
     _x: Float[JaxArray, "T K"]
     _y: Float[JaxArray, "T K"]
@@ -130,8 +130,8 @@ class JaxObstacle2dPositions(JaxObstaclePositions):
     @staticmethod
     def create(
         *, x: Float[JaxArray, "T K"], y: Float[JaxArray, "T K"]
-    ) -> "JaxObstacle2dPositions":
-        return JaxObstacle2dPositions(_x=x, _y=y)
+    ) -> "JaxPlanarObstaclePositions":
+        return JaxPlanarObstaclePositions(_x=x, _y=y)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 2 K"]:
         return self._numpy_array
@@ -164,8 +164,8 @@ class JaxObstacle2dPositions(JaxObstaclePositions):
 @jaxtyped
 @pytree
 @dataclass(kw_only=True, frozen=True)
-class JaxObstacle2dPositionsForTimeStep(JaxObstaclePositionsForTimeStep):
-    """2D positions (x, y) for a single time step with shape (2, K)."""
+class JaxPlanarObstaclePositionsForTimeStep(JaxObstaclePositionsForTimeStep):
+    """Planar positions (x, y) for a single time step with shape (2, K)."""
 
     _x: Float[JaxArray, " K"]
     _y: Float[JaxArray, " K"]
@@ -173,8 +173,8 @@ class JaxObstacle2dPositionsForTimeStep(JaxObstaclePositionsForTimeStep):
     @staticmethod
     def create(
         *, x: Float[JaxArray, " K"], y: Float[JaxArray, " K"]
-    ) -> "JaxObstacle2dPositionsForTimeStep":
-        return JaxObstacle2dPositionsForTimeStep(_x=x, _y=y)
+    ) -> "JaxPlanarObstaclePositionsForTimeStep":
+        return JaxPlanarObstaclePositionsForTimeStep(_x=x, _y=y)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "2 K"]:
         return self._numpy_array
@@ -279,13 +279,13 @@ class JaxObstacleHeadingsForTimeStep(JaxObstacleOrientationsForTimeStep):
 @jaxtyped
 @pytree
 @dataclass(kw_only=True, frozen=True)
-class JaxObstacle2dPoses(
+class JaxPlanarObstaclePoses(
     JaxObstacleStates[
-        JaxSampledObstacle2dPoses,
-        "JaxObstacle2dPosesForTimeStep",
+        JaxSampledPlanarObstaclePoses,
+        "JaxPlanarObstaclePosesForTimeStep",
     ]
 ):
-    """2D poses (x, y, heading) with shape (T, POSE_D_O, K)."""
+    """Planar poses (x, y, heading) with shape (T, POSE_D_O, K)."""
 
     _x: Float[JaxArray, "T K"]
     _y: Float[JaxArray, "T K"]
@@ -293,11 +293,11 @@ class JaxObstacle2dPoses(
     _covariance: ObstacleCovarianceArray | None = None
 
     @staticmethod
-    def empty(*, horizon: int, obstacle_count: int = 0) -> "JaxObstacle2dPoses":
+    def empty(*, horizon: int, obstacle_count: int = 0) -> "JaxPlanarObstaclePoses":
         """Creates obstacle states for zero obstacles over the given time horizon."""
         empty = jnp.full((horizon, obstacle_count), fill_value=jnp.nan)
 
-        return JaxObstacle2dPoses.create(x=empty, y=empty, heading=empty)
+        return JaxPlanarObstaclePoses.create(x=empty, y=empty, heading=empty)
 
     @staticmethod
     def sampled(  # type: ignore
@@ -305,14 +305,14 @@ class JaxObstacle2dPoses(
         x: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
         y: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
         heading: Float[Array, "T K N"] | Float[JaxArray, "T K N"],
-    ) -> JaxSampledObstacle2dPoses:
-        return JaxSampledObstacle2dPoses.create(
+    ) -> JaxSampledPlanarObstaclePoses:
+        return JaxSampledPlanarObstaclePoses.create(
             x=jnp.asarray(x), y=jnp.asarray(y), heading=jnp.asarray(heading)
         )
 
     @staticmethod
-    def wrap(array: Float[JaxArray, f"T {D_O} K"]) -> "JaxObstacle2dPoses":
-        return JaxObstacle2dPoses.create(
+    def wrap(array: Float[JaxArray, f"T {D_O} K"]) -> "JaxPlanarObstaclePoses":
+        return JaxPlanarObstaclePoses.create(
             x=array[:, 0, :], y=array[:, 1, :], heading=array[:, 2, :]
         )
 
@@ -323,8 +323,8 @@ class JaxObstacle2dPoses(
         y: Float[Array, "T K"] | Float[JaxArray, "T K"],
         heading: Float[Array, "T K"] | Float[JaxArray, "T K"],
         covariance: Float[Array, "T D_o D_o K"] | ObstacleCovarianceArray | None = None,
-    ) -> "JaxObstacle2dPoses":
-        return JaxObstacle2dPoses(
+    ) -> "JaxPlanarObstaclePoses":
+        return JaxPlanarObstaclePoses(
             _x=jnp.asarray(x),
             _y=jnp.asarray(y),
             _heading=jnp.asarray(heading),
@@ -333,8 +333,8 @@ class JaxObstacle2dPoses(
 
     @staticmethod
     def of_states(
-        obstacle_states: Sequence["JaxObstacle2dPosesForTimeStep"],
-    ) -> "JaxObstacle2dPoses":
+        obstacle_states: Sequence["JaxPlanarObstaclePosesForTimeStep"],
+    ) -> "JaxPlanarObstaclePoses":
         assert len(obstacle_states) > 0, "Obstacle states sequence must not be empty."
 
         K = max(states.count for states in obstacle_states)
@@ -346,7 +346,7 @@ class JaxObstacle2dPoses(
         y = jnp.stack([pad(states.y_array) for states in obstacle_states])
         heading = jnp.stack([pad(states.heading_array) for states in obstacle_states])
 
-        return JaxObstacle2dPoses.create(x=x, y=y, heading=heading)
+        return JaxPlanarObstaclePoses.create(x=x, y=y, heading=heading)
 
     @staticmethod
     def for_time_step(
@@ -355,14 +355,14 @@ class JaxObstacle2dPoses(
         y: Float[Array, " K"] | Float[JaxArray, " K"],
         heading: Float[Array, " K"] | Float[JaxArray, " K"],
         device: Device = "cpu",
-    ) -> "JaxObstacle2dPosesForTimeStep":
+    ) -> "JaxPlanarObstaclePosesForTimeStep":
         """Creates obstacle states for a single time step.
 
         Note:
             Since the common case is to further process this data on the CPU first,
             the default device is set to "cpu".
         """
-        return JaxObstacle2dPosesForTimeStep.create(
+        return JaxPlanarObstaclePosesForTimeStep.create(
             x=place(x, device=device),
             y=place(y, device=device),
             heading=place(heading, device=device),
@@ -383,24 +383,24 @@ class JaxObstacle2dPoses(
     def covariance(self) -> Float[Array, "T D_o D_o K"] | None:
         return np.asarray(self._covariance) if self._covariance is not None else None
 
-    def positions(self) -> JaxObstacle2dPositions:
-        return JaxObstacle2dPositions.create(x=self._x, y=self._y)
+    def positions(self) -> JaxPlanarObstaclePositions:
+        return JaxPlanarObstaclePositions.create(x=self._x, y=self._y)
 
     def headings(self) -> JaxObstacleHeadings:
         return JaxObstacleHeadings.create(heading=self._heading)
 
-    def single(self) -> JaxSampledObstacle2dPoses:
-        return JaxSampledObstacle2dPoses.create(
+    def single(self) -> JaxSampledPlanarObstaclePoses:
+        return JaxSampledPlanarObstaclePoses.create(
             x=self._x[..., jnp.newaxis],
             y=self._y[..., jnp.newaxis],
             heading=self._heading[..., jnp.newaxis],
         )
 
-    def last(self) -> "JaxObstacle2dPosesForTimeStep":
+    def last(self) -> "JaxPlanarObstaclePosesForTimeStep":
         return self.at(time_step=self.horizon - 1)
 
-    def at(self, time_step: int) -> "JaxObstacle2dPosesForTimeStep":
-        return JaxObstacle2dPosesForTimeStep.create(
+    def at(self, time_step: int) -> "JaxPlanarObstaclePosesForTimeStep":
+        return JaxPlanarObstaclePosesForTimeStep.create(
             x=self._x[time_step],
             y=self._y[time_step],
             heading=self._heading[time_step],
@@ -450,8 +450,10 @@ class JaxObstacle2dPoses(
 @jaxtyped
 @pytree
 @dataclass(kw_only=True, frozen=True)
-class JaxObstacle2dPosesForTimeStep(JaxObstacleStatesForTimeStep[JaxObstacle2dPoses]):
-    """2D poses (x, y, heading) for a single time step."""
+class JaxPlanarObstaclePosesForTimeStep(
+    JaxObstacleStatesForTimeStep[JaxPlanarObstaclePoses]
+):
+    """Planar poses (x, y, heading) for a single time step."""
 
     _x: Float[JaxArray, " K"]
     _y: Float[JaxArray, " K"]
@@ -460,8 +462,8 @@ class JaxObstacle2dPosesForTimeStep(JaxObstacleStatesForTimeStep[JaxObstacle2dPo
     @staticmethod
     def wrap(
         array: Float[Array, f"{D_O} K"] | Float[JaxArray, f"{D_O} K"],
-    ) -> "JaxObstacle2dPosesForTimeStep":
-        return JaxObstacle2dPosesForTimeStep.create(
+    ) -> "JaxPlanarObstaclePosesForTimeStep":
+        return JaxPlanarObstaclePosesForTimeStep.create(
             x=array[0, :], y=array[1, :], heading=array[2, :]
         )
 
@@ -471,17 +473,17 @@ class JaxObstacle2dPosesForTimeStep(JaxObstacleStatesForTimeStep[JaxObstacle2dPo
         x: Float[Array, " K"] | Float[JaxArray, " K"],
         y: Float[Array, " K"] | Float[JaxArray, " K"],
         heading: Float[Array, " K"] | Float[JaxArray, " K"],
-    ) -> "JaxObstacle2dPosesForTimeStep":
+    ) -> "JaxPlanarObstaclePosesForTimeStep":
 
-        return JaxObstacle2dPosesForTimeStep(
+        return JaxPlanarObstaclePosesForTimeStep(
             _x=jnp.asarray(x), _y=jnp.asarray(y), _heading=jnp.asarray(heading)
         )
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "D_o K"]:
         return self._numpy_array
 
-    def numpy(self) -> NumPyObstacle2dPosesForTimeStep:
-        return NumPyObstacle2dPosesForTimeStep.create(
+    def numpy(self) -> NumPyPlanarObstaclePosesForTimeStep:
+        return NumPyPlanarObstaclePosesForTimeStep.create(
             x=np.asarray(self._x),
             y=np.asarray(self._y),
             heading=np.asarray(self._heading),
@@ -496,14 +498,14 @@ class JaxObstacle2dPosesForTimeStep(JaxObstacleStatesForTimeStep[JaxObstacle2dPo
     def heading(self) -> Float[Array, " K"]:
         return np.asarray(self._heading)
 
-    def positions(self) -> JaxObstacle2dPositionsForTimeStep:
-        return JaxObstacle2dPositionsForTimeStep.create(x=self._x, y=self._y)
+    def positions(self) -> JaxPlanarObstaclePositionsForTimeStep:
+        return JaxPlanarObstaclePositionsForTimeStep.create(x=self._x, y=self._y)
 
     def headings(self) -> JaxObstacleHeadingsForTimeStep:
         return JaxObstacleHeadingsForTimeStep.create(heading=self._heading)
 
-    def replicate(self, *, horizon: int) -> JaxObstacle2dPoses:
-        return JaxObstacle2dPoses.create(
+    def replicate(self, *, horizon: int) -> JaxPlanarObstaclePoses:
+        return JaxPlanarObstaclePoses.create(
             x=jnp.tile(self._x[jnp.newaxis, :], (horizon, 1)),
             y=jnp.tile(self._y[jnp.newaxis, :], (horizon, 1)),
             heading=jnp.tile(self._heading[jnp.newaxis, :], (horizon, 1)),

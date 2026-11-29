@@ -32,12 +32,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=np.empty((T_h := 0, K := 0)),
                         y=np.empty((T_h, K)),
                         heading=np.empty((T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.empty((T_p, K)),
                         y=np.empty((T_p, K)),
                         heading=np.empty((T_p, K)),
@@ -54,12 +54,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[x := -5.0]], shape=(T_h := 1, K := 1)),
                         y=array([[y := 2.0]], shape=(T_h, K)),
                         heading=array([[theta := 0.0]], shape=(T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), x),
                         y=np.full((T_p, K), y),
                         heading=np.full((T_p, K), theta),
@@ -78,7 +78,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[-1.0, 0.0], [0.0, 0.0], [1.0, 0.0]],
                             shape=(T_h := 3, K := 2),
@@ -89,7 +89,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                             shape=(T_h, K),
                         ),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [[2.0, 0.0], [3.0, 0.0], [4.0, 0.0], [5.0, 0.0]],
                             shape=(T_p, K),  # type: ignore
@@ -121,7 +121,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             [[-0.5, 0.0], [-1.0, 0.0], [-1.0, 0.0]],
                             shape=(T_h := 3, K := 2),
@@ -132,7 +132,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                             shape=(T_h, K),
                         ),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [[-1.0, 0.0], [-1.0, 0.0], [-1.0, 0.0], [-1.0, 0.0]],
                             shape=(T_p, K),
@@ -163,14 +163,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=np.empty((T_h := 0, K := 0)),
                         y=np.empty((T_h, K)),
                         heading=np.empty((T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.empty((T_p, K)),
                         y=np.empty((T_p, K)),
                         heading=np.empty((T_p, K)),
@@ -185,14 +185,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[x := 3.0]], shape=(T_h := 1, K := 1)),
                         y=array([[y := 2.0]], shape=(T_h, K)),
                         heading=array([[theta := np.pi / 4]], shape=(T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), x),
                         y=np.full((T_p, K), y),
                         heading=np.full((T_p, K), theta),
@@ -209,15 +209,15 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[-1.0], [4.0]], shape=(T_h := 2, K := 1)),
                         y=array([[2.0], [2.0]], shape=(T_h, K)),
                         heading=array([[0.0], [0.0]], shape=(T_h, K)),
                     ),
                     # x increases by 5.0 per step, y stays constant
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array([[9.0], [14.0], [19.0], [24.0]], shape=(T_p, K)),
                         y=np.full((T_p, K), 2.0),
                         heading=np.full((T_p, K), 0.0),
@@ -234,15 +234,15 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         y=array([[0.0], [5.0]], shape=(T_h, K)),
                         heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
                     ),
                     # y increases by 5.0 per step, x stays constant
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 0.0),
                         y=array([[10.0], [15.0], [20.0], [25.0]], shape=(T_p, K)),
                         heading=np.full((T_p, K), np.pi / 2),
@@ -259,15 +259,15 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         y=array([[1.0], [1.0]], shape=(T_h, K)),
                         heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
                     ),
                     # y increases by 5.0 per step, x stays constant
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 0.0),
                         y=np.full((T_p, K), 1.0),
                         heading=np.full((T_p, K), np.pi / 2),
@@ -284,9 +284,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # Obstacle 0 - v = 10 m/s, θ=0 (moving +x)
                         # Obstacle 1 - v = 10 m/s, θ=π/2 (moving +y)
                         # Obstacle 2 - v = 20 m/s, θ=π (moving -x)
@@ -300,7 +300,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                             shape=(T_h, K),
                         ),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [[2.0, 5.0, 6.0], [3.0, 5.0, 4.0], [4.0, 5.0, 2.0]],
                             shape=(T_p, K),
@@ -325,9 +325,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # v ≈ 9.9875 m/s (Δ pos = 1.0 and θ=0.05)
                         # ω = 0.5 rad/s (Δ θ = 0.05 rad per step)
                         x=array([[0.0], [1.0]], shape=(T_h := 2, K := 1)),
@@ -338,7 +338,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     # θ(t) = 0.05 * (t + 1) for t = 0, 1, 2, 3
                     # x(t+1) = x(t) + v * cos(θ(t)) * dt
                     # y(t+1) = y(t) + v * sin(θ(t)) * dt
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [
@@ -396,16 +396,16 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.8], [x_0 := 1.8]], shape=(T_h := 3, K := 1)),
                         y=array([[0.0], [0.0], [0.0]], shape=(T_h, K)),
                         heading=array([[0.0], [0.0], [0.0]], shape=(T_h, K)),
                     ),
                     # Current state: x=1.8, v=10, a=20, δ=0
                     # Bicycle model: x(t+1) = x(t) + v(t) * dt, v(t+1) = v(t) + a * dt
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [x_1 := x_0 + (v_0 := 10) * dt],
@@ -430,9 +430,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         # Heading is π/2 (pointing up), but vehicle moves down (negative y)
                         y=array([[0.0], [-1.0]], shape=(T_h, K)),
@@ -441,7 +441,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     # Speed estimation with projection onto heading:
                     # v = (Δx * cos(θ) + Δy * sin(θ)) / dt
                     # v = (0 * cos(π/2) + (-1) * sin(π/2)) / 0.1 = (-1) / 0.1 = -10 m/s
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 0.0),
                         y=array(
                             [
@@ -466,15 +466,15 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # x increases by 1.0 each step -> v = 10 m/s constant
                         x=array([[0.0], [1.0], [x_0 := 2.0]], shape=(T_h := 3, K := 1)),
                         y=array([[0.0], [0.0], [0.0]], shape=(T_h, K)),
                         heading=array([[0.0], [0.0], [0.0]], shape=(T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [x_0 + (v := 10.0) * dt * 1],
@@ -499,9 +499,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # x: 0 -> 1.2 -> 2.2 (Δx = 1.2, then 1.0)
                         # v_0 = 1.2/0.1 = 12, v_1 = 1.0/0.1 = 10 -> a = -20 m/s²
                         x=array([[0.0], [1.2], [x_0 := 2.2]], shape=(T_h := 3, K := 1)),
@@ -510,7 +510,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     ),
                     # Current state: x=2.2, v=10, a=-20, δ=0
                     # Vehicle slows down by 2 m/s each step
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [x_1 := x_0 + (v_0 := 10.0) * dt],
@@ -535,9 +535,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.bicycle.estimator.finite_difference(
                             time_step_size=dt, wheelbase=L
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # Vehicle pointing right (θ=0) but moving left (reverse)
                         # θ changes from 0.05 to 0.00
                         x=array([[0.0], [-1.0]], shape=(T_h := 2, K := 1)),
@@ -548,7 +548,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     # ω = (0.0 - 0.05) / 0.1 = -0.5 rad/s
                     # δ = arctan(L * ω / v) = arctan(1 * -0.5 / -10) = arctan(0.05) ≈ 0.05
                     # When reversing, negative ω with negative v gives positive steering
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [
@@ -610,14 +610,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=np.empty((T_h := 0, K := 0)),
                         y=np.empty((T_h, K)),
                         heading=np.empty((T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.empty((T_p, K)),
                         y=np.empty((T_p, K)),
                         heading=np.empty((T_p, K)),
@@ -630,14 +630,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[x := 3.0]], shape=(T_h := 1, K := 1)),
                         y=array([[y := 2.0]], shape=(T_h, K)),
                         heading=array([[theta := np.pi / 4]], shape=(T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), x),
                         y=np.full((T_p, K), y),
                         heading=np.full((T_p, K), theta),
@@ -650,15 +650,15 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[-1.0], [4.0]], shape=(T_h := 2, K := 1)),
                         y=array([[2.0], [2.0]], shape=(T_h, K)),
                         heading=array([[0.0], [0.0]], shape=(T_h, K)),
                     ),
                     # v = 50 m/s, ω = 0; x increases by 5.0 per step
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array([[9.0], [14.0], [19.0], [24.0]], shape=(T_p, K)),
                         y=np.full((T_p, K), 2.0),
                         heading=np.full((T_p, K), 0.0),
@@ -671,14 +671,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         y=array([[1.0], [1.0]], shape=(T_h, K)),
                         heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 0.0),
                         y=np.full((T_p, K), 1.0),
                         heading=np.full((T_p, K), np.pi / 2),
@@ -691,9 +691,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # Obstacle 0 - v = 10 m/s, θ=0 (moving +x)
                         # Obstacle 1 - v = 10 m/s, θ=π/2 (moving +y)
                         # Obstacle 2 - v = 20 m/s, θ=π (moving -x)
@@ -707,7 +707,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                             shape=(T_h, K),
                         ),
                     ),
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [[2.0, 5.0, 6.0], [3.0, 5.0, 4.0], [4.0, 5.0, 2.0]],
                             shape=(T_p, K),
@@ -726,9 +726,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # Δ pos = 2.0, θ = 0.05, estimate: v ≈ 19.975 m/s
                         # ω = 0.5 rad/s (Δ θ = 0.05 rad per step)
                         x=array([[x_0 := 0.0], [x_1 := 2.0]], shape=(T_h := 2, K := 1)),
@@ -739,7 +739,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         ),
                     ),
                     # Prediction: θ increases by 0.05 each step, path curves
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=array(
                             [
                                 [
@@ -801,16 +801,16 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # v = 0 (stationary position), ω = 1.0 rad/s
                         x=array([[5.0], [5.0]], shape=(T_h := 2, K := 1)),
                         y=array([[3.0], [3.0]], shape=(T_h, K)),
                         heading=array([[0.0], [0.1]], shape=(T_h, K)),  # ω * dt = 0.1
                     ),
                     # Position stays constant, only heading changes
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 5.0),
                         y=np.full((T_p, K), 3.0),
                         heading=array(
@@ -826,9 +826,9 @@ class test_that_obstacle_motion_is_predicted_correctly:
                         estimator=model.unicycle.estimator.finite_difference(
                             time_step_size=dt
                         ),
-                        prediction=prediction_creator.unicycle(),
+                        prediction=model.unicycle.obstacle_prediction(),
                     ),
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         # Heading is π/2 (pointing up), but vehicle moves down (negative y)
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         y=array([[0.0], [-1.0]], shape=(T_h, K)),
@@ -837,7 +837,7 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     # Speed estimation with projection onto heading:
                     # v = (Δx * cos(θ) + Δy * sin(θ)) / dt
                     # v = (0 * cos(π/2) + (-1) * sin(π/2)) / 0.1 = -10 m/s
-                    expected := data.obstacle_2d_poses(
+                    expected := data.planar_obstacle_poses(
                         x=np.full((T_p, K), 0.0),
                         y=array(
                             [
@@ -896,9 +896,9 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
                     estimator=model.bicycle.estimator.finite_difference(
                         time_step_size=dt, wheelbase=L
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                     y=array([[1.0], [1.0]], shape=(T_h, K)),
                     heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
@@ -913,9 +913,9 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
                     estimator=model.unicycle.estimator.finite_difference(
                         time_step_size=dt
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                     y=array([[1.0], [1.0]], shape=(T_h, K)),
                     heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
@@ -934,7 +934,7 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
                     ),
                     prediction=prediction_creator.integrator(),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                     y=array([[1.0], [1.0]], shape=(T_h, K)),
                     heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
@@ -985,10 +985,10 @@ class test_that_covariance_information_is_provided:
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     ),
                     prediction_horizon := T_p,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array([[0.0], [0.0]], shape=(T_h := 2, K := 1)),
                         y=array([[1.0], [1.0]], shape=(T_h, K)),
                         heading=array([[np.pi / 2], [np.pi / 2]], shape=(T_h, K)),
@@ -1104,12 +1104,12 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     prediction=prediction_creator.integrator(),
                     assumptions=lambda inputs: inputs.zeroed(at=(2,)),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array([[0.0, 0.0], [1.0, 0.0]], shape=(T_h := 2, K := 2)),
                     y=array([[0.0, -1.0], [1.0, 1.0]], shape=(T_h, K)),
                     heading=array([[0.0, np.pi / 2], [0.0, np.pi]], shape=(T_h, K)),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array(
                         [[2.0, 0.0], [3.0, 0.0], [4.0, 0.0], [5.0, 0.0]], shape=(T_p, K)
                     ),
@@ -1129,10 +1129,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.bicycle.estimator.finite_difference(
                         time_step_size=dt, wheelbase=L
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(steering_angle=True),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # v is estimated using projection: (1 * cos(0.05)) / 0.1 ≈ 9.9875
                     # With assumption: δ = 0, so heading stays constant
                     x=array([[0.0], [1.0]], shape=(T_h := 2, K := 1)),
@@ -1140,7 +1140,7 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     heading=array([[0.0], [0.05]], shape=(T_h, K)),
                 ),
                 # With zeroed steering: straight-line motion at heading=0.05
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array(
                         [
                             [1.0 + (v := 1.0 * np.cos(0.05) / dt) * np.cos(0.05) * dt],
@@ -1171,10 +1171,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.bicycle.estimator.finite_difference(
                         time_step_size=dt, wheelbase=L
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(acceleration=True),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # History shows acceleration: v_0 = 8 m/s, v_1 = 10 m/s, a = 20 m/s²
                     # But with zeroed acceleration, continues at v = 10 m/s
                     x=array([[0.0], [0.8], [x_0 := 1.8]], shape=(T_h := 3, K := 1)),
@@ -1182,7 +1182,7 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     heading=array([[0.0], [0.0], [0.0]], shape=(T_h, K)),
                 ),
                 # With zeroed acceleration: constant velocity v = 10 m/s
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array(
                         [
                             [x_0 + (v := 10.0) * dt * 1],
@@ -1205,12 +1205,12 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.bicycle.estimator.finite_difference(
                         time_step_size=dt, wheelbase=L
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(
                         acceleration=True, steering_angle=True
                     ),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # History shows: accelerating and turning
                     # Speed at last step: v = (1.0 * cos(0.05)) / 0.1 ≈ 9.9875 m/s
                     x=array([[0.0], [0.8], [x_0 := 1.8]], shape=(T_h := 3, K := 1)),
@@ -1219,7 +1219,7 @@ class test_that_input_assumptions_are_applied_during_prediction:
                 ),
                 # With both zeroed: straight line at constant velocity
                 # v = (Δx * cos(θ)) / dt = (1.0 * cos(0.05)) / 0.1
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array(
                         [
                             [
@@ -1251,10 +1251,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.unicycle.estimator.finite_difference(
                         time_step_size=dt
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(angular_velocity=True),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # Projection-based speed: v = 1.0 * cos(0.05) / 0.1 ≈ 9.9875 m/s
                     # ω = 0.5 rad/s, but will be zeroed by assumption
                     x=array([[0.0], [1.0]], shape=(T_h := 2, K := 1)),
@@ -1263,7 +1263,7 @@ class test_that_input_assumptions_are_applied_during_prediction:
                 ),
                 # With zeroed angular velocity: straight-line at heading=0.05
                 # v = Δx * cos(θ) / dt = 1.0 * cos(0.05) / 0.1
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=array(
                         [
                             [
@@ -1295,17 +1295,17 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.unicycle.estimator.finite_difference(
                         time_step_size=dt
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(linear_velocity=True),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # v = 10 m/s (will be zeroed), ω = 0.5 rad/s
                     x=array([[0.0], [x_0 := 1.0]], shape=(T_h := 2, K := 1)),
                     y=array([[0.0], [0.0]], shape=(T_h, K)),
                     heading=array([[0.0], [theta_0 := 0.05]], shape=(T_h, K)),
                 ),
                 # With zeroed linear velocity: stays in place, only heading changes
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=np.full((T_p, K), x_0),
                     y=np.full((T_p, K), 0.0),
                     heading=array(
@@ -1326,18 +1326,18 @@ class test_that_input_assumptions_are_applied_during_prediction:
                     estimator=model.unicycle.estimator.finite_difference(
                         time_step_size=dt
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(
                         linear_velocity=True, angular_velocity=True
                     ),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     # v = 10 m/s, ω = 0.5 rad/s - both will be zeroed
                     x=array([[0.0], [x_0 := 1.0]], shape=(T_h := 2, K := 1)),
                     y=array([[0.0], [y_0 := 0.0]], shape=(T_h, K)),
                     heading=array([[0.0], [theta_0 := 0.05]], shape=(T_h, K)),
                 ),
-                data.obstacle_2d_poses(
+                data.planar_obstacle_poses(
                     x=np.full((T_p, K), x_0),
                     y=np.full((T_p, K), y_0),
                     heading=np.full((T_p, K), theta_0),
@@ -1395,7 +1395,7 @@ class test_that_covariance_is_more_isotropic_when_turning:
                 ),
             )
 
-            return data.obstacle_2d_poses(
+            return data.planar_obstacle_poses(
                 x=array(trajectory.positions.x(), shape=(T, 1)),
                 y=array(trajectory.positions.y(), shape=(T, 1)),
                 heading=array(trajectory.heading(), shape=(T, 1)),
@@ -1414,7 +1414,7 @@ class test_that_covariance_is_more_isotropic_when_turning:
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                 ),
                 straight_history := history_for(
                     wheelbase=L, acceleration=0.0, steering=0.0
@@ -1484,9 +1484,9 @@ class test_that_all_backends_produce_matching_predictions:
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
-                        prediction=prediction_creator.numpy.bicycle(),
+                        prediction=model.numpy.bicycle.obstacle_prediction(),
                     ),
-                    data.numpy.obstacle_2d_poses(
+                    data.numpy.planar_obstacle_poses(
                         x=array([[0.0, 5.0], [1.0, 6.0]], shape=(T, K)),
                         y=array([[0.0, 0.0], [0.0, 1.0]], shape=(T, K)),
                         heading=array(
@@ -1506,9 +1506,9 @@ class test_that_all_backends_produce_matching_predictions:
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
-                        prediction=prediction_creator.jax.bicycle(),
+                        prediction=model.jax.bicycle.obstacle_prediction(),
                     ),
-                    data.jax.obstacle_2d_poses(
+                    data.jax.planar_obstacle_poses(
                         x=array([[0.0, 5.0], [1.0, 6.0]], shape=(T, K)),
                         y=array([[0.0, 0.0], [0.0, 1.0]], shape=(T, K)),
                         heading=array(
@@ -1530,9 +1530,9 @@ class test_that_all_backends_produce_matching_predictions:
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
-                        prediction=prediction_creator.numpy.unicycle(),
+                        prediction=model.numpy.unicycle.obstacle_prediction(),
                     ),
-                    data.numpy.obstacle_2d_poses(
+                    data.numpy.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T, K)),
                         y=array([[0.0], [0.5]], shape=(T, K)),
                         heading=array([[0.0], [0.1]], shape=(T, K)),
@@ -1547,9 +1547,9 @@ class test_that_all_backends_produce_matching_predictions:
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
-                        prediction=prediction_creator.jax.unicycle(),
+                        prediction=model.jax.unicycle.obstacle_prediction(),
                     ),
-                    data.jax.obstacle_2d_poses(
+                    data.jax.planar_obstacle_poses(
                         x=array([[0.0], [1.0]], shape=(T, K)),
                         y=array([[0.0], [0.5]], shape=(T, K)),
                         heading=array([[0.0], [0.1]], shape=(T, K)),
@@ -1571,7 +1571,7 @@ class test_that_all_backends_produce_matching_predictions:
                         ),
                         prediction=prediction_creator.numpy.integrator(),
                     ),
-                    data.numpy.obstacle_2d_poses(
+                    data.numpy.planar_obstacle_poses(
                         x=array([[0.0, 1.0], [1.0, 2.0]], shape=(T, K)),
                         y=array([[0.0, 0.0], [1.0, 1.0]], shape=(T, K)),
                         heading=array(
@@ -1590,7 +1590,7 @@ class test_that_all_backends_produce_matching_predictions:
                         ),
                         prediction=prediction_creator.jax.integrator(),
                     ),
-                    data.jax.obstacle_2d_poses(
+                    data.jax.planar_obstacle_poses(
                         x=array([[0.0, 1.0], [1.0, 2.0]], shape=(T, K)),
                         y=array([[0.0, 0.0], [1.0, 1.0]], shape=(T, K)),
                         heading=array(
@@ -1665,7 +1665,7 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
             (
                 certain_predictor := predictor(covariance_scale=1.0),
                 uncertain_predictor := predictor(covariance_scale=20.0),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.0], [1.0]], shape=(T := 2, K := 1)),
                     y=array([[0.0], [0.0]], shape=(T, K)),
                     heading=array([[0.0], [0.1]], shape=(T, K)),
@@ -1686,7 +1686,7 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                             )
                             * covariance_scale,
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     )
                 ),
                 lambda covariance_scale, dt=dt, L=L, T_p=T_p: (
@@ -1703,7 +1703,7 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                             )
                             * covariance_scale,
                         ),
-                        prediction=prediction_creator.bicycle(),
+                        prediction=model.bicycle.obstacle_prediction(),
                     )
                 ),
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
@@ -1716,7 +1716,7 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                         initial_state_covariance=np.diag([0.01, 0.01, 0.01, 0.1, 0.1])
                         * covariance_scale,
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                 ),
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
                     horizon=T_p,
@@ -1728,7 +1728,7 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                         initial_state_covariance=np.diag([10.0, 10.0, 1.0, 10.0, 10.0])
                         * covariance_scale,
                     ),
-                    prediction=prediction_creator.unicycle(),
+                    prediction=model.unicycle.obstacle_prediction(),
                 ),
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
                     horizon=T_p,
@@ -1799,9 +1799,9 @@ class test_that_prediction_is_not_created_for_obstacle_when_obstacle_history_is_
                     estimator=model.bicycle.estimator.finite_difference(
                         time_step_size=dt, wheelbase=L
                     ),
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array(
                         [[1.0, np.nan], [2.0, np.nan]],
                         shape=(T_h := 2, K := 2),
@@ -1886,14 +1886,14 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
                         process_noise_covariance=0.0,
                     ),
                     estimator=estimator,
-                    prediction=prediction_creator.bicycle(),
+                    prediction=model.bicycle.obstacle_prediction(),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array(trajectory.positions.x()[:T_h], shape=(T_h, 1)),
                     y=array(trajectory.positions.y()[:T_h], shape=(T_h, 1)),
                     heading=array(trajectory.heading()[:T_h], shape=(T_h, 1)),
                 ),
-                expected := data.obstacle_2d_poses(
+                expected := data.planar_obstacle_poses(
                     x=array(trajectory.positions.x()[-T_p:], shape=(T_p, 1)),
                     y=array(trajectory.positions.y()[-T_p:], shape=(T_p, 1)),
                     heading=array(trajectory.heading()[-T_p:], shape=(T_p, 1)),

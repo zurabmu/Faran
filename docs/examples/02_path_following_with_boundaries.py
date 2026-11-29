@@ -27,7 +27,6 @@ from faran_visualizer import MpccSimulationResult
 # ── Type aliases ──────────────────────────────────────────────────────────── #
 
 type BicycleState = types.bicycle.State
-type BicycleStateBatch = types.bicycle.StateBatch
 type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
 
 # ── Constants ─────────────────────────────────────────────────────────────── #
@@ -39,13 +38,6 @@ VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
 ROLLOUT_COUNT = 256
 STEP_LIMIT = 150
-
-# ── Extractors ────────────────────────────────────────────────────────────── #
-
-
-def heading(states: BicycleStateBatch) -> types.Headings:
-    return types.headings(heading=states.heading())
-
 
 # ── Reference ─────────────────────────────────────────────────────────────── #
 
@@ -91,7 +83,7 @@ class Result:
 
 # --8<-- [start:setup]
 def create():
-    position_extractor = extract.from_physical(lambda states: states.positions)
+    position_extractor = extract.from_physical(extract.planar.positions())
 
     corridor = boundary.fixed_width(
         reference=REFERENCE,

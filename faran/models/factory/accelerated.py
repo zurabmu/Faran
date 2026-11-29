@@ -9,12 +9,14 @@ from faran.models.integrator import (
 from faran.models.bicycle import (
     JaxBicycleModel,
     JaxBicycleObstacleModel,
+    JaxBicycleObstaclePredictionCreator,
     JaxFiniteDifferenceBicycleStateEstimator,
     JaxKfBicycleStateEstimator,
 )
 from faran.models.unicycle import (
     JaxUnicycleModel,
     JaxUnicycleObstacleModel,
+    JaxUnicycleObstaclePredictionCreator,
     JaxFiniteDifferenceUnicycleStateEstimator,
     JaxKfUnicycleStateEstimator,
 )
@@ -34,6 +36,7 @@ class model:
     class bicycle:
         dynamical: Final = JaxBicycleModel.create
         obstacle: Final = JaxBicycleObstacleModel.unscented
+        obstacle_prediction: Final = JaxBicycleObstaclePredictionCreator
 
         class estimator:
             finite_difference: Final = JaxFiniteDifferenceBicycleStateEstimator.create
@@ -43,6 +46,7 @@ class model:
     class unicycle:
         dynamical: Final = JaxUnicycleModel.create
         obstacle: Final = JaxUnicycleObstacleModel.unscented
+        obstacle_prediction: Final = JaxUnicycleObstaclePredictionCreator
 
         class estimator:
             finite_difference: Final = JaxFiniteDifferenceUnicycleStateEstimator.create

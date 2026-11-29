@@ -40,7 +40,7 @@ A few other values changed from the previous example to accommodate obstacle avo
 - **Rollout count**: 256 → 512 — more samples improve cost estimation when the planner must choose between tight gaps
 - **Virtual velocity minimum**: 0.0 → 1.0 — prevents the planner from stalling in front of an obstacle instead of going around it
 
-The `BicyclePredictionCreator` and `NumPyObstaclePositionExtractor` helper classes visible in the full example are wiring code that tells the predictor how to extract poses and positions from obstacle states — similar to the `position_extractor` in earlier examples.
+The extractors in `extract.planar` tell the predictor, the ID assignment and the distance function how to read positions and headings from planar poses, the same way `position_extractor` does in the earlier examples.
 
 ## Simulation Loop
 

@@ -20,12 +20,12 @@ class test_that_state_of_obstacle_is_predicted_to_remain_constant:
         return [
             (  # Single observation
                 predictor := create_predictor.static(horizon=(T_p := 5)),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[x := -5.0]], shape=(T_h := 1, K := 1)),
                     y=array([[y := 2.0]], shape=(T_h, K)),
                     heading=array([[theta := 0.3]], shape=(T_h, K)),
                 ),
-                expected := data.obstacle_2d_poses(
+                expected := data.planar_obstacle_poses(
                     x=np.full((T_p, K), x),
                     y=np.full((T_p, K), y),
                     heading=np.full((T_p, K), theta),
@@ -33,7 +33,7 @@ class test_that_state_of_obstacle_is_predicted_to_remain_constant:
             ),
             (  # Multiple obstacles — last observation is expected to be the steady state
                 predictor := create_predictor.static(horizon=(T_p := 3)),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array(
                         [[0.0, 5.0, -2.0], [1.0, 4.0, -3.0]],
                         shape=(T_h := 2, K := 3),
@@ -47,7 +47,7 @@ class test_that_state_of_obstacle_is_predicted_to_remain_constant:
                         shape=(T_h, K),
                     ),
                 ),
-                expected := data.obstacle_2d_poses(
+                expected := data.planar_obstacle_poses(
                     x=array([[1.0, 4.0, -3.0]] * T_p, shape=(T_p, K)),
                     y=array([[2.0, -1.0, 4.0]] * T_p, shape=(T_p, K)),
                     heading=array([[0.1, np.pi / 4, np.pi]] * T_p, shape=(T_p, K)),

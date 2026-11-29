@@ -2,7 +2,10 @@ from typing import cast
 from dataclasses import dataclass
 
 from faran.types import NumPyObstacleStateSampler
-from faran.obstacles.basic import NumPySampledObstacle2dPoses, NumPyObstacle2dPoses
+from faran.obstacles.basic import (
+    NumPySampledPlanarObstaclePoses,
+    NumPyPlanarObstaclePoses,
+)
 
 from riskit import distribution
 
@@ -13,34 +16,34 @@ type Rng = np.random.Generator
 
 
 @dataclass(frozen=True)
-class NumPyGaussianObstacle2dPoseSampler(
-    NumPyObstacleStateSampler[NumPyObstacle2dPoses, NumPySampledObstacle2dPoses]
+class NumPyGaussianPlanarObstaclePoseSampler(
+    NumPyObstacleStateSampler[NumPyPlanarObstaclePoses, NumPySampledPlanarObstaclePoses]
 ):
     """Samples obstacle poses from a Gaussian distribution parameterized by predicted covariances."""
 
     rng: Rng
 
     @staticmethod
-    def create(*, seed: int = 42) -> "NumPyGaussianObstacle2dPoseSampler":
+    def create(*, seed: int = 42) -> "NumPyGaussianPlanarObstaclePoseSampler":
         """Creates a sampler that draws obstacle poses from the Gaussian distributions of
         the predicted obstacle states.
 
         Args:
             seed: Seed of the random number generator.
         """
-        return NumPyGaussianObstacle2dPoseSampler(rng=np.random.default_rng(seed))
+        return NumPyGaussianPlanarObstaclePoseSampler(rng=np.random.default_rng(seed))
 
     def __call__(
-        self, states: NumPyObstacle2dPoses, *, count: int
-    ) -> NumPySampledObstacle2dPoses:
+        self, states: NumPyPlanarObstaclePoses, *, count: int
+    ) -> NumPySampledPlanarObstaclePoses:
         if states.count == 0:
-            return cast(NumPySampledObstacle2dPoses, states.single())
+            return cast(NumPySampledPlanarObstaclePoses, states.single())
 
         if (covariance := states.covariance()) is None:
             assert count == 1, (
                 "It's pointless to take multiple samples, when covariance information is not available."
             )
-            return cast(NumPySampledObstacle2dPoses, states.single())
+            return cast(NumPySampledPlanarObstaclePoses, states.single())
 
         T, D_O, _, K = covariance.shape
 

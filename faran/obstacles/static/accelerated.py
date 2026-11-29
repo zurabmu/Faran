@@ -2,7 +2,7 @@ from typing import Self
 from dataclasses import dataclass
 
 from faran.types import Array, jaxtyped, JaxObstacleSimulator
-from faran.obstacles.accelerated import JaxObstacle2dPosesForTimeStep
+from faran.obstacles.accelerated import JaxPlanarObstaclePosesForTimeStep
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -11,7 +11,9 @@ import jax.numpy as jnp
 
 @jaxtyped
 @dataclass(frozen=True)
-class JaxStaticObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTimeStep]):
+class JaxStaticObstacleSimulator(
+    JaxObstacleSimulator[JaxPlanarObstaclePosesForTimeStep]
+):
     """Simulates stationary obstacles by replicating fixed positions over the horizon."""
 
     positions: Float[JaxArray, "K 2"]
@@ -47,8 +49,8 @@ class JaxStaticObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTimeS
         # Time step does not matter.
         return self
 
-    def step(self) -> JaxObstacle2dPosesForTimeStep:
-        return JaxObstacle2dPosesForTimeStep.create(
+    def step(self) -> JaxPlanarObstaclePosesForTimeStep:
+        return JaxPlanarObstaclePosesForTimeStep.create(
             x=self.positions[:, 0], y=self.positions[:, 1], heading=self.headings
         )
 

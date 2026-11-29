@@ -8,9 +8,12 @@ from .obstacles import (
     ObstacleForecastCollector as ObstacleForecastCollector,
 )
 from .risk import RiskCollector as RiskCollector
+from .samples import SampleCollector as SampleCollector
+from .rollouts import RolloutCollector as RolloutCollector
 from .accelerated import (
     JaxRiskCollector as JaxRiskCollector,
     JaxObstacleForecastCollector as JaxObstacleForecastCollector,
+    JaxSampleCollector as JaxSampleCollector,
 )
 from .state import (
     StateCollector as StateCollector,

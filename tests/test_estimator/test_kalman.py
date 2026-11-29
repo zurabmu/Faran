@@ -26,8 +26,8 @@ class test_that_covariance_satisfies_basic_properties:
         dt = 0.1
         rng = np.random.default_rng(seed=2025)
 
-        def random_2d_poses(T: int, K: int):
-            return data.obstacle_2d_poses(
+        def random_planar_poses(T: int, K: int):
+            return data.planar_obstacle_poses(
                 x=array(0.1 * rng.standard_normal((T, K)), shape=(T, K)),
                 y=array(0.1 * rng.standard_normal((T, K)), shape=(T, K)),
                 heading=array(0.1 * rng.standard_normal((T, K)), shape=(T, K)),
@@ -52,7 +52,7 @@ class test_that_covariance_satisfies_basic_properties:
             *[
                 (
                     estimator,
-                    history := random_2d_poses(T := 6, K := 5),
+                    history := random_planar_poses(T := 6, K := 5),
                     expected_shape := (4 + 2, 4 + 2, K),
                 )
                 for estimator in [
@@ -73,7 +73,7 @@ class test_that_covariance_satisfies_basic_properties:
             *[
                 (
                     estimator,
-                    history := random_2d_poses(T := 2, K := 4),
+                    history := random_planar_poses(T := 2, K := 4),
                     expected_shape := (3 + 2, 3 + 2, K),
                 )
                 for estimator in [
@@ -151,7 +151,7 @@ class test_that_covariance_decreases_with_more_observations:
             *[
                 (
                     estimator,
-                    short_history := data.obstacle_2d_poses(
+                    short_history := data.planar_obstacle_poses(
                         x=array(
                             shape=(T := 3, K),
                             elements=[dt * t * velocities_x for t in range(T)],
@@ -165,7 +165,7 @@ class test_that_covariance_decreases_with_more_observations:
                             elements=[dt * t * angular_velocities for t in range(T)],
                         ),
                     ),
-                    long_history := data.obstacle_2d_poses(
+                    long_history := data.planar_obstacle_poses(
                         x=array(
                             shape=(T := 10, K),
                             elements=[dt * t * velocities_x for t in range(T)],
@@ -253,7 +253,7 @@ class test_that_covariance_is_larger_for_unobserved_states:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
                         y=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
                         heading=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
@@ -336,7 +336,7 @@ class test_that_higher_noise_yields_higher_covariance:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
                         y=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
                         heading=array(rng.standard_normal(size=(T, K)), shape=(T, K)),
@@ -457,7 +457,7 @@ class test_that_covariance_is_independent_across_obstacles:
             *[
                 (
                     estimator,
-                    base_history := data.obstacle_2d_poses(
+                    base_history := data.planar_obstacle_poses(
                         x=array(
                             base_x := rng.standard_normal(size=(T, K)), shape=(T, K)
                         ),
@@ -469,7 +469,7 @@ class test_that_covariance_is_independent_across_obstacles:
                             shape=(T, K),
                         ),
                     ),
-                    perturbed_history := data.obstacle_2d_poses(
+                    perturbed_history := data.planar_obstacle_poses(
                         x=array(base_x, shape=(T, K)),
                         y=array(base_y, shape=(T, K)),
                         heading=array(perturb(base_heading, index=1), shape=(T, K)),
@@ -548,7 +548,7 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
                 y[:missing_before] = np.nan
                 heading[:missing_before] = np.nan
 
-            return data.obstacle_2d_poses(
+            return data.planar_obstacle_poses(
                 x=array(x, shape=(T - shift, K)),
                 y=array(y, shape=(T - shift, K)),
                 heading=array(heading, shape=(T - shift, K)),
@@ -655,7 +655,7 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
                 y[gap_range[0] : gap_range[1]] = np.nan
                 heading[gap_range[0] : gap_range[1]] = np.nan
 
-            return data.obstacle_2d_poses(
+            return data.planar_obstacle_poses(
                 x=array(x, shape=(T, K)),
                 y=array(y, shape=(T, K)),
                 heading=array(heading, shape=(T, K)),
@@ -790,7 +790,7 @@ class test_that_estimated_covariance_is_symmetric:
             *[
                 (
                     estimator,
-                    history := data.obstacle_2d_poses(
+                    history := data.planar_obstacle_poses(
                         x=array(
                             rng.standard_normal((T := 200, K := 1)),
                             shape=(T, K),
@@ -878,8 +878,8 @@ class test_that_estimator_uses_specified_noise_model:
         K = 2
         rng = np.random.default_rng(seed=99)
 
-        def random_2d_poses():
-            return data.obstacle_2d_poses(
+        def random_planar_poses():
+            return data.planar_obstacle_poses(
                 x=array(rng.standard_normal((T, K)), shape=(T, K)),
                 y=array(rng.standard_normal((T, K)), shape=(T, K)),
                 heading=array(0.1 * rng.standard_normal((T, K)), shape=(T, K)),
@@ -913,7 +913,7 @@ class test_that_estimator_uses_specified_noise_model:
                     adapted_estimator := estimator(
                         noise_model=noise.adaptive(window_size=window)
                     ),
-                    random_2d_poses(),
+                    random_planar_poses(),
                 )
                 for estimator in [
                     lambda *, noise_model, dt=dt: model.bicycle.estimator.ekf(

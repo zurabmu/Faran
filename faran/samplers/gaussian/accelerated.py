@@ -33,10 +33,10 @@ class JaxGaussianSampler[BatchT: JaxControlInputBatch](
         *,
         standard_deviation: StandardDeviationDescription,
         rollout_count: int,
-        to_batch: JaxControlInputBatchCreator,
+        to_batch: JaxControlInputBatchCreator[B],
         key: PRNGKeyArray | None = None,
         seed: int | None = None,
-    ) -> "JaxGaussianSampler":
+    ) -> "JaxGaussianSampler[B]":
         """Creates a sampler generating Gaussian noise around the specified control input
         sequence.
 

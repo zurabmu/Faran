@@ -60,12 +60,12 @@ class test_that_noisy_observer_delegates_modified_states_to_inner_observer:
                 create_observer := obstacles.observer.noisy,
             ),
             (
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.0, 1.0, 2.0, 3.0], shape=(K := 4,)),
                     y=array([2.0, 3.0, 4.0, 5.0], shape=(K,)),
                     heading=array([4.0, 3.0, 2.0, 1.0], shape=(K,)),
                 ),
-                to_states := types.obstacle_2d_poses_for_time_step.wrap,
+                to_states := types.planar_obstacle_poses_for_time_step.wrap,
                 sigma := array([0.1, 0.2, 0.3], shape=(3,)),
                 create_observer := obstacles.observer.noisy,
             ),
@@ -133,12 +133,12 @@ class test_that_states_are_unchanged_when_sigma_is_zero:
                 create_observer := obstacles.observer.noisy,
             ),
             (
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=array([0.0, 1.0, 2.0, 3.0], shape=(K := 4,)),
                     y=array([2.0, 3.0, 4.0, 5.0], shape=(K,)),
                     heading=array([4.0, 3.0, 2.0, 1.0], shape=(K,)),
                 ),
-                types.obstacle_2d_poses_for_time_step.wrap,
+                types.planar_obstacle_poses_for_time_step.wrap,
                 array([0.0, 0.0, 0.0], shape=(3,)),
                 create_observer := obstacles.observer.noisy,
             ),
@@ -188,12 +188,12 @@ class test_that_same_seed_produces_identical_noise:
                 create_observer := obstacles.observer.noisy,
             ),
             (
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=array([0.0, 1.0, 2.0, 3.0], shape=(K := 4,)),
                     y=array([2.0, 3.0, 4.0, 5.0], shape=(K,)),
                     heading=array([4.0, 3.0, 2.0, 1.0], shape=(K,)),
                 ),
-                types.obstacle_2d_poses_for_time_step.wrap,
+                types.planar_obstacle_poses_for_time_step.wrap,
                 array([0.1, 0.2, 0.3], shape=(3,)),
                 create_observer := obstacles.observer.noisy,
             ),
@@ -253,12 +253,12 @@ class test_that_different_seeds_produce_different_noise:
                 create_observer := obstacles.observer.noisy,
             ),
             (
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=array([0.0, 1.0, 2.0, 3.0], shape=(K := 4,)),
                     y=array([2.0, 3.0, 4.0, 5.0], shape=(K,)),
                     heading=array([4.0, 3.0, 2.0, 1.0], shape=(K,)),
                 ),
-                types.obstacle_2d_poses_for_time_step.wrap,
+                types.planar_obstacle_poses_for_time_step.wrap,
                 array([0.1, 0.2, 0.3], shape=(3,)),
                 create_observer := obstacles.observer.noisy,
             ),
@@ -318,12 +318,12 @@ class test_that_original_states_are_not_mutated:
                 create_observer := obstacles.observer.noisy,
             ),
             (
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=array([0.0, 1.0, 2.0, 3.0], shape=(K := 4,)),
                     y=array([2.0, 3.0, 4.0, 5.0], shape=(K,)),
                     heading=array([4.0, 3.0, 2.0, 1.0], shape=(K,)),
                 ),
-                types.obstacle_2d_poses_for_time_step.wrap,
+                types.planar_obstacle_poses_for_time_step.wrap,
                 array([0.5, 0.5, 0.5], shape=(3,)),
                 create_observer := obstacles.observer.noisy,
             ),

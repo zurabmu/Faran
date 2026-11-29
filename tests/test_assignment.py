@@ -1,6 +1,6 @@
 from typing import Sequence
 
-from faran import ObstacleIdAssignment, ObstacleIds, types, obstacles
+from faran import ObstacleIdAssignment, ObstacleIds, extract, types, obstacles
 
 from numtypes import array
 
@@ -10,38 +10,22 @@ from tests.dsl import mppi as data
 from tests.dsl import backends
 
 
-type NumPyObstacleStatesForTimeStep = types.numpy.Obstacle2dPosesForTimeStep
-type NumPyObstacleStates = types.numpy.Obstacle2dPoses
-type NumPyObstacle2dPositionsForTimeStep = types.numpy.Obstacle2dPositionsForTimeStep
-type NumPyObstacle2dPositions = types.numpy.Obstacle2dPositions
+type NumPyObstacleStatesForTimeStep = types.numpy.PlanarObstaclePosesForTimeStep
+type NumPyObstacleStates = types.numpy.PlanarObstaclePoses
+type NumPyPlanarObstaclePositionsForTimeStep = (
+    types.numpy.PlanarObstaclePositionsForTimeStep
+)
+type NumPyPlanarObstaclePositions = types.numpy.PlanarObstaclePositions
 type NumPyObstacleHeadingsForTimeStep = types.numpy.ObstacleHeadingsForTimeStep
 type NumPyObstacleHeadings = types.numpy.ObstacleHeadings
-type JaxObstacleStatesForTimeStep = types.jax.Obstacle2dPosesForTimeStep
-type JaxObstacleStates = types.jax.Obstacle2dPoses
-type JaxObstacle2dPositionsForTimeStep = types.jax.Obstacle2dPositionsForTimeStep
-type JaxObstacle2dPositions = types.jax.Obstacle2dPositions
+type JaxObstacleStatesForTimeStep = types.jax.PlanarObstaclePosesForTimeStep
+type JaxObstacleStates = types.jax.PlanarObstaclePoses
+type JaxPlanarObstaclePositionsForTimeStep = (
+    types.jax.PlanarObstaclePositionsForTimeStep
+)
+type JaxPlanarObstaclePositions = types.jax.PlanarObstaclePositions
 type JaxObstacleHeadingsForTimeStep = types.jax.ObstacleHeadingsForTimeStep
 type JaxObstacleHeadings = types.jax.ObstacleHeadings
-
-
-class NumPyObstaclePositionExtractor:
-    def of_states_for_time_step(
-        self, states: NumPyObstacleStatesForTimeStep, /
-    ) -> NumPyObstacle2dPositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: NumPyObstacleStates, /) -> NumPyObstacle2dPositions:
-        return states.positions()
-
-
-class JaxObstaclePositionExtractor:
-    def of_states_for_time_step(
-        self, states: JaxObstacleStatesForTimeStep, /
-    ) -> JaxObstacle2dPositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: JaxObstacleStates, /) -> JaxObstacle2dPositions:
-        return states.positions()
 
 
 class NumPyObstacleHeadingExtractor:
@@ -76,12 +60,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.2, 1.5, 3.0], shape=(K := 3,)),
                     y=array([1.2, 2.5, 4.0], shape=(K,)),
                     heading=array([1.0, 2.0, 1.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=np.empty((0, 0)),
                     y=np.empty((0, 0)),
                     heading=np.empty((0, 0)),
@@ -95,12 +79,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.3], shape=(K := 1,)),
                     y=array([1.3], shape=(K,)),
                     heading=array([1.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2]], shape=(1, 1)),
                     y=array([[1.2]], shape=(1, 1)),
                     heading=array([[1.0]], shape=(1, 1)),
@@ -114,12 +98,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([5.0], shape=(K := 1,)),
                     y=array([5.0], shape=(K,)),
                     heading=array([1.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2]], shape=(1, 1)),
                     y=array([[1.2]], shape=(1, 1)),
                     heading=array([[1.0]], shape=(1, 1)),
@@ -133,12 +117,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.3, 10.1], shape=(K := 2,)),
                     y=array([0.1, 10.2], shape=(K,)),
                     heading=array([0.0, 0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2, 10.0]], shape=(1, 2)),
                     y=array([[0.0, 10.0]], shape=(1, 2)),
                     heading=array([[0.0, 0.0]], shape=(1, 2)),
@@ -152,12 +136,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=10,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.3, 50.0], shape=(K := 2,)),
                     y=array([0.1, 50.0], shape=(K,)),
                     heading=array([0.0, 0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),
@@ -171,12 +155,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([10.1], shape=(K := 1,)),
                     y=array([10.2], shape=(K,)),
                     heading=array([0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2, 10.0]], shape=(1, 2)),
                     y=array([[0.0, 10.0]], shape=(1, 2)),
                     heading=array([[0.0, 0.0]], shape=(1, 2)),
@@ -190,12 +174,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([10.1, 0.3], shape=(K := 2,)),  # swapped vs history
                     y=array([10.2, 0.1], shape=(K,)),
                     heading=array([0.0, 0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2, 10.0]], shape=(1, 2)),
                     y=array([[0.0, 10.0]], shape=(1, 2)),
                     heading=array([[0.0, 0.0]], shape=(1, 2)),
@@ -209,12 +193,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([], shape=(K := 0,)),
                     y=array([], shape=(K,)),
                     heading=array([], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2, 10.0]], shape=(1, 2)),
                     y=array([[0.0, 10.0]], shape=(1, 2)),
                     heading=array([[0.0, 0.0]], shape=(1, 2)),
@@ -228,12 +212,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.3, 10.1], shape=(K := 2,)),
                     y=array([0.1, 10.2], shape=(K,)),
                     heading=array([0.0, 0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     # 4 columns, but only 2 are valid (rest are NaN padding)
                     x=array([[0.2, 10.0, np.nan, np.nan]], shape=(1, 4)),
                     y=array([[0.0, 10.0, np.nan, np.nan]], shape=(1, 4)),
@@ -249,12 +233,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=10.0,  # Large enough for nearby obstacles
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.1, 5.1, -50.0], shape=(K := 3,)),  # At t+1: A, B, D
                     y=array([0.1, 0.1, 0.0], shape=(K,)),
                     heading=array([0.0, 0.0, 0.0], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.0, 5.0, 50.0]], shape=(1, 3)),  # At t: A, B, C
                     y=array([[0.0, 0.0, 0.0]], shape=(1, 3)),
                     heading=array([[0.0, 0.0, 0.0]], shape=(1, 3)),
@@ -271,12 +255,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 2,
                     start_id=100,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([10.0], shape=(K := 1,)),
                     y=array([3.5], shape=(K,)),
                     heading=array([np.pi], shape=(K,)),  # Moving left
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[10.0]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),  # Moving right
@@ -292,12 +276,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 4,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0], shape=(K := 1,)),
                     y=array([0.0], shape=(K,)),
                     heading=array([0.1], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),
@@ -313,12 +297,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 2,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0], shape=(K := 1,)),
                     y=array([0.0], shape=(K,)),
                     heading=array([np.pi / 2 - 0.1], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),
@@ -334,12 +318,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 4,
                     start_id=10,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0], shape=(K := 1,)),
                     y=array([0.0], shape=(K,)),
                     heading=array([np.pi], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),
@@ -355,12 +339,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 4,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0], shape=(K := 1,)),
                     y=array([0.0], shape=(K,)),
                     heading=array([np.pi - 0.1], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[-np.pi + 0.1]], shape=(1, 1)),
@@ -376,12 +360,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 4,
                     start_id=20,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0, 2.0], shape=(K := 2,)),
                     y=array([0.0, 0.0], shape=(K,)),
                     heading=array([0.0, np.pi], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0, 2.0]], shape=(1, 2)),
                     y=array([[0.0, 0.0]], shape=(1, 2)),
                     heading=array([[0.0, 0.0]], shape=(1, 2)),
@@ -397,12 +381,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     orientation_cutoff=np.pi / 4,
                     start_id=20,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([1.0, 2.0], shape=(K := 2,)),
                     y=array([0.0, 0.0], shape=(K,)),
                     heading=array([0.0, np.pi], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[1.0, 2.0, np.nan]], shape=(T := 1, K_h := 3)),
                     y=array([[0.0, 0.0, np.nan]], shape=(T, K_h)),
                     heading=array([[0.0, 0.0, np.nan]], shape=(T, K_h)),
@@ -416,12 +400,12 @@ class test_that_ids_are_assigned_to_obstacles:
                     cutoff=0.5,
                     start_id=1,
                 ),
-                states := data.obstacle_2d_poses_for_time_step(
+                states := data.planar_obstacle_poses_for_time_step(
                     x=array([0.2, np.nan], shape=(K := 2,)),
                     y=array([0.0, np.nan], shape=(K,)),
                     heading=array([0.0, np.nan], shape=(K,)),
                 ),
-                history := data.obstacle_2d_poses(
+                history := data.planar_obstacle_poses(
                     x=array([[0.2]], shape=(1, 1)),
                     y=array([[0.0]], shape=(1, 1)),
                     heading=array([[0.0]], shape=(1, 1)),
@@ -435,13 +419,13 @@ class test_that_ids_are_assigned_to_obstacles:
         ["assignment", "states", "history", "ids", "expected"],
         numpy=cases(
             id_assignment=obstacles.numpy.id_assignment,
-            position_extractor=NumPyObstaclePositionExtractor,
+            position_extractor=extract.numpy.planar.obstacle_positions,
             heading_extractor=NumPyObstacleHeadingExtractor,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             id_assignment=obstacles.jax.id_assignment,
-            position_extractor=JaxObstaclePositionExtractor,
+            position_extractor=extract.jax.planar.obstacle_positions,
             heading_extractor=JaxObstacleHeadingExtractor,
             data=data.jax,
         ),

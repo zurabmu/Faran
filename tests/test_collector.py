@@ -11,6 +11,7 @@ from faran import (
     types,
     model,
     obstacles,
+    mppi as create_mppi,
 )
 
 from numtypes import array
@@ -29,7 +30,7 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
         states = data.state_batch(
             np.random.rand(T := 4, D_x := 5, M := 1),
         )
-        obstacle_states = data.obstacle_2d_poses(
+        obstacle_states = data.planar_obstacle_poses(
             x=(x_data := np.random.rand(T, K := 3)),
             y=(y_data := np.random.rand(T, K)),
             heading=(heading_data := np.random.rand(T, K)),
@@ -198,22 +199,22 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
     @staticmethod
     def cases(data, types, collectors) -> Sequence[tuple]:
         obstacle_states = [
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0, 1.0], shape=(K_0 := 2,)),
                 y=array([1.0, 2.0], shape=(K_0,)),
                 heading=array([0.0, 3.0], shape=(K_0,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0, 1.0, 2.0], shape=(K_1 := 3,)),
                 y=array([1.0, 2.0, 3.0], shape=(K_1,)),
                 heading=array([0.0, 3.0, 6.0], shape=(K_1,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([0.0], shape=(K_2 := 1,)),
                 y=array([1.0], shape=(K_2,)),
                 heading=array([0.0], shape=(K_2,)),
             ),
-            data.obstacle_2d_poses_for_time_step(
+            data.planar_obstacle_poses_for_time_step(
                 x=array([], shape=(K_3 := 0,)),
                 y=array([], shape=(K_3,)),
                 heading=array([], shape=(K_3,)),
@@ -225,7 +226,7 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
                 registry := collectors.registry(
                     observer := collectors.obstacle_states.decorating(
                         stubs.ObstacleStateObserver.create(),
-                        transformer=types.obstacle_2d_poses.of_states,
+                        transformer=types.planar_obstacle_poses.of_states,
                     ),
                 ),
                 observer,
@@ -285,7 +286,7 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
 class test_that_collectors_collect_data:
     @staticmethod
     def cases(
-        data, model, types, obstacles, planners, costs, collectors
+        data, model, types, obstacles, planners, costs, collectors, create_mppi
     ) -> Sequence[tuple]:
         def controls() -> tuple:
             mppi = collectors.controls.decorating(stubs.Mppi.create())
@@ -333,16 +334,56 @@ class test_that_collectors_collect_data:
                 ],
             )
 
+        def rollouts_in_planner() -> tuple:
+            sampler = collectors.samples.decorating(
+                stubs.Sampler.returns(
+                    data.control_input_batch(np.ones((T := 3, D_u := 1, M := 2))),
+                    when_nominal_input_is=(
+                        nominal_input := data.control_input_sequence(np.zeros((T, D_u)))
+                    ),
+                )
+            )
+            integrator = model.integrator.dynamical(time_step_size=(dt := 0.1))
+            planner = collectors.rollouts.decorating(
+                create_mppi.base(
+                    model=integrator, cost_function=costs.energy(), sampler=sampler
+                ),
+                model=integrator,
+                samples=sampler,
+            )
+            initial_states = [
+                data.state(array([x_1 := 1.0], shape=(D_x := 1,))),
+                data.state(array([x_2 := 2.0], shape=(D_x,))),
+            ]
+
+            return (
+                registry := collectors.registry(planner),
+                collect := lambda step: planner.step(
+                    temperature=1.0,
+                    nominal_input=nominal_input,
+                    initial_state=initial_states[step],
+                ),
+                read := lambda registry: registry.data(access.rollouts.require()),
+                expected := [
+                    np.full(
+                        (T, D_x, M), [[[x_1 + dt]], [[x_1 + 2 * dt]], [[x_1 + 3 * dt]]]
+                    ),
+                    np.full(
+                        (T, D_x, M), [[[x_2 + dt]], [[x_2 + 2 * dt]], [[x_2 + 3 * dt]]]
+                    ),
+                ],
+            )
+
         def risks() -> tuple:
             metric = collectors.risk.decorating(
                 stubs.RiskMetric.returns(risk := np.random.rand(T := 3, M := 4))
             )
             states = data.state_batch(np.random.rand(T, D_x := 3, M))
-            obstacle_states = data.obstacle_2d_poses(
+            obstacle_states = data.planar_obstacle_poses(
                 x=np.random.rand(T, K := 2), y=np.random.rand(T, K)
             )
             sampler = stubs.ObstacleStateSampler.returns(
-                data.obstacle_2d_pose_samples(
+                data.planar_obstacle_pose_samples(
                     x=np.random.rand(T, K, N := 1), y=np.random.rand(T, K, N)
                 ),
                 when_obstacle_states_are=obstacle_states,
@@ -369,7 +410,7 @@ class test_that_collectors_collect_data:
                 stubs.ObstacleStateObserver.create()
             )
             observations = [
-                data.obstacle_2d_poses_for_time_step(
+                data.planar_obstacle_poses_for_time_step(
                     x=np.random.rand(K := 3), y=np.random.rand(K)
                 )
                 for _ in range(2)
@@ -387,7 +428,7 @@ class test_that_collectors_collect_data:
         def obstacle_forecasts() -> tuple:
             provider = collectors.obstacle_forecasts.decorating(
                 stubs.ObstacleStateProvider.returns(
-                    forecast := data.obstacle_2d_poses(
+                    forecast := data.planar_obstacle_poses(
                         x=np.random.rand(T := 3, K := 2), y=np.random.rand(T, K)
                     )
                 )
@@ -423,7 +464,9 @@ class test_that_collectors_collect_data:
             provider = obstacles.provider.predicting(
                 predictor=stubs.EchoingObstacleMotionPredictor.create(),
                 history=types.obstacle_states_running_history.empty(
-                    creator=types.obstacle_2d_poses, horizon=1, obstacle_count=(K := 2)
+                    creator=types.planar_obstacle_poses,
+                    horizon=1,
+                    obstacle_count=(K := 2),
                 ),
             )
             forecasts = collectors.obstacle_forecasts.decorating(provider)
@@ -434,7 +477,7 @@ class test_that_collectors_collect_data:
             )
             poses = [np.random.rand(D_o := 3, K) for _ in range(2)]
             observations = [
-                data.obstacle_2d_poses_for_time_step(x=x, y=y, heading=heading)
+                data.planar_obstacle_poses_for_time_step(x=x, y=y, heading=heading)
                 for x, y, heading in poses
             ]
 
@@ -449,16 +492,30 @@ class test_that_collectors_collect_data:
                     access.obstacle_forecasts.require()
                 ),
                 expected := [
-                    data.obstacle_2d_poses(
+                    data.planar_obstacle_poses(
                         x=x[np.newaxis], y=y[np.newaxis], heading=heading[np.newaxis]
                     )
                     for x, y, heading in poses
                 ],
             )
 
+        def samples_in_planner() -> tuple:
+            planner = planners.stepping_with_sampler(
+                costs.energy(), decorate=collectors.samples.decorating
+            )
+
+            return (
+                registry := collectors.registry(planner.sampler),
+                collect := lambda step: planner.step(),
+                read := lambda registry: registry.data(access.samples.require()),
+                expected := [planner.samples, planner.samples],
+            )
+
         return [
             controls(),
             trajectories(),
+            samples_in_planner(),
+            rollouts_in_planner(),
             risks(),
             obstacle_observations(),
             obstacle_forecasts(),
@@ -476,6 +533,7 @@ class test_that_collectors_collect_data:
             planners=planners.numpy,
             costs=costs.numpy,
             collectors=collectors.numpy,
+            create_mppi=create_mppi.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
@@ -485,6 +543,7 @@ class test_that_collectors_collect_data:
             planners=planners.jax,
             costs=costs.jax,
             collectors=collectors.jax,
+            create_mppi=create_mppi.jax,
         ),
     )
     def test_that_data_from_every_step_is_collected(
@@ -509,6 +568,7 @@ class test_that_collectors_collect_data:
             planners=planners.numpy,
             costs=costs.numpy,
             collectors=collectors.numpy,
+            create_mppi=create_mppi.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
@@ -518,6 +578,7 @@ class test_that_collectors_collect_data:
             planners=planners.jax,
             costs=costs.jax,
             collectors=collectors.jax,
+            create_mppi=create_mppi.jax,
         ),
     )
     def test_that_new_data_is_collected_in_registry_when_registry_data_was_previously_read(

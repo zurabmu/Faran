@@ -1,12 +1,14 @@
 from typing import Final
 
 from faran.collectors.registry import CollectorRegistry
+from faran.collectors.rollouts import RolloutCollector
 from faran.collectors.obstacles import (
     ObstacleStateCollector,
     ObstacleObservationCollector,
     ObstacleForecastCollector,
 )
 from faran.collectors.risk import RiskCollector
+from faran.collectors.samples import SampleCollector
 from faran.collectors.state import (
     StateCollector,
     ControlCollector,
@@ -18,6 +20,8 @@ class collectors:
     states: Final = StateCollector
     controls: Final = ControlCollector
     trajectories: Final = TrajectoryCollector
+    rollouts: Final = RolloutCollector
+    samples: Final = SampleCollector
     risk: Final = RiskCollector
     obstacle_states: Final = ObstacleStateCollector
     obstacle_observations: Final = ObstacleObservationCollector

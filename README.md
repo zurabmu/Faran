@@ -69,7 +69,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     ),
     reference=reference,
     # Components do not implicitly assume any semantic meaning for state dimensions.
-    position_extractor=extract.from_physical(lambda states: states.positions),
+    position_extractor=extract.from_physical(extract.planar.positions()),
     # Configs are typically typed dicts, so you get IDE support without many imports.
     config={
         "weights": {"contouring": 100.0, "lag": 100.0, "progress": 1000.0},

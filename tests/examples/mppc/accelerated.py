@@ -10,7 +10,6 @@ from faran import (
     ExplicitBoundary,
     Circles,
     ConvexPolygon,
-    ObstaclePositionExtractor,
     ObstacleStateObserver,
     ObstacleSimulator,
     MetricRegistry,
@@ -85,29 +84,12 @@ type UnicyclePlanner = Mppi[MpccUnicycleState, MpccUnicycleInputSequence]
 type UnicycleRiskMetric = types.RiskMetric[
     MpccUnicycleStateBatch, ObstacleStatesForTimeStep, SampledObstacleStates
 ]
-type ObstacleStates = types.Obstacle2dPoses
-type ObstacleStatesForTimeStep = types.Obstacle2dPosesForTimeStep
-type SampledObstacleStates = types.SampledObstacle2dPoses
-type ObstaclePositions = types.Obstacle2dPositions
-type ObstaclePositionsForTimeStep = types.Obstacle2dPositionsForTimeStep
+type ObstacleStates = types.PlanarObstaclePoses
+type ObstacleStatesForTimeStep = types.PlanarObstaclePosesForTimeStep
+type SampledObstacleStates = types.SampledPlanarObstaclePoses
+type ObstaclePositions = types.PlanarObstaclePositions
+type ObstaclePositionsForTimeStep = types.PlanarObstaclePositionsForTimeStep
 type ObstacleSimulatorProvider = Callable[[], ObstacleSimulator]
-
-
-class JaxObstaclePositionExtractor(
-    ObstaclePositionExtractor[
-        ObstacleStatesForTimeStep,
-        ObstacleStates,
-        ObstaclePositionsForTimeStep,
-        ObstaclePositions,
-    ]
-):
-    def of_states_for_time_step(
-        self, states: ObstacleStatesForTimeStep, /
-    ) -> ObstaclePositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: ObstacleStates, /) -> ObstaclePositions:
-        return states.positions()
 
 
 def path_parameter(states: VirtualStateBatch) -> types.PathParameters:
@@ -118,29 +100,11 @@ def path_velocity(inputs: VirtualInputBatch) -> Float[JaxArray, "T M"]:
     return inputs.array[:, 0, :]
 
 
-def bicycle_heading(states: PhysicalBicycleStateBatch) -> types.Headings:
-    return types.headings(heading=states.heading_array)
-
-
-def unicycle_heading(states: PhysicalUnicycleStateBatch) -> types.Headings:
-    return types.headings(heading=states.heading_array)
-
-
-class BicyclePredictionCreator:
-    def __call__(
-        self, *, states: types.bicycle.ObstacleStateSequences
-    ) -> ObstacleStates:
-        return states.pose()
-
-    def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
-
-
 class IntegratorPredictionCreator:
     def __call__(
         self, *, states: types.integrator.ObstacleStateSequences
     ) -> ObstacleStates:
-        return types.obstacle_2d_poses.create(
+        return types.planar_obstacle_poses.create(
             x=states.array[:, 0, :],
             y=states.array[:, 1, :],
             heading=states.array[:, 2, :],
@@ -148,7 +112,7 @@ class IntegratorPredictionCreator:
         )
 
     def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
+        return types.planar_obstacle_poses.empty(horizon=horizon)
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -569,7 +533,7 @@ class configure:
                     ),
                     position_extractor=(
                         position_extractor := extract.from_physical(
-                            lambda states: states.positions
+                            extract.planar.positions()
                         )
                     ),
                     weight=weights.contouring,
@@ -692,7 +656,7 @@ class configure:
                     ),
                     position_extractor=(
                         position_extractor := extract.from_physical(
-                            lambda states: states.positions
+                            extract.planar.positions()
                         )
                     ),
                     weight=weights.contouring,
@@ -723,15 +687,15 @@ class configure:
                                             time_step_size=dt, wheelbase=L
                                         )
                                     ),
-                                    prediction=BicyclePredictionCreator(),
+                                    prediction=model.bicycle.obstacle_prediction(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=2,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
                                 id_assignment=create_obstacles.id_assignment.hungarian(
-                                    position_extractor=JaxObstaclePositionExtractor(),
+                                    position_extractor=extract.planar.obstacle_positions(),
                                     cutoff=10.0,
                                 ),
                             )
@@ -757,11 +721,11 @@ class configure:
                                 radii=array([0.8, 0.8, 0.8], shape=(C,)),
                             ),
                             position_extractor=position_extractor,
-                            heading_extractor=extract.from_physical(bicycle_heading),
-                            obstacle_position_extractor=lambda states: (
-                                states.positions()
+                            heading_extractor=extract.from_physical(
+                                extract.planar.headings()
                             ),
-                            obstacle_heading_extractor=lambda states: states.headings(),
+                            obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+                            obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
                         )
                     ),
                     distance_threshold=array([0.5, 0.5, 0.5], shape=(V,)),
@@ -792,7 +756,7 @@ class configure:
         )
 
         obstacle_collector = collectors.obstacle_states.decorating(
-            obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+            obstacles_provider, transformer=types.planar_obstacle_poses.of_states
         )
 
         return JaxMpccBicyclePlannerConfiguration(
@@ -842,7 +806,7 @@ class configure:
         cyclic_reference: bool = False,
     ) -> JaxMpccBicyclePlannerConfiguration:
         obstacle_simulator = obstacles()
-        position_extractor = extract.from_physical(lambda states: states.positions)
+        position_extractor = extract.from_physical(extract.planar.positions())
         fixed_boundary = boundary.fixed_width(
             reference=reference,
             position_extractor=position_extractor,
@@ -907,15 +871,15 @@ class configure:
                                             time_step_size=dt, wheelbase=L
                                         )
                                     ),
-                                    prediction=BicyclePredictionCreator(),
+                                    prediction=model.bicycle.obstacle_prediction(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=32,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
                                 id_assignment=create_obstacles.id_assignment.hungarian(
-                                    position_extractor=JaxObstaclePositionExtractor(),
+                                    position_extractor=extract.planar.obstacle_positions(),
                                     cutoff=10.0,
                                 ),
                             )
@@ -941,11 +905,11 @@ class configure:
                                 radii=array([0.8, 0.8, 0.8], shape=(C,)),
                             ),
                             position_extractor=position_extractor,
-                            heading_extractor=extract.from_physical(bicycle_heading),
-                            obstacle_position_extractor=lambda states: (
-                                states.positions()
+                            heading_extractor=extract.from_physical(
+                                extract.planar.headings()
                             ),
-                            obstacle_heading_extractor=lambda states: states.headings(),
+                            obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+                            obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
                         )
                     ),
                     distance_threshold=array([0.5, 0.5, 0.5], shape=(V,)),
@@ -1005,18 +969,18 @@ class configure:
 
         observation_collector = collectors.obstacle_observations.decorating(
             obstacles_provider,
-            transformer=types.obstacle_2d_poses.of_states,
+            transformer=types.planar_obstacle_poses.of_states,
         )
         obstacle_collector = collectors.obstacle_states.decorating(
             create_obstacles.observer.noisy(
                 observation_collector,
-                to_states=types.obstacle_2d_poses_for_time_step.wrap,
+                to_states=types.planar_obstacle_poses_for_time_step.wrap,
                 sigma=array([0.1, 0.1, 0.05], shape=(3,)),
                 seed=sampling.obstacle_seed,
             )
             if use_observation_noise
             else observation_collector,
-            transformer=types.obstacle_2d_poses.of_states,
+            transformer=types.planar_obstacle_poses.of_states,
         )
 
         return JaxMpccBicyclePlannerConfiguration(
@@ -1037,9 +1001,11 @@ class configure:
                         ego=ConvexPolygon.rectangle(length=L, width=W),
                         obstacle=ConvexPolygon.rectangle(length=L, width=W),
                         position_extractor=position_extractor,
-                        heading_extractor=extract.from_physical(bicycle_heading),
-                        obstacle_position_extractor=lambda states: states.positions(),
-                        obstacle_heading_extractor=lambda states: states.headings(),
+                        heading_extractor=extract.from_physical(
+                            extract.planar.headings()
+                        ),
+                        obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+                        obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
                     ),
                 ),
                 collectors=collectors.registry(
@@ -1072,7 +1038,7 @@ class configure:
         ),
     ) -> JaxMpccUnicyclePlannerConfiguration:
         obstacle_simulator = obstacles()
-        position_extractor = extract.from_physical(lambda states: states.positions)
+        position_extractor = extract.from_physical(extract.planar.positions())
 
         planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
             model=model.unicycle.dynamical(
@@ -1109,12 +1075,12 @@ class configure:
                                     prediction=IntegratorPredictionCreator(),
                                 ),
                                 history=types.obstacle_states_running_history.empty(
-                                    creator=types.obstacle_2d_poses,
+                                    creator=types.planar_obstacle_poses,
                                     horizon=10,
                                     obstacle_count=obstacle_simulator.obstacle_count,
                                 ),
                                 id_assignment=create_obstacles.id_assignment.hungarian(
-                                    position_extractor=JaxObstaclePositionExtractor(),
+                                    position_extractor=extract.planar.obstacle_positions(),
                                     cutoff=10.0,
                                 ),
                             )
@@ -1134,11 +1100,11 @@ class configure:
                                 radii=array([obstacle_radius := 0.15], shape=(C,)),
                             ),
                             position_extractor=position_extractor,
-                            heading_extractor=extract.from_physical(unicycle_heading),
-                            obstacle_position_extractor=lambda states: (
-                                states.positions()
+                            heading_extractor=extract.from_physical(
+                                extract.planar.headings()
                             ),
-                            obstacle_heading_extractor=lambda states: states.headings(),
+                            obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+                            obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
                         )
                     ),
                     distance_threshold=array([0.5], shape=(V,)),
@@ -1179,7 +1145,7 @@ class configure:
         )
 
         obstacle_collector = collectors.obstacle_states.decorating(
-            obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+            obstacles_provider, transformer=types.planar_obstacle_poses.of_states
         )
 
         return JaxMpccUnicyclePlannerConfiguration(

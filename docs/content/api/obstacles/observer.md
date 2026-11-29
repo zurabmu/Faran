@@ -16,7 +16,7 @@ from numtypes import array
 
 observer = obstacles.observer.noisy(
     provider,
-    to_states=types.obstacle_2d_poses_for_time_step.wrap,
+    to_states=types.planar_obstacle_poses_for_time_step.wrap,
     sigma=array([0.1, 0.1, 0.05], shape=(3,)),
     seed=44,
 )
@@ -40,7 +40,7 @@ Matches detected obstacles to tracked IDs across frames using the Hungarian algo
 
 ```python
 id_assignment = obstacles.id_assignment.hungarian(
-    position_extractor=obstacle_position_extractor,
+    position_extractor=extract.planar.obstacle_positions(),
     cutoff=5.0,
 )
 ```

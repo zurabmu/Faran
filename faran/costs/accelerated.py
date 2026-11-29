@@ -300,6 +300,52 @@ class JaxControlEffortCost(CostFunction[JaxControlInputBatch, Any, JaxCosts]):
 
 
 @dataclass(kw_only=True, frozen=True)
+class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxCosts]):
+    """Penalizes the squared distance of each position to a goal position."""
+
+    goal: tuple[float, float]
+    position_extractor: JaxPositionExtractor[StateBatchT]
+    weight: float
+    terminal_weight: float
+
+    @staticmethod
+    def create[S](
+        *,
+        goal: tuple[float, float],
+        position_extractor: JaxPositionExtractor[S],
+        weight: float,
+        terminal_weight: float,
+    ) -> "JaxGoalCost[S]":
+        """Creates a goal cost implemented with JAX.
+
+        Args:
+            goal: The (x, y) position to reach.
+            terminal_weight: Added to `weight` at the last time step of the horizon.
+        """
+        return JaxGoalCost(
+            goal=goal,
+            position_extractor=position_extractor,
+            weight=weight,
+            terminal_weight=terminal_weight,
+        )
+
+    def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> JaxCosts:
+        positions = self.position_extractor(states)
+        goal_x, goal_y = self.goal
+
+        return JaxSimpleCosts(
+            goal_cost(
+                x=positions.x_array,
+                y=positions.y_array,
+                goal_x=goal_x,
+                goal_y=goal_y,
+                weight=self.weight,
+                terminal_weight=self.terminal_weight,
+            )
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
 class JaxPreferenceCost[StateBatchT: StateBatch](
     CostFunction[ControlInputBatch, StateBatchT, JaxCosts]
 ):
@@ -429,3 +475,20 @@ def preference_cost(
     cost_per_timestep = -weight * preferences / horizon
 
     return jnp.broadcast_to(cost_per_timestep[jnp.newaxis, :], (horizon, rollout_count))
+
+
+@jax.jit
+@jaxtyped
+def goal_cost(
+    *,
+    x: Float[JaxArray, "T M"],
+    y: Float[JaxArray, "T M"],
+    goal_x: Scalar,
+    goal_y: Scalar,
+    weight: Scalar,
+    terminal_weight: Scalar,
+) -> Float[JaxArray, "T M"]:
+    squared_distances = (x - goal_x) ** 2 + (y - goal_y) ** 2
+    weights = jnp.full(x.shape[0], weight).at[-1].add(terminal_weight)
+
+    return weights[:, jnp.newaxis] * squared_distances

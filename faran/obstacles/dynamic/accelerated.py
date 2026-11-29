@@ -2,7 +2,7 @@ from typing import Self
 from dataclasses import dataclass
 
 from faran.types import jaxtyped, JaxObstacleSimulator
-from faran.obstacles.accelerated import JaxObstacle2dPosesForTimeStep
+from faran.obstacles.accelerated import JaxPlanarObstaclePosesForTimeStep
 
 from jaxtyping import Array as JaxArray, Float, Scalar
 
@@ -11,10 +11,12 @@ import jax.numpy as jnp
 
 
 @dataclass(kw_only=True)
-class JaxDynamicObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTimeStep]):
+class JaxDynamicObstacleSimulator(
+    JaxObstacleSimulator[JaxPlanarObstaclePosesForTimeStep]
+):
     """Simulates obstacles moving with constant velocity over the prediction horizon."""
 
-    last: JaxObstacle2dPosesForTimeStep
+    last: JaxPlanarObstaclePosesForTimeStep
     velocities: Float[JaxArray, "K 2"]
 
     time_step: Scalar | None = None
@@ -33,7 +35,7 @@ class JaxDynamicObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTime
         headings = headings_from(velocities)
 
         return JaxDynamicObstacleSimulator(
-            last=JaxObstacle2dPosesForTimeStep.create(
+            last=JaxPlanarObstaclePosesForTimeStep.create(
                 x=positions[:, 0], y=positions[:, 1], heading=headings
             ),
             velocities=velocities,
@@ -46,7 +48,7 @@ class JaxDynamicObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTime
             time_step=jnp.asarray(time_step_size),
         )
 
-    def step(self) -> JaxObstacle2dPosesForTimeStep:
+    def step(self) -> JaxPlanarObstaclePosesForTimeStep:
         assert self.time_step is not None, (
             "Time step must be set to advance obstacle states."
         )
@@ -58,7 +60,7 @@ class JaxDynamicObstacleSimulator(JaxObstacleSimulator[JaxObstacle2dPosesForTime
             time_step=self.time_step,
         )
 
-        self.last = JaxObstacle2dPosesForTimeStep.create(
+        self.last = JaxPlanarObstaclePosesForTimeStep.create(
             x=x, y=y, heading=self.last.heading_array
         )
 

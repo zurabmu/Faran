@@ -4,7 +4,7 @@ status: draft
 
 # collectors
 
-Decorator-based data recorders for simulation loops. Collectors wrap planners and obstacle observers — the wrapped object behaves identically but also stores data for [metrics](../metrics/index.md) and visualization.
+Decorator-based data recorders for simulation loops. Collectors wrap planners, samplers and obstacle observers — the wrapped object behaves identically but also stores data for [metrics](../metrics/index.md) and visualization.
 
 ## Available Collectors
 
@@ -13,6 +13,8 @@ Decorator-based data recorders for simulation loops. Collectors wrap planners an
 | `collectors.states.decorating(planner, ...)` | `Mppi` | Initial state per planning step |
 | `collectors.controls.decorating(planner, ...)` | `Mppi` | `Control` output per step |
 | `collectors.trajectories.decorating(planner, ...)` | `Mppi` | State trajectories per step |
+| `collectors.samples.decorating(sampler, ...)` | `Sampler` | Sampled control input batch per step |
+| `collectors.rollouts.decorating(planner, ...)` | `Mppi` | Simulated states of the samples per step |
 | `collectors.risk.decorating(metric, ...)` | `RiskMetric` | Risk values per evaluation |
 | `collectors.obstacle_states.decorating(observer, ...)` | `ObstacleStateObserver` | Ground-truth obstacle states |
 | `collectors.obstacle_observations.decorating(observer, ...)` | `ObstacleStateObserver` | Post-processed observations |

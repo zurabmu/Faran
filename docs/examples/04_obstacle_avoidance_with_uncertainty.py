@@ -32,12 +32,7 @@ from faran_visualizer import MpccSimulationResult
 # ── Type aliases ──────────────────────────────────────────────────────────── #
 
 type BicycleState = types.bicycle.State
-type BicycleStateBatch = types.bicycle.StateBatch
 type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
-type ObstacleStates = types.Obstacle2dPoses
-type ObstacleStatesForTimeStep = types.Obstacle2dPosesForTimeStep
-type ObstaclePositions = types.Obstacle2dPositions
-type ObstaclePositionsForTimeStep = types.Obstacle2dPositionsForTimeStep
 
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
@@ -48,33 +43,6 @@ VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
 ROLLOUT_COUNT = 512
 STEP_LIMIT = 350
-
-# ── Extractors ────────────────────────────────────────────────────────────── #
-
-
-def heading(states: BicycleStateBatch) -> types.Headings:
-    return types.headings(heading=states.heading())
-
-
-class BicyclePredictionCreator:
-    def __call__(
-        self, *, states: types.bicycle.ObstacleStateSequences
-    ) -> ObstacleStates:
-        return states.pose()
-
-    def empty(self, *, horizon: int) -> ObstacleStates:
-        return types.obstacle_2d_poses.empty(horizon=horizon)
-
-
-class NumPyObstaclePositionExtractor:
-    def of_states_for_time_step(
-        self, states: ObstacleStatesForTimeStep, /
-    ) -> ObstaclePositionsForTimeStep:
-        return states.positions()
-
-    def of_states(self, states: ObstacleStates, /) -> ObstaclePositions:
-        return states.positions()
-
 
 # ── Reference & obstacles ─────────────────────────────────────────────────── #
 
@@ -124,7 +92,7 @@ class Result:
 
 # --8<-- [start:setup]
 def create():
-    position_extractor = extract.from_physical(lambda states: states.positions)
+    position_extractor = extract.from_physical(extract.planar.positions())
 
     obstacle_simulator = create_obstacles.dynamic(
         positions=array(
@@ -157,15 +125,15 @@ def create():
                 process_noise_covariance=1e-4,
                 observation_noise_covariance=1e-8,
             ),
-            prediction=BicyclePredictionCreator(),
+            prediction=model.bicycle.obstacle_prediction(),
         ),
         history=types.obstacle_states_running_history.empty(
-            creator=types.obstacle_2d_poses,
+            creator=types.planar_obstacle_poses,
             horizon=10,
             obstacle_count=obstacle_simulator.obstacle_count,
         ),
         id_assignment=create_obstacles.id_assignment.hungarian(
-            position_extractor=NumPyObstaclePositionExtractor(),
+            position_extractor=extract.planar.obstacle_positions(),
             cutoff=10.0,
         ),
     )
@@ -179,9 +147,9 @@ def create():
         ego=ego_circles,
         obstacle=ego_circles,
         position_extractor=position_extractor,
-        heading_extractor=extract.from_physical(heading),
-        obstacle_position_extractor=lambda states: states.positions(),
-        obstacle_heading_extractor=lambda states: states.headings(),
+        heading_extractor=extract.from_physical(extract.planar.headings()),
+        obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
+        obstacle_heading_extractor=extract.planar.sampled_obstacle_headings(),
     )
 
     corridor = boundary.fixed_width(
@@ -240,7 +208,7 @@ def create():
     # --8<-- [end:setup]
 
     obstacle_collector = collectors.obstacle_states.decorating(
-        obstacles_provider, transformer=types.obstacle_2d_poses.of_states
+        obstacles_provider, transformer=types.planar_obstacle_poses.of_states
     )
 
     planner = (

@@ -6,8 +6,8 @@ import msgspec
 
 import numpy as np
 
-from faran import DynamicalModel, Mppi, Sampler
-from faran.numpy import costs, model, mppi, sampler, types
+from faran import DynamicalModel, RolloutCollector
+from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import CanvasRenderer, Rendering, render
 
 from .config import NAVIGATION_CONFIG
@@ -61,25 +61,6 @@ class Circles:
 
 
 @dataclass(frozen=True)
-class GoalCost:
-    """Squared distance of each state to the goal, weighted more at the end of the horizon."""
-
-    goal: Position
-
-    def __call__(
-        self,
-        *,
-        inputs: types.unicycle.ControlInputBatch,
-        states: types.unicycle.StateBatch,
-    ) -> types.simple.Costs:
-        positions = states.positions.array
-        distances = np.sum((positions - self.goal[None, :, None]) ** 2, axis=1)
-        weights = np.full(states.horizon, NAVIGATION_CONFIG.goal_weight)
-        weights[-1] += NAVIGATION_CONFIG.terminal_weight
-        return types.simple.costs(weights[:, None] * distances)
-
-
-@dataclass(frozen=True)
 class ObstacleCost:
     """Squared intrusion of each state into a margin around circular obstacles."""
 
@@ -105,29 +86,6 @@ class ObstacleCost:
         )
 
 
-@dataclass
-class RecordingSampler:
-    """Samples like the Gaussian sampler and keeps every batch it sampled."""
-
-    batches: list[types.unicycle.ControlInputBatch] = field(default_factory=list)
-    inner: Sampler[Inputs, types.unicycle.ControlInputBatch] = field(
-        default_factory=lambda: sampler.gaussian(
-            standard_deviation=list(NAVIGATION_CONFIG.noise),
-            rollout_count=NAVIGATION_CONFIG.rollout_count,
-            to_batch=types.unicycle.control_input_batch.create,
-            seed=0,
-        )
-    )
-
-    def sample(self, *, around: Inputs) -> types.unicycle.ControlInputBatch:
-        self.batches.append(self.inner.sample(around=around))
-        return self.batches[-1]
-
-    @property
-    def rollout_count(self) -> int:
-        return self.inner.rollout_count
-
-
 class Motion(Protocol):
     @property
     def moving(self) -> bool:
@@ -151,36 +109,56 @@ class Resting:
 
 
 @dataclass
-class Driving:
-    """The unicycle drives towards a goal, replanning with MPPI at every step."""
+class Moving:
+    """The unicycle moves towards a goal, replanning with MPPI at every step."""
 
     goal: Position
     dynamics: Unicycle
-    planner: Mppi[State, Inputs]
-    recording: RecordingSampler
+    planner: RolloutCollector[
+        State,
+        State,
+        types.unicycle.StateBatch,
+        types.unicycle.ControlInputBatch,
+        Inputs,
+    ]
     nominal: Inputs
     steps: int = 0
     arrived: bool = False
 
     @staticmethod
-    def towards(goal: Position, *, obstacles: Circles) -> "Driving":
+    def towards(goal: Position, *, obstacles: Circles) -> "Moving":
         dynamics = unicycle()
-        recording = RecordingSampler()
-        return Driving(
+        samples = collectors.samples.decorating(
+            sampler.gaussian(
+                standard_deviation=list(NAVIGATION_CONFIG.noise),
+                rollout_count=NAVIGATION_CONFIG.rollout_count,
+                to_batch=types.unicycle.control_input_batch.create,
+                seed=0,
+            )
+        )
+        return Moving(
             goal=goal,
             dynamics=dynamics,
-            planner=mppi.base(
-                model=dynamics,
-                cost_function=costs.combined(
-                    GoalCost(goal=goal),
-                    ObstacleCost(obstacles=obstacles),
-                    costs.comfort.control_effort(
-                        weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])
+            planner=collectors.rollouts.decorating(
+                mppi.base(
+                    model=dynamics,
+                    cost_function=costs.combined(
+                        costs.goal(
+                            goal=(float(goal[0]), float(goal[1])),
+                            position_extractor=extract.planar.positions(),
+                            weight=NAVIGATION_CONFIG.goal_weight,
+                            terminal_weight=NAVIGATION_CONFIG.terminal_weight,
+                        ),
+                        ObstacleCost(obstacles=obstacles),
+                        costs.comfort.control_effort(
+                            weights=np.array([NAVIGATION_CONFIG.speed_weight, 0.0])
+                        ),
                     ),
+                    sampler=samples,
                 ),
-                sampler=recording,
+                model=dynamics,
+                samples=samples,
             ),
-            recording=recording,
             nominal=types.unicycle.control_input_sequence.zeroes(
                 horizon=NAVIGATION_CONFIG.horizon
             ),
@@ -209,9 +187,7 @@ class Driving:
         self.arrived = distance(reached, self.goal) < NAVIGATION_CONFIG.arrival_distance
 
     def rollout_lines(self, state: State) -> Rendering:
-        rollouts = self.dynamics.simulate(
-            inputs=self.recording.batches[-1], initial_state=state
-        )
+        rollouts = self.planner.collected(take=self.planner.count)[-1]
         return render.lines(
             name="rollouts",
             label="Rollouts",
@@ -286,7 +262,7 @@ class Navigation:
 
     def aim(self, place: int) -> None:
         """Starts planning towards the place with the given index."""
-        self.motion = Driving.towards(self.places[place], obstacles=self.obstacles)
+        self.motion = Moving.towards(self.places[place], obstacles=self.obstacles)
 
     def advance(self) -> str:
         """Runs one planner step towards the place aimed at, unless the unicycle has
@@ -294,13 +270,13 @@ class Navigation:
         self.step_index += 1
         moved = self.motion.moving
         start = position_of(self.state)
-        planning = self.drive(start) if moved else []
+        planning = self.move(start) if moved else []
         self.trail.forget_faded(now=self.step_index)
         return msgspec.json.encode(
             self.step(start, planning=planning, moved=moved)
         ).decode()
 
-    def drive(self, start: Position) -> Sequence[Rendering]:
+    def move(self, start: Position) -> Sequence[Rendering]:
         self.state, planning = self.motion.step(self.state)
         self.trail.extend(
             start=start, end=position_of(self.state), step=self.step_index

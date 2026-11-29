@@ -74,11 +74,11 @@ from faran.costs import (
 )
 from faran.obstacles import (
     NumPyObstacleIds,
-    NumPySampledObstacle2dPoses,
-    NumPyObstacle2dPoses,
-    NumPyObstacle2dPosesForTimeStep,
-    NumPyObstacle2dPositions,
-    NumPyObstacle2dPositionsForTimeStep,
+    NumPySampledPlanarObstaclePoses,
+    NumPyPlanarObstaclePoses,
+    NumPyPlanarObstaclePosesForTimeStep,
+    NumPyPlanarObstaclePositions,
+    NumPyPlanarObstaclePositionsForTimeStep,
     NumPyObstacleHeadings,
     NumPyObstacleHeadingsForTimeStep,
     NumPyObstacleStatesRunningHistory,
@@ -141,11 +141,11 @@ class types:
         PositionsForTimeStepT,
         PositionsT,
     ]
-    type SampledObstacle2dPoses = NumPySampledObstacle2dPoses
-    type Obstacle2dPoses = NumPyObstacle2dPoses
-    type Obstacle2dPosesForTimeStep = NumPyObstacle2dPosesForTimeStep
-    type Obstacle2dPositions = NumPyObstacle2dPositions
-    type Obstacle2dPositionsForTimeStep = NumPyObstacle2dPositionsForTimeStep
+    type SampledPlanarObstaclePoses = NumPySampledPlanarObstaclePoses
+    type PlanarObstaclePoses = NumPyPlanarObstaclePoses
+    type PlanarObstaclePosesForTimeStep = NumPyPlanarObstaclePosesForTimeStep
+    type PlanarObstaclePositions = NumPyPlanarObstaclePositions
+    type PlanarObstaclePositionsForTimeStep = NumPyPlanarObstaclePositionsForTimeStep
     type ObstacleHeadings = NumPyObstacleHeadings
     type ObstacleHeadingsForTimeStep = NumPyObstacleHeadingsForTimeStep
     type ObstacleStatesRunningHistory[
@@ -187,8 +187,8 @@ class types:
     boundary_distance: Final = NumPyBoundaryDistance
     preference: Final = NumPyPreference.create
     obstacle_ids: Final = NumPyObstacleIds
-    obstacle_2d_poses: Final = NumPyObstacle2dPoses
-    obstacle_2d_poses_for_time_step: Final = NumPyObstacle2dPosesForTimeStep
+    planar_obstacle_poses: Final = NumPyPlanarObstaclePoses
+    planar_obstacle_poses_for_time_step: Final = NumPyPlanarObstaclePosesForTimeStep
     obstacle_states_running_history: Final = NumPyObstacleStatesRunningHistory
 
     class simple:
@@ -301,11 +301,11 @@ class classes:
     SampledObstacleHeadings: Final = NumPySampledObstacleHeadings
     SampledObstaclePositionExtractor: Final = NumPySampledObstaclePositionExtractor
     SampledObstacleHeadingExtractor: Final = NumPySampledObstacleHeadingExtractor
-    SampledObstacle2dPoses: Final = NumPySampledObstacle2dPoses
-    Obstacle2dPoses: Final = NumPyObstacle2dPoses
-    Obstacle2dPosesForTimeStep: Final = NumPyObstacle2dPosesForTimeStep
-    Obstacle2dPositions: Final = NumPyObstacle2dPositions
-    Obstacle2dPositionsForTimeStep: Final = NumPyObstacle2dPositionsForTimeStep
+    SampledPlanarObstaclePoses: Final = NumPySampledPlanarObstaclePoses
+    PlanarObstaclePoses: Final = NumPyPlanarObstaclePoses
+    PlanarObstaclePosesForTimeStep: Final = NumPyPlanarObstaclePosesForTimeStep
+    PlanarObstaclePositions: Final = NumPyPlanarObstaclePositions
+    PlanarObstaclePositionsForTimeStep: Final = NumPyPlanarObstaclePositionsForTimeStep
     ObstacleHeadings: Final = NumPyObstacleHeadings
     ObstacleHeadingsForTimeStep: Final = NumPyObstacleHeadingsForTimeStep
     ObstacleStatesRunningHistory: Final = NumPyObstacleStatesRunningHistory
