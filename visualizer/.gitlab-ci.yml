@@ -9,20 +9,10 @@ variables:
 
 include:
   - project: "zurabm/ci-templates"
-    ref: v1.8.0
+    ref: v1.8.1
     file:
       - "/python/verify.yml"
       - "/python/publish.yml"
-
-# Only the parent pipeline triggers this pipeline, so it runs whenever it is triggered.
-workflow:
-  rules:
-    - if: '$CI_COMMIT_MESSAGE =~ /\[skip verify\]/'
-      variables:
-        RUN_VERIFY: "false"
-    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
-      variables:
-        RUN_VERIFY: "true"
 
 build:engine:
   stage: verify
