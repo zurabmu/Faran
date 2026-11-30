@@ -66,6 +66,21 @@ from faran.models import (
     JaxUnicycleObstacleStates,
     JaxUnicycleObstacleInputs,
     JaxUnicycleObstacleStateSequences,
+    JaxSerialState,
+    JaxSerialStateSequence,
+    JaxSerialStateBatch,
+    JaxSerialControlInputSequence,
+    JaxSerialWrenchSequence,
+    JaxSerialMotion,
+    JaxSerialAccelerationSequence,
+    JaxSerialPoses,
+    JaxSerialLink,
+    JaxSerialJoint,
+    JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint,
+    SerialPose,
+    SerialPoint,
+    SerialVelocity,
 )
 from faran.costs import (
     JaxPreference,
@@ -256,6 +271,37 @@ class types:
         obstacle_inputs: Final = JaxUnicycleObstacleInputs
         obstacle_state_sequences: Final = JaxUnicycleObstacleStateSequences
 
+    class serial:
+        type State = JaxSerialState
+        type StateSequence = JaxSerialStateSequence
+        type StateBatch = JaxSerialStateBatch
+        type ControlInputSequence = JaxSerialControlInputSequence
+        type WrenchSequence = JaxSerialWrenchSequence
+        type Motion = JaxSerialMotion
+        type AccelerationSequence = JaxSerialAccelerationSequence
+        type Poses = JaxSerialPoses
+        type Link = JaxSerialLink
+        type Joint = JaxSerialJoint
+        type Pose = SerialPose
+        type Point = SerialPoint
+        type Velocity = SerialVelocity
+
+        state: Final = JaxSerialState
+        state_sequence: Final = JaxSerialStateSequence
+        state_batch: Final = JaxSerialStateBatch
+        control_input_sequence: Final = JaxSerialControlInputSequence
+        wrench_sequence: Final = JaxSerialWrenchSequence
+        motion: Final = JaxSerialMotion
+        acceleration_sequence: Final = JaxSerialAccelerationSequence
+        link: Final = JaxSerialLink
+        pose: Final = SerialPose
+        point: Final = SerialPoint
+        velocity: Final = SerialVelocity
+
+        class joint:
+            revolute: Final = JaxSerialRevoluteJoint.create
+            prismatic: Final = JaxSerialPrismaticJoint.create
+
     class augmented:
         type State[P: JaxState, V: JaxState] = JaxAugmentedState[P, V]
         type StateSequence[P: JaxStateSequence, V: JaxStateSequence] = (
@@ -353,6 +399,23 @@ class classes:
         ControlInputSequence: Final = JaxUnicycleControlInputSequence
         ControlInputBatch: Final = JaxUnicycleControlInputBatch
         ObstacleStateSequences: Final = JaxUnicycleObstacleStateSequences
+
+    class serial:
+        State: Final = JaxSerialState
+        StateSequence: Final = JaxSerialStateSequence
+        StateBatch: Final = JaxSerialStateBatch
+        ControlInputSequence: Final = JaxSerialControlInputSequence
+        WrenchSequence: Final = JaxSerialWrenchSequence
+        Motion: Final = JaxSerialMotion
+        AccelerationSequence: Final = JaxSerialAccelerationSequence
+        Poses: Final = JaxSerialPoses
+        Link: Final = JaxSerialLink
+        Joint: Final = JaxSerialJoint
+        RevoluteJoint: Final = JaxSerialRevoluteJoint
+        PrismaticJoint: Final = JaxSerialPrismaticJoint
+        Pose: Final = SerialPose
+        Point: Final = SerialPoint
+        Velocity: Final = SerialVelocity
 
     class augmented:
         State: Final = JaxAugmentedState

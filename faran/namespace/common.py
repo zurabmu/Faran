@@ -28,6 +28,15 @@ from faran.types import (
     UnicyclePositions,
     UnicycleControlInputSequence,
     UnicycleControlInputBatch,
+    SerialState,
+    SerialStateSequence,
+    SerialStateBatch,
+    SerialControlInputSequence,
+    SerialModel,
+    SerialWrenchSequence,
+    SerialPoses,
+    SerialStoredTipWrench,
+    SerialStoredMotion,
     PoseD_o as PoseD_o_,
     POSE_D_O as POSE_D_O_,
     Error as Error,  # NOTE: Aliased to workaround ruff bug.
@@ -99,6 +108,33 @@ class types:
         D_X: Final = UNICYCLE_D_X
         D_U: Final = UNICYCLE_D_U
 
+    class serial:
+        type State = SerialState
+        type StateSequence = SerialStateSequence
+        type StateBatch = SerialStateBatch
+        type ControlInputSequence = SerialControlInputSequence
+        type WrenchSequence = SerialWrenchSequence
+        type Poses = SerialPoses
+        type Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ] = SerialModel[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ]
+        type StoredTipWrench[WrenchSequenceT] = SerialStoredTipWrench[WrenchSequenceT]
+        type StoredMotion[MotionT] = SerialStoredMotion[MotionT]
+
     class augmented:
         type State[P, V] = AugmentedState[P, V]
         type StateSequence[P, V] = AugmentedStateSequence[P, V]
@@ -150,6 +186,17 @@ class classes:
         Positions: Final = UnicyclePositions
         ControlInputSequence: Final = UnicycleControlInputSequence
         ControlInputBatch: Final = UnicycleControlInputBatch
+
+    class serial:
+        State: Final = SerialState
+        StateSequence: Final = SerialStateSequence
+        StateBatch: Final = SerialStateBatch
+        ControlInputSequence: Final = SerialControlInputSequence
+        WrenchSequence: Final = SerialWrenchSequence
+        Poses: Final = SerialPoses
+        Model: Final = SerialModel
+        StoredTipWrench: Final = SerialStoredTipWrench
+        StoredMotion: Final = SerialStoredMotion
 
     class augmented:
         State: Final = AugmentedState

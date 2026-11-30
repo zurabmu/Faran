@@ -9,6 +9,7 @@ This is **not** a checklist of rules to follow, so you don't need to read the wh
 
 - [Code Style](#code-style)
   - [General Principles](#general-principles)
+- [Source Code Organization](#source-code-organization)
 - [Testing Philosophy](#testing-philosophy)
   - [Testing as a Design Tool](#testing-as-a-design-tool)
   - [Test Naming Convention](#test-naming-convention)
@@ -80,6 +81,10 @@ This is **not** a checklist of rules to follow, so you don't need to read the wh
    - `jaxtyping` for array shape annotations
    
    In reasonable cases, you may omit type annotations (e.g. in tests) or use `Any`, `# type: ignore` when the static typing is doing more harm than good.
+
+## Source Code Organization
+
+Since this project supports multiple backends, we have a convention for organizing the source code for the backends in a systematic way. Every component or feature has one module for each backend, such as `basic.py` for NumPy and `accelerated.py` for JAX. The code shared by the backends is usually in a file called `common.py`. If a backend's implementation of a component gets too large for one file, you can replace `basic.py`, for example, with a package called `basic` of smaller modules. An example is `faran/models/serial`.
 
 ## Testing Philosophy
 

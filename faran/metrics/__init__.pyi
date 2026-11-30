@@ -20,3 +20,11 @@ from .comfort import (
     ComfortMetricResult as ComfortMetricResult,
     ComfortMetric as ComfortMetric,
 )
+from .energy import (
+    EnergyMetricResult as EnergyMetricResult,
+    EnergyMetric as EnergyMetric,
+)
+from .momentum import (
+    MomentumMetricResult as MomentumMetricResult,
+    MomentumMetric as MomentumMetric,
+)

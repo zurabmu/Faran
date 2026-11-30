@@ -20,8 +20,7 @@ from faran.types import (
     NumPyObstacleOrientations,
     NumPyObstacleOrientationExtractor,
 )
-from faran.obstacles.history.accelerated import JaxObstacleIds
-from faran.obstacles.history.basic import NumPyObstacleIds
+from faran.obstacles.history import JaxObstacleIds, NumPyObstacleIds
 from faran.obstacles.assignment.basic import NumPyHungarianObstacleIdAssignment
 
 from jaxtyping import Float

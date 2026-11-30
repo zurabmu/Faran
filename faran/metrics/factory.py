@@ -6,6 +6,8 @@ from faran.metrics.error import MpccErrorMetric
 from faran.metrics.task import TaskCompletionMetric
 from faran.metrics.constraint import ConstraintViolationMetric
 from faran.metrics.comfort import ComfortMetric
+from faran.metrics.energy import EnergyMetric
+from faran.metrics.momentum import MomentumMetric
 
 
 class metrics:
@@ -17,3 +19,5 @@ class metrics:
     task_completion: Final = TaskCompletionMetric.create
     constraint_violation: Final = ConstraintViolationMetric.create
     comfort: Final = ComfortMetric.create
+    energy: Final = EnergyMetric.create
+    momentum: Final = MomentumMetric.create

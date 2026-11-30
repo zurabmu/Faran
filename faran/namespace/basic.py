@@ -66,6 +66,21 @@ from faran.models import (
     NumPyUnicycleObstacleStates,
     NumPyUnicycleObstacleInputs,
     NumPyUnicycleObstacleStateSequences,
+    NumPySerialState,
+    NumPySerialStateSequence,
+    NumPySerialStateBatch,
+    NumPySerialControlInputSequence,
+    NumPySerialWrenchSequence,
+    NumPySerialMotion,
+    NumPySerialAccelerationSequence,
+    NumPySerialPoses,
+    NumPySerialLink,
+    NumPySerialJoint,
+    NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint,
+    SerialPose,
+    SerialPoint,
+    SerialVelocity,
 )
 from faran.costs import (
     NumPyPreference,
@@ -256,6 +271,37 @@ class types:
         obstacle_inputs: Final = NumPyUnicycleObstacleInputs
         obstacle_state_sequences: Final = NumPyUnicycleObstacleStateSequences
 
+    class serial:
+        type State = NumPySerialState
+        type StateSequence = NumPySerialStateSequence
+        type StateBatch = NumPySerialStateBatch
+        type ControlInputSequence = NumPySerialControlInputSequence
+        type WrenchSequence = NumPySerialWrenchSequence
+        type Motion = NumPySerialMotion
+        type AccelerationSequence = NumPySerialAccelerationSequence
+        type Poses = NumPySerialPoses
+        type Link = NumPySerialLink
+        type Joint = NumPySerialJoint
+        type Pose = SerialPose
+        type Point = SerialPoint
+        type Velocity = SerialVelocity
+
+        state: Final = NumPySerialState
+        state_sequence: Final = NumPySerialStateSequence
+        state_batch: Final = NumPySerialStateBatch
+        control_input_sequence: Final = NumPySerialControlInputSequence
+        wrench_sequence: Final = NumPySerialWrenchSequence
+        motion: Final = NumPySerialMotion
+        acceleration_sequence: Final = NumPySerialAccelerationSequence
+        link: Final = NumPySerialLink
+        pose: Final = SerialPose
+        point: Final = SerialPoint
+        velocity: Final = SerialVelocity
+
+        class joint:
+            revolute: Final = NumPySerialRevoluteJoint.create
+            prismatic: Final = NumPySerialPrismaticJoint.create
+
     class augmented:
         type State[P: NumPyState, V: NumPyState] = NumPyAugmentedState[P, V]
         type StateSequence[P: NumPyStateSequence, V: NumPyStateSequence] = (
@@ -354,6 +400,23 @@ class classes:
         ControlInputSequence: Final = NumPyUnicycleControlInputSequence
         ControlInputBatch: Final = NumPyUnicycleControlInputBatch
         ObstacleStateSequences: Final = NumPyUnicycleObstacleStateSequences
+
+    class serial:
+        State: Final = NumPySerialState
+        StateSequence: Final = NumPySerialStateSequence
+        StateBatch: Final = NumPySerialStateBatch
+        ControlInputSequence: Final = NumPySerialControlInputSequence
+        WrenchSequence: Final = NumPySerialWrenchSequence
+        Motion: Final = NumPySerialMotion
+        AccelerationSequence: Final = NumPySerialAccelerationSequence
+        Poses: Final = NumPySerialPoses
+        Link: Final = NumPySerialLink
+        Joint: Final = NumPySerialJoint
+        RevoluteJoint: Final = NumPySerialRevoluteJoint
+        PrismaticJoint: Final = NumPySerialPrismaticJoint
+        Pose: Final = SerialPose
+        Point: Final = SerialPoint
+        Velocity: Final = SerialVelocity
 
     class augmented:
         State: Final = NumPyAugmentedState
