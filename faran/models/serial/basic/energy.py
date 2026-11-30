@@ -20,6 +20,12 @@ class NumPySerialEnergy(SerialEnergy):
     _kinetic: Float[Array, "T M"]
     _potential: Float[Array, "T M"]
 
+    @staticmethod
+    def create(
+        *, kinetic: Float[Array, "T M"], potential: Float[Array, "T M"]
+    ) -> "NumPySerialEnergy":
+        return NumPySerialEnergy(_kinetic=kinetic, _potential=potential)
+
     def kinetic(self) -> Float[Array, "T M"]:
         return self._kinetic
 
@@ -42,11 +48,11 @@ def energy_of(
     )
     rollout_shape = np.shape(positions[0])
 
-    return NumPySerialEnergy(
-        _kinetic=np.broadcast_to(
+    return NumPySerialEnergy.create(
+        kinetic=np.broadcast_to(
             sum(kinetic_energy(body) for body in bodies), rollout_shape
         ),
-        _potential=np.broadcast_to(
+        potential=np.broadcast_to(
             sum(potential_energy(body, gravity=chain.gravity) for body in bodies),
             rollout_shape,
         ),

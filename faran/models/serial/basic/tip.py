@@ -81,11 +81,8 @@ class NumPySerialStoredTipWrench(SerialStoredTipWrench[NumPySerialWrenchSequence
 
 
 class NumPySerialTipWrench(Protocol):
-    """A wrench on the last link.
-
-    Attributes:
-        point: Where the wrench acts, relative to the last link's frame.
-    """
+    """A wrench on the last link, acting at a point given relative to the frame of the
+    last link."""
 
     point: SerialPoint
 

@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from functools import partial
 
 from faran.types import jaxtyped, pytree, Array, SerialEnergy
 from faran.models.serial.accelerated.chain import JaxSerialChain
@@ -33,7 +32,7 @@ class JaxSerialEnergy(SerialEnergy):
         return self.kinetic() + self.potential()
 
 
-@partial(jax.jit, static_argnames=("chain",))
+@jax.jit(static_argnames=("chain",))
 def energy_of(
     positions: Float[JaxArray, "T D M"],
     velocities: Float[JaxArray, "T D M"],

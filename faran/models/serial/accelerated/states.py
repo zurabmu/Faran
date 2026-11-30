@@ -75,6 +75,10 @@ class JaxSerialStateSequence(SerialStateSequence, JaxStateSequence):
     _array: Float[JaxArray, "T D_x"]
 
     @staticmethod
+    def wrap(array: Float[JaxArray, "T D_x"]) -> "JaxSerialStateSequence":
+        return JaxSerialStateSequence(array)
+
+    @staticmethod
     def of_states(states: Sequence[JaxSerialState]) -> "JaxSerialStateSequence":
         assert len(states) > 0, "A state sequence needs at least one state."
 
@@ -84,7 +88,7 @@ class JaxSerialStateSequence(SerialStateSequence, JaxStateSequence):
         return self._numpy_array
 
     def batched(self) -> "JaxSerialStateBatch":
-        return JaxSerialStateBatch(self.array[..., None])
+        return JaxSerialStateBatch.wrap(self.array[..., None])
 
     def positions(self) -> Float[Array, "T D"]:
         return self._numpy_array[:, : self.coordinate_count]
@@ -123,6 +127,10 @@ class JaxSerialStateBatch(SerialStateBatch, JaxStateBatch):
     _array: Float[JaxArray, "T D_x M"]
 
     @staticmethod
+    def wrap(array: Float[JaxArray, "T D_x M"]) -> "JaxSerialStateBatch":
+        return JaxSerialStateBatch(array)
+
+    @staticmethod
     def of_coordinates(
         *, positions: Float[JaxArray, "T D M"], velocities: Float[JaxArray, "T D M"]
     ) -> "JaxSerialStateBatch":
@@ -132,7 +140,7 @@ class JaxSerialStateBatch(SerialStateBatch, JaxStateBatch):
         return np.asarray(self.array)
 
     def rollout(self, index: int) -> JaxSerialStateSequence:
-        return JaxSerialStateSequence(self.array[..., index])
+        return JaxSerialStateSequence.wrap(self.array[..., index])
 
     def positions(self) -> Float[Array, "T D M"]:
         return np.asarray(self.positions_array)

@@ -160,7 +160,7 @@ class NumPySerialLink:
 
         Args:
             joint: Attaches the link to its parent.
-            mass: In kilograms.
+            mass: Mass of the link, in kilograms.
             center_of_mass: Position relative to the link's frame.
             inertia: Moment of inertia about the center of mass, in kg m².
         """

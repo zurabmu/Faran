@@ -21,6 +21,12 @@ class NumPySerialPoses(SerialPoses):
     _y: Float[Array, "T M"]
     _angle: Float[Array, "T M"]
 
+    @staticmethod
+    def create(
+        *, x: Float[Array, "T M"], y: Float[Array, "T M"], angle: Float[Array, "T M"]
+    ) -> "NumPySerialPoses":
+        return NumPySerialPoses(_x=x, _y=y, _angle=angle)
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self.array
 
@@ -63,9 +69,8 @@ def poses_of(
     )[link]
     rollout_shape = np.shape(positions[0])
 
-    return NumPySerialPoses(
-        *(
-            np.broadcast_to(component, rollout_shape)
-            for component in (pose.x, pose.y, pose.angle)
-        )
+    return NumPySerialPoses.create(
+        x=np.broadcast_to(pose.x, rollout_shape),
+        y=np.broadcast_to(pose.y, rollout_shape),
+        angle=np.broadcast_to(pose.angle, rollout_shape),
     )

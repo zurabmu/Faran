@@ -20,6 +20,12 @@ class NumPySerialMomentum(SerialMomentum):
     _horizontal: Float[Array, "T M"]
     _vertical: Float[Array, "T M"]
 
+    @staticmethod
+    def create(
+        *, horizontal: Float[Array, "T M"], vertical: Float[Array, "T M"]
+    ) -> "NumPySerialMomentum":
+        return NumPySerialMomentum(_horizontal=horizontal, _vertical=vertical)
+
     def horizontal(self) -> Float[Array, "T M"]:
         return self._horizontal
 
@@ -39,11 +45,11 @@ def momentum_of(
     )
     rollout_shape = np.shape(positions[0])
 
-    return NumPySerialMomentum(
-        _horizontal=np.broadcast_to(
+    return NumPySerialMomentum.create(
+        horizontal=np.broadcast_to(
             sum(body.mass * body.center.velocity_x for body in bodies), rollout_shape
         ),
-        _vertical=np.broadcast_to(
+        vertical=np.broadcast_to(
             sum(body.mass * body.center.velocity_y for body in bodies), rollout_shape
         ),
     )

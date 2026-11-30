@@ -1,6 +1,5 @@
 from typing import Any, Callable, Concatenate
 from dataclasses import dataclass, fields, is_dataclass
-from functools import partial
 
 from faran.types import Receiver, pytree, recording
 
@@ -31,7 +30,7 @@ def compiled[OwnerT, **P, R](
     """
     receivers: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
 
-    @partial(jax.jit, static_argnums=0)
+    @jax.jit(static_argnums=0)
     def run(
         graph: nnx.graph.GraphDef[OwnerT],
         state: nnx.State,

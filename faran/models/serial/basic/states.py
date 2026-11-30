@@ -66,6 +66,10 @@ class NumPySerialStateSequence(SerialStateSequence, NumPyStateSequence):
     _array: Float[Array, "T D_x"]
 
     @staticmethod
+    def wrap(array: Float[Array, "T D_x"]) -> "NumPySerialStateSequence":
+        return NumPySerialStateSequence(array)
+
+    @staticmethod
     def of_states(states: Sequence[NumPySerialState]) -> "NumPySerialStateSequence":
         assert len(states) > 0, "A state sequence needs at least one state."
 
@@ -75,7 +79,7 @@ class NumPySerialStateSequence(SerialStateSequence, NumPyStateSequence):
         return self.array
 
     def batched(self) -> "NumPySerialStateBatch":
-        return NumPySerialStateBatch(self.array[..., None])
+        return NumPySerialStateBatch.wrap(self.array[..., None])
 
     def positions(self) -> Float[Array, "T D"]:
         return self.array[:, : self.coordinate_count]
@@ -109,6 +113,10 @@ class NumPySerialStateBatch(SerialStateBatch, NumPyStateBatch):
     _array: Float[Array, "T D_x M"]
 
     @staticmethod
+    def wrap(array: Float[Array, "T D_x M"]) -> "NumPySerialStateBatch":
+        return NumPySerialStateBatch(array)
+
+    @staticmethod
     def of_coordinates(
         *, positions: Float[Array, "T D M"], velocities: Float[Array, "T D M"]
     ) -> "NumPySerialStateBatch":
@@ -118,7 +126,7 @@ class NumPySerialStateBatch(SerialStateBatch, NumPyStateBatch):
         return self.array
 
     def rollout(self, index: int) -> NumPySerialStateSequence:
-        return NumPySerialStateSequence(self.array[..., index])
+        return NumPySerialStateSequence.wrap(self.array[..., index])
 
     def positions(self) -> Float[Array, "T D M"]:
         return self.array[:, : self.coordinate_count]

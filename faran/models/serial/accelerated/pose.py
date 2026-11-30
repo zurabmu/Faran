@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from functools import cached_property, partial
+from functools import cached_property
 
 from faran.types import jaxtyped, pytree, Array, DataType, SerialPoses
 from faran.models.serial.accelerated.chain import JaxSerialChain
@@ -52,7 +52,7 @@ class JaxSerialPoses(SerialPoses):
         return np.asarray(self.array)
 
 
-@partial(jax.jit, static_argnames=("chain", "link"))
+@jax.jit(static_argnames=("chain", "link"))
 def poses_of(
     coordinates: Float[JaxArray, "T D M"],
     mount: Frame,

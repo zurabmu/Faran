@@ -10,15 +10,7 @@ import numpy as np
 
 class Integration(NamedTuple):
     """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step.
-
-    Attributes:
-        positions: Positions at each evaluation.
-        velocities: Velocities at each evaluation.
-        accelerations: Accelerations at each evaluation.
-        step_positions: Positions after each time step.
-        step_velocities: Velocities after each time step.
-    """
+    integration scheme evaluated in each time step."""
 
     positions: Float[Array, "T S D M"]
     velocities: Float[Array, "T S D M"]
@@ -36,14 +28,16 @@ class NumPySerialAccelerations(Protocol):
         time_step: int,
         evaluation: int,
     ) -> Float[Array, "D M"]:
-        """Returns the accelerations at the given evaluation of a time step."""
+        """Returns the joint accelerations of the chain at the given positions and
+        velocities, with the inputs of the given time step and the mount motion at the
+        given evaluation of the integration scheme within that time step."""
         ...
 
 
 class NumPySerialIntegrationScheme(Protocol):
     @property
     def time_step_size(self) -> float:
-        """In seconds."""
+        """The duration of a time step, in seconds."""
         ...
 
     def integrate(
@@ -65,7 +59,7 @@ class NumPySerialIntegrationScheme(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialSemiImplicitEuler(NumPySerialIntegrationScheme):
     """Semi-implicit Euler with equal substeps. Each substep updates the velocities
-    first and the positions with the updated velocities."""
+    first, and then the positions with the updated velocities."""
 
     _time_step_size: float
     substep_count: int
@@ -77,7 +71,7 @@ class NumPySerialSemiImplicitEuler(NumPySerialIntegrationScheme):
         """Creates a semi-implicit Euler scheme.
 
         Args:
-            time_step_size: In seconds.
+            time_step_size: Duration of a time step, in seconds.
             substep_count: Number of substeps per time step.
         """
         assert substep_count > 0, (

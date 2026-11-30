@@ -1,5 +1,4 @@
 from dataclasses import dataclass, replace
-from functools import partial
 
 from faran.types import (
     jaxtyped,
@@ -189,7 +188,7 @@ class JaxSerialMovingMount(JaxSerialMount):
         )
 
 
-@partial(jax.jit, static_argnames=("integration_scheme",))
+@jax.jit(static_argnames=("integration_scheme",))
 def integrated_mount_frames(
     motion: JaxSerialMotion, *, integration_scheme: JaxSerialIntegrationScheme
 ) -> MountFrames:

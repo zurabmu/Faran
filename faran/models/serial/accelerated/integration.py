@@ -8,15 +8,7 @@ import jax
 
 class Integration(NamedTuple):
     """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step.
-
-    Attributes:
-        positions: Positions at each evaluation.
-        velocities: Velocities at each evaluation.
-        accelerations: Accelerations at each evaluation.
-        step_positions: Positions after each time step.
-        step_velocities: Velocities after each time step.
-    """
+    integration scheme evaluated in each time step."""
 
     positions: Float[JaxArray, "T S D M"]
     velocities: Float[JaxArray, "T S D M"]
@@ -33,8 +25,10 @@ class JaxSerialAccelerations[StepT, EvaluationT](Protocol):
         step: StepT,
         evaluation: EvaluationT,
     ) -> Float[JaxArray, "D M"]:
-        """Returns the accelerations, given the values of the time step and of the
-        evaluation."""
+        """Returns the joint accelerations of the chain at the given positions and
+        velocities, with the values of the time step, such as its inputs, and the values
+        of the evaluation of the integration scheme within that time step, such as the
+        mount motion."""
         ...
 
 
@@ -43,7 +37,7 @@ class JaxSerialIntegrationScheme(Protocol):
 
     @property
     def time_step_size(self) -> float:
-        """In seconds."""
+        """The duration of a time step, in seconds."""
         ...
 
     def integrate[StepT, EvaluationT](
@@ -72,7 +66,7 @@ class JaxSerialIntegrationScheme(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     """Semi-implicit Euler with equal substeps. Each substep updates the velocities
-    first and the positions with the updated velocities."""
+    first, and then the positions with the updated velocities."""
 
     _time_step_size: float
     substep_count: int
@@ -84,7 +78,7 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
         """Creates a semi-implicit Euler scheme.
 
         Args:
-            time_step_size: In seconds.
+            time_step_size: Duration of a time step, in seconds.
             substep_count: Number of substeps per time step.
         """
         assert substep_count > 0, (
