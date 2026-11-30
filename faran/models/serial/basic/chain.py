@@ -1,4 +1,4 @@
-from typing import Protocol, Sequence
+from typing import Protocol
 from dataclasses import dataclass
 
 from faran.types import Array
@@ -22,8 +22,7 @@ class NumPySerialMount(Protocol):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialChain:
-    mount: NumPySerialMount
-    links: Sequence[NumPySerialLink]
+    links: tuple[NumPySerialLink, ...]
     tip_point: tuple[float, float]
     """Where the tip wrench acts, as a position [x, y] relative to the last link."""
 

@@ -6,8 +6,7 @@ from faran.models.serial.accelerated.frames import (
     Values,
     Frame,
     in_uniform_field,
-    DirectedFrame,
-    DirectedLinkFrames,
+    LinkFrames,
     offset_by,
 )
 from faran.models.serial.accelerated.joints import JaxSerialLink
@@ -58,7 +57,7 @@ def accelerations_of(
 
 
 def mass_matrix_lower_triangle(
-    *, links: Sequence[JaxSerialLink], frames: Sequence[DirectedLinkFrames]
+    *, links: Sequence[JaxSerialLink], frames: Sequence[LinkFrames]
 ) -> list[list[Values]]:
     bodies = coordinate_bodies(links=links, frames=frames)
     composites = list(
@@ -137,7 +136,7 @@ def sum_of(values: Iterable[Values]) -> Values:
 
 
 def coordinate_bodies(
-    *, links: Sequence[JaxSerialLink], frames: Sequence[DirectedLinkFrames]
+    *, links: Sequence[JaxSerialLink], frames: Sequence[LinkFrames]
 ) -> list[CoordinateBody]:
     return [
         CoordinateBody(
@@ -148,7 +147,7 @@ def coordinate_bodies(
     ]
 
 
-def link_inertia(link: JaxSerialLink, *, frame: DirectedFrame) -> SpatialInertia:
+def link_inertia(link: JaxSerialLink, *, frame: Frame) -> SpatialInertia:
     center = offset_by(frame, offset=link.center_of_mass)
     point_mass = point_mass_inertia(mass=link.mass, x=center.x, y=center.y)
 
@@ -169,7 +168,7 @@ def point_mass_inertia(
 def efforts_of(
     *,
     links: Sequence[JaxSerialLink],
-    frames: Sequence[DirectedLinkFrames],
+    frames: Sequence[LinkFrames],
     wrenches: Sequence[Wrench],
 ) -> list[Values]:
     return [
@@ -203,7 +202,7 @@ def joint_wrenches(
 def wrenches_of(
     *,
     links: Sequence[JaxSerialLink],
-    frames: Sequence[DirectedLinkFrames],
+    frames: Sequence[LinkFrames],
     tip: Wrench,
     tip_point: tuple[float, float],
 ) -> list[Wrench]:
@@ -226,7 +225,7 @@ def wrenches_of(
 def wrench_on_link(
     *,
     link: JaxSerialLink,
-    frame: DirectedLinkFrames,
+    frame: LinkFrames,
     child: Frame,
     wrench_on_child: Wrench,
 ) -> Wrench:
@@ -238,7 +237,7 @@ def wrench_on_link(
     return Wrench(
         force_x=inertial_x + wrench_on_child.force_x,
         force_y=inertial_y + wrench_on_child.force_y,
-        moment=link.inertia * frame.link.frame.angular_acceleration
+        moment=link.inertia * frame.link.angular_acceleration
         + wrench_on_child.moment
         + (child.x - origin.x) * wrench_on_child.force_y
         - (child.y - origin.y) * wrench_on_child.force_x

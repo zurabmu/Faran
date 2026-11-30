@@ -1,7 +1,7 @@
+import math
 from typing import NamedTuple
 
 from jaxtyping import Array as JaxArray, Float
-
 
 import jax
 import jax.numpy as jnp
@@ -20,6 +20,11 @@ class Frame(NamedTuple):
     acceleration_x: Float[JaxArray, "..."]
     acceleration_y: Float[JaxArray, "..."]
     angular_acceleration: Float[JaxArray, "..."]
+    cos: Float[JaxArray, "..."]
+    """Cosine of the angle."""
+
+    sin: Float[JaxArray, "..."]
+    """Sine of the angle."""
 
 
 class LinkFrames(NamedTuple):
@@ -62,45 +67,32 @@ def in_uniform_field(frame: Frame, *, acceleration: tuple[float, float]) -> Fram
     )
 
 
-class DirectedFrame(NamedTuple):
-    """A frame with the cosine and sine of its angle."""
-
-    frame: Frame
-    cos: Values
-    sin: Values
-
-
-class DirectedLinkFrames(NamedTuple):
-    joint: Frame
-    """The joint frame, fixed in the parent's link frame at the joint's origin."""
-
-    link: DirectedFrame
-    """The link frame, which the joint moves relative to the joint frame."""
-
-
-def placed_at(parent: DirectedFrame, *, origin: tuple[float, float, float]) -> Frame:
-    x, y, angle = origin
-    offset = offset_by(parent, offset=(x, y))
-
-    return offset._replace(angle=offset.angle + angle)
-
-
-def directed(frame: Frame) -> DirectedFrame:
+def cos_and_sin(
+    angle: Float[JaxArray, "..."],
+) -> tuple[Float[JaxArray, "..."], Float[JaxArray, "..."]]:
     # NOTE: Without the barrier, XLA copies the trigonometry into every fusion that
     # uses it, which makes it the dominant cost of an evaluation.
-    cos, sin = jax.lax.optimization_barrier(
-        (jnp.cos(frame.angle), jnp.sin(frame.angle))
+    return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
+
+
+def placed_at(parent: Frame, *, origin: tuple[float, float, float]) -> Frame:
+    x, y, angle = origin
+    offset = offset_by(parent, offset=(x, y))
+    cos, sin = math.cos(angle), math.sin(angle)
+
+    # NOTE: Angle sum identities, so that no trigonometry is computed per rollout.
+    return offset._replace(
+        angle=offset.angle + angle,
+        cos=offset.cos * cos - offset.sin * sin,
+        sin=offset.sin * cos + offset.cos * sin,
     )
 
-    return DirectedFrame(frame=frame, cos=cos, sin=sin)
 
-
-def offset_by(directed: DirectedFrame, *, offset: tuple[Values, Values]) -> Frame:
+def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
     """Returns the frame moved rigidly by an offset [x, y] in its own axes."""
-    frame = directed.frame
     x, y = offset
-    offset_x = x * directed.cos - y * directed.sin
-    offset_y = x * directed.sin + y * directed.cos
+    offset_x = x * frame.cos - y * frame.sin
+    offset_y = x * frame.sin + y * frame.cos
     angular_velocity_squared = frame.angular_velocity**2
 
     return frame._replace(
@@ -118,15 +110,11 @@ def offset_by(directed: DirectedFrame, *, offset: tuple[Values, Values]) -> Fram
 
 
 def slid_along(
-    directed: DirectedFrame,
-    *,
-    distance: Values,
-    velocity: Values,
-    acceleration: Values,
+    frame: Frame, *, distance: Values, velocity: Values, acceleration: Values
 ) -> Frame:
-    cos, sin = directed.cos, directed.sin
-    offset = offset_by(directed, offset=(distance, 0.0))
-    coriolis = 2.0 * directed.frame.angular_velocity * velocity
+    cos, sin = frame.cos, frame.sin
+    offset = offset_by(frame, offset=(distance, 0.0))
+    coriolis = 2.0 * frame.angular_velocity * velocity
 
     return offset._replace(
         velocity_x=offset.velocity_x + velocity * cos,
@@ -137,4 +125,29 @@ def slid_along(
 
 
 def frame_of_components(components: Float[JaxArray, "... 9 1"]) -> Frame:
-    return Frame(*(components[..., index, :] for index in range(len(Frame._fields))))
+    (
+        x,
+        y,
+        angle,
+        velocity_x,
+        velocity_y,
+        angular_velocity,
+        acceleration_x,
+        acceleration_y,
+        angular_acceleration,
+    ) = (components[..., index, :] for index in range(components.shape[-2]))
+    cos, sin = cos_and_sin(angle)
+
+    return Frame(
+        x=x,
+        y=y,
+        angle=angle,
+        velocity_x=velocity_x,
+        velocity_y=velocity_y,
+        angular_velocity=angular_velocity,
+        acceleration_x=acceleration_x,
+        acceleration_y=acceleration_y,
+        angular_acceleration=angular_acceleration,
+        cos=cos,
+        sin=sin,
+    )

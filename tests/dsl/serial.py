@@ -78,7 +78,7 @@ def largest_change(values: Float[Array, " T"]) -> float:
 class numpy:
     @staticmethod
     def triple_pendulum_links() -> list[NumPySerialLink]:
-        """Returns the three links of the testbed's triple pendulum, as uniform rods."""
+        """Returns three links that are uniform rods, attached by revolute joints."""
         return triple_pendulum_links(types.numpy.serial.link.revolute)
 
     @staticmethod
@@ -269,7 +269,7 @@ class numpy:
 class jax:
     @staticmethod
     def triple_pendulum_links() -> list[JaxSerialLink]:
-        """Returns the three links of the testbed's triple pendulum, as uniform rods."""
+        """Returns three links that are uniform rods, attached by revolute joints."""
         return triple_pendulum_links(types.jax.serial.link.revolute)
 
     @staticmethod

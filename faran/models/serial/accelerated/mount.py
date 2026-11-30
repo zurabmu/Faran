@@ -186,7 +186,7 @@ def integrated_motion(
         positions: Float[JaxArray, "3 1"],
         velocities: Float[JaxArray, "3 1"],
         step: Float[JaxArray, "3 1"],
-        evaluation: None,
+        evaluation: tuple[()],
     ) -> Float[JaxArray, "3 1"]:
         return step
 
@@ -203,7 +203,7 @@ def integrated_motion(
             ],
             axis=1,
         )[:, :, None],
-        evaluations=None,
+        evaluations=(),
         accelerations=given_accelerations,
     )
 

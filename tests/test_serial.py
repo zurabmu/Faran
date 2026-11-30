@@ -61,9 +61,9 @@ class test_that_joint_order_is_retained_in_control_inputs:
         return [
             (
                 inputs := serial_types.control_input_sequence.create(
-                    efforts=(efforts := [[5.0, 1.0, -2.0]])
+                    efforts=(efforts := np.array([[5.0, 1.0, -2.0]]))
                 ),
-                expected_efforts := np.array(efforts),
+                expected_efforts := efforts,
             ),
         ]
 
@@ -290,7 +290,7 @@ class test_that_energy_of_resting_upright_link_is_its_potential_energy:
         assert np.allclose(energy.potential(), expected_potential)
 
 
-class test_that_center_of_mass_above_horizontal_link_gives_it_potential_energy:
+class test_that_horizontal_link_with_raised_center_of_mass_has_potential_energy:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -601,7 +601,7 @@ class test_that_resting_link_is_included_in_momentum_of_moving_cart:
         assert np.allclose(momentum.vertical(), expected_vertical, atol=1e-6)
 
 
-class test_that_momentum_of_upright_link_rotating_counterclockwise_points_along_negative_x:
+class test_that_momentum_of_link_turning_counterclockwise_points_along_negative_x:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -1481,7 +1481,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
         ) == approx(0.5, abs=0.1)
 
 
-class test_that_momentum_drift_of_chain_on_rail_halves_when_time_step_halves_and_cart_force_is_zero:
+class test_that_momentum_drift_halves_when_time_step_halves:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -1719,7 +1719,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
         assert np.allclose(result.horizontal, expected_horizontal)
 
 
-class test_that_lower_and_upper_body_models_reproduce_full_model_when_given_its_mount_wrench_and_mount_motion:
+class test_that_split_chain_reproduces_full_chain:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)

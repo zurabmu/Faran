@@ -1,8 +1,8 @@
 from .joints import (
     NumPySerialLink as NumPySerialLink,
-    NumPySerialJoint as NumPySerialJoint,
-    NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
-    NumPySerialPrismaticJoint as NumPySerialPrismaticJoint,
+)
+from .chain import (
+    NumPySerialMount as NumPySerialMount,
 )
 from .integration import (
     NumPySerialIntegrationScheme as NumPySerialIntegrationScheme,
@@ -23,6 +23,7 @@ from .mount import (
 from .tip import (
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
     NumPySerialStoredTipWrench as NumPySerialStoredTipWrench,
+    NumPySerialTipWrench as NumPySerialTipWrench,
     NumPySerialNoTipWrench as NumPySerialNoTipWrench,
     NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
 )

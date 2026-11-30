@@ -57,8 +57,10 @@ class NumPySerialModel(
     clipped to their limits.
     """
 
-    chain: NumPySerialChain
+    mount: NumPySerialMount
+    links: tuple[NumPySerialLink, ...]
     tip_wrench: NumPySerialTipWrench
+    gravity: float
     integration_scheme: NumPySerialIntegrationScheme
 
     @staticmethod
@@ -82,13 +84,10 @@ class NumPySerialModel(
         assert len(links) > 0, "A serial chain needs at least one link."
 
         return NumPySerialModel(
-            chain=NumPySerialChain(
-                mount=mount,
-                links=tuple(links),
-                tip_point=tip_wrench.point,
-                gravity=gravity,
-            ),
+            mount=mount,
+            links=tuple(links),
             tip_wrench=tip_wrench,
+            gravity=gravity,
             integration_scheme=integration_scheme,
         )
 
@@ -117,11 +116,11 @@ class NumPySerialModel(
     def pose(self, states: NumPySerialStateBatch, *, link: int) -> NumPySerialPoses:
         """Returns the pose of the mount or a link after each time step. Link 0 is the
         mount and link k is the k-th link from the mount."""
-        assert_is_link(link_count=len(self.chain.links), link=link)
+        assert_is_link(link_count=len(self.links), link=link)
         self._assert_matches(states)
 
         return poses_of(
-            chain=self.chain,
+            chain=self._chain,
             positions=per_coordinate(states.positions(), axis=1),
             mount=self._mount_frames(horizon=states.horizon).step_ends,
             link=link,
@@ -133,7 +132,7 @@ class NumPySerialModel(
         self._assert_matches(states)
 
         return energy_of(
-            chain=self.chain,
+            chain=self._chain,
             mount=self._mount_frames(horizon=states.horizon).step_ends,
             positions=per_coordinate(states.positions(), axis=1),
             velocities=per_coordinate(states.velocities(), axis=1),
@@ -145,7 +144,7 @@ class NumPySerialModel(
         self._assert_matches(states)
 
         return momentum_of(
-            chain=self.chain,
+            chain=self._chain,
             mount=self._mount_frames(horizon=states.horizon).step_ends,
             positions=per_coordinate(states.positions(), axis=1),
             velocities=per_coordinate(states.velocities(), axis=1),
@@ -161,10 +160,10 @@ class NumPySerialModel(
         """Returns the motion of the mount or a link over the simulated inputs. Link 0
         is the mount and link k is the k-th link from the mount. The acceleration of
         each time step is the integration scheme's mean over the time step."""
-        assert_is_link(link_count=len(self.chain.links), link=link)
+        assert_is_link(link_count=len(self.links), link=link)
 
         return motion_of(
-            chain=self.chain,
+            chain=self._chain,
             integration=self._integrate(inputs.array[..., None], initial_state),
             mount=self._mount_frames(horizon=inputs.horizon).evaluations,
             integration_scheme=self.integration_scheme,
@@ -183,10 +182,10 @@ class NumPySerialModel(
         position zero, which is fixed relative to the parent. Joint 0 attaches the first
         link to the mount. The wrench of each time step is the integration scheme's mean
         over the time step."""
-        assert_is_joint(link_count=len(self.chain.links), joint=joint)
+        assert_is_joint(link_count=len(self.links), joint=joint)
 
         return joint_wrench_sequence(
-            chain=self.chain,
+            chain=self._chain,
             integration=self._integrate(inputs.array[..., None], initial_state),
             mount=self._mount_frames(horizon=inputs.horizon).evaluations,
             tips=self.tip_wrench.sequence(horizon=inputs.horizon),
@@ -198,23 +197,30 @@ class NumPySerialModel(
     def time_step_size(self) -> float:
         return self.integration_scheme.time_step_size
 
+    @property
+    def _chain(self) -> NumPySerialChain:
+        return NumPySerialChain(
+            links=self.links, tip_point=self.tip_wrench.point, gravity=self.gravity
+        )
+
     def _integrate(
         self, inputs: Float[Array, "T D_u M"], initial_state: NumPySerialState
     ) -> Integration:
+        chain = self._chain
         assert_coordinate_count(
-            expected=self.chain.coordinate_count, found=inputs.shape[1], name="inputs"
+            expected=chain.coordinate_count, found=inputs.shape[1], name="inputs"
         )
         assert_coordinate_count(
-            expected=self.chain.coordinate_count,
+            expected=chain.coordinate_count,
             found=initial_state.coordinate_count,
             name="state",
         )
         horizon, _, rollout_count = inputs.shape
 
         return integrated_chain(
-            chain=self.chain,
+            chain=chain,
             integration_scheme=self.integration_scheme,
-            inputs=clipped(inputs, chain=self.chain),
+            inputs=clipped(inputs, chain=chain),
             positions=rollouts_of(initial_state.positions(), count=rollout_count),
             velocities=rollouts_of(initial_state.velocities(), count=rollout_count),
             mount=self._mount_frames(horizon=horizon).evaluations,
@@ -222,13 +228,13 @@ class NumPySerialModel(
         )
 
     def _mount_frames(self, *, horizon: int) -> MountFrames:
-        return self.chain.mount.mount_frames(
+        return self.mount.mount_frames(
             horizon=horizon, integration_scheme=self.integration_scheme
         )
 
     def _assert_matches(self, states: NumPySerialStateBatch) -> None:
         assert_coordinate_count(
-            expected=self.chain.coordinate_count,
+            expected=len(self.links),
             found=states.coordinate_count,
             name="state batch",
         )

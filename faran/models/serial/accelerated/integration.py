@@ -1,7 +1,6 @@
 from typing import NamedTuple, Protocol
 from dataclasses import dataclass
 
-
 from jaxtyping import Array as JaxArray, Float
 
 import jax
@@ -61,8 +60,8 @@ class JaxSerialIntegrationScheme(Protocol):
 
         Args:
             steps: Values of each time step, with a leading axis of length T.
-            evaluations: Values of each evaluation, with leading axes of shape (T, S),
-                or None when the accelerations need none.
+            evaluations: Values of each evaluation, with leading axes of shape (T, S).
+                Pass an empty tuple when the accelerations need none.
         """
         ...
 
@@ -108,12 +107,15 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     ) -> Integration:
         def time_step(
             carry: tuple[JaxArray, JaxArray], values: tuple[StepT, EvaluationT]
-        ) -> tuple[tuple[JaxArray, JaxArray], tuple]:
+        ) -> tuple[
+            tuple[JaxArray, JaxArray],
+            tuple[tuple[JaxArray, JaxArray, JaxArray], tuple[JaxArray, JaxArray]],
+        ]:
             step, step_evaluations = values
 
             def substep(
                 carry: tuple[JaxArray, JaxArray], evaluation: EvaluationT
-            ) -> tuple[tuple[JaxArray, JaxArray], tuple]:
+            ) -> tuple[tuple[JaxArray, JaxArray], tuple[JaxArray, JaxArray, JaxArray]]:
                 substep_accelerations = accelerations(*carry, step, evaluation)
 
                 return self._substep(*carry, substep_accelerations), (

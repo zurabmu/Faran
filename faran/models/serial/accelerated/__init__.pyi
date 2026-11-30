@@ -1,8 +1,8 @@
 from .joints import (
     JaxSerialLink as JaxSerialLink,
-    JaxSerialJoint as JaxSerialJoint,
-    JaxSerialRevoluteJoint as JaxSerialRevoluteJoint,
-    JaxSerialPrismaticJoint as JaxSerialPrismaticJoint,
+)
+from .chain import (
+    JaxSerialMount as JaxSerialMount,
 )
 from .integration import (
     JaxSerialIntegrationScheme as JaxSerialIntegrationScheme,
@@ -23,6 +23,7 @@ from .mount import (
 from .tip import (
     JaxSerialWrenchSequence as JaxSerialWrenchSequence,
     JaxSerialStoredTipWrench as JaxSerialStoredTipWrench,
+    JaxSerialTipWrench as JaxSerialTipWrench,
     JaxSerialNoTipWrench as JaxSerialNoTipWrench,
     JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,
 )

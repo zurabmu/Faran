@@ -22,8 +22,6 @@ class JaxSerialMount(Protocol):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialChain:
-    """The static description of a chain that compiled functions take."""
-
     links: tuple[JaxSerialLink, ...]
     tip_point: tuple[float, float]
     """Where the tip wrench acts, as a position [x, y] relative to the last link."""

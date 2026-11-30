@@ -4,8 +4,7 @@ from dataclasses import dataclass
 from faran.models.serial.accelerated.frames import (
     Values,
     Frame,
-    DirectedFrame,
-    directed,
+    cos_and_sin,
     slid_along,
 )
 from faran.models.serial.accelerated.spatial import MotionSubspace, Wrench
@@ -17,16 +16,16 @@ import jax.numpy as jnp
 class JaxSerialJoint(Protocol):
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
-    ) -> DirectedFrame:
+    ) -> Frame:
         """Returns the joint frame moved by the joint coordinate and its rates."""
         ...
 
-    def motion_subspace(self, frame: DirectedFrame) -> MotionSubspace:
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
         """Returns the motion that a unit rate of the joint coordinate causes, given the
         moved frame."""
         ...
 
-    def effort(self, wrench: Wrench, *, frame: DirectedFrame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
         """Returns the part of the wrench on the link that acts along the joint, given
         the moved frame."""
         ...
@@ -39,23 +38,24 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
 
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
-    ) -> DirectedFrame:
-        return directed(
-            frame._replace(
-                angle=frame.angle + position,
-                angular_velocity=frame.angular_velocity + velocity,
-                angular_acceleration=frame.angular_acceleration + acceleration,
-            )
+    ) -> Frame:
+        angle = frame.angle + position
+        cos, sin = cos_and_sin(angle)
+
+        return frame._replace(
+            angle=angle,
+            cos=cos,
+            sin=sin,
+            angular_velocity=frame.angular_velocity + velocity,
+            angular_acceleration=frame.angular_acceleration + acceleration,
         )
 
-    def motion_subspace(self, frame: DirectedFrame) -> MotionSubspace:
-        origin = frame.frame
-
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
         return MotionSubspace(
-            angular=jnp.ones_like(origin.x), linear_x=origin.y, linear_y=-origin.x
+            angular=jnp.ones_like(frame.x), linear_x=frame.y, linear_y=-frame.x
         )
 
-    def effort(self, wrench: Wrench, *, frame: DirectedFrame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
         return wrench.moment
 
 
@@ -66,25 +66,19 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
 
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
-    ) -> DirectedFrame:
-        axis = directed(frame)
-
-        return axis._replace(
-            frame=slid_along(
-                axis, distance=position, velocity=velocity, acceleration=acceleration
-            )
+    ) -> Frame:
+        return slid_along(
+            frame, distance=position, velocity=velocity, acceleration=acceleration
         )
 
-    def motion_subspace(self, frame: DirectedFrame) -> MotionSubspace:
-        origin = frame.frame
-
+    def motion_subspace(self, frame: Frame) -> MotionSubspace:
         return MotionSubspace(
-            angular=jnp.zeros_like(origin.x),
-            linear_x=frame.cos + jnp.zeros_like(origin.x),
-            linear_y=frame.sin + jnp.zeros_like(origin.x),
+            angular=jnp.zeros_like(frame.x),
+            linear_x=frame.cos + jnp.zeros_like(frame.x),
+            linear_y=frame.sin + jnp.zeros_like(frame.x),
         )
 
-    def effort(self, wrench: Wrench, *, frame: DirectedFrame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
         return wrench.force_x * frame.cos + wrench.force_y * frame.sin
 
 

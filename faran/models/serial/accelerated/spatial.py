@@ -1,6 +1,5 @@
 from typing import NamedTuple
 
-
 from jaxtyping import Array as JaxArray, Float
 
 

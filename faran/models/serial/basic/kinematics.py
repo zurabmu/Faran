@@ -11,7 +11,6 @@ from faran.models.serial.basic.frames import (
 )
 from faran.models.serial.basic.joints import NumPySerialLink
 
-
 import numpy as np
 
 
@@ -31,7 +30,7 @@ def mount_and_link_frames(
         accelerations=accelerations,
     )
 
-    return [mount, *(link.link for link in frames)]
+    return [mount, *(frame.link for frame in frames)]
 
 
 def moving_bodies(

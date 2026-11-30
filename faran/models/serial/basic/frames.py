@@ -4,7 +4,6 @@ from faran.types import Array
 
 from jaxtyping import Float
 
-
 import numpy as np
 
 type Values = Array | float

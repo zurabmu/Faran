@@ -2,8 +2,7 @@ from typing import Sequence
 
 from faran.models.serial.accelerated.chain import JaxSerialChain
 from faran.models.serial.accelerated.frames import (
-    DirectedLinkFrames,
-    directed,
+    LinkFrames,
     offset_by,
     placed_at,
     Frame,
@@ -11,7 +10,6 @@ from faran.models.serial.accelerated.frames import (
     Values,
 )
 from faran.models.serial.accelerated.joints import JaxSerialLink
-
 
 import jax.numpy as jnp
 
@@ -32,7 +30,7 @@ def mount_and_link_frames(
         accelerations=accelerations,
     )
 
-    return [mount, *(link.link.frame for link in frames)]
+    return [mount, *(frame.link for frame in frames)]
 
 
 def moving_bodies(
@@ -68,15 +66,15 @@ def link_frames(
     positions: Sequence[Values],
     velocities: Sequence[Values],
     accelerations: Sequence[Values],
-) -> list[DirectedLinkFrames]:
-    parent = directed(mount)
+) -> list[LinkFrames]:
+    parent = mount
     frames = []
 
     for link, position, velocity, acceleration in zip(
         links, positions, velocities, accelerations, strict=True
     ):
         joint = placed_at(parent, origin=link.origin)
-        frame = DirectedLinkFrames(
+        frame = LinkFrames(
             joint=joint,
             link=link.joint.moved(
                 joint,
