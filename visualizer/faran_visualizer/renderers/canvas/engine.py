@@ -34,13 +34,13 @@ class LinkedEngine:
 class engine:
     @staticmethod
     def inline() -> Engine:
-        """Returns an engine that is included in the page, so the page works on its
-        own."""
+        """Returns an engine that is included in the page. The page then works without
+        other files."""
         return InlineEngine()
 
     @staticmethod
     def linked(*, url: str) -> Engine:
-        """Returns an engine that the page loads from `url`, so several pages can
+        """Returns an engine that the page loads from `url`, which lets several pages
         share one copy. `CanvasRenderer.save_engine` saves that copy."""
         return LinkedEngine(url=url)
 
