@@ -23,8 +23,7 @@ class StubBrowser:
 
 @dataclass
 class StubServer:
-    """A server that keeps the streams it is asked to serve, at a fixed URL, and that
-    one browser can connect to."""
+    """A server that one browser can connect to."""
 
     url: str = "http://stub/"
     served: list[ByteStream] = field(default_factory=list)
@@ -36,15 +35,11 @@ class StubServer:
         return self.url
 
     def connect(self) -> None:
-        """Connects the browser to the one served page, and reads the first two parts
-        of the stream: the data and the first frame."""
         (stream,) = self.served
         self.connection = stream.read()
         self.received.extend(islice(self.connection, 2))
 
     def connecting_after_the_first[F](self, frames: Iterable[F]) -> FrameProvider[F]:
-        """Provides `frames`, and connects the browser once the first frame is written."""
-
         async def provide() -> AsyncIterator[F]:
             first, *rest = frames
             yield first
@@ -55,7 +50,7 @@ class StubServer:
         return provide
 
     def text(self) -> str:
-        """Returns the text of the stream that the browser receives until it ends."""
+        """Returns the text that the browser receives."""
         if self.connection is None:
             self.connect()
         assert self.connection is not None

@@ -32,9 +32,7 @@ class CanvasEncoder:
 
 @dataclass(frozen=True)
 class CanvasRenderer:
-    """Saves visualizations that the canvas engine renders in the browser. A live
-    viewer keeps the last `buffered_frames` frames for a browser that has not received
-    them yet."""
+    """Saves visualizations that the canvas engine renders in the browser."""
 
     browser: Browser = field(default_factory=SystemBrowser)
     server: Server = field(default_factory=LocalServer)
