@@ -23,23 +23,19 @@ class StubBrowser:
 
 @dataclass
 class StubServer:
-    """A server that keeps the events it is asked to serve, at a fixed URL, and that
-    one browser can connect to."""
+    """A server that serves one page at a fixed URL to one browser, which reads the
+    events when a test asks."""
 
     url: str = "http://stub/"
-    served: list[Events] = field(default_factory=list)
-    connection: Iterator[Event] | None = None
+    connection: Iterator[Event] = field(default_factory=lambda: iter(()))
     received: list[Event] = field(default_factory=list)
 
     def serve(self, *, page: str, events: Events) -> str:
-        self.served.append(events)
+        self.connection = events()
         return self.url
 
     def connect(self) -> None:
-        """Connects the browser to the one served page, and reads the events up to the
-        first frame."""
-        (events,) = self.served
-        self.connection = events()
+        """Reads the events up to the first frame, as a browser that connects."""
         for event in self.connection:
             self.received.append(event)
             if event.name == "frame":
@@ -58,11 +54,7 @@ class StubServer:
         return provide
 
     def events(self) -> list[Event]:
-        """Returns the events that the browser receives until they end, connecting it
-        first if it is not connected."""
-        if self.connection is None:
-            self.connect()
-        assert self.connection is not None
+        """Returns the events that the browser receives until they end."""
         self.received.extend(self.connection)
         return self.received
 

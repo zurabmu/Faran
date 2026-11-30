@@ -66,8 +66,7 @@ class LiveLines:
 
 @dataclass
 class CanvasViewer:
-    """A frame sink that shows the frames in `browser`, served by `server`. A browser
-    that connects late gets the last `buffered_frames` frames."""
+    """A frame sink that shows the frames in `browser`, served by `server`."""
 
     title: str
     browser: Browser

@@ -246,7 +246,7 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
 
 
 @mark.timeout(10)
-async def test_that_the_live_viewer_serves_the_buffered_frames_to_a_browser_that_fell_behind(
+async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_frames_it_has_not_received(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
@@ -273,7 +273,7 @@ async def test_that_the_live_viewer_serves_the_buffered_frames_to_a_browser_that
 
 
 @mark.timeout(10)
-async def test_that_the_live_viewer_serves_only_the_buffered_frames_to_a_late_browser(
+async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_frames(
     tmp_path: Path,
 ) -> None:
     visualize = visualizer.simulation(
