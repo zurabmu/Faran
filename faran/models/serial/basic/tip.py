@@ -103,7 +103,7 @@ class NumPySerialNoTipWrench(NumPySerialTipWrench):
 
 @dataclass(frozen=True)
 class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
-    """A wrench on the last link, as its provider gives it."""
+    """A wrench on the last link, as a wrench provider gives it."""
 
     provider: SerialTipWrenchProvider[NumPySerialWrenchSequence]
     point: SerialPoint

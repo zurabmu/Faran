@@ -113,7 +113,7 @@ class JaxSerialNoTipWrench(JaxSerialTipWrench):
 
 @dataclass(frozen=True)
 class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
-    """A wrench on the last link, as its provider gives it."""
+    """A wrench on the last link, as a wrench provider gives it."""
 
     provider: SerialTipWrenchProvider[JaxSerialWrenchSequence]
     point: SerialPoint

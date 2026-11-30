@@ -43,7 +43,7 @@ class MountFrames(NamedTuple):
 
 
 class MovingBody(NamedTuple):
-    """A rigid body of the chain with the frame at its center of mass."""
+    """A rigid body of the chain, with a frame at the center of mass of the body."""
 
     mass: float
     inertia: float
@@ -53,8 +53,8 @@ class MovingBody(NamedTuple):
 
 
 def in_uniform_field(frame: Frame, *, acceleration: tuple[float, float]) -> Frame:
-    """Returns the frame with the effect of a uniform field on its accelerations,
-    given the field's acceleration [x, y] in m/s²."""
+    """Returns the frame with the accelerations changed by a uniform field, given the
+    acceleration [x, y] of the field in m/s²."""
     field_x, field_y = acceleration
 
     return frame._replace(

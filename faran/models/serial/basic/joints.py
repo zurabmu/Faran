@@ -23,7 +23,8 @@ class NumPySerialJoint(Protocol):
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
     ) -> Frame:
-        """Returns the joint frame moved by the joint coordinate and its rates."""
+        """Returns the joint frame moved by the joint position, velocity and
+        acceleration."""
         ...
 
     def motion_subspace(self, frame: Frame) -> MotionSubspace:
@@ -139,8 +140,8 @@ class NumPySerialPrismaticJoint(NumPySerialJoint):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialLink:
-    """A rigid link of a planar serial chain and the joint that attaches it to its
-    parent."""
+    """A rigid link of a planar serial chain and the joint that attaches the link to
+    its parent."""
 
     joint: NumPySerialJoint
     mass: float

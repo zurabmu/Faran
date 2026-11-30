@@ -250,7 +250,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
         assert np.allclose(pose.heading(), expected_heading)
 
 
-class test_that_energy_of_chain_matches_its_closed_form:
+class test_that_energy_of_chain_matches_closed_form:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         return [
@@ -473,7 +473,7 @@ class test_that_energy_of_chain_matches_its_closed_form:
         )
 
 
-class test_that_momentum_of_chain_matches_its_closed_form:
+class test_that_momentum_of_chain_matches_closed_form:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -688,7 +688,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
         )
 
 
-class test_that_chain_is_held_at_rest_by_efforts_that_balance_its_loads:
+class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_forces:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         return [
@@ -854,7 +854,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_its_loads:
         assert np.allclose(states.velocities(), expected_velocities, atol=1e-5)
 
 
-class test_that_mount_wrench_of_hanging_chain_at_rest_is_its_weight:
+class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -1204,7 +1204,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
-            # Chain on a rail.
+            # Chain on a rail
             (
                 coarse := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
@@ -1232,7 +1232,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                 ),
                 energy_drift := serial.energy_drift,
             ),
-            # Chain with a sliding link.
+            # Chain with a sliding link
             (
                 coarse := serial.chain_on_fixed_mount(
                     links=(
@@ -1280,7 +1280,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                 ),
                 energy_drift := serial.energy_drift,
             ),
-            # Chain with offset joints and centers of mass.
+            # Chain with offset joints and centers of mass
             (
                 coarse := serial.chain_on_fixed_mount(
                     links=(

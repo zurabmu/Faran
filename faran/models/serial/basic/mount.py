@@ -50,10 +50,10 @@ class NumPySerialAccelerationSequence:
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialMotion:
-    """Planar motion of the mount or a link: its pose and velocity before the first time
-    step, and its acceleration in each time step. Positions are in m and angles in rad,
-    counterclockwise from the x axis. Each acceleration is held constant over its time
-    step."""
+    """Planar motion of the mount or a link, given by the pose and velocity before the
+    first time step and the acceleration in each time step. Positions are in m and
+    angles in rad, counterclockwise from the x axis. Each acceleration is held constant
+    over the time step."""
 
     x: float
     y: float
@@ -144,7 +144,7 @@ class NumPySerialFixedMount(NumPySerialMount):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialMovingMount(NumPySerialMount):
-    """Mounts the chain on a base that moves as its provider prescribes."""
+    """Mounts the chain on a base that moves as a motion provider prescribes."""
 
     motion: SerialMotionProvider[NumPySerialMotion]
 
