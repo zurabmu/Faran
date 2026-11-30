@@ -4,6 +4,9 @@ import type { PlayerEvent } from "@engine/control/protocol";
  * Carries the messages between a player and the page that controls it.
  */
 export interface ControlChannel {
+    /**
+     * Sends `event` to the controlling page.
+     */
     send(event: PlayerEvent): void;
 
     /**

@@ -68,9 +68,6 @@ const parsers: { [Type in PlayerCommand["type"]]: (message: object) => Command }
     speed: (message) => command.speed({ factor: numberIn(message, { field: "factor" }) }),
 };
 
-/**
- * Returns the command in `message`. Fails when `message` is not a command.
- */
 export function commandFrom(message: unknown): Command {
     if (typeof message !== "object" || message === null || !("type" in message) || !isCommandType(message.type)) {
         throw new Error(`Expected a player command, such as { type: "play" }, but got ${JSON.stringify(message)}.`);

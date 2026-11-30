@@ -9,8 +9,6 @@ from faran_visualizer.visualization import Visualization
 
 
 def page_html(visualization: Visualization, *, engine: Engine, controls: bool) -> str:
-    """Returns an HTML page that plays the visualization, with player controls if
-    `controls` is true."""
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
         title=escape(visualization.title),
         engine=engine.script(),
@@ -20,7 +18,6 @@ def page_html(visualization: Visualization, *, engine: Engine, controls: bool) -
 
 
 def live_page_html(*, title: str, engine: Engine) -> str:
-    """Returns the HTML page of the live canvas viewer."""
     return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
         title=escape(title), engine=engine.script()
     )

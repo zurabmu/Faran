@@ -1,15 +1,12 @@
 import type { Playback } from "@engine/playback.svelte";
 
-/**
- * A command that the controlling page sent, ready to run on a playback.
- */
 export interface Command {
+    /**
+     * Runs the command on `playback`.
+     */
     runOn(playback: Playback): void;
 }
 
-/**
- * Creates the commands that the controlling page can send.
- */
 export const command = {
     play: (): Command => ({ runOn: (playback) => playback.play() }),
     pause: (): Command => ({ runOn: (playback) => playback.pause() }),
