@@ -32,13 +32,13 @@ async def test_that_exported_pages_load_the_engine_from_the_given_url(
             "-o",
             str(tmp_path / "site"),
             "--engine-url",
-            "/assets/engine.js",
+            (url := "/assets/engine.js"),
         ],
     )
 
     assert result.exit_code == 0, result.output
     page = (tmp_path / "site" / "run.html").read_text(encoding="utf-8")
-    assert 'src="/assets/engine.js"' in page
+    assert f'src="{url}"' in page
 
 
 async def test_that_a_rerun_visualization_is_not_exported(tmp_path: Path) -> None:

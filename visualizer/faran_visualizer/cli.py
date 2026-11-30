@@ -54,7 +54,7 @@ def export_visualizations(
         ),
     ] = None,
 ) -> None:
-    """Export each visualization as an HTML page, named after its file."""
+    """Export each visualization as an HTML page named after the visualization file."""
     renderer = CanvasRenderer()
     page_engine = engine_from(url=engine_url)
     output_directory.mkdir(parents=True, exist_ok=True)

@@ -206,16 +206,18 @@ async def test_that_a_page_includes_the_engine(tmp_path: Path) -> None:
     assert engine_file.read_text(encoding="utf-8") in page
 
 
-async def test_that_a_page_loads_a_linked_engine_from_its_url(tmp_path: Path) -> None:
+async def test_that_a_page_loads_a_linked_engine_from_the_given_url(
+    tmp_path: Path,
+) -> None:
     renderer = CanvasRenderer()
     saved = read(
         await files.saved(tmp_path, key="run", renderer=renderer), renderer=renderer
     )
 
-    page = renderer.page(saved, engine=engine.linked(url="/assets/engine.js"))
+    page = renderer.page(saved, engine=engine.linked(url=(url := "/assets/engine.js")))
 
     engine_file = renderer.save_engine(tmp_path / "assets")
-    assert 'src="/assets/engine.js"' in page
+    assert f'src="{url}"' in page
     assert engine_file.read_text(encoding="utf-8") not in page
 
 

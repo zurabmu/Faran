@@ -8,8 +8,7 @@ from faran_visualizer.visualization import Visualization
 
 
 def page_html(visualization: Visualization, *, engine: Engine) -> str:
-    """Returns a standalone HTML page that plays the visualization with the canvas
-    engine."""
+    """Returns an HTML page that plays the visualization."""
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
         title=escape(visualization.title),
         engine=engine.script(),

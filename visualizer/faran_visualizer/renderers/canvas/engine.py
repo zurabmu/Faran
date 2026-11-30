@@ -34,17 +34,19 @@ class LinkedEngine:
 class engine:
     @staticmethod
     def inline() -> Engine:
-        """Includes the canvas engine in the page, so the page works on its own."""
+        """Returns an engine that is included in the page, so the page works on its
+        own."""
         return InlineEngine()
 
     @staticmethod
     def linked(*, url: str) -> Engine:
-        """Loads the canvas engine from `url`, so several pages can share one copy.
-        `CanvasRenderer.save_engine` saves that copy."""
+        """Returns an engine that the page loads from `url`, so several pages can
+        share one copy. `CanvasRenderer.save_engine` saves that copy."""
         return LinkedEngine(url=url)
 
 
 def save_engine(directory: Path) -> Path:
+    """Saves the canvas engine in `directory` and returns the path of the saved file."""
     path = directory / BUNDLE_NAME
     directory.mkdir(parents=True, exist_ok=True)
     _ = path.write_text(engine_bundle(), encoding="utf-8")
