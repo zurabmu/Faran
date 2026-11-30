@@ -202,7 +202,7 @@ async def test_that_a_page_includes_the_engine(tmp_path: Path) -> None:
 
     page = renderer.page(saved, engine=engine.inline())
 
-    engine_file = renderer.write_engine(tmp_path / "assets")
+    engine_file = renderer.save_engine(tmp_path / "assets")
     assert engine_file.read_text(encoding="utf-8") in page
 
 
@@ -214,7 +214,7 @@ async def test_that_a_page_loads_a_linked_engine_from_its_url(tmp_path: Path) ->
 
     page = renderer.page(saved, engine=engine.linked(url="/assets/engine.js"))
 
-    engine_file = renderer.write_engine(tmp_path / "assets")
+    engine_file = renderer.save_engine(tmp_path / "assets")
     assert 'src="/assets/engine.js"' in page
     assert engine_file.read_text(encoding="utf-8") not in page
 

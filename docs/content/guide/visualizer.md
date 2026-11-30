@@ -51,20 +51,20 @@ visualize = visualizer.mpcc(renderer=RerunRenderer())
 
 ## HTML Pages
 
-`faran-visualizer export` writes an HTML page for each canvas visualization, for example to share the page or to put it on a website:
+`faran-visualizer export` exports each canvas visualization as an HTML page, for example to share the page or to put it on a website:
 
 ```bash
 faran-visualizer export run.frn -o site
 ```
 
-Each page includes the canvas engine, so the page works on its own. A site with several pages can load one copy of the engine instead. Write the engine once, and give its URL when exporting:
+Each page includes the canvas engine, so the page works on its own. A site with several pages can load one copy of the engine instead. Save the engine once, and give its URL when exporting:
 
 ```bash
 faran-visualizer engine site/assets
 faran-visualizer export first.frn second.frn -o site --engine-url assets/engine.js
 ```
 
-In Python, `CanvasRenderer.page` returns the page and `CanvasRenderer.write_engine` writes the engine:
+In Python, `CanvasRenderer.page` returns the page and `CanvasRenderer.save_engine` saves the engine:
 
 ```python
 from faran_visualizer import CanvasRenderer, engine, read

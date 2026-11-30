@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from faran_visualizer.renderers.canvas.browser import Browser, SystemBrowser
-from faran_visualizer.renderers.canvas.engine import Engine, engine, write_engine
+from faran_visualizer.renderers.canvas.engine import Engine, engine, save_engine
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
     steps_in,
@@ -71,10 +71,10 @@ class CanvasRenderer:
         return page_html(visualization, engine=engine)
 
     @staticmethod
-    def write_engine(directory: Path) -> Path:
-        """Writes the canvas engine into `directory`, for pages that link to it, and
-        returns the path of the written file."""
-        return write_engine(directory)
+    def save_engine(directory: Path) -> Path:
+        """Saves the canvas engine in `directory` for pages that link to it, and
+        returns the path of the saved file."""
+        return save_engine(directory)
 
     @staticmethod
     def steps(contents: str) -> list[int]:

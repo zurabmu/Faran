@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `step(index)` on simple and augmented state sequences, which returns the state at a time step, as on bicycle and unicycle state sequences.
 - `CanvasRenderer(browser=..., server=...)` opens its viewers through a `Browser` and serves the live viewer through a `Server`. By default they are the system browser and a server on this computer.
 - `CanvasRenderer(buffered_frames=...)` sets how many of the latest frames a live viewer keeps for a browser that has not received them yet.
-- HTML pages of canvas visualizations. `CanvasRenderer.page(visualization)` returns a page that plays the visualization, and `faran-visualizer export` writes one page per visualization file. A page includes the canvas engine by default. With `engine=engine.linked(url=...)`, or `--engine-url` in the CLI, the page loads the engine from that URL instead, and `CanvasRenderer.write_engine(directory)`, or `faran-visualizer engine`, writes the engine file.
+- HTML pages of canvas visualizations. `CanvasRenderer.page(visualization)` returns a page that plays the visualization, and `faran-visualizer export` exports each visualization file as a page. A page includes the canvas engine by default. With `engine=engine.linked(url=...)`, or `--engine-url` in the CLI, the page loads the engine from that URL instead, and `CanvasRenderer.save_engine(directory)`, or `faran-visualizer engine`, saves the engine file.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 
 ### Changed

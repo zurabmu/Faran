@@ -43,7 +43,7 @@ def export_visualizations(
     output_directory: Annotated[
         Path,
         typer.Option(
-            "--output-directory", "-o", help="Directory to write the HTML pages to."
+            "--output-directory", "-o", help="Directory to save the HTML pages in."
         ),
     ] = Path("."),
     engine_url: Annotated[
@@ -54,7 +54,7 @@ def export_visualizations(
         ),
     ] = None,
 ) -> None:
-    """Write an HTML page for each visualization, named after its file."""
+    """Export each visualization as an HTML page, named after its file."""
     renderer = CanvasRenderer()
     page_engine = engine_from(url=engine_url)
     output_directory.mkdir(parents=True, exist_ok=True)
@@ -64,13 +64,13 @@ def export_visualizations(
 
 
 @app.command("engine")
-def write_engine(
+def save_engine(
     directory: Annotated[
-        Path, typer.Argument(help="Directory to write the canvas engine to.")
+        Path, typer.Argument(help="Directory to save the canvas engine in.")
     ],
 ) -> None:
-    """Write the canvas engine, for pages exported with --engine-url."""
-    typer.echo(CanvasRenderer.write_engine(directory))
+    """Save the canvas engine for pages exported with --engine-url."""
+    typer.echo(CanvasRenderer.save_engine(directory))
 
 
 def engine_from(*, url: str | None) -> Engine:

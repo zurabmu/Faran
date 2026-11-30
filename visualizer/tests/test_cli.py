@@ -51,7 +51,7 @@ async def test_that_a_rerun_visualization_is_not_exported(tmp_path: Path) -> Non
     assert isinstance(result.exception, UnknownVisualizationError)
 
 
-def test_that_the_engine_is_written_to_the_given_directory(tmp_path: Path) -> None:
+def test_that_the_engine_is_saved_in_the_given_directory(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["engine", str(tmp_path / "assets")])
 
     assert result.exit_code == 0, result.output

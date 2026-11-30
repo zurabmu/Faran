@@ -40,11 +40,11 @@ class engine:
     @staticmethod
     def linked(*, url: str) -> Engine:
         """Loads the canvas engine from `url`, so several pages can share one copy.
-        `CanvasRenderer.write_engine` writes that copy."""
+        `CanvasRenderer.save_engine` saves that copy."""
         return LinkedEngine(url=url)
 
 
-def write_engine(directory: Path) -> Path:
+def save_engine(directory: Path) -> Path:
     path = directory / BUNDLE_NAME
     directory.mkdir(parents=True, exist_ok=True)
     _ = path.write_text(engine_bundle(), encoding="utf-8")
