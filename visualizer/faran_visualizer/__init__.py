@@ -75,6 +75,8 @@ from .renderers import (
     CanvasRenderer as CanvasRenderer,
     Server as Server,
     ByteStream as ByteStream,
+    Engine as Engine,
     EngineMissingError as EngineMissingError,
+    engine as engine,
     RerunRenderer as RerunRenderer,
 )

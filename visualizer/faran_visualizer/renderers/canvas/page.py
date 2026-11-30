@@ -3,38 +3,24 @@ from importlib.resources import files
 from importlib.resources.abc import Traversable
 from string import Template
 
+from faran_visualizer.renderers.canvas.engine import Engine
 from faran_visualizer.visualization import Visualization
 
 
-class EngineMissingError(Exception):
-    """Raised when the canvas engine bundle is not in the installed package."""
-
-
-def page_html(visualization: Visualization) -> str:
-    """Returns a standalone HTML page that plays the visualization with the canvas
-    engine."""
+def page_html(visualization: Visualization, *, engine: Engine) -> str:
+    """Returns an HTML page that plays the visualization."""
     return Template(resource("page.html").read_text(encoding="utf-8")).substitute(
         title=escape(visualization.title),
-        engine=engine_bundle(),
+        engine=engine.script(),
         visualization=script_safe(visualization.contents.decode("utf-8")),
     )
 
 
-def live_page_html(*, title: str) -> str:
+def live_page_html(*, title: str, engine: Engine) -> str:
     """Returns the HTML page of the live canvas viewer."""
     return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
-        title=escape(title), engine=engine_bundle()
+        title=escape(title), engine=engine.script()
     )
-
-
-def engine_bundle() -> str:
-    bundle = resource("engine.js")
-    if not bundle.is_file():
-        raise EngineMissingError(
-            f"The canvas engine bundle {bundle} is missing. "
-            "Build it with `just visualizer-engine`."
-        )
-    return bundle.read_text(encoding="utf-8")
 
 
 def resource(name: str) -> Traversable:

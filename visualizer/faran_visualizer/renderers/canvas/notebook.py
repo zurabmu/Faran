@@ -1,6 +1,7 @@
 from typing import Final
 from html import escape
 
+from faran_visualizer.renderers.canvas.engine import engine
 from faran_visualizer.renderers.canvas.page import page_html
 from faran_visualizer.visualization import Visualization
 
@@ -13,7 +14,7 @@ def show(visualization: Visualization) -> None:
 
     display(
         HTML(
-            f'<iframe srcdoc="{escape(page_html(visualization))}" '
+            f'<iframe srcdoc="{escape(page_html(visualization, engine=engine.inline()))}" '
             f'style="width:100%;border:0" height="{NOTEBOOK_VIEWER_HEIGHT}"></iframe>'
         )
     )

@@ -2,6 +2,7 @@ from dataclasses import dataclass, field, replace
 
 from faran_visualizer.renderers.canvas.browser import Browser
 from faran_visualizer.renderers.canvas.broadcast import VisualizationBroadcast
+from faran_visualizer.renderers.canvas.engine import engine
 from faran_visualizer.renderers.canvas.page import live_page_html
 from faran_visualizer.renderers.canvas.server import Server
 from faran_visualizer.visualization import Encoder, VisualizationData, HandledFrames
@@ -36,6 +37,7 @@ class CanvasViewer:
         )
         self.browser.open(
             self.server.serve(
-                page=live_page_html(title=self.title), stream=self.broadcast
+                page=live_page_html(title=self.title, engine=engine.inline()),
+                stream=self.broadcast,
             )
         )
