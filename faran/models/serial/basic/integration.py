@@ -24,11 +24,19 @@ class NumPySerialAccelerations(Protocol):
         *,
         time_step: int,
         evaluation: int,
-    ) -> Float[Array, "D M"]: ...
+    ) -> Float[Array, "D M"]:
+        """Returns the accelerations at the given positions and velocities, for the given
+        evaluation of the given time step."""
+        ...
 
 
 class NumPySerialIntegrationScheme(Protocol):
-    """Integrates the motion of a serial chain over the time steps of the horizon."""
+    """Integrates positions and velocities over the time steps of the horizon.
+
+    Within each time step, the scheme computes the accelerations one or more times, and
+    each of these computations is an evaluation of the time step. The scheme decides how
+    many evaluations a time step has and at which positions and velocities they happen.
+    """
 
     @property
     def time_step_size(self) -> float:

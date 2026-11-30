@@ -21,11 +21,20 @@ class JaxSerialAccelerations[StepT, EvaluationT](Protocol):
         velocities: Float[JaxArray, "D M"],
         step: StepT,
         evaluation: EvaluationT,
-    ) -> Float[JaxArray, "D M"]: ...
+    ) -> Float[JaxArray, "D M"]:
+        """Returns the accelerations at the given positions and velocities, for the values
+        of the current time step and of the current evaluation from the arguments of
+        `integrate`."""
+        ...
 
 
 class JaxSerialIntegrationScheme(Protocol):
-    """Integrates the motion of a serial chain over the time steps of the horizon."""
+    """Integrates positions and velocities over the time steps of the horizon.
+
+    Within each time step, the scheme computes the accelerations one or more times, and
+    each of these computations is an evaluation of the time step. The scheme decides how
+    many evaluations a time step has and at which positions and velocities they happen.
+    """
 
     @property
     def time_step_size(self) -> float:
