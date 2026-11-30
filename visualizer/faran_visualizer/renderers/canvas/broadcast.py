@@ -11,19 +11,17 @@ class Batch(NamedTuple):
 
 @dataclass
 class VisualizationBroadcast:
-    """Sends an encoded visualization to every browser that connects, even one that
-    connects after the run started. Only the latest `frame_limit` frames are kept for
-    browsers that have not read them yet."""
+    """Sends an encoded visualization to every browser that connects."""
 
     data: bytes
-    frame_limit: int
-    frames: deque[bytes] = field(init=False)
-    written: int = field(default=0, init=False)
-    has_ended: bool = field(default=False, init=False)
-    condition: Condition = field(default_factory=Condition, init=False)
+    frames: deque[bytes]
+    written: int = 0
+    has_ended: bool = False
+    condition: Condition = field(default_factory=Condition)
 
-    def __post_init__(self) -> None:
-        self.frames = deque(maxlen=self.frame_limit)
+    @staticmethod
+    def create(*, data: bytes, frame_limit: int) -> "VisualizationBroadcast":
+        return VisualizationBroadcast(data=data, frames=deque(maxlen=frame_limit))
 
     def add_frame(self, frame: bytes) -> None:
         with self.condition:

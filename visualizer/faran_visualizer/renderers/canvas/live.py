@@ -30,7 +30,7 @@ class CanvasViewer:
             self.broadcast.end()
 
     def open(self, data: VisualizationData) -> None:
-        self.broadcast = VisualizationBroadcast(
+        self.broadcast = VisualizationBroadcast.create(
             data=self.encoder.encode(replace(data, frames=[])),
             frame_limit=self.buffered_frames,
         )
