@@ -74,6 +74,11 @@ from faran.models import (
     JaxSerialMotion,
     JaxSerialPoses,
     JaxSerialLink,
+    JaxSerialJoint,
+    JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint,
+    SerialPose,
+    SerialPoint,
 )
 from faran.costs import (
     JaxPreference,
@@ -273,6 +278,9 @@ class types:
         type Motion = JaxSerialMotion
         type Poses = JaxSerialPoses
         type Link = JaxSerialLink
+        type Joint = JaxSerialJoint
+        type Pose = SerialPose
+        type Point = SerialPoint
 
         state: Final = JaxSerialState
         state_sequence: Final = JaxSerialStateSequence
@@ -281,6 +289,12 @@ class types:
         wrench_sequence: Final = JaxSerialWrenchSequence
         motion: Final = JaxSerialMotion
         link: Final = JaxSerialLink
+        pose: Final = SerialPose
+        point: Final = SerialPoint
+
+        class joint:
+            revolute: Final = JaxSerialRevoluteJoint.create
+            prismatic: Final = JaxSerialPrismaticJoint.create
 
     class augmented:
         type State[P: JaxState, V: JaxState] = JaxAugmentedState[P, V]
@@ -389,6 +403,11 @@ class classes:
         Motion: Final = JaxSerialMotion
         Poses: Final = JaxSerialPoses
         Link: Final = JaxSerialLink
+        Joint: Final = JaxSerialJoint
+        RevoluteJoint: Final = JaxSerialRevoluteJoint
+        PrismaticJoint: Final = JaxSerialPrismaticJoint
+        Pose: Final = SerialPose
+        Point: Final = SerialPoint
 
     class augmented:
         State: Final = JaxAugmentedState

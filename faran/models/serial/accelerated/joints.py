@@ -8,12 +8,23 @@ from faran.models.serial.accelerated.frames import (
     slid_along,
 )
 from faran.models.serial.accelerated.spatial import MotionSubspace, Wrench
-from faran.models.serial.common import NO_LIMITS
+from faran.models.serial.common import NO_LIMITS, SerialPose, SerialPoint
 
 import jax.numpy as jnp
 
 
 class JaxSerialJoint(Protocol):
+    @property
+    def origin(self) -> SerialPose:
+        """Pose of the link relative to its parent's link frame when the joint position
+        is zero."""
+        ...
+
+    @property
+    def effort_limits(self) -> tuple[float, float]:
+        """Lower and upper limit of the joint effort."""
+        ...
+
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
     ) -> Frame:
@@ -31,10 +42,36 @@ class JaxSerialJoint(Protocol):
         ...
 
 
-@dataclass(frozen=True)
+@dataclass(kw_only=True, frozen=True)
 class JaxSerialRevoluteJoint(JaxSerialJoint):
     """Turns the link about its origin. The coordinate is the angle from the
     link's pose at joint position zero, counterclockwise, in radians."""
+
+    _origin: SerialPose
+    _effort_limits: tuple[float, float]
+
+    @staticmethod
+    def create(
+        *,
+        origin: SerialPose = SerialPose(),
+        effort_limits: tuple[float, float] = NO_LIMITS,
+    ) -> "JaxSerialRevoluteJoint":
+        """Creates a revolute joint.
+
+        Args:
+            origin: Pose of the link relative to its parent's link frame when the
+                joint position is zero.
+            effort_limits: Lower and upper limit of the joint torque, in N m.
+        """
+        return JaxSerialRevoluteJoint(_origin=origin, _effort_limits=effort_limits)
+
+    @property
+    def origin(self) -> SerialPose:
+        return self._origin
+
+    @property
+    def effort_limits(self) -> tuple[float, float]:
+        return self._effort_limits
 
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
@@ -59,10 +96,36 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
         return wrench.moment
 
 
-@dataclass(frozen=True)
+@dataclass(kw_only=True, frozen=True)
 class JaxSerialPrismaticJoint(JaxSerialJoint):
     """Slides the link along its x axis. The coordinate is the distance from the
     link's pose at joint position zero, in meters."""
+
+    _origin: SerialPose
+    _effort_limits: tuple[float, float]
+
+    @staticmethod
+    def create(
+        *,
+        origin: SerialPose = SerialPose(),
+        effort_limits: tuple[float, float] = NO_LIMITS,
+    ) -> "JaxSerialPrismaticJoint":
+        """Creates a prismatic joint.
+
+        Args:
+            origin: Pose of the link relative to its parent's link frame when the
+                joint position is zero. The link slides along the x axis of the origin.
+            effort_limits: Lower and upper limit of the joint force, in N.
+        """
+        return JaxSerialPrismaticJoint(_origin=origin, _effort_limits=effort_limits)
+
+    @property
+    def origin(self) -> SerialPose:
+        return self._origin
+
+    @property
+    def effort_limits(self) -> tuple[float, float]:
+        return self._effort_limits
 
     def moved(
         self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
@@ -88,64 +151,26 @@ class JaxSerialLink:
     parent."""
 
     joint: JaxSerialJoint
-    origin: tuple[float, float, float]
     mass: float
-    center_of_mass: tuple[float, float]
+    center_of_mass: SerialPoint
     inertia: float
-    effort_limits: tuple[float, float]
 
     @staticmethod
-    def revolute(
+    def create(
         *,
-        origin: tuple[float, float, float],
+        joint: JaxSerialJoint,
         mass: float,
-        center_of_mass: tuple[float, float],
-        inertia: float,
-        effort_limits: tuple[float, float] = NO_LIMITS,
-    ) -> "JaxSerialLink":
-        """Creates a link attached by a revolute joint.
-
-        Args:
-            origin: Pose [x, y, angle] of the link at joint position zero, relative to
-                its parent, in meters and radians.
-            mass: In kilograms.
-            center_of_mass: Position [x, y] relative to the link, in meters.
-            inertia: Moment of inertia about the center of mass, in kg m².
-            effort_limits: Lower and upper limit of the joint torque, in N m.
-        """
-        return JaxSerialLink(
-            joint=JaxSerialRevoluteJoint(),
-            origin=origin,
-            mass=mass,
-            center_of_mass=center_of_mass,
-            inertia=inertia,
-            effort_limits=effort_limits,
-        )
-
-    @staticmethod
-    def prismatic(
-        *,
-        mass: float,
-        origin: tuple[float, float, float] = (0.0, 0.0, 0.0),
-        center_of_mass: tuple[float, float] = (0.0, 0.0),
+        center_of_mass: SerialPoint = SerialPoint(),
         inertia: float = 0.0,
-        effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "JaxSerialLink":
-        """Creates a link attached by a prismatic joint, such as a cart on a rail.
+        """Creates a link.
 
         Args:
+            joint: Attaches the link to its parent.
             mass: In kilograms.
-            origin: Pose [x, y, angle] of the link at joint position zero, relative to
-                its parent, in meters and radians.
-            center_of_mass: Position [x, y] relative to the link, in meters.
+            center_of_mass: Position relative to the link's frame.
             inertia: Moment of inertia about the center of mass, in kg m².
-            effort_limits: Lower and upper limit of the joint force, in N.
         """
         return JaxSerialLink(
-            joint=JaxSerialPrismaticJoint(),
-            origin=origin,
-            mass=mass,
-            center_of_mass=center_of_mass,
-            inertia=inertia,
-            effort_limits=effort_limits,
+            joint=joint, mass=mass, center_of_mass=center_of_mass, inertia=inertia
         )

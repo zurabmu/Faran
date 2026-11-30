@@ -73,7 +73,7 @@ def link_frames(
     for link, position, velocity, acceleration in zip(
         links, positions, velocities, accelerations, strict=True
     ):
-        joint = placed_at(parent, origin=link.origin)
+        joint = placed_at(parent, origin=link.joint.origin)
         frame = LinkFrames(
             joint=joint,
             link=link.joint.moved(

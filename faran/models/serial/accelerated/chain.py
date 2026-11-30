@@ -39,7 +39,7 @@ class JaxSerialChain:
 
     @property
     def effort_limits(self) -> list[tuple[float, float]]:
-        return [link.effort_limits for link in self.links]
+        return [link.joint.effort_limits for link in self.links]
 
 
 def clipped(

@@ -1,5 +1,8 @@
 from .joints import (
     JaxSerialLink as JaxSerialLink,
+    JaxSerialJoint as JaxSerialJoint,
+    JaxSerialRevoluteJoint as JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint as JaxSerialPrismaticJoint,
 )
 from .chain import (
     JaxSerialMount as JaxSerialMount,

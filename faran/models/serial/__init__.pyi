@@ -1,5 +1,9 @@
+from .common import SerialPose as SerialPose, SerialPoint as SerialPoint
 from .basic import (
     NumPySerialLink as NumPySerialLink,
+    NumPySerialJoint as NumPySerialJoint,
+    NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint as NumPySerialPrismaticJoint,
     NumPySerialState as NumPySerialState,
     NumPySerialStateSequence as NumPySerialStateSequence,
     NumPySerialStateBatch as NumPySerialStateBatch,
@@ -23,6 +27,9 @@ from .basic import (
 )
 from .accelerated import (
     JaxSerialLink as JaxSerialLink,
+    JaxSerialJoint as JaxSerialJoint,
+    JaxSerialRevoluteJoint as JaxSerialRevoluteJoint,
+    JaxSerialPrismaticJoint as JaxSerialPrismaticJoint,
     JaxSerialState as JaxSerialState,
     JaxSerialStateSequence as JaxSerialStateSequence,
     JaxSerialStateBatch as JaxSerialStateBatch,

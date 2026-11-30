@@ -1,5 +1,8 @@
 from .joints import (
     NumPySerialLink as NumPySerialLink,
+    NumPySerialJoint as NumPySerialJoint,
+    NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint as NumPySerialPrismaticJoint,
 )
 from .chain import (
     NumPySerialMount as NumPySerialMount,

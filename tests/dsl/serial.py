@@ -13,6 +13,8 @@ from faran.models import (
     NumPySerialState,
     NumPySerialStoredMotion,
     NumPySerialStoredTipWrench,
+    SerialPose,
+    SerialPoint,
 )
 
 from jaxtyping import Float
@@ -57,16 +59,27 @@ class OptimalInput[StateT, InputSequenceT](Protocol):
         ...
 
 
-def triple_pendulum_links[LinkT](revolute: Callable[..., LinkT]) -> list[LinkT]:
+def triple_pendulum_links[LinkT, JointT](
+    *, link: Callable[..., LinkT], revolute: Callable[..., JointT]
+) -> list[LinkT]:
     return [
-        revolute(
-            origin=(0.0, 0.0, 0.0), mass=1.2, center_of_mass=(0.3, 0.0), inertia=0.036
+        link(
+            joint=revolute(),
+            mass=1.2,
+            center_of_mass=SerialPoint(x=0.3),
+            inertia=0.036,
         ),
-        revolute(
-            origin=(0.6, 0.0, 0.0), mass=0.8, center_of_mass=(0.25, 0.0), inertia=0.017
+        link(
+            joint=revolute(origin=SerialPose(x=0.6)),
+            mass=0.8,
+            center_of_mass=SerialPoint(x=0.25),
+            inertia=0.017,
         ),
-        revolute(
-            origin=(0.5, 0.0, 0.0), mass=0.4, center_of_mass=(0.15, 0.0), inertia=0.003
+        link(
+            joint=revolute(origin=SerialPose(x=0.5)),
+            mass=0.4,
+            center_of_mass=SerialPoint(x=0.15),
+            inertia=0.003,
         ),
     ]
 
@@ -79,7 +92,10 @@ class numpy:
     @staticmethod
     def triple_pendulum_links() -> list[NumPySerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""
-        return triple_pendulum_links(types.numpy.serial.link.revolute)
+        return triple_pendulum_links(
+            link=types.numpy.serial.link.create,
+            revolute=types.numpy.serial.joint.revolute,
+        )
 
     @staticmethod
     def resting_motion(*, horizon: int) -> NumPySerialMotion:
@@ -109,7 +125,12 @@ class numpy:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.numpy.serial.link.prismatic(mass=cart_mass), *links],
+            links=[
+                types.numpy.serial.link.create(
+                    joint=types.numpy.serial.joint.prismatic(), mass=cart_mass
+                ),
+                *links,
+            ],
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -178,7 +199,12 @@ class numpy:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.numpy.serial.link.prismatic(mass=cart_mass), *links],
+            links=[
+                types.numpy.serial.link.create(
+                    joint=types.numpy.serial.joint.prismatic(), mass=cart_mass
+                ),
+                *links,
+            ],
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -270,7 +296,10 @@ class jax:
     @staticmethod
     def triple_pendulum_links() -> list[JaxSerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""
-        return triple_pendulum_links(types.jax.serial.link.revolute)
+        return triple_pendulum_links(
+            link=types.jax.serial.link.create,
+            revolute=types.jax.serial.joint.revolute,
+        )
 
     @staticmethod
     def resting_motion(*, horizon: int) -> JaxSerialMotion:
@@ -300,7 +329,12 @@ class jax:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.jax.serial.link.prismatic(mass=cart_mass), *links],
+            links=[
+                types.jax.serial.link.create(
+                    joint=types.jax.serial.joint.prismatic(), mass=cart_mass
+                ),
+                *links,
+            ],
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
@@ -369,7 +403,12 @@ class jax:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=[types.jax.serial.link.prismatic(mass=cart_mass), *links],
+            links=[
+                types.jax.serial.link.create(
+                    joint=types.jax.serial.joint.prismatic(), mass=cart_mass
+                ),
+                *links,
+            ],
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(

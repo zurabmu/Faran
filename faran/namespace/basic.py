@@ -74,6 +74,11 @@ from faran.models import (
     NumPySerialMotion,
     NumPySerialPoses,
     NumPySerialLink,
+    NumPySerialJoint,
+    NumPySerialRevoluteJoint,
+    NumPySerialPrismaticJoint,
+    SerialPose,
+    SerialPoint,
 )
 from faran.costs import (
     NumPyPreference,
@@ -273,6 +278,9 @@ class types:
         type Motion = NumPySerialMotion
         type Poses = NumPySerialPoses
         type Link = NumPySerialLink
+        type Joint = NumPySerialJoint
+        type Pose = SerialPose
+        type Point = SerialPoint
 
         state: Final = NumPySerialState
         state_sequence: Final = NumPySerialStateSequence
@@ -281,6 +289,12 @@ class types:
         wrench_sequence: Final = NumPySerialWrenchSequence
         motion: Final = NumPySerialMotion
         link: Final = NumPySerialLink
+        pose: Final = SerialPose
+        point: Final = SerialPoint
+
+        class joint:
+            revolute: Final = NumPySerialRevoluteJoint.create
+            prismatic: Final = NumPySerialPrismaticJoint.create
 
     class augmented:
         type State[P: NumPyState, V: NumPyState] = NumPyAugmentedState[P, V]
@@ -390,6 +404,11 @@ class classes:
         Motion: Final = NumPySerialMotion
         Poses: Final = NumPySerialPoses
         Link: Final = NumPySerialLink
+        Joint: Final = NumPySerialJoint
+        RevoluteJoint: Final = NumPySerialRevoluteJoint
+        PrismaticJoint: Final = NumPySerialPrismaticJoint
+        Pose: Final = SerialPose
+        Point: Final = SerialPoint
 
     class augmented:
         State: Final = NumPyAugmentedState

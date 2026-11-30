@@ -1,6 +1,8 @@
 import math
 from typing import NamedTuple
 
+from faran.models.serial.common import SerialPose
+
 from jaxtyping import Array as JaxArray, Float
 
 import jax
@@ -75,7 +77,7 @@ def cos_and_sin(
     return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
 
 
-def placed_at(parent: Frame, *, origin: tuple[float, float, float]) -> Frame:
+def placed_at(parent: Frame, *, origin: SerialPose) -> Frame:
     x, y, angle = origin
     offset = offset_by(parent, offset=(x, y))
     cos, sin = math.cos(angle), math.sin(angle)
