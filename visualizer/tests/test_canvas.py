@@ -8,6 +8,7 @@ from faran_visualizer import (
     Plot,
     VisualizationDescription,
     UnknownVisualizationError,
+    engine,
     frames,
     read,
     render,
@@ -180,6 +181,42 @@ async def test_that_viewing_opens_a_page_for_each_visualization(
     )
 
     assert len(browser.opened) == 2
+
+
+async def test_that_a_page_holds_the_visualization(tmp_path: Path) -> None:
+    renderer = CanvasRenderer()
+    saved = read(
+        await files.saved(tmp_path, key="run", renderer=renderer), renderer=renderer
+    )
+
+    page = renderer.page(saved)
+
+    assert saved.contents.decode("utf-8") in page
+
+
+async def test_that_a_page_includes_the_engine(tmp_path: Path) -> None:
+    renderer = CanvasRenderer()
+    saved = read(
+        await files.saved(tmp_path, key="run", renderer=renderer), renderer=renderer
+    )
+
+    page = renderer.page(saved, engine=engine.inline())
+
+    engine_file = renderer.write_engine(tmp_path / "assets")
+    assert engine_file.read_text(encoding="utf-8") in page
+
+
+async def test_that_a_page_loads_a_linked_engine_from_its_url(tmp_path: Path) -> None:
+    renderer = CanvasRenderer()
+    saved = read(
+        await files.saved(tmp_path, key="run", renderer=renderer), renderer=renderer
+    )
+
+    page = renderer.page(saved, engine=engine.linked(url="/assets/engine.js"))
+
+    engine_file = renderer.write_engine(tmp_path / "assets")
+    assert 'src="/assets/engine.js"' in page
+    assert engine_file.read_text(encoding="utf-8") not in page
 
 
 async def test_that_the_live_viewer_opens_the_served_page(tmp_path: Path) -> None:

@@ -83,6 +83,26 @@ mpcc_viz = visualizer.mpcc(
         - create
         - __call__
 
+## CanvasRenderer
+
+::: faran_visualizer.CanvasRenderer
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - page
+        - write_engine
+
+## engine
+
+::: faran_visualizer.engine
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - inline
+        - linked
+
 ## MpccVisualizationDescription
 
 ::: faran_visualizer.MpccVisualizationDescription

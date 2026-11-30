@@ -9,6 +9,7 @@ from faran_visualizer import (
     FrameRetention,
     MpccVisualizationDescription,
     MpccVisualizer,
+    Renderer,
     SimulationVisualizer,
     Theme,
     VisualizationDescription,
@@ -17,6 +18,7 @@ from faran_visualizer import (
     visualizer,
 )
 from tests.dsl.canvas import canvas
+from tests.dsl.frames import robot
 from tests.dsl.renderers import CapturingRenderer
 from tests.dsl.visualization import Visualization
 
@@ -125,6 +127,20 @@ def visualization_from(renderer: CapturingRenderer) -> Visualization:
 
 
 class files:
+    @staticmethod
+    async def saved(directory: Path, *, key: str, renderer: Renderer) -> Path:
+        """Saves a short visualization with `renderer` and returns the path of the
+        file."""
+        await visualizer.simulation(
+            output="results", output_directory=directory, renderer=renderer
+        )(
+            VisualizationDescription(
+                time_step_size=0.1, frames=frames.of([robot.at(0.0), robot.at(1.0)])
+            ),
+            key=key,
+        )
+        return directory / "results" / f"{key}.frn"
+
     @staticmethod
     def in_directory(directory: Path) -> list[str]:
         return sorted(it.name for it in directory.iterdir())

@@ -47,7 +47,32 @@ configure(output_directory="./results", renderer=RerunRenderer())
 visualize = visualizer.mpcc(renderer=RerunRenderer())
 ```
 
-`faran-visualizer view` and `faran_visualizer.show` pick the renderer from the file's extension, so both kinds of files open the same way. The canvas renderer needs no packages beyond the visualizer's own, so it also works in [Pyodide](https://pyodide.org).
+`faran-visualizer view` and `faran_visualizer.show` read the renderer from the file, so both kinds of files open the same way. The canvas renderer needs no packages beyond the visualizer's own, so it also works in [Pyodide](https://pyodide.org).
+
+## HTML Pages
+
+`faran-visualizer export` writes an HTML page for each canvas visualization, for example to share the page or to put it on a website:
+
+```bash
+faran-visualizer export run.frn -o site
+```
+
+Each page includes the canvas engine, so the page works on its own. A site with several pages can load one copy of the engine instead. Write the engine once, and give its URL when exporting:
+
+```bash
+faran-visualizer engine site/assets
+faran-visualizer export first.frn second.frn -o site --engine-url assets/engine.js
+```
+
+In Python, `CanvasRenderer.page` returns the page and `CanvasRenderer.write_engine` writes the engine:
+
+```python
+from faran_visualizer import CanvasRenderer, engine, read
+
+renderer = CanvasRenderer()
+visualization = read("run.frn", renderer=renderer)
+page = renderer.page(visualization, engine=engine.linked(url="assets/engine.js"))
+```
 
 ## MPCC Visualization
 

@@ -1,7 +1,9 @@
 from typing import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from faran_visualizer.renderers.canvas.browser import Browser, SystemBrowser
+from faran_visualizer.renderers.canvas.engine import Engine, engine, write_engine
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
     steps_in,
@@ -10,6 +12,7 @@ from faran_visualizer.renderers.canvas.encoding import (
 )
 from faran_visualizer.renderers.canvas.live import CanvasViewer
 from faran_visualizer.renderers.canvas.notebook import show
+from faran_visualizer.renderers.canvas.page import page_html
 from faran_visualizer.renderers.canvas.server import LocalServer, Server
 from faran_visualizer.renderers.canvas.viewer import view
 from faran_visualizer.visualization import (
@@ -61,6 +64,17 @@ class CanvasRenderer:
 
     def show(self, visualization: Visualization) -> None:
         show(visualization)
+
+    @staticmethod
+    def page(visualization: Visualization, *, engine: Engine = engine.inline()) -> str:
+        """Returns an HTML page that plays the visualization."""
+        return page_html(visualization, engine=engine)
+
+    @staticmethod
+    def write_engine(directory: Path) -> Path:
+        """Writes the canvas engine into `directory`, for pages that link to it, and
+        returns the path of the written file."""
+        return write_engine(directory)
 
     @staticmethod
     def steps(contents: str) -> list[int]:

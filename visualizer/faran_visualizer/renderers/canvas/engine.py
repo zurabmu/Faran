@@ -1,0 +1,61 @@
+from typing import Final, Protocol
+from dataclasses import dataclass
+from html import escape
+from importlib.resources import files
+from pathlib import Path
+
+BUNDLE_NAME: Final = "engine.js"
+
+
+class EngineMissingError(Exception):
+    """Raised when the canvas engine bundle is not in the installed package."""
+
+
+class Engine(Protocol):
+    def script(self) -> str:
+        """Returns the HTML script element that loads the canvas engine into a page."""
+        ...
+
+
+@dataclass(frozen=True)
+class InlineEngine:
+    def script(self) -> str:
+        return f"<script>{engine_bundle()}</script>"
+
+
+@dataclass(frozen=True)
+class LinkedEngine:
+    url: str
+
+    def script(self) -> str:
+        return f'<script src="{escape(self.url)}"></script>'
+
+
+class engine:
+    @staticmethod
+    def inline() -> Engine:
+        """Includes the canvas engine in the page, so the page works on its own."""
+        return InlineEngine()
+
+    @staticmethod
+    def linked(*, url: str) -> Engine:
+        """Loads the canvas engine from `url`, so several pages can share one copy.
+        `CanvasRenderer.write_engine` writes that copy."""
+        return LinkedEngine(url=url)
+
+
+def write_engine(directory: Path) -> Path:
+    path = directory / BUNDLE_NAME
+    directory.mkdir(parents=True, exist_ok=True)
+    _ = path.write_text(engine_bundle(), encoding="utf-8")
+    return path
+
+
+def engine_bundle() -> str:
+    bundle = files(__name__) / BUNDLE_NAME
+    if not bundle.is_file():
+        raise EngineMissingError(
+            f"The canvas engine bundle {bundle} is missing. "
+            "Build it with `just visualizer-engine`."
+        )
+    return bundle.read_text(encoding="utf-8")
