@@ -57,7 +57,7 @@ class NumPySerialMotion:
 
     x: float
     y: float
-    heading: float
+    angle: float
     velocity_x: float
     velocity_y: float
     angular_velocity: float
@@ -82,7 +82,7 @@ class NumPySerialMotion:
         return NumPySerialMotion(
             x=float(pose.x),
             y=float(pose.y),
-            heading=float(pose.heading),
+            angle=float(pose.angle),
             velocity_x=float(velocity.x),
             velocity_y=float(velocity.y),
             angular_velocity=float(velocity.angular),
@@ -213,7 +213,7 @@ def integrated_motion(
     )
 
     return integration_scheme.integrate(
-        positions=np.array([[motion.x], [motion.y], [motion.heading]]),
+        positions=np.array([[motion.x], [motion.y], [motion.angle]]),
         velocities=np.array(
             [[motion.velocity_x], [motion.velocity_y], [motion.angular_velocity]]
         ),

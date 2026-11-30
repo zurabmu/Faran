@@ -293,7 +293,7 @@ def motion_of(
     return NumPySerialMotion(
         x=initial_value(motion.x),
         y=initial_value(motion.y),
-        heading=initial_value(motion.angle),
+        angle=initial_value(motion.angle),
         velocity_x=initial_value(motion.velocity_x),
         velocity_y=initial_value(motion.velocity_y),
         angular_velocity=initial_value(motion.angular_velocity),

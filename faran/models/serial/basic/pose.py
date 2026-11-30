@@ -19,7 +19,7 @@ class NumPySerialPoses(SerialPoses):
 
     _x: Float[Array, "T M"]
     _y: Float[Array, "T M"]
-    _heading: Float[Array, "T M"]
+    _angle: Float[Array, "T M"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self.array
@@ -30,8 +30,8 @@ class NumPySerialPoses(SerialPoses):
     def y(self) -> Float[Array, "T M"]:
         return self._y
 
-    def heading(self) -> Float[Array, "T M"]:
-        return self._heading
+    def angle(self) -> Float[Array, "T M"]:
+        return self._angle
 
     @property
     def horizon(self) -> int:
@@ -43,7 +43,7 @@ class NumPySerialPoses(SerialPoses):
 
     @cached_property
     def array(self) -> Float[Array, "T 3 M"]:
-        return np.stack([self._x, self._y, self._heading], axis=1)
+        return np.stack([self._x, self._y, self._angle], axis=1)
 
 
 def poses_of(

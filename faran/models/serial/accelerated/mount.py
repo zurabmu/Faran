@@ -66,7 +66,7 @@ class JaxSerialMotion:
 
     x: Float[JaxArray, ""]
     y: Float[JaxArray, ""]
-    heading: Float[JaxArray, ""]
+    angle: Float[JaxArray, ""]
     velocity_x: Float[JaxArray, ""]
     velocity_y: Float[JaxArray, ""]
     angular_velocity: Float[JaxArray, ""]
@@ -91,7 +91,7 @@ class JaxSerialMotion:
         return JaxSerialMotion(
             x=jnp.asarray(pose.x, dtype=float),
             y=jnp.asarray(pose.y, dtype=float),
-            heading=jnp.asarray(pose.heading, dtype=float),
+            angle=jnp.asarray(pose.angle, dtype=float),
             velocity_x=jnp.asarray(velocity.x, dtype=float),
             velocity_y=jnp.asarray(velocity.y, dtype=float),
             angular_velocity=jnp.asarray(velocity.angular, dtype=float),
@@ -215,7 +215,7 @@ def integrated_motion(
         return step
 
     return integration_scheme.integrate(
-        jnp.stack([motion.x, motion.y, motion.heading])[:, None],
+        jnp.stack([motion.x, motion.y, motion.angle])[:, None],
         jnp.stack([motion.velocity_x, motion.velocity_y, motion.angular_velocity])[
             :, None
         ],

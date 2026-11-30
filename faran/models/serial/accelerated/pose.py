@@ -21,7 +21,7 @@ class JaxSerialPoses(SerialPoses):
 
     x_array: Float[JaxArray, "T M"]
     y_array: Float[JaxArray, "T M"]
-    heading_array: Float[JaxArray, "T M"]
+    angle_array: Float[JaxArray, "T M"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self._numpy_array
@@ -32,8 +32,8 @@ class JaxSerialPoses(SerialPoses):
     def y(self) -> Float[Array, "T M"]:
         return np.asarray(self.y_array)
 
-    def heading(self) -> Float[Array, "T M"]:
-        return np.asarray(self.heading_array)
+    def angle(self) -> Float[Array, "T M"]:
+        return np.asarray(self.angle_array)
 
     @property
     def horizon(self) -> int:
@@ -45,7 +45,7 @@ class JaxSerialPoses(SerialPoses):
 
     @property
     def array(self) -> Float[JaxArray, "T 3 M"]:
-        return jnp.stack([self.x_array, self.y_array, self.heading_array], axis=1)
+        return jnp.stack([self.x_array, self.y_array, self.angle_array], axis=1)
 
     @cached_property
     def _numpy_array(self) -> Float[Array, "T 3 M"]:

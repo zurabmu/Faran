@@ -162,7 +162,7 @@ class SerialStoredMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
 
 class SerialPoses(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
-        """Returns the poses [x, y, heading] as a NumPy array."""
+        """Returns the poses [x, y, angle] as a NumPy array."""
         ...
 
     def x(self) -> Float[Array, "T M"]:
@@ -173,8 +173,8 @@ class SerialPoses(Protocol):
         """Returns the y positions, in meters."""
         ...
 
-    def heading(self) -> Float[Array, "T M"]:
-        """Returns the headings, counterclockwise from the x axis, in radians."""
+    def angle(self) -> Float[Array, "T M"]:
+        """Returns the angles, counterclockwise from the x axis, in radians."""
         ...
 
     @property

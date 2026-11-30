@@ -98,7 +98,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                                 origin=serial_types.pose(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
-                                    heading=(origin_heading := np.pi / 4),
+                                    angle=(origin_angle := np.pi / 4),
                                 )
                             ),
                             mass=1.0,
@@ -128,12 +128,12 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                 # The parent link turns the origin (x, y) a quarter turn to (-y, x)
                 expected_x := -origin_y,
                 expected_y := origin_x,
-                expected_heading := parent_angle + origin_heading + joint_angle,
+                expected_angle := parent_angle + origin_angle + joint_angle,
             ),
         ]
 
     @backends.parametrize(
-        ["model", "states", "expected_x", "expected_y", "expected_heading"],
+        ["model", "states", "expected_x", "expected_y", "expected_angle"],
         numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
         jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
     )
@@ -159,14 +159,14 @@ class test_that_revolute_joint_turns_link_about_its_origin:
         states: StateBatchT,
         expected_x: float,
         expected_y: float,
-        expected_heading: float,
+        expected_angle: float,
     ) -> None:
         # Link 0 is the mount
         pose = model.pose(states, link=2)
 
         assert np.allclose(pose.x(), expected_x)
         assert np.allclose(pose.y(), expected_y)
-        assert np.allclose(pose.heading(), expected_heading)
+        assert np.allclose(pose.angle(), expected_angle)
 
 
 class test_that_prismatic_joint_slides_link_along_its_x_axis:
@@ -187,7 +187,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                                 origin=serial_types.pose(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
-                                    heading=(origin_heading := np.pi / 2),
+                                    angle=(origin_angle := np.pi / 2),
                                 )
                             ),
                             mass=1.0,
@@ -210,12 +210,12 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                 # The origin turns to (-y, x), and the link's x axis points along -x
                 expected_x := -origin_y - distance,
                 expected_y := origin_x,
-                expected_heading := parent_angle + origin_heading,
+                expected_angle := parent_angle + origin_angle,
             ),
         ]
 
     @backends.parametrize(
-        ["model", "states", "expected_x", "expected_y", "expected_heading"],
+        ["model", "states", "expected_x", "expected_y", "expected_angle"],
         numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
         jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
     )
@@ -241,13 +241,13 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
         states: StateBatchT,
         expected_x: float,
         expected_y: float,
-        expected_heading: float,
+        expected_angle: float,
     ) -> None:
         pose = model.pose(states, link=2)
 
         assert np.allclose(pose.x(), expected_x)
         assert np.allclose(pose.y(), expected_y)
-        assert np.allclose(pose.heading(), expected_heading)
+        assert np.allclose(pose.angle(), expected_angle)
 
 
 class test_that_energy_of_chain_matches_closed_form:
@@ -746,9 +746,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     links=[
                         serial_types.link.create(
                             joint=serial_types.joint.prismatic(
-                                origin=serial_types.pose(
-                                    heading=(vertical := np.pi / 2)
-                                )
+                                origin=serial_types.pose(angle=(vertical := np.pi / 2))
                             ),
                             mass=(mass := 2.0),
                         )
@@ -1107,7 +1105,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
                     mount_motion=create_serial.provider.stored_motion(
                         serial_types.motion.create(
                             pose=serial_types.pose(
-                                x=(x := 1.0), y=(y := 2.0), heading=(heading := 0.5)
+                                x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.5)
                             ),
                             velocity=serial_types.velocity(
                                 x=(velocity_x := 0.5),
@@ -1136,8 +1134,8 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
                 expected_y := uniformly_accelerated_positions(
                     initial=y, velocity=velocity_y, acceleration=acceleration_y
                 ),
-                expected_heading := uniformly_accelerated_positions(
-                    initial=heading,
+                expected_angle := uniformly_accelerated_positions(
+                    initial=angle,
                     velocity=angular_velocity,
                     acceleration=angular_acceleration,
                 ),
@@ -1151,7 +1149,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
             "initial_state",
             "expected_x",
             "expected_y",
-            "expected_heading",
+            "expected_angle",
         ],
         numpy=cases(
             create_serial=create_model.numpy.serial,
@@ -1189,7 +1187,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
         initial_state: StateT,
         expected_x: Array,
         expected_y: Array,
-        expected_heading: Array,
+        expected_angle: Array,
     ) -> None:
         states = model.simulate(inputs, initial_state)
 
@@ -1197,7 +1195,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
 
         assert np.allclose(pose.x(), expected_x, atol=1e-3)
         assert np.allclose(pose.y(), expected_y, atol=1e-3)
-        assert np.allclose(pose.heading(), expected_heading, atol=1e-3)
+        assert np.allclose(pose.angle(), expected_angle, atol=1e-3)
 
 
 class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
@@ -1245,7 +1243,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.prismatic(
-                                    origin=serial_types.pose(x=0.5, heading=0.3)
+                                    origin=serial_types.pose(x=0.5, angle=0.3)
                                 ),
                                 mass=0.7,
                                 center_of_mass=serial_types.point(x=0.1),
@@ -1287,9 +1285,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         links := [
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(
-                                    origin=serial_types.pose(
-                                        x=0.1, y=-0.05, heading=0.2
-                                    )
+                                    origin=serial_types.pose(x=0.1, y=-0.05, angle=0.2)
                                 ),
                                 mass=1.0,
                                 center_of_mass=serial_types.point(x=0.25, y=0.08),
@@ -1297,7 +1293,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.prismatic(
-                                    origin=serial_types.pose(x=0.5, y=0.1, heading=0.6)
+                                    origin=serial_types.pose(x=0.5, y=0.1, angle=0.6)
                                 ),
                                 mass=0.7,
                                 center_of_mass=serial_types.point(x=0.1, y=-0.05),
@@ -1305,9 +1301,7 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(
-                                    origin=serial_types.pose(
-                                        x=0.2, y=-0.1, heading=-0.4
-                                    )
+                                    origin=serial_types.pose(x=0.2, y=-0.1, angle=-0.4)
                                 ),
                                 mass=0.5,
                                 center_of_mass=serial_types.point(x=0.2, y=0.06),
@@ -1891,7 +1885,7 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                     serial.resting_motion(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.motion.create(
-                    pose=serial_types.pose(x=0.3, y=0.6, heading=0.4),
+                    pose=serial_types.pose(x=0.3, y=0.6, angle=0.4),
                     velocity=serial_types.velocity(x=0.2, angular=-0.5),
                     accelerations=serial_types.acceleration_sequence.create(
                         x=np.full(horizon, 4.0),

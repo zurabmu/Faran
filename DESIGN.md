@@ -9,6 +9,7 @@ This is **not** a checklist of rules to follow, so you don't need to read the wh
 
 - [Code Style](#code-style)
   - [General Principles](#general-principles)
+- [Source Code Organization](#source-code-organization)
 - [Testing Philosophy](#testing-philosophy)
   - [Testing as a Design Tool](#testing-as-a-design-tool)
   - [Test Naming Convention](#test-naming-convention)
@@ -81,7 +82,9 @@ This is **not** a checklist of rules to follow, so you don't need to read the wh
    
    In reasonable cases, you may omit type annotations (e.g. in tests) or use `Any`, `# type: ignore` when the static typing is doing more harm than good.
 
-6. **Backend modules**: A component keeps its NumPy and JAX implementations in `basic.py` and `accelerated.py`, and the code they share in `common.py`. If a backend's implementation gets too large for one file, turn `basic.py` and `accelerated.py` into packages of smaller modules, as in `faran/models/serial`.
+## Source Code Organization
+
+A component has one module for each backend, such as `basic.py` for NumPy and `accelerated.py` for JAX, and the code shared by the backends is in `common.py`. If a backend's implementation gets too large for one file, turn `basic.py` and `accelerated.py` into packages of smaller modules, as in `faran/models/serial`.
 
 ## Testing Philosophy
 
