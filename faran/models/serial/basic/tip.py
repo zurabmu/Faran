@@ -11,7 +11,7 @@ from faran.types import (
     SerialWrenchSequence,
 )
 from faran.models.serial.basic.spatial import Wrench
-from faran.models.serial.common import assert_covers_horizon
+from faran.models.serial.common import SerialPoint, assert_covers_horizon
 
 from jaxtyping import Float
 
@@ -81,9 +81,8 @@ class NumPySerialStoredTipWrench(SerialStoredTipWrench[NumPySerialWrenchSequence
 
 
 class NumPySerialTipWrench(Protocol):
-    point: tuple[float, float]
-    """Where the wrench acts, as a position [x, y] relative to the last link, in
-    meters."""
+    point: SerialPoint
+    """Where the wrench acts, relative to the last link's frame."""
 
     def sequence(self, *, horizon: int) -> Wrench:
         """Returns the wrench applied to the last link at the point, with arrays of
@@ -94,7 +93,7 @@ class NumPySerialTipWrench(Protocol):
 class NumPySerialNoTipWrench(NumPySerialTipWrench):
     """No wrench on the last link."""
 
-    point = (0.0, 0.0)
+    point = SerialPoint()
 
     def sequence(self, *, horizon: int) -> Wrench:
         zeros = np.zeros(horizon)
@@ -107,21 +106,20 @@ class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
     """A wrench on the last link, as its provider gives it."""
 
     provider: SerialTipWrenchProvider[NumPySerialWrenchSequence]
-    point: tuple[float, float]
+    point: SerialPoint
 
     @staticmethod
     def create(
         provider: SerialTipWrenchProvider[NumPySerialWrenchSequence],
         *,
-        point: tuple[float, float],
+        point: SerialPoint,
     ) -> "NumPySerialProvidedTipWrench":
         """Creates a wrench that acts on the last link.
 
         Args:
             provider: Provides the wrench over at least the simulated horizon, with the
                 moment about the point.
-            point: Where the wrench acts, as a position [x, y] relative to the last
-                link, in meters.
+            point: Where the wrench acts, relative to the last link's frame.
         """
         return NumPySerialProvidedTipWrench(provider, point)
 

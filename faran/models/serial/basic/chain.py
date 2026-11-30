@@ -5,6 +5,7 @@ from faran.types import Array
 from faran.models.serial.basic.frames import MountFrames
 from faran.models.serial.basic.integration import NumPySerialIntegrationScheme
 from faran.models.serial.basic.joints import NumPySerialLink
+from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Float
 
@@ -23,7 +24,7 @@ class NumPySerialMount(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialChain:
     links: tuple[NumPySerialLink, ...]
-    tip_point: tuple[float, float]
+    tip_point: SerialPoint
     """Where the tip wrench acts, as a position [x, y] relative to the last link."""
 
     gravity: float

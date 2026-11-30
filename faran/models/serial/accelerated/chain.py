@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from faran.models.serial.accelerated.frames import MountFrames
 from faran.models.serial.accelerated.integration import JaxSerialIntegrationScheme
 from faran.models.serial.accelerated.joints import JaxSerialLink
+from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -23,7 +24,7 @@ class JaxSerialMount(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialChain:
     links: tuple[JaxSerialLink, ...]
-    tip_point: tuple[float, float]
+    tip_point: SerialPoint
     """Where the tip wrench acts, as a position [x, y] relative to the last link."""
 
     gravity: float

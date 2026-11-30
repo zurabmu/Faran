@@ -11,6 +11,7 @@ from faran.models.serial.accelerated.frames import (
 )
 from faran.models.serial.accelerated.joints import JaxSerialLink
 from faran.models.serial.accelerated.kinematics import link_frames
+from faran.models.serial.common import SerialPoint
 from faran.models.serial.accelerated.spatial import (
     CoordinateBody,
     SpatialInertia,
@@ -204,7 +205,7 @@ def wrenches_of(
     links: Sequence[JaxSerialLink],
     frames: Sequence[LinkFrames],
     tip: Wrench,
-    tip_point: tuple[float, float],
+    tip_point: SerialPoint,
 ) -> list[Wrench]:
     wrench_on_child = Wrench(
         force_x=-tip.force_x, force_y=-tip.force_y, moment=-tip.moment

@@ -32,6 +32,7 @@ class test_that_joint_order_is_retained_in_state:
         return [
             (
                 state := serial_types.state.create(
+                    # One per joint, from the mount outward
                     positions=(positions := np.array([0.2, 0.9, -0.4])),
                     velocities=(velocities := np.array([0.1, -0.3, 0.8])),
                 ),
@@ -61,6 +62,7 @@ class test_that_joint_order_is_retained_in_control_inputs:
         return [
             (
                 inputs := serial_types.control_input_sequence.create(
+                    # One row per time step, one column per joint
                     efforts=(efforts := np.array([[5.0, 1.0, -2.0]]))
                 ),
                 expected_efforts := efforts,
@@ -86,11 +88,13 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=1.0,
+                            # Relative to the link's own frame
                             center_of_mass=serial_types.point(x=0.5),
                             inertia=0.1,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
+                                # Pose in the parent's link frame at joint angle zero
                                 origin=serial_types.pose(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
@@ -102,6 +106,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                             inertia=0.1,
                         ),
                     ],
+                    # Pulls along -y
                     gravity=9.81,
                     time_step_size=0.01,
                     substep_count=1,
@@ -111,6 +116,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                         serial_types.state.create(
                             positions=np.array(
                                 [
+                                    # Each joint angle is relative to the parent link
                                     parent_angle := np.pi / 2,
                                     joint_angle := 0.3,
                                 ]
@@ -155,6 +161,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
         expected_y: float,
         expected_heading: float,
     ) -> None:
+        # Link 0 is the mount
         pose = model.pose(states, link=2)
 
         assert np.allclose(pose.x(), expected_x)
@@ -267,6 +274,7 @@ class test_that_energy_of_resting_upright_link_is_its_potential_energy:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
+                            # The cart comes first, and angle zero points along +x
                             positions=np.array([0.0, upright := np.pi / 2]),
                             velocities=np.array([0.0, 0.0]),
                         )
@@ -968,7 +976,10 @@ class test_that_link_is_held_at_rest_by_effort_that_balances_moment_of_tip_force
                                 moment=np.zeros(horizon),
                             )
                         ),
-                        point=(point_x := 0.8, point_y := 0.2),
+                        # Relative to the last link's frame
+                        point=serial_types.point(
+                            x=(point_x := 0.8), y=(point_y := 0.2)
+                        ),
                     ),
                     gravity=0.0,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
@@ -1104,6 +1115,7 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_its_weight:
         expected_force_y: float,
         expected_moment: float,
     ) -> None:
+        # Joint 0 attaches the first link to the mount
         wrenches = model.joint_wrenches(inputs, initial_state, joint=0)
 
         assert np.allclose(wrenches.force_x(), expected_force_x, atol=1e-5)
@@ -1788,7 +1800,9 @@ class test_that_split_chain_reproduces_full_chain:
                                 moment=-wrenches.moment(),
                             )
                         ),
-                        tip_point=links[1].joint.origin[:2],
+                        tip_point=serial_types.point(
+                            x=links[1].joint.origin.x, y=links[1].joint.origin.y
+                        ),
                         gravity=gravity,
                         time_step_size=time_step_size,
                         substep_count=1,
@@ -1941,7 +1955,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
                         tip_wrench=stored,
-                        tip_point=(tip_x := 0.6, 0.0),
+                        tip_point=serial_types.point(x=(tip_x := 0.6)),
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,
@@ -1964,7 +1978,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                         tip_wrench=create_serial.provider.stored_tip_wrench(
                             replacement
                         ),
-                        tip_point=(tip_x, 0.0),
+                        tip_point=serial_types.point(x=tip_x),
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,

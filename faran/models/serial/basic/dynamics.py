@@ -11,6 +11,7 @@ from faran.models.serial.basic.frames import (
 )
 from faran.models.serial.basic.joints import NumPySerialLink
 from faran.models.serial.basic.kinematics import link_frames
+from faran.models.serial.common import SerialPoint
 from faran.models.serial.basic.spatial import (
     CoordinateBody,
     SpatialInertia,
@@ -148,7 +149,7 @@ def wrenches_of(
     links: Sequence[NumPySerialLink],
     frames: Sequence[LinkFrames],
     tip: Wrench,
-    tip_point: tuple[float, float],
+    tip_point: SerialPoint,
 ) -> list[Wrench]:
     wrench_on_child = Wrench(
         force_x=-tip.force_x, force_y=-tip.force_y, moment=-tip.moment
