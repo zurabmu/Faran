@@ -1,4 +1,4 @@
-from typing import Final, NamedTuple
+from typing import NamedTuple
 
 
 class SerialPose(NamedTuple):
@@ -23,6 +23,3 @@ class SerialVelocity(NamedTuple):
     x: float = 0.0
     y: float = 0.0
     angular: float = 0.0
-
-
-NO_LIMITS: Final = (float("-inf"), float("inf"))

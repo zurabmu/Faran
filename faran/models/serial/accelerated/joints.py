@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Final, Protocol
 from dataclasses import dataclass
 
 from faran.models.serial.accelerated.frames import (
@@ -8,9 +8,11 @@ from faran.models.serial.accelerated.frames import (
     slid_along,
 )
 from faran.models.serial.accelerated.spatial import MotionSubspace, Wrench
-from faran.models.serial.common import NO_LIMITS, SerialPose, SerialPoint
+from faran.models.serial.common import SerialPose, SerialPoint
 
 import jax.numpy as jnp
+
+NO_LIMITS: Final = (float("-inf"), float("inf"))
 
 
 class JaxSerialJoint(Protocol):

@@ -7,9 +7,6 @@ import jax
 
 
 class Integration(NamedTuple):
-    """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step."""
-
     positions: Float[JaxArray, "T S D M"]
     velocities: Float[JaxArray, "T S D M"]
     accelerations: Float[JaxArray, "T S D M"]
@@ -24,16 +21,12 @@ class JaxSerialAccelerations[StepT, EvaluationT](Protocol):
         velocities: Float[JaxArray, "D M"],
         step: StepT,
         evaluation: EvaluationT,
-    ) -> Float[JaxArray, "D M"]:
-        """Returns the joint accelerations of the chain at the given positions and
-        velocities, with the values of the time step, such as its inputs, and the values
-        of the evaluation of the integration scheme within that time step, such as the
-        mount motion."""
-        ...
+    ) -> Float[JaxArray, "D M"]: ...
 
 
 class JaxSerialIntegrationScheme(Protocol):
-    """Must be hashable, since compiled functions take it as a static argument."""
+    """An integration scheme must be hashable, since compiled functions take it as a
+    static argument."""
 
     @property
     def time_step_size(self) -> float:

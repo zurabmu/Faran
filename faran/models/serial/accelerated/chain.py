@@ -29,7 +29,6 @@ class JaxSerialChain:
 
     @property
     def gravity_vector(self) -> tuple[float, float]:
-        """The gravitational acceleration [x, y], in m/s²."""
         return (0.0, -self.gravity)
 
     @property

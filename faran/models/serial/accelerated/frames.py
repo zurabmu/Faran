@@ -9,7 +9,6 @@ import jax
 import jax.numpy as jnp
 
 type Values = JaxArray | float
-"""A JAX array of per-rollout values, or a scalar."""
 
 
 class Frame(NamedTuple):
@@ -32,26 +31,17 @@ class LinkFrames(NamedTuple):
 
 
 class MountFrames(NamedTuple):
-    """The frame the first joint is mounted on, at each evaluation of the integration
-    scheme with arrays of shape (T, S, 1), and after each time step with arrays of shape
-    (T, 1)."""
-
     evaluations: Frame
     step_ends: Frame
 
 
 class MovingBody(NamedTuple):
-    """A rigid body of the chain, with a frame at the center of mass of the body and
-    the moment of inertia about that center of mass in kg m²."""
-
     mass: float
     inertia: float
     center: Frame
 
 
 def in_uniform_field(frame: Frame, *, acceleration: tuple[float, float]) -> Frame:
-    """Returns the frame with the accelerations changed by a uniform field, given the
-    acceleration [x, y] of the field in m/s²."""
     field_x, field_y = acceleration
 
     return frame._replace(
@@ -82,7 +72,6 @@ def placed_at(parent: Frame, *, origin: SerialPose) -> Frame:
 
 
 def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
-    """Returns the frame moved rigidly by an offset [x, y] in its own axes."""
     x, y = offset
     offset_x = x * frame.cos - y * frame.sin
     offset_y = x * frame.sin + y * frame.cos

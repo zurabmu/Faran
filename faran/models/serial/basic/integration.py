@@ -9,9 +9,6 @@ import numpy as np
 
 
 class Integration(NamedTuple):
-    """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step."""
-
     positions: Float[Array, "T S D M"]
     velocities: Float[Array, "T S D M"]
     accelerations: Float[Array, "T S D M"]
@@ -27,11 +24,7 @@ class NumPySerialAccelerations(Protocol):
         *,
         time_step: int,
         evaluation: int,
-    ) -> Float[Array, "D M"]:
-        """Returns the joint accelerations of the chain at the given positions and
-        velocities, with the inputs of the given time step and the mount motion at the
-        given evaluation of the integration scheme within that time step."""
-        ...
+    ) -> Float[Array, "D M"]: ...
 
 
 class NumPySerialIntegrationScheme(Protocol):

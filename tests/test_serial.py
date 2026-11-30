@@ -17,6 +17,7 @@ from numtypes import Array
 
 import numpy as np
 from pytest import approx
+from pytest_subtests import SubTests
 
 from tests.dsl import mppi as data, stubs, backends, serial
 
@@ -125,6 +126,8 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                         )
                     ]
                 ).batched(),
+                # Link 0 is the mount, so link 2 is the second link
+                link := 2,
                 # The parent link turns the origin (x, y) a quarter turn to (-y, x)
                 expected_x := -origin_y,
                 expected_y := origin_x,
@@ -133,7 +136,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
         ]
 
     @backends.parametrize(
-        ["model", "states", "expected_x", "expected_y", "expected_angle"],
+        ["model", "states", "link", "expected_x", "expected_y", "expected_angle"],
         numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
         jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
     )
@@ -157,12 +160,12 @@ class test_that_revolute_joint_turns_link_about_its_origin:
             WrenchSequenceT,
         ],
         states: StateBatchT,
+        link: int,
         expected_x: float,
         expected_y: float,
         expected_angle: float,
     ) -> None:
-        # Link 0 is the mount
-        pose = model.pose(states, link=2)
+        pose = model.pose(states, link=link)
 
         assert np.allclose(pose.x(), expected_x)
         assert np.allclose(pose.y(), expected_y)
@@ -207,6 +210,8 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                         )
                     ]
                 ).batched(),
+                # Link 0 is the mount, so link 2 is the second link
+                link := 2,
                 # The origin turns to (-y, x), and the link's x axis points along -x
                 expected_x := -origin_y - distance,
                 expected_y := origin_x,
@@ -215,7 +220,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
         ]
 
     @backends.parametrize(
-        ["model", "states", "expected_x", "expected_y", "expected_angle"],
+        ["model", "states", "link", "expected_x", "expected_y", "expected_angle"],
         numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
         jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
     )
@@ -239,11 +244,12 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
             WrenchSequenceT,
         ],
         states: StateBatchT,
+        link: int,
         expected_x: float,
         expected_y: float,
         expected_angle: float,
     ) -> None:
-        pose = model.pose(states, link=2)
+        pose = model.pose(states, link=link)
 
         assert np.allclose(pose.x(), expected_x)
         assert np.allclose(pose.y(), expected_y)
@@ -1733,6 +1739,7 @@ class test_that_split_chain_reproduces_full_chain:
         initial_state: StateT,
         lower_initial_state: StateT,
         upper_initial_state: StateT,
+        subtests: SubTests,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
         # Link 0 is the mount, so joint k is mounted on link k
@@ -1746,24 +1753,26 @@ class test_that_split_chain_reproduces_full_chain:
         lower_states = lower.forward(lower_inputs, lower_initial_state)
         upper_states = upper.forward(upper_inputs, upper_initial_state)
 
-        for name, expected, actual in [
-            (
-                "lower body positions",
-                full_states.positions()[:, :split_joint],
+        with subtests.test("lower body positions"):
+            assert np.allclose(
                 lower_states.positions(),
-            ),
-            (
-                "upper body positions",
-                full_states.positions()[:, split_joint:],
+                full_states.positions()[:, :split_joint],
+                atol=1e-4,
+            )
+
+        with subtests.test("upper body positions"):
+            assert np.allclose(
                 upper_states.positions(),
-            ),
-            (
-                "upper body velocities",
-                full_states.velocities()[:, split_joint:],
+                full_states.positions()[:, split_joint:],
+                atol=1e-4,
+            )
+
+        with subtests.test("upper body velocities"):
+            assert np.allclose(
                 upper_states.velocities(),
-            ),
-        ]:
-            assert np.allclose(actual, expected, atol=1e-4), name
+                full_states.velocities()[:, split_joint:],
+                atol=1e-4,
+            )
 
 
 class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:

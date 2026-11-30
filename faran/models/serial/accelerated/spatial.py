@@ -10,19 +10,12 @@ class Wrench(NamedTuple):
 
 
 class MotionSubspace(NamedTuple):
-    """The planar spatial velocity, at the world origin, that a unit rate of one
-    coordinate causes."""
-
     angular: Float[JaxArray, "..."]
     linear_x: Float[JaxArray, "..."]
     linear_y: Float[JaxArray, "..."]
 
 
 class SpatialInertia(NamedTuple):
-    """Planar spatial inertia about the world origin, given by the moment of inertia in
-    kg m², the mass times the position of the center of mass in kg m, and the mass in
-    kg. Inertias of rigidly connected bodies add component-wise."""
-
     rotational: Float[JaxArray, "..."]
     first_moment_x: Float[JaxArray, "..."]
     first_moment_y: Float[JaxArray, "..."]
@@ -30,8 +23,6 @@ class SpatialInertia(NamedTuple):
 
 
 class CoordinateBody(NamedTuple):
-    """A generalized coordinate together with the body it moves directly."""
-
     subspace: MotionSubspace
     inertia: SpatialInertia
 

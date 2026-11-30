@@ -71,7 +71,7 @@ class NumPySerialModel(
 
         Args:
             mount: What the first joint attaches the chain to.
-            links: The links from the mount outward. Must not be empty.
+            links: The links from the mount outward. The chain needs at least one link.
             tip_wrench: The wrench applied to the last link.
             gravity: Gravitational acceleration, in m/s².
             integration_scheme: Integrates the motion of the chain over each time step.
