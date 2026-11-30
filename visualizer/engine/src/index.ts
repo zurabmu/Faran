@@ -1,3 +1,4 @@
+export { type ControlChannel, control, type PlaybackState, type PlayerCommand, type PlayerEvent } from "@engine/control";
 export { decode } from "@engine/decode";
 export type { VisualizationData, Chart, ChartLine, Color, DotMark, Dots, Frame, LegendEntry, LineMark, LinePattern, Lines, LineStyle, Mark, Point, Rendering, Row } from "@engine/data";
 export type { FrameClock } from "@engine/frames";

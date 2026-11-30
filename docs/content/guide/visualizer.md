@@ -77,6 +77,23 @@ page = renderer.page(visualization, engine=engine.linked(url="assets/engine.js")
 Path("site/run.html").write_text(page, encoding="utf-8")
 ```
 
+### Controlling a Page in a Frame
+
+A website can show an exported page in an `iframe` and draw its own player controls around it. Export such a page without player controls, with `--no-controls` in the CLI or `controls=False` in `CanvasRenderer.page`. The website then controls the playback by sending messages to the frame:
+
+```js
+frame.contentWindow.postMessage({ type: "seek", step: 20 }, "*");
+```
+
+Every exported page that is shown in a frame accepts these messages:
+
+- `{ type: "play" }` starts the playback.
+- `{ type: "pause" }` pauses the playback.
+- `{ type: "seek", step }` pauses and shows the frame at index `step`, counted from 0.
+- `{ type: "speed", factor }` sets the playback speed as a multiple of real time.
+
+Once the page has loaded, it sends `{ type: "ready" }` to the website. Whenever the playback changes, the page sends `{ type: "state", step, last, playing, seconds, endSeconds, speed }`. In this message, `step` and `last` are the indices of the shown frame and of the last frame, and `seconds` and `endSeconds` are the times of those two frames.
+
 ## MPCC Visualization
 
 For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.

@@ -14,7 +14,7 @@ def show(visualization: Visualization) -> None:
 
     display(
         HTML(
-            f'<iframe srcdoc="{escape(page_html(visualization, engine=engine.inline()))}" '
+            f'<iframe srcdoc="{escape(page_html(visualization, engine=engine.inline(), controls=True))}" '
             f'style="width:100%;border:0" height="{NOTEBOOK_VIEWER_HEIGHT}"></iframe>'
         )
     )

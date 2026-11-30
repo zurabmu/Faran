@@ -15,6 +15,7 @@ def view(visualizations: Sequence[Visualization], *, browser: Browser) -> None:
     for visualization in visualizations:
         page = directory / f"{visualization.title}.html"
         _ = page.write_text(
-            page_html(visualization, engine=engine.inline()), encoding="utf-8"
+            page_html(visualization, engine=engine.inline(), controls=True),
+            encoding="utf-8",
         )
         browser.open(page.as_uri())

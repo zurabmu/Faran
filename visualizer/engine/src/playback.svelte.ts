@@ -58,11 +58,12 @@ export class Playback {
     set speed(speed: number) {
         if (!(speed > 0)) throw new Error(`Expected a positive playback speed, but got ${speed}.`);
         this.#speed = speed;
+        this.#notify();
     }
 
     /**
-     * Calls `listener` after every change of the step or of playing. Returns a function that stops
-     * calling it.
+     * Calls `listener` after every change of the step, of playing or of the speed. Returns a
+     * function that stops calling it.
      */
     onChange(listener: () => void): () => void {
         this.#listeners.push(listener);

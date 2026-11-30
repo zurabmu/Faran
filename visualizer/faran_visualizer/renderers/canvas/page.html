@@ -22,11 +22,15 @@
         $engine
         <script type="text/plain" id="visualization-data">$visualization</script>
         <script>
-            FaranCanvas.player.mount(
+            const mounted = FaranCanvas.player.mount(
                 document.getElementById("player"),
                 FaranCanvas.decode.data(document.getElementById("visualization-data").textContent),
-                { autoplay: true, controls: true },
+                { autoplay: true, controls: $controls },
             );
+            const shownInFrame = window.parent !== window;
+            if (shownInFrame) {
+                FaranCanvas.control.connect(mounted.playback, FaranCanvas.control.parentWindow());
+            }
         </script>
     </body>
 </html>
