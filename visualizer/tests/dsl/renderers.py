@@ -1,7 +1,14 @@
-from typing import Iterator, Sequence
+from typing import AsyncIterator, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 
-from faran_visualizer import Event, Events, FrameSink, VisualizationData, Visualization
+from faran_visualizer import (
+    Event,
+    Events,
+    FrameProvider,
+    FrameSink,
+    VisualizationData,
+    Visualization,
+)
 
 
 @dataclass
@@ -37,6 +44,18 @@ class StubServer:
             self.received.append(event)
             if event.name == "frame":
                 return
+
+    def connecting_after_the_first[F](self, frames: Iterable[F]) -> FrameProvider[F]:
+        """Provides `frames`, and connects the browser once the first frame is written."""
+
+        async def provide() -> AsyncIterator[F]:
+            first, *rest = frames
+            yield first
+            self.connect()
+            for frame in rest:
+                yield frame
+
+        return provide
 
     def events(self) -> list[Event]:
         """Returns the events that the browser receives until they end, connecting it
