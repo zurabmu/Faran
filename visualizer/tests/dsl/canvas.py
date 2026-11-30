@@ -2,7 +2,6 @@ from typing import Sequence
 
 from faran_visualizer import (
     Color,
-    Event,
     Dots,
     DotStyle,
     LinePattern,
@@ -110,14 +109,6 @@ class canvas:
             charts=[chart_from(chart) for chart in decoded.charts],
             legend=[entry_from(entry) for entry in decoded.legend],
             frames=[canvas.frame(frame) for frame in frames],
-        )
-
-    @staticmethod
-    def served_visualization(events: Sequence[Event]) -> VisualizationData:
-        """Returns the visualization data in the events that the live canvas viewer
-        serves."""
-        return canvas.visualization(
-            "\n".join(event.data for event in events if event.data)
         )
 
     @staticmethod

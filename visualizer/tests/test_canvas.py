@@ -18,7 +18,7 @@ from faran_visualizer import (
 from tests.dsl import StubBrowser, StubServer, Visualization, files, robot
 from tests.dsl.canvas import canvas
 
-from pytest import raises
+from pytest import mark, raises
 
 import numpy as np
 
@@ -200,6 +200,7 @@ async def test_that_the_live_viewer_opens_the_served_page(tmp_path: Path) -> Non
     assert browser.opened == [server.url]
 
 
+@mark.timeout(10)
 async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results",
@@ -215,8 +216,84 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
         key="run",
     )
 
-    served = Visualization(data=canvas.served_visualization(server.events()))
+    served = Visualization(data=canvas.visualization(server.text()))
     assert served.steps() == [0, 1, 2]
+
+
+@mark.timeout(10)
+async def test_that_the_live_viewer_serves_frames_written_after_the_browser_connects(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(browser=StubBrowser(), server=(server := StubServer())),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1,
+            frames=server.connecting_after_the_first(
+                robot.at(float(x)) for x in range(3)
+            ),
+        ),
+        key="run",
+    )
+
+    served = Visualization(data=canvas.visualization(server.text()))
+    assert served.steps() == [0, 1, 2]
+
+
+@mark.timeout(10)
+async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_frames_it_has_not_received(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(
+            browser=StubBrowser(), server=(server := StubServer()), buffered_frames=2
+        ),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1,
+            frames=server.connecting_after_the_first(
+                robot.at(float(x)) for x in range(4)
+            ),
+        ),
+        key="run",
+    )
+
+    served = Visualization(data=canvas.visualization(server.text()))
+    assert served.steps() == [0, 2, 3]
+
+
+@mark.timeout(10)
+async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_frames(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(
+            browser=StubBrowser(), server=(server := StubServer()), buffered_frames=2
+        ),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+        ),
+        key="run",
+    )
+
+    served = Visualization(data=canvas.visualization(server.text()))
+    assert served.steps() == [1, 2]
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(

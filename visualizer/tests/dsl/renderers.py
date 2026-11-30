@@ -1,7 +1,14 @@
-from typing import Sequence
+from typing import AsyncIterator, Iterable, Iterator, Sequence
+from itertools import islice
 from dataclasses import dataclass, field
 
-from faran_visualizer import Event, Events, FrameSink, VisualizationData, Visualization
+from faran_visualizer import (
+    FrameProvider,
+    FrameSink,
+    ByteStream,
+    VisualizationData,
+    Visualization,
+)
 
 
 @dataclass
@@ -16,19 +23,39 @@ class StubBrowser:
 
 @dataclass
 class StubServer:
-    """A server that keeps the events it is asked to serve, at a fixed URL."""
+    """A server that one browser can connect to."""
 
     url: str = "http://stub/"
-    served: list[Events] = field(default_factory=list)
+    served: list[ByteStream] = field(default_factory=list)
+    connection: Iterator[bytes] | None = None
+    received: list[bytes] = field(default_factory=list)
 
-    def serve(self, *, page: str, events: Events) -> str:
-        self.served.append(events)
+    def serve(self, *, page: str, stream: ByteStream) -> str:
+        self.served.append(stream)
         return self.url
 
-    def events(self) -> list[Event]:
-        """Returns the events of the one served page, until they end."""
-        (events,) = self.served
-        return list(events())
+    def connect(self) -> None:
+        (stream,) = self.served
+        self.connection = stream.read()
+        self.received.extend(islice(self.connection, 2))
+
+    def connecting_after_the_first[F](self, frames: Iterable[F]) -> FrameProvider[F]:
+        async def provide() -> AsyncIterator[F]:
+            first, *rest = frames
+            yield first
+            self.connect()
+            for frame in rest:
+                yield frame
+
+        return provide
+
+    def text(self) -> str:
+        """Returns the text that the browser receives."""
+        if self.connection is None:
+            self.connect()
+        assert self.connection is not None
+        self.received.extend(self.connection)
+        return b"".join(self.received).decode("utf-8")
 
 
 @dataclass

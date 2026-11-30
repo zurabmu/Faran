@@ -23,15 +23,14 @@
         <script>
             const LIVE_FRAME_LIMIT = 10000;
             const container = document.getElementById("player");
-            const frames = new EventSource(document.URL);
-            let data = "";
+            const stream = new EventSource(document.URL);
+            let data;
             let mounted;
 
-            frames.addEventListener("data", (event) => {
-                data = event.data;
-            });
-            frames.addEventListener("frame", (event) => {
-                if (mounted === undefined) {
+            stream.addEventListener("message", (event) => {
+                if (data === undefined) {
+                    data = event.data;
+                } else if (mounted === undefined) {
                     const first = FaranCanvas.decode.dataWithFrame({ data, frame: event.data });
                     mounted = FaranCanvas.player.mount(container, first, {
                         autoplay: false,
@@ -42,7 +41,7 @@
                     mounted.add(FaranCanvas.decode.frame(event.data));
                 }
             });
-            frames.addEventListener("end", () => frames.close());
+            stream.addEventListener("end", () => stream.close());
         </script>
     </body>
 </html>
