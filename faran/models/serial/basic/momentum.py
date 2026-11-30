@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import jaxtyped, Array, SerialMomentum
 from faran.models.serial.basic.chain import NumPySerialChain
-from faran.models.serial.basic.frames import Values, Frame
+from faran.models.serial.basic.frames import RolloutValues, Frame
 from faran.models.serial.basic.kinematics import moving_bodies
 
 from jaxtyping import Float
@@ -37,8 +37,8 @@ def momentum_of(
     *,
     chain: NumPySerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
 ) -> NumPySerialMomentum:
     bodies = moving_bodies(
         chain=chain, mount=mount, positions=positions, velocities=velocities

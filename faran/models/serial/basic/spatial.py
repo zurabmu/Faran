@@ -4,24 +4,31 @@ from faran.types import Array
 
 from jaxtyping import Float
 
+type WrenchComponents = (
+    Float[Array, " T"]
+    | Float[Array, " T 1 1"]
+    | Float[Array, " M"]
+    | Float[Array, " T S M"]
+)
+
 
 class Wrench(NamedTuple):
-    force_x: Float[Array, "..."]
-    force_y: Float[Array, "..."]
-    moment: Float[Array, "..."]
+    force_x: WrenchComponents
+    force_y: WrenchComponents
+    moment: WrenchComponents
 
 
 class MotionSubspace(NamedTuple):
-    angular: Float[Array, "..."]
-    linear_x: Float[Array, "..."]
-    linear_y: Float[Array, "..."]
+    angular: Float[Array, " M"]
+    linear_x: Float[Array, " M"]
+    linear_y: Float[Array, " M"]
 
 
 class SpatialInertia(NamedTuple):
-    rotational: Float[Array, "..."]
-    first_moment_x: Float[Array, "..."]
-    first_moment_y: Float[Array, "..."]
-    mass: Float[Array, "..."]
+    rotational: Float[Array, " M"]
+    first_moment_x: Float[Array, " M"]
+    first_moment_y: Float[Array, " M"]
+    mass: Float[Array, " M"]
 
 
 class CoordinateBody(NamedTuple):
@@ -40,7 +47,7 @@ def summed_inertia(first: SpatialInertia, second: SpatialInertia) -> SpatialIner
 
 def projected(
     left: MotionSubspace, inertia: SpatialInertia, right: MotionSubspace
-) -> Float[Array, "..."]:
+) -> Float[Array, " M"]:
     momentum_angular = (
         inertia.rotational * right.angular
         - inertia.first_moment_y * right.linear_x
@@ -57,4 +64,4 @@ def projected(
 
 
 def wrench_at(wrenches: Wrench, *, time_step: int) -> Wrench:
-    return Wrench(*(values[time_step] for values in wrenches))
+    return Wrench(*(values[time_step, None] for values in wrenches))

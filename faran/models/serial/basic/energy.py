@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import jaxtyped, Array, SerialEnergy
 from faran.models.serial.basic.chain import NumPySerialChain
-from faran.models.serial.basic.frames import Values, Frame, MovingBody
+from faran.models.serial.basic.frames import RolloutValues, Frame, MovingBody
 from faran.models.serial.basic.kinematics import moving_bodies
 
 from jaxtyping import Float
@@ -40,8 +40,8 @@ def energy_of(
     *,
     chain: NumPySerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
 ) -> NumPySerialEnergy:
     bodies = moving_bodies(
         chain=chain, mount=mount, positions=positions, velocities=velocities
@@ -59,7 +59,7 @@ def energy_of(
     )
 
 
-def kinetic_energy(body: MovingBody) -> Values:
+def kinetic_energy(body: MovingBody) -> RolloutValues:
     center = body.center
 
     return (
@@ -68,5 +68,5 @@ def kinetic_energy(body: MovingBody) -> Values:
     )
 
 
-def potential_energy(body: MovingBody, *, gravity: float) -> Values:
+def potential_energy(body: MovingBody, *, gravity: float) -> RolloutValues:
     return body.mass * gravity * body.center.y

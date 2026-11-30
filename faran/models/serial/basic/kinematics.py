@@ -7,7 +7,7 @@ from faran.models.serial.basic.frames import (
     Frame,
     LinkFrames,
     MovingBody,
-    Values,
+    RolloutValues,
 )
 from faran.models.serial.basic.joints import NumPySerialLink
 
@@ -18,9 +18,9 @@ def mount_and_link_frames(
     *,
     chain: NumPySerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
 ) -> list[Frame]:
     frames = link_frames(
         links=chain.links,
@@ -37,8 +37,8 @@ def moving_bodies(
     *,
     chain: NumPySerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
 ) -> list[MovingBody]:
     zeros = [np.zeros_like(position) for position in positions]
     frames = link_frames(
@@ -63,9 +63,9 @@ def link_frames(
     *,
     links: Sequence[NumPySerialLink],
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
 ) -> list[LinkFrames]:
     parent = mount
     frames = []

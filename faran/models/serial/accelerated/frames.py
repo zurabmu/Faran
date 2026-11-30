@@ -8,21 +8,23 @@ from jaxtyping import Array as JaxArray, Float
 import jax
 import jax.numpy as jnp
 
-type Values = JaxArray | float
+type RolloutValues = (
+    Float[JaxArray, " M"] | Float[JaxArray, " T M"] | Float[JaxArray, " T S M"]
+)
 
 
 class Frame(NamedTuple):
-    x: Float[JaxArray, "..."]
-    y: Float[JaxArray, "..."]
-    angle: Float[JaxArray, "..."]
-    velocity_x: Float[JaxArray, "..."]
-    velocity_y: Float[JaxArray, "..."]
-    angular_velocity: Float[JaxArray, "..."]
-    acceleration_x: Float[JaxArray, "..."]
-    acceleration_y: Float[JaxArray, "..."]
-    angular_acceleration: Float[JaxArray, "..."]
-    cos: Float[JaxArray, "..."]
-    sin: Float[JaxArray, "..."]
+    x: RolloutValues
+    y: RolloutValues
+    angle: RolloutValues
+    velocity_x: RolloutValues
+    velocity_y: RolloutValues
+    angular_velocity: RolloutValues
+    acceleration_x: RolloutValues
+    acceleration_y: RolloutValues
+    angular_acceleration: RolloutValues
+    cos: RolloutValues
+    sin: RolloutValues
 
 
 class LinkFrames(NamedTuple):
@@ -51,8 +53,8 @@ def in_uniform_field(frame: Frame, *, acceleration: tuple[float, float]) -> Fram
 
 
 def cos_and_sin(
-    angle: Float[JaxArray, "..."],
-) -> tuple[Float[JaxArray, "..."], Float[JaxArray, "..."]]:
+    angle: RolloutValues,
+) -> tuple[RolloutValues, RolloutValues]:
     # NOTE: Without the barrier, XLA copies the trigonometry into every fusion that
     # uses it, which makes the trigonometry the dominant cost of an evaluation.
     return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
@@ -71,7 +73,9 @@ def placed_at(parent: Frame, *, origin: SerialPose) -> Frame:
     )
 
 
-def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
+def offset_by(
+    frame: Frame, *, offset: tuple[RolloutValues | float, RolloutValues | float]
+) -> Frame:
     x, y = offset
     offset_x = x * frame.cos - y * frame.sin
     offset_y = x * frame.sin + y * frame.cos
@@ -92,7 +96,11 @@ def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
 
 
 def slid_along(
-    frame: Frame, *, distance: Values, velocity: Values, acceleration: Values
+    frame: Frame,
+    *,
+    distance: RolloutValues,
+    velocity: RolloutValues,
+    acceleration: RolloutValues,
 ) -> Frame:
     cos, sin = frame.cos, frame.sin
     offset = offset_by(frame, offset=(distance, 0.0))
@@ -106,7 +114,9 @@ def slid_along(
     )
 
 
-def frame_of_components(components: Float[JaxArray, "... 9 1"]) -> Frame:
+def frame_of_components(
+    components: Float[JaxArray, " T 9 1"] | Float[JaxArray, " T S 9 1"],
+) -> Frame:
     (
         x,
         y,

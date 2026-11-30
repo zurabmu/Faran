@@ -2,24 +2,32 @@ from typing import NamedTuple
 
 from jaxtyping import Array as JaxArray, Float
 
+type WrenchComponents = (
+    Float[JaxArray, ""]
+    | Float[JaxArray, " T"]
+    | Float[JaxArray, " T 1 1"]
+    | Float[JaxArray, " M"]
+    | Float[JaxArray, " T S M"]
+)
+
 
 class Wrench(NamedTuple):
-    force_x: Float[JaxArray, "..."]
-    force_y: Float[JaxArray, "..."]
-    moment: Float[JaxArray, "..."]
+    force_x: WrenchComponents
+    force_y: WrenchComponents
+    moment: WrenchComponents
 
 
 class MotionSubspace(NamedTuple):
-    angular: Float[JaxArray, "..."]
-    linear_x: Float[JaxArray, "..."]
-    linear_y: Float[JaxArray, "..."]
+    angular: Float[JaxArray, " M"]
+    linear_x: Float[JaxArray, " M"]
+    linear_y: Float[JaxArray, " M"]
 
 
 class SpatialInertia(NamedTuple):
-    rotational: Float[JaxArray, "..."]
-    first_moment_x: Float[JaxArray, "..."]
-    first_moment_y: Float[JaxArray, "..."]
-    mass: Float[JaxArray, "..."]
+    rotational: Float[JaxArray, " M"]
+    first_moment_x: Float[JaxArray, " M"]
+    first_moment_y: Float[JaxArray, " M"]
+    mass: Float[JaxArray, " M"]
 
 
 class CoordinateBody(NamedTuple):
@@ -38,7 +46,7 @@ def summed_inertia(first: SpatialInertia, second: SpatialInertia) -> SpatialIner
 
 def projected(
     left: MotionSubspace, inertia: SpatialInertia, right: MotionSubspace
-) -> Float[JaxArray, "..."]:
+) -> Float[JaxArray, " M"]:
     momentum_angular = (
         inertia.rotational * right.angular
         - inertia.first_moment_y * right.linear_x

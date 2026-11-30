@@ -4,7 +4,7 @@ from functools import cached_property
 
 from faran.types import jaxtyped, Array, DataType, SerialPoses
 from faran.models.serial.basic.chain import NumPySerialChain
-from faran.models.serial.basic.frames import Values, Frame
+from faran.models.serial.basic.frames import RolloutValues, Frame
 from faran.models.serial.basic.kinematics import mount_and_link_frames
 
 from jaxtyping import Float
@@ -55,7 +55,7 @@ class NumPySerialPoses(SerialPoses):
 def poses_of(
     *,
     chain: NumPySerialChain,
-    positions: Sequence[Values],
+    positions: Sequence[RolloutValues],
     mount: Frame,
     link: int,
 ) -> NumPySerialPoses:

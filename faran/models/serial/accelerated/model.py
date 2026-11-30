@@ -10,7 +10,7 @@ from faran.models.serial.accelerated.chain import (
 )
 from faran.models.serial.accelerated.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.accelerated.energy import JaxSerialEnergy, energy_of
-from faran.models.serial.accelerated.frames import Frame, MountFrames
+from faran.models.serial.accelerated.frames import Frame, MountFrames, RolloutValues
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
     Integration,
@@ -295,9 +295,9 @@ def motion_of(
     motion = mount_and_link_frames(
         chain=chain,
         mount=mount,
-        positions=per_coordinate(integration.positions, axis=2),
-        velocities=per_coordinate(integration.velocities, axis=2),
-        accelerations=per_coordinate(integration.accelerations, axis=2),
+        positions=per_coordinate(integration.positions),
+        velocities=per_coordinate(integration.velocities),
+        accelerations=per_coordinate(integration.accelerations),
     )[link]
 
     return JaxSerialMotion(
@@ -328,9 +328,9 @@ def joint_wrench_sequence(
     wrench = joint_wrenches(
         chain=chain,
         mount=mount,
-        positions=per_coordinate(integration.positions, axis=2),
-        velocities=per_coordinate(integration.velocities, axis=2),
-        accelerations=per_coordinate(integration.accelerations, axis=2),
+        positions=per_coordinate(integration.positions),
+        velocities=per_coordinate(integration.velocities),
+        accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(component[:, None, None] for component in tips)),
     )[joint]
 
@@ -350,6 +350,6 @@ def rollouts_of(values: Float[JaxArray, " D"], *, count: int) -> Float[JaxArray,
 
 
 def per_coordinate(
-    values: Float[JaxArray, "..."], *, axis: int
-) -> list[Float[JaxArray, "..."]]:
-    return list(jnp.moveaxis(values, axis, 0))
+    values: Float[JaxArray, " T D M"] | Float[JaxArray, " T S D M"],
+) -> list[RolloutValues]:
+    return list(jnp.moveaxis(values, -2, 0))

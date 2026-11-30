@@ -7,7 +7,7 @@ from faran.models.serial.accelerated.frames import (
     placed_at,
     Frame,
     MovingBody,
-    Values,
+    RolloutValues,
 )
 from faran.models.serial.accelerated.joints import JaxSerialLink
 
@@ -18,9 +18,9 @@ def mount_and_link_frames(
     *,
     chain: JaxSerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
 ) -> list[Frame]:
     frames = link_frames(
         links=chain.links,
@@ -37,8 +37,8 @@ def moving_bodies(
     *,
     chain: JaxSerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
 ) -> list[MovingBody]:
     zeros = [jnp.zeros_like(position) for position in positions]
     frames = link_frames(
@@ -63,9 +63,9 @@ def link_frames(
     *,
     links: Sequence[JaxSerialLink],
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
 ) -> list[LinkFrames]:
     parent = mount
     frames = []

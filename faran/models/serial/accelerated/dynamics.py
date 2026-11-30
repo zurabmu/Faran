@@ -3,7 +3,7 @@ from itertools import accumulate
 
 from faran.models.serial.accelerated.chain import JaxSerialChain
 from faran.models.serial.accelerated.frames import (
-    Values,
+    RolloutValues,
     Frame,
     in_uniform_field,
     LinkFrames,
@@ -59,7 +59,7 @@ def accelerations_of(
 
 def mass_matrix_lower_triangle(
     *, links: Sequence[JaxSerialLink], frames: Sequence[LinkFrames]
-) -> list[list[Values]]:
+) -> list[list[RolloutValues]]:
     bodies = coordinate_bodies(links=links, frames=frames)
     composites = list(
         accumulate((body.inertia for body in reversed(bodies)), func=summed_inertia)
@@ -75,8 +75,8 @@ def mass_matrix_lower_triangle(
 
 
 def cholesky_solved(
-    lower_triangle: Sequence[Sequence[Values]], right: Sequence[Values]
-) -> list[Values]:
+    lower_triangle: Sequence[Sequence[RolloutValues]], right: Sequence[RolloutValues]
+) -> list[RolloutValues]:
     # NOTE: Unrolled over the entries, so every operation is elementwise over rollouts.
     factor = cholesky_factor(lower_triangle)
 
@@ -84,9 +84,9 @@ def cholesky_solved(
 
 
 def cholesky_factor(
-    lower_triangle: Sequence[Sequence[Values]],
-) -> list[list[Values]]:
-    factor: list[list[Values]] = []
+    lower_triangle: Sequence[Sequence[RolloutValues]],
+) -> list[list[RolloutValues]]:
+    factor: list[list[RolloutValues]] = []
 
     for row, entries in enumerate(lower_triangle):
         factor.append([])
@@ -104,9 +104,9 @@ def cholesky_factor(
 
 
 def forward_substituted(
-    factor: Sequence[Sequence[Values]], right: Sequence[Values]
-) -> list[Values]:
-    solution: list[Values] = []
+    factor: Sequence[Sequence[RolloutValues]], right: Sequence[RolloutValues]
+) -> list[RolloutValues]:
+    solution: list[RolloutValues] = []
 
     for row in range(len(factor)):
         solution.append(
@@ -118,10 +118,10 @@ def forward_substituted(
 
 
 def back_substituted(
-    factor: Sequence[Sequence[Values]], right: Sequence[Values]
-) -> list[Values]:
+    factor: Sequence[Sequence[RolloutValues]], right: Sequence[RolloutValues]
+) -> list[RolloutValues]:
     size = len(factor)
-    solution: list[Values] = [jnp.zeros(())] * size
+    solution: list[RolloutValues] = [jnp.zeros(())] * size
 
     for row in reversed(range(size)):
         solution[row] = (
@@ -132,7 +132,7 @@ def back_substituted(
     return solution
 
 
-def sum_of(values: Iterable[Values]) -> Values:
+def sum_of(values: Iterable[RolloutValues]) -> RolloutValues:
     return sum(values, jnp.zeros(()))
 
 
@@ -156,7 +156,7 @@ def link_inertia(link: JaxSerialLink, *, frame: Frame) -> SpatialInertia:
 
 
 def point_mass_inertia(
-    *, mass: float, x: Float[JaxArray, "..."], y: Float[JaxArray, "..."]
+    *, mass: float, x: Float[JaxArray, " M"], y: Float[JaxArray, " M"]
 ) -> SpatialInertia:
     return SpatialInertia(
         rotational=mass * (x**2 + y**2),
@@ -171,7 +171,7 @@ def efforts_of(
     links: Sequence[JaxSerialLink],
     frames: Sequence[LinkFrames],
     wrenches: Sequence[Wrench],
-) -> list[Values]:
+) -> list[RolloutValues]:
     return [
         link.joint.effort(wrench, frame=frame.link)
         for link, frame, wrench in zip(links, frames, wrenches, strict=True)
@@ -182,9 +182,9 @@ def joint_wrenches(
     *,
     chain: JaxSerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
     tip: Wrench,
 ) -> list[Wrench]:
     frames = link_frames(

@@ -45,8 +45,8 @@ class JaxSerialIntegrationScheme(Protocol):
         """Integrates the positions and velocities over the horizon.
 
         Args:
-            steps: Values of each time step, with a leading axis of length T.
-            evaluations: Values of each evaluation, with leading axes of shape (T, S).
+            steps: RolloutValues of each time step, with a leading axis of length T.
+            evaluations: RolloutValues of each evaluation, with leading axes of shape (T, S).
                 Pass an empty tuple when the accelerations need none.
         """
         ...

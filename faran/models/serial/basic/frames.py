@@ -7,19 +7,19 @@ from jaxtyping import Float
 
 import numpy as np
 
-type Values = Array | float
+type RolloutValues = Float[Array, " M"] | Float[Array, " T M"] | Float[Array, " T S M"]
 
 
 class Frame(NamedTuple):
-    x: Float[Array, "..."]
-    y: Float[Array, "..."]
-    angle: Float[Array, "..."]
-    velocity_x: Float[Array, "..."]
-    velocity_y: Float[Array, "..."]
-    angular_velocity: Float[Array, "..."]
-    acceleration_x: Float[Array, "..."]
-    acceleration_y: Float[Array, "..."]
-    angular_acceleration: Float[Array, "..."]
+    x: RolloutValues
+    y: RolloutValues
+    angle: RolloutValues
+    velocity_x: RolloutValues
+    velocity_y: RolloutValues
+    angular_velocity: RolloutValues
+    acceleration_x: RolloutValues
+    acceleration_y: RolloutValues
+    angular_acceleration: RolloutValues
 
 
 class LinkFrames(NamedTuple):
@@ -54,7 +54,9 @@ def placed_at(frame: Frame, *, origin: SerialPose) -> Frame:
     return offset._replace(angle=offset.angle + angle)
 
 
-def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
+def offset_by(
+    frame: Frame, *, offset: tuple[RolloutValues | float, RolloutValues | float]
+) -> Frame:
     x, y = offset
     cos, sin = np.cos(frame.angle), np.sin(frame.angle)
     offset_x = x * cos - y * sin
@@ -76,7 +78,11 @@ def offset_by(frame: Frame, *, offset: tuple[Values, Values]) -> Frame:
 
 
 def slid_along(
-    frame: Frame, *, distance: Values, velocity: Values, acceleration: Values
+    frame: Frame,
+    *,
+    distance: RolloutValues,
+    velocity: RolloutValues,
+    acceleration: RolloutValues,
 ) -> Frame:
     cos, sin = np.cos(frame.angle), np.sin(frame.angle)
     offset = offset_by(frame, offset=(distance, 0.0))
@@ -94,5 +100,7 @@ def frame_at(frames: Frame, *, time_step: int, evaluation: int) -> Frame:
     return Frame(*(values[time_step, evaluation] for values in frames))
 
 
-def frame_of_components(components: Float[Array, "... 9 1"]) -> Frame:
+def frame_of_components(
+    components: Float[Array, " T 9 1"] | Float[Array, " T S 9 1"],
+) -> Frame:
     return Frame(*(components[..., index, :] for index in range(len(Frame._fields))))

@@ -3,7 +3,7 @@ from itertools import accumulate
 
 from faran.models.serial.basic.chain import NumPySerialChain
 from faran.models.serial.basic.frames import (
-    Values,
+    RolloutValues,
     Frame,
     LinkFrames,
     in_uniform_field,
@@ -100,7 +100,7 @@ def link_inertia(link: NumPySerialLink, *, frame: Frame) -> SpatialInertia:
 
 
 def point_mass_inertia(
-    *, mass: float, x: Float[Array, "..."], y: Float[Array, "..."]
+    *, mass: float, x: Float[Array, " M"], y: Float[Array, " M"]
 ) -> SpatialInertia:
     return SpatialInertia(
         rotational=mass * (x**2 + y**2),
@@ -115,7 +115,7 @@ def efforts_of(
     links: Sequence[NumPySerialLink],
     frames: Sequence[LinkFrames],
     wrenches: Sequence[Wrench],
-) -> list[Values]:
+) -> list[RolloutValues]:
     return [
         link.joint.effort(wrench, frame=frame.link)
         for link, frame, wrench in zip(links, frames, wrenches, strict=True)
@@ -126,9 +126,9 @@ def joint_wrenches(
     *,
     chain: NumPySerialChain,
     mount: Frame,
-    positions: Sequence[Values],
-    velocities: Sequence[Values],
-    accelerations: Sequence[Values],
+    positions: Sequence[RolloutValues],
+    velocities: Sequence[RolloutValues],
+    accelerations: Sequence[RolloutValues],
     tip: Wrench,
 ) -> list[Wrench]:
     frames = link_frames(

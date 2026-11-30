@@ -2,7 +2,7 @@ from typing import Final, Protocol
 from dataclasses import dataclass
 
 from faran.models.serial.accelerated.frames import (
-    Values,
+    RolloutValues,
     Frame,
     cos_and_sin,
     slid_along,
@@ -28,7 +28,12 @@ class JaxSerialJoint(Protocol):
         ...
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         """Returns the joint frame moved by the joint position, velocity and
         acceleration."""
@@ -39,7 +44,7 @@ class JaxSerialJoint(Protocol):
         moved frame."""
         ...
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         """Returns the part of the wrench on the link that acts along the joint, given
         the moved frame."""
         ...
@@ -77,7 +82,12 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
         return self._effort_limits
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         angle = frame.angle + position
         cos, sin = cos_and_sin(angle)
@@ -95,7 +105,7 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
             angular=jnp.ones_like(frame.x), linear_x=frame.y, linear_y=-frame.x
         )
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         return wrench.moment
 
 
@@ -131,7 +141,12 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
         return self._effort_limits
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         return slid_along(
             frame, distance=position, velocity=velocity, acceleration=acceleration
@@ -144,7 +159,7 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
             linear_y=frame.sin + jnp.zeros_like(frame.x),
         )
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         return wrench.force_x * frame.cos + wrench.force_y * frame.sin
 
 

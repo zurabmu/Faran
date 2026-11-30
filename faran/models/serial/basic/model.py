@@ -6,7 +6,12 @@ from faran.states import NumPySimpleControlInputBatch
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
 from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.basic.energy import NumPySerialEnergy, energy_of
-from faran.models.serial.basic.frames import Frame, MountFrames, frame_at
+from faran.models.serial.basic.frames import (
+    Frame,
+    MountFrames,
+    RolloutValues,
+    frame_at,
+)
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
     Integration,
@@ -116,7 +121,7 @@ class NumPySerialModel(
 
         return poses_of(
             chain=self._chain,
-            positions=per_coordinate(states.positions(), axis=1),
+            positions=per_coordinate(states.positions()),
             mount=self._mount_frames(horizon=states.horizon).step_ends,
             link=link,
         )
@@ -129,8 +134,8 @@ class NumPySerialModel(
         return energy_of(
             chain=self._chain,
             mount=self._mount_frames(horizon=states.horizon).step_ends,
-            positions=per_coordinate(states.positions(), axis=1),
-            velocities=per_coordinate(states.velocities(), axis=1),
+            positions=per_coordinate(states.positions()),
+            velocities=per_coordinate(states.velocities()),
         )
 
     def momentum(self, states: NumPySerialStateBatch) -> NumPySerialMomentum:
@@ -141,8 +146,8 @@ class NumPySerialModel(
         return momentum_of(
             chain=self._chain,
             mount=self._mount_frames(horizon=states.horizon).step_ends,
-            positions=per_coordinate(states.positions(), axis=1),
-            velocities=per_coordinate(states.velocities(), axis=1),
+            positions=per_coordinate(states.positions()),
+            velocities=per_coordinate(states.velocities()),
         )
 
     def motion(
@@ -288,9 +293,9 @@ def motion_of(
     motion = mount_and_link_frames(
         chain=chain,
         mount=mount,
-        positions=per_coordinate(integration.positions, axis=2),
-        velocities=per_coordinate(integration.velocities, axis=2),
-        accelerations=per_coordinate(integration.accelerations, axis=2),
+        positions=per_coordinate(integration.positions),
+        velocities=per_coordinate(integration.velocities),
+        accelerations=per_coordinate(integration.accelerations),
     )[link]
 
     return NumPySerialMotion(
@@ -320,9 +325,9 @@ def joint_wrench_sequence(
     wrench = joint_wrenches(
         chain=chain,
         mount=mount,
-        positions=per_coordinate(integration.positions, axis=2),
-        velocities=per_coordinate(integration.velocities, axis=2),
-        accelerations=per_coordinate(integration.accelerations, axis=2),
+        positions=per_coordinate(integration.positions),
+        velocities=per_coordinate(integration.velocities),
+        accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(component[:, None, None] for component in tips)),
     )[joint]
 
@@ -342,6 +347,6 @@ def rollouts_of(values: Float[Array, " D"], *, count: int) -> Float[Array, "D M"
 
 
 def per_coordinate(
-    values: Float[Array, "..."], *, axis: int
-) -> list[Float[Array, "..."]]:
-    return list(np.moveaxis(values, axis, 0))
+    values: Float[Array, " T D M"] | Float[Array, " T S D M"],
+) -> list[RolloutValues]:
+    return list(np.moveaxis(values, -2, 0))

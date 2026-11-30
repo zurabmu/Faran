@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from faran.types import jaxtyped, pytree, Array, SerialEnergy
 from faran.models.serial.accelerated.chain import JaxSerialChain
-from faran.models.serial.accelerated.frames import Values, Frame, MovingBody
+from faran.models.serial.accelerated.frames import RolloutValues, Frame, MovingBody
 from faran.models.serial.accelerated.kinematics import moving_bodies
 
 from jaxtyping import Array as JaxArray, Float
@@ -59,7 +59,7 @@ def energy_of(
     )
 
 
-def kinetic_energy(body: MovingBody) -> Values:
+def kinetic_energy(body: MovingBody) -> RolloutValues:
     center = body.center
 
     return (
@@ -68,5 +68,5 @@ def kinetic_energy(body: MovingBody) -> Values:
     )
 
 
-def potential_energy(body: MovingBody, *, gravity: float) -> Values:
+def potential_energy(body: MovingBody, *, gravity: float) -> RolloutValues:
     return body.mass * gravity * body.center.y

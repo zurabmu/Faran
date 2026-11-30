@@ -1,7 +1,7 @@
 from typing import Final, Protocol
 from dataclasses import dataclass
 
-from faran.models.serial.basic.frames import Values, Frame, slid_along
+from faran.models.serial.basic.frames import RolloutValues, Frame, slid_along
 from faran.models.serial.basic.spatial import MotionSubspace, Wrench
 from faran.models.serial.common import SerialPose, SerialPoint
 
@@ -23,7 +23,12 @@ class NumPySerialJoint(Protocol):
         ...
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         """Returns the joint frame moved by the joint position, velocity and
         acceleration."""
@@ -34,7 +39,7 @@ class NumPySerialJoint(Protocol):
         moved frame."""
         ...
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         """Returns the part of the wrench on the link that acts along the joint, given
         the moved frame."""
         ...
@@ -72,7 +77,12 @@ class NumPySerialRevoluteJoint(NumPySerialJoint):
         return self._effort_limits
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         return frame._replace(
             angle=frame.angle + position,
@@ -85,7 +95,7 @@ class NumPySerialRevoluteJoint(NumPySerialJoint):
             angular=np.ones_like(frame.x), linear_x=frame.y, linear_y=-frame.x
         )
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         return wrench.moment
 
 
@@ -121,7 +131,12 @@ class NumPySerialPrismaticJoint(NumPySerialJoint):
         return self._effort_limits
 
     def moved(
-        self, frame: Frame, *, position: Values, velocity: Values, acceleration: Values
+        self,
+        frame: Frame,
+        *,
+        position: RolloutValues,
+        velocity: RolloutValues,
+        acceleration: RolloutValues,
     ) -> Frame:
         return slid_along(
             frame, distance=position, velocity=velocity, acceleration=acceleration
@@ -134,7 +149,7 @@ class NumPySerialPrismaticJoint(NumPySerialJoint):
             linear_y=np.sin(frame.angle) + np.zeros_like(frame.x),
         )
 
-    def effort(self, wrench: Wrench, *, frame: Frame) -> Values:
+    def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
         return wrench.force_x * np.cos(frame.angle) + wrench.force_y * np.sin(
             frame.angle
         )
