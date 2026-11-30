@@ -8,7 +8,7 @@ stages:
 
 include:
   - project: "zurabm/ci-templates"
-    ref: v1.8.1
+    ref: v1.8.3
     file:
       - "/python/verify.yml"
       - "/python/publish.yml"
@@ -19,22 +19,24 @@ variables:
   COLLECT_COVERAGE: "true"
   PYPI_PROJECT_NAME: "faran"
   COVERAGE_SOURCE: "faran"
-  PYRIGHT_PYTHON_NODE_VERSION: "24.22.3"
+
+test:
+  variables:
+    NEEDY_STRICT: "true"
+
+test-integration:
+  variables:
+    NEEDY_STRICT: "true"
 
 nox:test_without_jax:
   extends: .nox
   script:
     - uv run nox -s test_without_jax
 
-nox:test_full:
-  extends: .nox
-  script:
-    - uv run nox -s test_full
-
 benchmark:
   extends: .benchmark-base
   rules:
-    - if: "$CI_COMMIT_TAG"
+    - if: "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH"
       when: never
     - if: '$CI_COMMIT_MESSAGE =~ /\[skip benchmark\]/'
       when: never
@@ -58,7 +60,7 @@ coverage:
   extends:
     - .coverage-report-base
   rules:
-    - if: "$CI_COMMIT_TAG"
+    - if: "$CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH"
       when: never
     - if: '$CI_COMMIT_MESSAGE =~ /\[skip coverage\]/'
       when: never
