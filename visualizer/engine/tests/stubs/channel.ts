@@ -28,12 +28,11 @@ export class StubChannel implements ControlChannel {
     }
 
     /**
-     * The last state the player sent. Fails when the player sent no state.
+     * The last event the player sent. Fails when the player sent none.
      */
-    get lastState(): PlayerEvent & { type: "state" } {
-        const states = this.sent.filter((event): event is PlayerEvent & { type: "state" } => event.type === "state");
-        const last = states.at(-1);
-        if (last === undefined) throw new Error("Expected the player to have sent a state, but it sent none.");
+    get lastSent(): PlayerEvent {
+        const last = this.sent.at(-1);
+        if (last === undefined) throw new Error("Expected the player to have sent an event, but it sent none.");
         return last;
     }
 }

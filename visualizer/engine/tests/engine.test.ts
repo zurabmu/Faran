@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { control, decode, Playback, style, view } from "@engine";
 import { encoded } from "@test/dsl/encoded";
+import { commands, events } from "@test/dsl/protocol";
 import { dots, lines, square } from "@test/dsl/renderings";
 import { StubChannel } from "@test/stubs/channel";
 import { StubFrames } from "@test/stubs/frames";
@@ -88,17 +89,19 @@ describe("playback", () => {
 
 describe("control", () => {
     it("a controlled player reports that it is ready before it sends its state", () => {
+        const playback = new Playback({ stepCount: 10, timeStepSize: 0.5 });
+        playback.speed = 2;
         const channel = new StubChannel();
 
-        control.connect(new Playback({ stepCount: 10, timeStepSize: 0.1 }), channel);
+        control.connect(playback, channel);
 
-        expect(channel.sent.map((it) => it.type)).toEqual(["ready", "state"]);
+        expect(channel.sent).toEqual([events.ready(), events.state({ step: 0, last: 9, playing: false, seconds: 0, endSeconds: 4.5, speed: 2 })]);
     });
 
     it("a play command starts the playback", () => {
         const { playback, channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
 
-        channel.deliver({ type: "play" });
+        channel.deliver(commands.play());
 
         expect(playback.playing).toBe(true);
     });
@@ -107,7 +110,7 @@ describe("control", () => {
         const { playback, channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
         playback.play();
 
-        channel.deliver({ type: "pause" });
+        channel.deliver(commands.pause());
 
         expect(playback.playing).toBe(false);
     });
@@ -115,7 +118,7 @@ describe("control", () => {
     it("a seek command moves the playback to the given step", () => {
         const { playback, channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
 
-        channel.deliver({ type: "seek", step: 4 });
+        channel.deliver(commands.seek({ step: 4 }));
 
         expect(playback.step).toBe(4);
     });
@@ -123,7 +126,7 @@ describe("control", () => {
     it("a speed command changes the playback speed", () => {
         const { playback, channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
 
-        channel.deliver({ type: "speed", factor: 2 });
+        channel.deliver(commands.speed({ factor: 2 }));
 
         expect(playback.speed).toBe(2);
     });
@@ -134,13 +137,19 @@ describe("control", () => {
         playback.speed = 2;
         playback.seek(4);
 
-        expect(channel.lastState).toEqual({ type: "state", step: 4, last: 9, playing: false, seconds: 2, endSeconds: 4.5, speed: 2 });
+        expect(channel.lastSent).toEqual(events.state({ step: 4, last: 9, playing: false, seconds: 2, endSeconds: 4.5, speed: 2 }));
     });
 
     it("a message that is not a command is rejected", () => {
         const { channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
 
         expect(() => channel.deliver({ type: "rewind" })).toThrow("Expected a player command");
+    });
+
+    it("a seek command without a step is rejected", () => {
+        const { channel } = controlled({ stepCount: 10, timeStepSize: 0.1 });
+
+        expect(() => channel.deliver({ type: "seek" })).toThrow('to have a number in "step"');
     });
 });
 

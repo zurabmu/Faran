@@ -73,9 +73,7 @@ class CanvasRenderer:
         controls: bool = True,
     ) -> str:
         """Returns an HTML page that plays the visualization. With `controls=False`,
-        the page shows no player controls. A website that shows the page in a frame
-        can control the playback with messages, which the visualizer guide
-        describes."""
+        the page shows no player controls."""
         return page_html(visualization, engine=engine, controls=controls)
 
     @staticmethod

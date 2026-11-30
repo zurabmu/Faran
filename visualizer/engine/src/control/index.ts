@@ -1,9 +1,18 @@
 import { type ControlChannel, parentWindow } from "@engine/control/channel";
-import { commandFrom, type PlaybackState, type PlayerCommand } from "@engine/control/protocol";
+import { commandFrom, type StateEvent } from "@engine/control/protocol";
 import type { Playback } from "@engine/playback.svelte";
 
 export type { ControlChannel } from "@engine/control/channel";
-export type { PlaybackState, PlayerCommand, PlayerEvent } from "@engine/control/protocol";
+export type {
+    PauseCommand,
+    PlayCommand,
+    PlayerCommand,
+    PlayerEvent,
+    ReadyEvent,
+    SeekCommand,
+    SpeedCommand,
+    StateEvent,
+} from "@engine/control/protocol";
 
 /**
  * Lets another page control a player.
@@ -16,10 +25,10 @@ export const control = {
      */
     connect(playback: Playback, channel: ControlChannel): () => void {
         channel.send({ type: "ready" });
-        const sendState = () => channel.send({ type: "state", ...stateOf(playback) });
+        const sendState = () => channel.send(stateOf(playback));
         sendState();
         const stopSending = playback.onChange(sendState);
-        const stopReceiving = channel.onMessage((message) => run(commandFrom(message), playback));
+        const stopReceiving = channel.onMessage((message) => commandFrom(message).runOn(playback));
         return () => {
             stopSending();
             stopReceiving();
@@ -29,23 +38,10 @@ export const control = {
     parentWindow,
 };
 
-function run(command: PlayerCommand, playback: Playback): void {
-    switch (command.type) {
-        case "play":
-            return playback.play();
-        case "pause":
-            return playback.pause();
-        case "seek":
-            return playback.seek(command.step);
-        case "speed":
-            playback.speed = command.factor;
-            return;
-    }
-}
-
-function stateOf(playback: Playback): PlaybackState {
+function stateOf(playback: Playback): StateEvent {
     const last = playback.stepCount - 1;
     return {
+        type: "state",
         step: playback.step,
         last,
         playing: playback.playing,
