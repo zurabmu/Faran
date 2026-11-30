@@ -25,8 +25,7 @@ class JaxSerialAccelerations[StepT, EvaluationT](Protocol):
 
 
 class JaxSerialIntegrationScheme(Protocol):
-    """An integration scheme must be hashable, since compiled functions take it as a
-    static argument."""
+    """Integrates the motion of a serial chain over the time steps of the horizon."""
 
     @property
     def time_step_size(self) -> float:
@@ -45,8 +44,8 @@ class JaxSerialIntegrationScheme(Protocol):
         """Integrates the positions and velocities over the horizon.
 
         Args:
-            steps: RolloutValues of each time step, with a leading axis of length T.
-            evaluations: RolloutValues of each evaluation, with leading axes of shape (T, S).
+            steps: Values of each time step, with a leading axis of length T.
+            evaluations: Values of each evaluation, with leading axes of shape (T, S).
                 Pass an empty tuple when the accelerations need none.
         """
         ...

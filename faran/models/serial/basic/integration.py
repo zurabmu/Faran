@@ -28,6 +28,8 @@ class NumPySerialAccelerations(Protocol):
 
 
 class NumPySerialIntegrationScheme(Protocol):
+    """Integrates the motion of a serial chain over the time steps of the horizon."""
+
     @property
     def time_step_size(self) -> float:
         """The duration of a time step, in seconds."""
