@@ -51,6 +51,7 @@ class CanvasRenderer:
         """Opens a viewer in `browser`, served by `server`."""
         return CanvasViewer(
             title=title,
+            encoder=self.encoder(title=title),
             browser=self.browser,
             server=self.server,
             buffered_frames=self.buffered_frames,

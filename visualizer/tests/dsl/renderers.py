@@ -1,11 +1,11 @@
 from typing import AsyncIterator, Iterable, Iterator, Sequence
+from itertools import islice
 from dataclasses import dataclass, field
 
 from faran_visualizer import (
-    Event,
-    Events,
     FrameProvider,
     FrameSink,
+    ByteStream,
     VisualizationData,
     Visualization,
 )
@@ -23,27 +23,24 @@ class StubBrowser:
 
 @dataclass
 class StubServer:
-    """A server that keeps the events it is asked to serve, at a fixed URL, and that
+    """A server that keeps the streams it is asked to serve, at a fixed URL, and that
     one browser can connect to."""
 
     url: str = "http://stub/"
-    served: list[Events] = field(default_factory=list)
-    connection: Iterator[Event] | None = None
-    received: list[Event] = field(default_factory=list)
+    served: list[ByteStream] = field(default_factory=list)
+    connection: Iterator[bytes] | None = None
+    received: list[bytes] = field(default_factory=list)
 
-    def serve(self, *, page: str, events: Events) -> str:
-        self.served.append(events)
+    def serve(self, *, page: str, stream: ByteStream) -> str:
+        self.served.append(stream)
         return self.url
 
     def connect(self) -> None:
-        """Connects the browser to the one served page, and reads the events up to the
-        first frame."""
-        (events,) = self.served
-        self.connection = events()
-        for event in self.connection:
-            self.received.append(event)
-            if event.name == "frame":
-                return
+        """Connects the browser to the one served page, and reads the first two parts
+        of the stream: the data and the first frame."""
+        (stream,) = self.served
+        self.connection = stream.read()
+        self.received.extend(islice(self.connection, 2))
 
     def connecting_after_the_first[F](self, frames: Iterable[F]) -> FrameProvider[F]:
         """Provides `frames`, and connects the browser once the first frame is written."""
@@ -57,14 +54,13 @@ class StubServer:
 
         return provide
 
-    def events(self) -> list[Event]:
-        """Returns the events that the browser receives until they end, connecting it
-        first if it is not connected."""
+    def text(self) -> str:
+        """Returns the text of the stream that the browser receives until it ends."""
         if self.connection is None:
             self.connect()
         assert self.connection is not None
         self.received.extend(self.connection)
-        return self.received
+        return b"".join(self.received).decode("utf-8")
 
 
 @dataclass

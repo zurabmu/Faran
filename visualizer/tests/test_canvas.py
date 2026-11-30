@@ -216,7 +216,7 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
         key="run",
     )
 
-    served = Visualization(data=canvas.served_visualization(server.events()))
+    served = Visualization(data=canvas.visualization(server.text()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -241,7 +241,7 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
         key="run",
     )
 
-    served = Visualization(data=canvas.served_visualization(server.events()))
+    served = Visualization(data=canvas.visualization(server.text()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -268,7 +268,7 @@ async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.served_visualization(server.events()))
+    served = Visualization(data=canvas.visualization(server.text()))
     assert served.steps() == [0, 2, 3]
 
 
@@ -292,7 +292,7 @@ async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.served_visualization(server.events()))
+    served = Visualization(data=canvas.visualization(server.text()))
     assert served.steps() == [1, 2]
 
 
