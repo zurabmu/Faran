@@ -159,7 +159,7 @@ class NumPySerialControlInputSequence(
     @staticmethod
     def create(*, efforts: Float[Array, "T D_u"]) -> "NumPySerialControlInputSequence":
         """Creates an input sequence with one effort per joint and time step."""
-        return NumPySerialControlInputSequence(np.asarray(efforts, dtype=float))
+        return NumPySerialControlInputSequence(efforts)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_u"]:
         return self.array

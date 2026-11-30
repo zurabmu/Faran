@@ -1,8 +1,6 @@
-from __future__ import annotations
+from typing import Callable, Protocol, Sequence
 
-from typing import TYPE_CHECKING, Callable, Protocol, Sequence
-
-from faran import model as create_model, mppi as create_mppi, types, Mppi
+from faran import model as create_model, mppi as create_mppi, models, types, Mppi
 from faran.types import NumPyControlInputBatch
 from faran.models import (
     NumPySerialLink,
@@ -24,17 +22,14 @@ import numpy as np
 from tests.dsl.costs import numpy as numpy_costs, jax as jax_costs
 from tests.dsl.stubs import Sampler
 
-if TYPE_CHECKING:
-    from faran.types import JaxControlInputBatch
-    from faran.models import (
-        JaxSerialLink,
-        JaxSerialMotion,
-        JaxSerialControlInputSequence,
-        JaxSerialModel,
-        JaxSerialState,
-        JaxSerialStoredMotion,
-        JaxSerialStoredTipWrench,
-    )
+type JaxControlInputBatch = types.jax.ControlInputBatch
+type JaxSerialLink = types.jax.serial.Link
+type JaxSerialMotion = types.jax.serial.Motion
+type JaxSerialControlInputSequence = types.jax.serial.ControlInputSequence
+type JaxSerialState = types.jax.serial.State
+type JaxSerialModel = models.JaxSerialModel
+type JaxSerialStoredMotion = models.JaxSerialStoredMotion
+type JaxSerialStoredTipWrench = models.JaxSerialStoredTipWrench
 
 
 class Drift[ModelT, InputSequenceT, StateT](Protocol):

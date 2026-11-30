@@ -84,7 +84,7 @@ This is **not** a checklist of rules to follow, so you don't need to read the wh
 
 ## Source Code Organization
 
-A component has one module for each backend, such as `basic.py` for NumPy and `accelerated.py` for JAX, and the code shared by the backends is in `common.py`. If a backend's implementation gets too large for one file, turn `basic.py` and `accelerated.py` into packages of smaller modules, as in `faran/models/serial`.
+Since this project supports multiple backends, we have a convention for organizing the source code for the backends in a systematic way. Every component or feature has one module for each backend, such as `basic.py` for NumPy and `accelerated.py` for JAX. The code shared by the backends is usually in a file called `common.py`. If a backend's implementation of a component gets too large for one file, you can replace `basic.py`, for example, with a package called `basic` of smaller modules. An example is `faran/models/serial`.
 
 ## Testing Philosophy
 

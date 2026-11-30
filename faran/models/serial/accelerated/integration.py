@@ -8,22 +8,21 @@ import jax
 
 class Integration(NamedTuple):
     """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step."""
+    integration scheme evaluated in each time step.
+
+    Attributes:
+        positions: Positions at each evaluation.
+        velocities: Velocities at each evaluation.
+        accelerations: Accelerations at each evaluation.
+        step_positions: Positions after each time step.
+        step_velocities: Velocities after each time step.
+    """
 
     positions: Float[JaxArray, "T S D M"]
-    """Positions at each evaluation."""
-
     velocities: Float[JaxArray, "T S D M"]
-    """Velocities at each evaluation."""
-
     accelerations: Float[JaxArray, "T S D M"]
-    """Accelerations at each evaluation."""
-
     step_positions: Float[JaxArray, "T D M"]
-    """Positions after each time step."""
-
     step_velocities: Float[JaxArray, "T D M"]
-    """Velocities after each time step."""
 
 
 class JaxSerialAccelerations[StepT, EvaluationT](Protocol):

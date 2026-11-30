@@ -10,22 +10,21 @@ import numpy as np
 
 class Integration(NamedTuple):
     """Positions and velocities integrated over a horizon, with the values the
-    integration scheme evaluated in each time step."""
+    integration scheme evaluated in each time step.
+
+    Attributes:
+        positions: Positions at each evaluation.
+        velocities: Velocities at each evaluation.
+        accelerations: Accelerations at each evaluation.
+        step_positions: Positions after each time step.
+        step_velocities: Velocities after each time step.
+    """
 
     positions: Float[Array, "T S D M"]
-    """Positions at each evaluation."""
-
     velocities: Float[Array, "T S D M"]
-    """Velocities at each evaluation."""
-
     accelerations: Float[Array, "T S D M"]
-    """Accelerations at each evaluation."""
-
     step_positions: Float[Array, "T D M"]
-    """Positions after each time step."""
-
     step_velocities: Float[Array, "T D M"]
-    """Velocities after each time step."""
 
 
 class NumPySerialAccelerations(Protocol):

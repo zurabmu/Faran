@@ -27,11 +27,6 @@ from faran.models.serial.basic.tip import (
     NumPySerialWrenchSequence,
     NumPySerialTipWrench,
 )
-from faran.models.serial.common import (
-    assert_coordinate_count,
-    assert_is_link,
-    assert_is_joint,
-)
 
 from jaxtyping import Float
 
@@ -116,7 +111,7 @@ class NumPySerialModel(
     def pose(self, states: NumPySerialStateBatch, *, link: int) -> NumPySerialPoses:
         """Returns the pose of the mount or a link after each time step. Link 0 is the
         mount and link k is the k-th link from the mount."""
-        assert_is_link(link_count=len(self.links), link=link)
+        self._assert_is_link(link)
         self._assert_matches(states)
 
         return poses_of(
@@ -160,7 +155,7 @@ class NumPySerialModel(
         """Returns the motion of the mount or a link over the simulated inputs. Link 0
         is the mount and link k is the k-th link from the mount. The acceleration of
         each time step is the integration scheme's mean over the time step."""
-        assert_is_link(link_count=len(self.links), link=link)
+        self._assert_is_link(link)
 
         return motion_of(
             chain=self._chain,
@@ -182,7 +177,10 @@ class NumPySerialModel(
         position zero, which is fixed relative to the parent. Joint 0 attaches the first
         link to the mount. The wrench of each time step is the integration scheme's mean
         over the time step."""
-        assert_is_joint(link_count=len(self.links), joint=joint)
+        assert 0 <= joint < len(self.links), (
+            f"The joint must be one of the chain's joints. Expected 0 to "
+            f"{len(self.links) - 1}, found {joint}."
+        )
 
         return joint_wrench_sequence(
             chain=self._chain,
@@ -207,13 +205,13 @@ class NumPySerialModel(
         self, inputs: Float[Array, "T D_u M"], initial_state: NumPySerialState
     ) -> Integration:
         chain = self._chain
-        assert_coordinate_count(
-            expected=chain.coordinate_count, found=inputs.shape[1], name="inputs"
+        assert inputs.shape[1] == chain.coordinate_count, (
+            f"The inputs must have one value per joint of the chain. Expected "
+            f"{chain.coordinate_count}, found {inputs.shape[1]}."
         )
-        assert_coordinate_count(
-            expected=chain.coordinate_count,
-            found=initial_state.coordinate_count,
-            name="state",
+        assert initial_state.coordinate_count == chain.coordinate_count, (
+            f"The state must have one value per joint of the chain. Expected "
+            f"{chain.coordinate_count}, found {initial_state.coordinate_count}."
         )
         horizon, _, rollout_count = inputs.shape
 
@@ -232,11 +230,16 @@ class NumPySerialModel(
             horizon=horizon, integration_scheme=self.integration_scheme
         )
 
+    def _assert_is_link(self, link: int) -> None:
+        assert 0 <= link <= len(self.links), (
+            f"The link must be the mount or one of the chain's links. Expected 0 to "
+            f"{len(self.links)}, found {link}."
+        )
+
     def _assert_matches(self, states: NumPySerialStateBatch) -> None:
-        assert_coordinate_count(
-            expected=len(self.links),
-            found=states.coordinate_count,
-            name="state batch",
+        assert states.coordinate_count == len(self.links), (
+            f"The state batch must have one value per joint of the chain. Expected "
+            f"{len(self.links)}, found {states.coordinate_count}."
         )
 
 

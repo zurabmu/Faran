@@ -15,7 +15,6 @@ from faran.models.serial.basic.integration import (
 from faran.models.serial.common import (
     SerialPose,
     SerialVelocity,
-    assert_covers_horizon,
 )
 
 from jaxtyping import Float
@@ -40,11 +39,7 @@ class NumPySerialAccelerationSequence:
         y: Float[Array, " T"],
         angular: Float[Array, " T"],
     ) -> "NumPySerialAccelerationSequence":
-        return NumPySerialAccelerationSequence(
-            x=np.asarray(x, dtype=float),
-            y=np.asarray(y, dtype=float),
-            angular=np.asarray(angular, dtype=float),
-        )
+        return NumPySerialAccelerationSequence(x=x, y=y, angular=angular)
 
 
 @jaxtyped
@@ -80,12 +75,12 @@ class NumPySerialMotion:
             accelerations: Acceleration in each time step.
         """
         return NumPySerialMotion(
-            x=float(pose.x),
-            y=float(pose.y),
-            angle=float(pose.angle),
-            velocity_x=float(velocity.x),
-            velocity_y=float(velocity.y),
-            angular_velocity=float(velocity.angular),
+            x=pose.x,
+            y=pose.y,
+            angle=pose.angle,
+            velocity_x=velocity.x,
+            velocity_y=velocity.y,
+            angular_velocity=velocity.angular,
             acceleration_x=accelerations.x,
             acceleration_y=accelerations.y,
             angular_acceleration=accelerations.angular,
@@ -165,10 +160,9 @@ class NumPySerialMovingMount(NumPySerialMount):
     ) -> MountFrames:
         motion = self.motion()
 
-        assert_covers_horizon(
-            name="mount motion",
-            length=motion.horizon,
-            horizon=horizon,
+        assert motion.horizon >= horizon, (
+            f"The mount motion must cover the simulated horizon. Expected at least "
+            f"{horizon} time steps, found {motion.horizon}."
         )
 
         return integrated_mount_frames(

@@ -13,6 +13,13 @@ type Values = JaxArray | float
 
 
 class Frame(NamedTuple):
+    """The motion of a frame in the world frame.
+
+    Attributes:
+        cos: Cosine of the angle.
+        sin: Sine of the angle.
+    """
+
     x: Float[JaxArray, "..."]
     y: Float[JaxArray, "..."]
     angle: Float[JaxArray, "..."]
@@ -23,38 +30,43 @@ class Frame(NamedTuple):
     acceleration_y: Float[JaxArray, "..."]
     angular_acceleration: Float[JaxArray, "..."]
     cos: Float[JaxArray, "..."]
-    """Cosine of the angle."""
-
     sin: Float[JaxArray, "..."]
-    """Sine of the angle."""
 
 
 class LinkFrames(NamedTuple):
-    joint: Frame
-    """The joint frame, fixed in the parent's link frame at the joint's origin."""
+    """The frames of a link and of the joint that moves the link.
 
+    Attributes:
+        joint: The joint frame, fixed in the parent's link frame at the joint's origin.
+        link: The link frame, which the joint moves relative to the joint frame.
+    """
+
+    joint: Frame
     link: Frame
-    """The link frame, which the joint moves relative to the joint frame."""
 
 
 class MountFrames(NamedTuple):
-    """The frame the first joint is mounted on."""
+    """The frame the first joint is mounted on.
+
+    Attributes:
+        evaluations: The mount frame at each evaluation of the integration scheme, with
+            arrays of shape (T, S, 1).
+        step_ends: The mount frame after each time step, with arrays of shape (T, 1).
+    """
 
     evaluations: Frame
-    """The mount frame at each evaluation of the integration scheme, with arrays of
-    shape (T, S, 1)."""
-
     step_ends: Frame
-    """The mount frame after each time step, with arrays of shape (T, 1)."""
 
 
 class MovingBody(NamedTuple):
-    """A rigid body of the chain, with a frame at the center of mass of the body."""
+    """A rigid body of the chain, with a frame at the center of mass of the body.
+
+    Attributes:
+        inertia: Moment of inertia about the center of mass, in kg m².
+    """
 
     mass: float
     inertia: float
-    """Moment of inertia about the center of mass, in kg m²."""
-
     center: Frame
 
 

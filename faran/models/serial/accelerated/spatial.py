@@ -20,19 +20,19 @@ class MotionSubspace(NamedTuple):
 
 class SpatialInertia(NamedTuple):
     """Planar spatial inertia about the world origin. Inertias of rigidly connected
-    bodies add component-wise."""
+    bodies add component-wise.
+
+    Attributes:
+        rotational: Moment of inertia about the world origin, in kg m².
+        first_moment_x: Mass times the x position of the center of mass, in kg m.
+        first_moment_y: Mass times the y position of the center of mass, in kg m.
+        mass: In kilograms.
+    """
 
     rotational: Float[JaxArray, "..."]
-    """Moment of inertia about the world origin, in kg m²."""
-
     first_moment_x: Float[JaxArray, "..."]
-    """Mass times the x position of the center of mass, in kg m."""
-
     first_moment_y: Float[JaxArray, "..."]
-    """Mass times the y position of the center of mass, in kg m."""
-
     mass: Float[JaxArray, "..."]
-    """In kilograms."""
 
 
 class CoordinateBody(NamedTuple):

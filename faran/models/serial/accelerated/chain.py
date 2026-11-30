@@ -23,10 +23,15 @@ class JaxSerialMount(Protocol):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialChain:
+    """The links of a serial chain under gravity.
+
+    Attributes:
+        tip_point: Where the tip wrench acts, as a position [x, y] relative to the last
+            link.
+    """
+
     links: tuple[JaxSerialLink, ...]
     tip_point: SerialPoint
-    """Where the tip wrench acts, as a position [x, y] relative to the last link."""
-
     gravity: float
 
     @property

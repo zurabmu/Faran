@@ -21,7 +21,6 @@ from faran.models.serial.accelerated.integration import (
 from faran.models.serial.common import (
     SerialPose,
     SerialVelocity,
-    assert_covers_horizon,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -174,10 +173,9 @@ class JaxSerialMovingMount(JaxSerialMount):
     ) -> MountFrames:
         motion = self.motion()
 
-        assert_covers_horizon(
-            name="mount motion",
-            length=motion.horizon,
-            horizon=horizon,
+        assert motion.horizon >= horizon, (
+            f"The mount motion must cover the simulated horizon. Expected at least "
+            f"{horizon} time steps, found {motion.horizon}."
         )
 
         return integrated_mount_frames(

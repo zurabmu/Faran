@@ -11,7 +11,7 @@ from faran.types import (
     SerialWrenchSequence,
 )
 from faran.models.serial.basic.spatial import Wrench
-from faran.models.serial.common import SerialPoint, assert_covers_horizon
+from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Float
 
@@ -37,9 +37,9 @@ class NumPySerialWrenchSequence(SerialWrenchSequence):
         """Creates a wrench sequence from forces in N and counterclockwise moments in
         N m."""
         return NumPySerialWrenchSequence(
-            _force_x=np.asarray(force_x, dtype=float),
-            _force_y=np.asarray(force_y, dtype=float),
-            _moment=np.asarray(moment, dtype=float),
+            _force_x=force_x,
+            _force_y=force_y,
+            _moment=moment,
         )
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
@@ -81,8 +81,13 @@ class NumPySerialStoredTipWrench(SerialStoredTipWrench[NumPySerialWrenchSequence
 
 
 class NumPySerialTipWrench(Protocol):
+    """A wrench on the last link.
+
+    Attributes:
+        point: Where the wrench acts, relative to the last link's frame.
+    """
+
     point: SerialPoint
-    """Where the wrench acts, relative to the last link's frame."""
 
     def sequence(self, *, horizon: int) -> Wrench:
         """Returns the wrench applied to the last link at the point, with arrays of
@@ -126,8 +131,9 @@ class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
     def sequence(self, *, horizon: int) -> Wrench:
         wrenches = self.provider()
 
-        assert_covers_horizon(
-            name="tip wrench", length=wrenches.horizon, horizon=horizon
+        assert wrenches.horizon >= horizon, (
+            f"The tip wrench must cover the simulated horizon. Expected at least "
+            f"{horizon} time steps, found {wrenches.horizon}."
         )
 
         return Wrench(

@@ -12,7 +12,7 @@ from faran.types import (
     SerialWrenchSequence,
 )
 from faran.models.serial.accelerated.spatial import Wrench
-from faran.models.serial.common import SerialPoint, assert_covers_horizon
+from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -91,8 +91,13 @@ class JaxSerialStoredTipWrench(SerialStoredTipWrench[JaxSerialWrenchSequence]):
 
 
 class JaxSerialTipWrench(Protocol):
+    """A wrench on the last link.
+
+    Attributes:
+        point: Where the wrench acts, relative to the last link's frame.
+    """
+
     point: SerialPoint
-    """Where the wrench acts, relative to the last link's frame."""
 
     def sequence(self, *, horizon: int) -> Wrench:
         """Returns the wrench applied to the last link at the point, with arrays of
@@ -136,8 +141,9 @@ class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
     def sequence(self, *, horizon: int) -> Wrench:
         wrenches = self.provider()
 
-        assert_covers_horizon(
-            name="tip wrench", length=wrenches.horizon, horizon=horizon
+        assert wrenches.horizon >= horizon, (
+            f"The tip wrench must cover the simulated horizon. Expected at least "
+            f"{horizon} time steps, found {wrenches.horizon}."
         )
 
         return Wrench(

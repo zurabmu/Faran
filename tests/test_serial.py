@@ -250,7 +250,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
         assert np.allclose(pose.angle(), expected_angle)
 
 
-class test_that_energy_of_chain_matches_closed_form:
+class test_that_energy_of_chain_matches_analytically_computed_values:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         return [
@@ -275,8 +275,9 @@ class test_that_energy_of_chain_matches_closed_form:
                 states := serial_types.state_sequence.of_states(
                     [
                         serial_types.state.create(
-                            # The cart comes first, and angle zero points along +x
-                            positions=np.array([0.0, upright := np.pi / 2]),
+                            positions=np.array(
+                                [cart_position := 0.0, upright := np.pi / 2]
+                            ),
                             velocities=np.array([0.0, 0.0]),
                         )
                     ]
@@ -473,7 +474,7 @@ class test_that_energy_of_chain_matches_closed_form:
         )
 
 
-class test_that_momentum_of_chain_matches_closed_form:
+class test_that_momentum_of_chain_matches_analytically_computed_values:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -758,8 +759,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
-                    # The weight m g
-                    efforts=np.full((horizon := 50, 1), mass * gravity)
+                    efforts=np.full((horizon := 50, 1), weight := mass * gravity)
                 ),
                 initial_state := serial_types.state.create(
                     positions=np.array([0.0]), velocities=np.array([0.0])
@@ -1612,9 +1612,12 @@ class test_that_split_chain_reproduces_full_chain:
                     time_step_size=(time_step_size := 0.01),
                     substep_count=1,
                 ),
+                # Joint 0 moves the cart, so joint 2 is the elbow, which belongs to the
+                # link at index 1 of links
+                split_joint := 2,
                 lower_body_with_tip_wrench := (
                     lambda wrenches: serial.lower_body(
-                        links=links[:1],
+                        links=links[: split_joint - 1],
                         cart_mass=cart_mass,
                         # The upper arm receives the reaction to the elbow wrench
                         tip_wrench=create_serial.provider.stored_tip_wrench(
@@ -1625,7 +1628,8 @@ class test_that_split_chain_reproduces_full_chain:
                             )
                         ),
                         tip_point=serial_types.point(
-                            x=links[1].joint.origin.x, y=links[1].joint.origin.y
+                            x=links[split_joint - 1].joint.origin.x,
+                            y=links[split_joint - 1].joint.origin.y,
                         ),
                         gravity=gravity,
                         time_step_size=time_step_size,
@@ -1634,7 +1638,7 @@ class test_that_split_chain_reproduces_full_chain:
                 ),
                 upper_body_with_mount_motion := (
                     lambda mount_motion: serial.upper_body(
-                        links=links[1:],
+                        links=links[split_joint - 1 :],
                         mount_motion=create_serial.provider.stored_motion(mount_motion),
                         gravity=gravity,
                         time_step_size=time_step_size,
@@ -1647,20 +1651,22 @@ class test_that_split_chain_reproduces_full_chain:
                     ),
                 ),
                 lower_inputs := serial_types.control_input_sequence.create(
-                    efforts=efforts[:, :2]
+                    efforts=efforts[:, :split_joint]
                 ),
                 upper_inputs := serial_types.control_input_sequence.create(
-                    efforts=efforts[:, 2:]
+                    efforts=efforts[:, split_joint:]
                 ),
                 initial_state := serial_types.state.create(
-                    positions=np.array([0.2, 0.9, -0.4, 0.6]),
-                    velocities=np.array([0.1, -0.3, 0.8, 0.0]),
+                    positions=(positions := np.array([0.2, 0.9, -0.4, 0.6])),
+                    velocities=(velocities := np.array([0.1, -0.3, 0.8, 0.0])),
                 ),
                 lower_initial_state := serial_types.state.create(
-                    positions=np.array([0.2, 0.9]), velocities=np.array([0.1, -0.3])
+                    positions=positions[:split_joint],
+                    velocities=velocities[:split_joint],
                 ),
                 upper_initial_state := serial_types.state.create(
-                    positions=np.array([-0.4, 0.6]), velocities=np.array([0.8, 0.0])
+                    positions=positions[split_joint:],
+                    velocities=velocities[split_joint:],
                 ),
             ),
         ]
@@ -1668,6 +1674,7 @@ class test_that_split_chain_reproduces_full_chain:
     @backends.parametrize(
         [
             "full",
+            "split_joint",
             "lower_body_with_tip_wrench",
             "upper_body_with_mount_motion",
             "inputs",
@@ -1707,6 +1714,7 @@ class test_that_split_chain_reproduces_full_chain:
             MotionT,
             WrenchSequenceT,
         ],
+        split_joint: int,
         lower_body_with_tip_wrench: Callable[
             [WrenchSequenceT],
             DynamicalModel[
@@ -1727,28 +1735,31 @@ class test_that_split_chain_reproduces_full_chain:
         upper_initial_state: StateT,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
+        # Link 0 is the mount, so joint k is mounted on link k
         lower = lower_body_with_tip_wrench(
-            full.joint_wrenches(inputs, initial_state, joint=2)
+            full.joint_wrenches(inputs, initial_state, joint=split_joint)
         )
-        upper = upper_body_with_mount_motion(full.motion(inputs, initial_state, link=2))
+        upper = upper_body_with_mount_motion(
+            full.motion(inputs, initial_state, link=split_joint)
+        )
 
         lower_states = lower.forward(lower_inputs, lower_initial_state)
         upper_states = upper.forward(upper_inputs, upper_initial_state)
 
         for name, expected, actual in [
             (
-                "cart and shoulder",
-                full_states.positions()[:, :2],
+                "lower body positions",
+                full_states.positions()[:, :split_joint],
                 lower_states.positions(),
             ),
             (
-                "elbow and wrist",
-                full_states.positions()[:, 2:],
+                "upper body positions",
+                full_states.positions()[:, split_joint:],
                 upper_states.positions(),
             ),
             (
-                "elbow and wrist velocities",
-                full_states.velocities()[:, 2:],
+                "upper body velocities",
+                full_states.velocities()[:, split_joint:],
                 upper_states.velocities(),
             ),
         ]:
