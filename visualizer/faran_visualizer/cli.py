@@ -53,13 +53,22 @@ def export_visualizations(
             help="Load the canvas engine from this URL instead of including it in each page.",
         ),
     ] = None,
+    controls: Annotated[
+        bool,
+        typer.Option(
+            "--controls/--no-controls",
+            help="Show player controls. Without player controls, the page that shows the exported page in a frame controls the playback.",
+        ),
+    ] = True,
 ) -> None:
     """Export each visualization as an HTML page named after the visualization file."""
     renderer = CanvasRenderer()
     page_engine = engine_from(url=engine_url)
     output_directory.mkdir(parents=True, exist_ok=True)
     for path in visualizations:
-        page = renderer.page(read(path, renderer=renderer), engine=page_engine)
+        page = renderer.page(
+            read(path, renderer=renderer), engine=page_engine, controls=controls
+        )
         _ = (output_directory / f"{path.stem}.html").write_text(page, encoding="utf-8")
 
 

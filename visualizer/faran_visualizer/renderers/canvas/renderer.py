@@ -66,9 +66,15 @@ class CanvasRenderer:
         show(visualization)
 
     @staticmethod
-    def page(visualization: Visualization, *, engine: Engine = engine.inline()) -> str:
-        """Returns an HTML page that plays the visualization."""
-        return page_html(visualization, engine=engine)
+    def page(
+        visualization: Visualization,
+        *,
+        engine: Engine = engine.inline(),
+        controls: bool = True,
+    ) -> str:
+        """Returns an HTML page that plays the visualization. With `controls=False`,
+        the page shows no player controls."""
+        return page_html(visualization, engine=engine, controls=controls)
 
     @staticmethod
     def save_engine(directory: Path) -> Path:
