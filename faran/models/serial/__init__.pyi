@@ -1,4 +1,8 @@
-from .common import SerialPose as SerialPose, SerialPoint as SerialPoint
+from .common import (
+    SerialPose as SerialPose,
+    SerialPoint as SerialPoint,
+    SerialVelocity as SerialVelocity,
+)
 from .basic import (
     NumPySerialLink as NumPySerialLink,
     NumPySerialJoint as NumPySerialJoint,
@@ -17,6 +21,7 @@ from .basic import (
     NumPySerialNoTipWrench as NumPySerialNoTipWrench,
     NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
     NumPySerialMotion as NumPySerialMotion,
+    NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
     NumPySerialStoredMotion as NumPySerialStoredMotion,
     NumPySerialMount as NumPySerialMount,
     NumPySerialFixedMount as NumPySerialFixedMount,
@@ -43,6 +48,7 @@ from .accelerated import (
     JaxSerialNoTipWrench as JaxSerialNoTipWrench,
     JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,
     JaxSerialMotion as JaxSerialMotion,
+    JaxSerialAccelerationSequence as JaxSerialAccelerationSequence,
     JaxSerialStoredMotion as JaxSerialStoredMotion,
     JaxSerialMount as JaxSerialMount,
     JaxSerialFixedMount as JaxSerialFixedMount,

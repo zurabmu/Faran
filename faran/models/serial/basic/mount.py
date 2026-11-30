@@ -12,11 +12,39 @@ from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
     Integration,
 )
-from faran.models.serial.common import assert_covers_horizon
+from faran.models.serial.common import (
+    SerialPose,
+    SerialVelocity,
+    assert_covers_horizon,
+)
 
 from jaxtyping import Float
 
 import numpy as np
+
+
+@jaxtyped
+@dataclass(kw_only=True, frozen=True)
+class NumPySerialAccelerationSequence:
+    """Planar acceleration per time step, in m/s² and rad/s². The angular acceleration
+    is counterclockwise."""
+
+    x: Float[Array, " T"]
+    y: Float[Array, " T"]
+    angular: Float[Array, " T"]
+
+    @staticmethod
+    def create(
+        *,
+        x: Float[Array, " T"],
+        y: Float[Array, " T"],
+        angular: Float[Array, " T"],
+    ) -> "NumPySerialAccelerationSequence":
+        return NumPySerialAccelerationSequence(
+            x=np.asarray(x, dtype=float),
+            y=np.asarray(y, dtype=float),
+            angular=np.asarray(angular, dtype=float),
+        )
 
 
 @jaxtyped
@@ -40,26 +68,27 @@ class NumPySerialMotion:
     @staticmethod
     def create(
         *,
-        x: float,
-        y: float,
-        heading: float,
-        velocity_x: float,
-        velocity_y: float,
-        angular_velocity: float,
-        acceleration_x: Float[Array, " T"],
-        acceleration_y: Float[Array, " T"],
-        angular_acceleration: Float[Array, " T"],
+        pose: SerialPose = SerialPose(),
+        velocity: SerialVelocity = SerialVelocity(),
+        accelerations: NumPySerialAccelerationSequence,
     ) -> "NumPySerialMotion":
+        """Creates a motion.
+
+        Args:
+            pose: Pose before the first time step.
+            velocity: Velocity before the first time step.
+            accelerations: Acceleration in each time step.
+        """
         return NumPySerialMotion(
-            x=float(x),
-            y=float(y),
-            heading=float(heading),
-            velocity_x=float(velocity_x),
-            velocity_y=float(velocity_y),
-            angular_velocity=float(angular_velocity),
-            acceleration_x=np.asarray(acceleration_x, dtype=float),
-            acceleration_y=np.asarray(acceleration_y, dtype=float),
-            angular_acceleration=np.asarray(angular_acceleration, dtype=float),
+            x=float(pose.x),
+            y=float(pose.y),
+            heading=float(pose.heading),
+            velocity_x=float(velocity.x),
+            velocity_y=float(velocity.y),
+            angular_velocity=float(velocity.angular),
+            acceleration_x=accelerations.x,
+            acceleration_y=accelerations.y,
+            angular_acceleration=accelerations.angular,
         )
 
     @staticmethod
@@ -68,15 +97,9 @@ class NumPySerialMotion:
         zeros = np.zeros(horizon)
 
         return NumPySerialMotion.create(
-            x=0.0,
-            y=0.0,
-            heading=0.0,
-            velocity_x=0.0,
-            velocity_y=0.0,
-            angular_velocity=0.0,
-            acceleration_x=zeros,
-            acceleration_y=zeros,
-            angular_acceleration=zeros,
+            accelerations=NumPySerialAccelerationSequence.create(
+                x=zeros, y=zeros, angular=zeros
+            )
         )
 
     @property

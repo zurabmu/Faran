@@ -7,7 +7,6 @@ from faran.types import NumPyControlInputBatch
 from faran.models import (
     NumPySerialLink,
     NumPySerialMotion,
-    NumPySerialMovingMount,
     NumPySerialControlInputSequence,
     NumPySerialModel,
     NumPySerialState,
@@ -30,7 +29,6 @@ if TYPE_CHECKING:
     from faran.models import (
         JaxSerialLink,
         JaxSerialMotion,
-        JaxSerialMovingMount,
         JaxSerialControlInputSequence,
         JaxSerialModel,
         JaxSerialState,
@@ -103,15 +101,6 @@ class numpy:
         return types.numpy.serial.motion.at_rest(horizon=horizon)
 
     @staticmethod
-    def resting_moving_mount(*, horizon: int) -> NumPySerialMovingMount:
-        """Returns a moving mount that stays at the origin for the given horizon."""
-        serial = create_model.numpy.serial
-
-        return serial.mount.moving(
-            motion=serial.provider.stored_motion(numpy.resting_motion(horizon=horizon))
-        )
-
-    @staticmethod
     def chain_on_rail(
         *,
         links: Sequence[NumPySerialLink],
@@ -151,29 +140,6 @@ class numpy:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=links,
-            tip_wrench=serial.tip_wrench.none(),
-            gravity=gravity,
-            integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
-            ),
-        )
-
-    @staticmethod
-    def chain_on_resting_mount(
-        *,
-        links: Sequence[NumPySerialLink],
-        horizon: int,
-        gravity: float,
-        time_step_size: float,
-        substep_count: int,
-    ) -> NumPySerialModel:
-        """Returns a chain on a moving mount that stays at the origin, with no tip
-        wrench."""
-        serial = create_model.numpy.serial
-
-        return serial.dynamical(
-            mount=numpy.resting_moving_mount(horizon=horizon),
             links=links,
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
@@ -307,15 +273,6 @@ class jax:
         return types.jax.serial.motion.at_rest(horizon=horizon)
 
     @staticmethod
-    def resting_moving_mount(*, horizon: int) -> JaxSerialMovingMount:
-        """Returns a moving mount that stays at the origin for the given horizon."""
-        serial = create_model.jax.serial
-
-        return serial.mount.moving(
-            motion=serial.provider.stored_motion(jax.resting_motion(horizon=horizon))
-        )
-
-    @staticmethod
     def chain_on_rail(
         *,
         links: Sequence[JaxSerialLink],
@@ -355,29 +312,6 @@ class jax:
 
         return serial.dynamical(
             mount=serial.mount.fixed(),
-            links=links,
-            tip_wrench=serial.tip_wrench.none(),
-            gravity=gravity,
-            integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
-            ),
-        )
-
-    @staticmethod
-    def chain_on_resting_mount(
-        *,
-        links: Sequence[JaxSerialLink],
-        horizon: int,
-        gravity: float,
-        time_step_size: float,
-        substep_count: int,
-    ) -> JaxSerialModel:
-        """Returns a chain on a moving mount that stays at the origin, with no tip
-        wrench."""
-        serial = create_model.jax.serial
-
-        return serial.dynamical(
-            mount=jax.resting_moving_mount(horizon=horizon),
             links=links,
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,

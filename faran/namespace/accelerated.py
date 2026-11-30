@@ -72,6 +72,7 @@ from faran.models import (
     JaxSerialControlInputSequence,
     JaxSerialWrenchSequence,
     JaxSerialMotion,
+    JaxSerialAccelerationSequence,
     JaxSerialPoses,
     JaxSerialLink,
     JaxSerialJoint,
@@ -79,6 +80,7 @@ from faran.models import (
     JaxSerialPrismaticJoint,
     SerialPose,
     SerialPoint,
+    SerialVelocity,
 )
 from faran.costs import (
     JaxPreference,
@@ -276,11 +278,13 @@ class types:
         type ControlInputSequence = JaxSerialControlInputSequence
         type WrenchSequence = JaxSerialWrenchSequence
         type Motion = JaxSerialMotion
+        type AccelerationSequence = JaxSerialAccelerationSequence
         type Poses = JaxSerialPoses
         type Link = JaxSerialLink
         type Joint = JaxSerialJoint
         type Pose = SerialPose
         type Point = SerialPoint
+        type Velocity = SerialVelocity
 
         state: Final = JaxSerialState
         state_sequence: Final = JaxSerialStateSequence
@@ -288,9 +292,11 @@ class types:
         control_input_sequence: Final = JaxSerialControlInputSequence
         wrench_sequence: Final = JaxSerialWrenchSequence
         motion: Final = JaxSerialMotion
+        acceleration_sequence: Final = JaxSerialAccelerationSequence
         link: Final = JaxSerialLink
         pose: Final = SerialPose
         point: Final = SerialPoint
+        velocity: Final = SerialVelocity
 
         class joint:
             revolute: Final = JaxSerialRevoluteJoint.create
@@ -401,6 +407,7 @@ class classes:
         ControlInputSequence: Final = JaxSerialControlInputSequence
         WrenchSequence: Final = JaxSerialWrenchSequence
         Motion: Final = JaxSerialMotion
+        AccelerationSequence: Final = JaxSerialAccelerationSequence
         Poses: Final = JaxSerialPoses
         Link: Final = JaxSerialLink
         Joint: Final = JaxSerialJoint
@@ -408,6 +415,7 @@ class classes:
         PrismaticJoint: Final = JaxSerialPrismaticJoint
         Pose: Final = SerialPose
         Point: Final = SerialPoint
+        Velocity: Final = SerialVelocity
 
     class augmented:
         State: Final = JaxAugmentedState

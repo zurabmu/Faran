@@ -18,12 +18,41 @@ from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
     Integration,
 )
-from faran.models.serial.common import assert_covers_horizon
+from faran.models.serial.common import (
+    SerialPose,
+    SerialVelocity,
+    assert_covers_horizon,
+)
 
 from jaxtyping import Array as JaxArray, Float
 
 import jax
 import jax.numpy as jnp
+
+
+@jaxtyped
+@pytree
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialAccelerationSequence:
+    """Planar acceleration per time step, in m/s² and rad/s². The angular acceleration
+    is counterclockwise."""
+
+    x: Float[JaxArray, " T"]
+    y: Float[JaxArray, " T"]
+    angular: Float[JaxArray, " T"]
+
+    @staticmethod
+    def create(
+        *,
+        x: Float[Array, " T"] | Float[JaxArray, " T"],
+        y: Float[Array, " T"] | Float[JaxArray, " T"],
+        angular: Float[Array, " T"] | Float[JaxArray, " T"],
+    ) -> "JaxSerialAccelerationSequence":
+        return JaxSerialAccelerationSequence(
+            x=jnp.asarray(x, dtype=float),
+            y=jnp.asarray(y, dtype=float),
+            angular=jnp.asarray(angular, dtype=float),
+        )
 
 
 @jaxtyped
@@ -48,26 +77,27 @@ class JaxSerialMotion:
     @staticmethod
     def create(
         *,
-        x: float | Float[JaxArray, ""],
-        y: float | Float[JaxArray, ""],
-        heading: float | Float[JaxArray, ""],
-        velocity_x: float | Float[JaxArray, ""],
-        velocity_y: float | Float[JaxArray, ""],
-        angular_velocity: float | Float[JaxArray, ""],
-        acceleration_x: Float[Array, " T"] | Float[JaxArray, " T"],
-        acceleration_y: Float[Array, " T"] | Float[JaxArray, " T"],
-        angular_acceleration: Float[Array, " T"] | Float[JaxArray, " T"],
+        pose: SerialPose = SerialPose(),
+        velocity: SerialVelocity = SerialVelocity(),
+        accelerations: JaxSerialAccelerationSequence,
     ) -> "JaxSerialMotion":
+        """Creates a motion.
+
+        Args:
+            pose: Pose before the first time step.
+            velocity: Velocity before the first time step.
+            accelerations: Acceleration in each time step.
+        """
         return JaxSerialMotion(
-            x=jnp.asarray(x, dtype=float),
-            y=jnp.asarray(y, dtype=float),
-            heading=jnp.asarray(heading, dtype=float),
-            velocity_x=jnp.asarray(velocity_x, dtype=float),
-            velocity_y=jnp.asarray(velocity_y, dtype=float),
-            angular_velocity=jnp.asarray(angular_velocity, dtype=float),
-            acceleration_x=jnp.asarray(acceleration_x, dtype=float),
-            acceleration_y=jnp.asarray(acceleration_y, dtype=float),
-            angular_acceleration=jnp.asarray(angular_acceleration, dtype=float),
+            x=jnp.asarray(pose.x, dtype=float),
+            y=jnp.asarray(pose.y, dtype=float),
+            heading=jnp.asarray(pose.heading, dtype=float),
+            velocity_x=jnp.asarray(velocity.x, dtype=float),
+            velocity_y=jnp.asarray(velocity.y, dtype=float),
+            angular_velocity=jnp.asarray(velocity.angular, dtype=float),
+            acceleration_x=accelerations.x,
+            acceleration_y=accelerations.y,
+            angular_acceleration=accelerations.angular,
         )
 
     @staticmethod
@@ -76,15 +106,9 @@ class JaxSerialMotion:
         zeros = jnp.zeros(horizon)
 
         return JaxSerialMotion.create(
-            x=0.0,
-            y=0.0,
-            heading=0.0,
-            velocity_x=0.0,
-            velocity_y=0.0,
-            angular_velocity=0.0,
-            acceleration_x=zeros,
-            acceleration_y=zeros,
-            angular_acceleration=zeros,
+            accelerations=JaxSerialAccelerationSequence.create(
+                x=zeros, y=zeros, angular=zeros
+            )
         )
 
     @property

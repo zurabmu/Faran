@@ -61,6 +61,7 @@ from .unicycle import (
 from .serial import (
     SerialPose as SerialPose,
     SerialPoint as SerialPoint,
+    SerialVelocity as SerialVelocity,
     NumPySerialLink as NumPySerialLink,
     NumPySerialJoint as NumPySerialJoint,
     NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,
@@ -85,6 +86,7 @@ from .serial import (
     JaxSerialMomentum as JaxSerialMomentum,
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
     NumPySerialMotion as NumPySerialMotion,
+    NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
     NumPySerialStoredTipWrench as NumPySerialStoredTipWrench,
     NumPySerialStoredMotion as NumPySerialStoredMotion,
     NumPySerialMount as NumPySerialMount,
@@ -98,6 +100,7 @@ from .serial import (
     NumPySerialSemiImplicitEuler as NumPySerialSemiImplicitEuler,
     JaxSerialWrenchSequence as JaxSerialWrenchSequence,
     JaxSerialMotion as JaxSerialMotion,
+    JaxSerialAccelerationSequence as JaxSerialAccelerationSequence,
     JaxSerialStoredTipWrench as JaxSerialStoredTipWrench,
     JaxSerialStoredMotion as JaxSerialStoredMotion,
     JaxSerialMount as JaxSerialMount,

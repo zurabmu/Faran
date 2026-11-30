@@ -290,7 +290,7 @@ def motion_of(
         accelerations=per_coordinate(integration.accelerations, axis=2),
     )[link]
 
-    return NumPySerialMotion.create(
+    return NumPySerialMotion(
         x=initial_value(motion.x),
         y=initial_value(motion.y),
         heading=initial_value(motion.angle),

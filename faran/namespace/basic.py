@@ -72,6 +72,7 @@ from faran.models import (
     NumPySerialControlInputSequence,
     NumPySerialWrenchSequence,
     NumPySerialMotion,
+    NumPySerialAccelerationSequence,
     NumPySerialPoses,
     NumPySerialLink,
     NumPySerialJoint,
@@ -79,6 +80,7 @@ from faran.models import (
     NumPySerialPrismaticJoint,
     SerialPose,
     SerialPoint,
+    SerialVelocity,
 )
 from faran.costs import (
     NumPyPreference,
@@ -276,11 +278,13 @@ class types:
         type ControlInputSequence = NumPySerialControlInputSequence
         type WrenchSequence = NumPySerialWrenchSequence
         type Motion = NumPySerialMotion
+        type AccelerationSequence = NumPySerialAccelerationSequence
         type Poses = NumPySerialPoses
         type Link = NumPySerialLink
         type Joint = NumPySerialJoint
         type Pose = SerialPose
         type Point = SerialPoint
+        type Velocity = SerialVelocity
 
         state: Final = NumPySerialState
         state_sequence: Final = NumPySerialStateSequence
@@ -288,9 +292,11 @@ class types:
         control_input_sequence: Final = NumPySerialControlInputSequence
         wrench_sequence: Final = NumPySerialWrenchSequence
         motion: Final = NumPySerialMotion
+        acceleration_sequence: Final = NumPySerialAccelerationSequence
         link: Final = NumPySerialLink
         pose: Final = SerialPose
         point: Final = SerialPoint
+        velocity: Final = SerialVelocity
 
         class joint:
             revolute: Final = NumPySerialRevoluteJoint.create
@@ -402,6 +408,7 @@ class classes:
         ControlInputSequence: Final = NumPySerialControlInputSequence
         WrenchSequence: Final = NumPySerialWrenchSequence
         Motion: Final = NumPySerialMotion
+        AccelerationSequence: Final = NumPySerialAccelerationSequence
         Poses: Final = NumPySerialPoses
         Link: Final = NumPySerialLink
         Joint: Final = NumPySerialJoint
@@ -409,6 +416,7 @@ class classes:
         PrismaticJoint: Final = NumPySerialPrismaticJoint
         Pose: Final = SerialPose
         Point: Final = SerialPoint
+        Velocity: Final = SerialVelocity
 
     class augmented:
         State: Final = NumPyAugmentedState

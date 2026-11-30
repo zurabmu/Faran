@@ -19,6 +19,7 @@ from .states import (
 )
 from .mount import (
     NumPySerialMotion as NumPySerialMotion,
+    NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
     NumPySerialStoredMotion as NumPySerialStoredMotion,
     NumPySerialFixedMount as NumPySerialFixedMount,
     NumPySerialMovingMount as NumPySerialMovingMount,
