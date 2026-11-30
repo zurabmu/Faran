@@ -11,8 +11,8 @@ EVENT_STREAM: Final = "text/event-stream"
 
 class ByteStream(Protocol):
     def read(self) -> Iterator[bytes]:
-        """Returns the parts of the stream from the first, and waits for each further
-        part until the stream ends."""
+        """Returns every part of the stream, starting with the first, and waits for new
+        parts until the stream ends."""
         ...
 
 
@@ -24,8 +24,8 @@ class Server(Protocol):
 
 @dataclass(frozen=True)
 class LocalServer:
-    """Serves on this computer, at the same URL for the page and, to clients that
-    accept server-sent events, the stream."""
+    """Serves the page and the stream on this computer, at the same URL. Clients that
+    accept server-sent events get the stream."""
 
     def serve(self, *, page: str, stream: ByteStream) -> str:
         server = ThreadingHTTPServer(
