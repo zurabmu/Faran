@@ -55,6 +55,22 @@ class test_that_state_sequence_returns_the_state_at_a_step:
                     physical=bicycle[index], virtual=simple[index]
                 ),
             ),
+            (
+                sequence := types.serial.state_sequence.of_states(
+                    serial := [
+                        types.serial.state.create(
+                            positions=np.array([0.2, 0.9]),
+                            velocities=np.array([0.1, -0.3]),
+                        ),
+                        types.serial.state.create(
+                            positions=np.array([0.4, 1.1]),
+                            velocities=np.array([0.5, 0.7]),
+                        ),
+                    ]
+                ),
+                index := 1,
+                expected := serial[index],
+            ),
         ]
 
     @backends.parametrize(
