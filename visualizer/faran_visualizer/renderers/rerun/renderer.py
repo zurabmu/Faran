@@ -31,7 +31,7 @@ class RerunRenderer:
         return RerunViewer.spawn(title=title)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
-        """Opens the visualizations in the Rerun viewer and returns when it closes."""
+        """Opens the visualizations in a new Rerun viewer and returns when it closes."""
         from faran_visualizer.renderers.rerun.viewer import view
 
         view(visualizations, in_browser=self.in_browser)
