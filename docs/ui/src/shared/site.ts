@@ -15,3 +15,11 @@ export function siteUrl(path: string): URL {
 export function pythonAssetsUrl(): string {
     return siteUrl("assets/pyodide/").href;
 }
+
+/**
+ * The address of the canvas engine that the pages of the live snippets load, which
+ * `docs/scripts/wheel.py` saves.
+ */
+export function canvasEngineUrl(): string {
+    return siteUrl("assets/pyodide/engine.js").href;
+}

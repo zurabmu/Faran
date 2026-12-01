@@ -38,6 +38,7 @@ docs/content/assets/pyodide/faran-wheel.txt
 docs/content/assets/pyodide/faran_visualizer-*.whl
 docs/content/assets/pyodide/visualizer-wheel.txt
 docs/content/assets/pyodide/lab.zip
+docs/content/assets/pyodide/engine.js
 
 # Generated notebooks
 notebooks/*.ipynb

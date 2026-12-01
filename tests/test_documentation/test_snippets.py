@@ -18,7 +18,7 @@ async def test_that_documentation_snippet_saves_a_visualization_with_frames(
 ) -> None:
     visualization = await run_snippet(snippet.read_text(encoding="utf-8"))
 
-    assert len(CanvasRenderer.steps(visualization)) > 0
+    assert len(CanvasRenderer.steps(visualization.contents.decode("utf-8"))) > 0
 
 
 @mark.asyncio

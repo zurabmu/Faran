@@ -1,9 +1,16 @@
 <script lang="ts">
-    import type { VisualizationData } from "@engine";
     import type { VisualizationPlayer } from "@/shared/player";
-    import { mountPlayed } from "@/live/visualization";
 
-    let { data, player }: { data: VisualizationData; player: VisualizationPlayer } = $props();
+    let { title, page, player }: { title: string; page: string; player: VisualizationPlayer } = $props();
 </script>
 
-<div class="visualization" {@attach (element) => mountPlayed({ element, data, player })}></div>
+<iframe {title} srcdoc={page} {@attach (frame) => player.connect(frame)}></iframe>
+
+<style>
+    iframe {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+</style>

@@ -29,8 +29,10 @@
         {/snippet}
         <div class="live">
             <div class="player">
-                {#if session.visualization !== undefined}
-                    <Visualization data={session.visualization} {player} />
+                {#if session.page !== undefined}
+                    {#key session.runs}
+                        <Visualization title={caption} page={session.page} {player} />
+                    {/key}
                 {:else if !session.running}
                     <Start status={session.status} onstart={() => session.run()} />
                 {/if}
