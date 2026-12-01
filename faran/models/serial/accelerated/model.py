@@ -1,7 +1,14 @@
 from typing import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from faran.types import JaxControlInputBatch, SerialModel, PlanarPoint
+from faran.types import (
+    SerialMotionProvider,
+    SerialTipWrenchProvider,
+    JaxControlInputBatch,
+    SerialModel,
+    PlanarPoint,
+    PlanarPose,
+)
 from faran.states import JaxSimpleControlInputBatch
 from faran.models.serial.accelerated.chain import (
     JaxSerialChain,
@@ -10,7 +17,12 @@ from faran.models.serial.accelerated.chain import (
 )
 from faran.models.serial.accelerated.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.accelerated.energy import JaxSerialEnergy, energy_of
-from faran.models.serial.accelerated.frames import Frame, MountFrames, RolloutValues
+from faran.models.serial.accelerated.frames import (
+    Frame,
+    MountFrames,
+    RolloutValues,
+    offset_by,
+)
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
     Integration,
@@ -18,7 +30,11 @@ from faran.models.serial.accelerated.integration import (
 from faran.models.serial.accelerated.joints import JaxSerialLink
 from faran.models.serial.accelerated.kinematics import mount_and_link_frames
 from faran.models.serial.accelerated.momentum import JaxSerialMomentum, momentum_of
-from faran.models.serial.accelerated.mount import JaxSerialMotion
+from faran.models.serial.accelerated.mount import (
+    JaxSerialMotion,
+    JaxSerialMovingMount,
+)
+from faran.models.serial.accelerated.split import JaxSerialSplit
 from faran.models.serial.accelerated.pose import JaxSerialPoses, poses_of
 from faran.models.serial.accelerated.velocity import (
     JaxSerialVelocities,
@@ -34,6 +50,8 @@ from faran.models.serial.accelerated.states import (
 from faran.models.serial.accelerated.tip import (
     JaxSerialWrenchSequence,
     JaxSerialTipWrench,
+    JaxSerialProvidedTipWrench,
+    JaxSerialReactionWrench,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -190,10 +208,12 @@ class JaxSerialModel(
         initial_state: JaxSerialState,
         *,
         link: int,
+        point: tuple[float, float] = (0.0, 0.0),
     ) -> JaxSerialMotion:
-        """Returns the motion of the mount or a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount. The acceleration of
-        each time step is the integration scheme's mean over the time step."""
+        """Returns the motion of a point on the mount or a link over the simulated
+        inputs. Link 0 is the mount and link k is the k-th link from the mount. The
+        point is given in the frame of the link, in m. The acceleration of each time
+        step is the integration scheme's mean over the time step."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -202,6 +222,7 @@ class JaxSerialModel(
             chain=self._chain,
             integration_scheme=self.integration_scheme,
             link=link,
+            point=tuple(point),
         )
 
     def joint_wrenches(
@@ -228,6 +249,60 @@ class JaxSerialModel(
             chain=self._chain,
             integration_scheme=self.integration_scheme,
             joint=joint,
+        )
+
+    def split(
+        self,
+        *,
+        joint: int,
+        joint_wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence],
+        mount_motion: SerialMotionProvider[JaxSerialMotion],
+    ) -> JaxSerialSplit:
+        """Splits the chain at a joint into a lower and an upper part, which are
+        simulated separately. The mount of the upper part is at the joint, with the
+        angle of the link before the joint.
+
+        Args:
+            joint: The first joint of the upper part. Joint 0 attaches the first link to
+                the mount, so the joint is between 1 and the last joint.
+            joint_wrench: Provides the wrench that the lower part exerts on the upper
+                part at the joint, as `joint_wrenches(joint=joint)` returns it. Its
+                reaction acts on the lower part.
+            mount_motion: Provides the motion of the mount of the upper part, as
+                `motion(link=joint, point=split.mount_point)` returns it.
+        """
+        assert 0 < joint < len(self.links), (
+            f"The split joint must have a joint before it. Expected 1 to "
+            f"{len(self.links) - 1}, found {joint}."
+        )
+
+        origin = self.links[joint].joint.origin
+        mount_point = PlanarPoint.of(x=origin.x, y=origin.y)
+        first_upper_link = self.links[joint]
+
+        return JaxSerialSplit(
+            lower=replace(
+                self,
+                links=self.links[:joint],
+                tip_wrench=JaxSerialProvidedTipWrench.create(
+                    JaxSerialReactionWrench(joint_wrench),
+                    point=mount_point,
+                ),
+            ),
+            upper=replace(
+                self,
+                mount=JaxSerialMovingMount.create(motion=mount_motion),
+                links=(
+                    replace(
+                        first_upper_link,
+                        joint=first_upper_link.joint.relocated(
+                            PlanarPose.of(angle=origin.angle)
+                        ),
+                    ),
+                    *self.links[joint + 1 :],
+                ),
+            ),
+            mount_point=mount_point,
         )
 
     @property
@@ -317,7 +392,7 @@ def integrated_chain(
     )
 
 
-@jax.jit(static_argnames=("chain", "integration_scheme", "link"))
+@jax.jit(static_argnames=("chain", "integration_scheme", "link", "point"))
 def motion_of(
     integration: Integration,
     mount: Frame,
@@ -325,14 +400,16 @@ def motion_of(
     chain: JaxSerialChain,
     integration_scheme: JaxSerialIntegrationScheme,
     link: int,
+    point: tuple[float, float],
 ) -> JaxSerialMotion:
-    motion = mount_and_link_frames(
+    link_frame = mount_and_link_frames(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
         velocities=per_coordinate(integration.velocities),
         accelerations=per_coordinate(integration.accelerations),
     )[link]
+    motion = offset_by(link_frame, offset=point)
 
     return JaxSerialMotion(
         x=initial_value(motion.x),

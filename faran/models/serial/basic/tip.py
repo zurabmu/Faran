@@ -138,3 +138,17 @@ class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
             force_y=wrenches.force_y()[:horizon],
             moment=wrenches.moment()[:horizon],
         )
+
+
+@dataclass(frozen=True)
+class NumPySerialReactionWrench(SerialTipWrenchProvider[NumPySerialWrenchSequence]):
+    provider: SerialTipWrenchProvider[NumPySerialWrenchSequence]
+
+    def __call__(self) -> NumPySerialWrenchSequence:
+        wrenches = self.provider()
+
+        return NumPySerialWrenchSequence.create(
+            force_x=-wrenches.force_x(),
+            force_y=-wrenches.force_y(),
+            moment=-wrenches.moment(),
+        )

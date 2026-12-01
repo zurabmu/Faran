@@ -148,3 +148,17 @@ class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
             force_y=wrenches.force_y_array[:horizon],
             moment=wrenches.moment_array[:horizon],
         )
+
+
+@dataclass(frozen=True)
+class JaxSerialReactionWrench(SerialTipWrenchProvider[JaxSerialWrenchSequence]):
+    provider: SerialTipWrenchProvider[JaxSerialWrenchSequence]
+
+    def __call__(self) -> JaxSerialWrenchSequence:
+        wrenches = self.provider()
+
+        return JaxSerialWrenchSequence(
+            force_x_array=-wrenches.force_x_array,
+            force_y_array=-wrenches.force_y_array,
+            moment_array=-wrenches.moment_array,
+        )

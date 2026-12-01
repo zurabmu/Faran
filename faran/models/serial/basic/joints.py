@@ -1,5 +1,5 @@
 from typing import Final, Protocol
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from faran.types import PlanarPose, PlanarPoint
 from faran.models.serial.basic.frames import RolloutValues, Frame, slid_along
@@ -15,6 +15,10 @@ class NumPySerialJoint(Protocol):
     def origin(self) -> PlanarPose:
         """Pose of the link relative to its parent's link frame when the joint position
         is zero."""
+        ...
+
+    def relocated(self, origin: PlanarPose) -> "NumPySerialJoint":
+        """Returns the same joint with another origin."""
         ...
 
     @property
@@ -72,6 +76,9 @@ class NumPySerialRevoluteJoint(NumPySerialJoint):
     def origin(self) -> PlanarPose:
         return self._origin
 
+    def relocated(self, origin: PlanarPose) -> "NumPySerialRevoluteJoint":
+        return replace(self, _origin=origin)
+
     @property
     def effort_limits(self) -> tuple[float, float]:
         return self._effort_limits
@@ -125,6 +132,9 @@ class NumPySerialPrismaticJoint(NumPySerialJoint):
     @property
     def origin(self) -> PlanarPose:
         return self._origin
+
+    def relocated(self, origin: PlanarPose) -> "NumPySerialPrismaticJoint":
+        return replace(self, _origin=origin)
 
     @property
     def effort_limits(self) -> tuple[float, float]:

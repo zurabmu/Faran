@@ -292,10 +292,16 @@ class SerialModel[
         ...
 
     def motion(
-        self, inputs: InputSequenceT, initial_state: StateT, *, link: int
+        self,
+        inputs: InputSequenceT,
+        initial_state: StateT,
+        *,
+        link: int,
+        point: tuple[float, float] = (0.0, 0.0),
     ) -> MotionT:
-        """Returns the motion of the mount or a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount."""
+        """Returns the motion of a point on the mount or a link over the simulated
+        inputs. Link 0 is the mount and link k is the k-th link from the mount. The
+        point is given in the frame of the link, in m."""
         ...
 
     def joint_wrenches(
