@@ -18,8 +18,7 @@ import jax.numpy as jnp
 class JaxClippedSampler[InputSequenceT, BatchT: JaxControlInputBatch](
     JaxSampler[InputSequenceT, BatchT]
 ):
-    """Clips the samples of another sampler to the limits of each input, so that the
-    samples, and every weighted average of them, stay within the limits."""
+    """Clips the samples of another sampler to the limits of each input."""
 
     inner: JaxSampler[InputSequenceT, BatchT]
     lower: Float[JaxArray, " D_u"]

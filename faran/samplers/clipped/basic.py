@@ -17,8 +17,7 @@ import numpy as np
 class NumPyClippedSampler[InputSequenceT, BatchT: NumPyControlInputBatch](
     NumPySampler[InputSequenceT, BatchT]
 ):
-    """Clips the samples of another sampler to the limits of each input, so that the
-    samples, and every weighted average of them, stay within the limits."""
+    """Clips the samples of another sampler to the limits of each input."""
 
     inner: NumPySampler[InputSequenceT, BatchT]
     lower: Float[Array, " D_u"]
