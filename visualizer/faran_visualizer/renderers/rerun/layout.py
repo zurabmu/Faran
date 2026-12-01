@@ -84,6 +84,6 @@ def chart_view(
 ) -> rrb.TimeSeriesView:
     return rrb.TimeSeriesView(
         origin=f"/{entities.chart(chart.id)}",
-        name=f"{chart.title} · {axis_label(chart)}",
+        name=axis_label(chart),
         background=rrb.archetypes.PlotBackground(color=tuple(background)),
     )
