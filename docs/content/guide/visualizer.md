@@ -213,7 +213,7 @@ description = VisualizationDescription(
 )
 ```
 
-`Plot.Chart` shows several plots in one chart with one y axis.
+`Plot.Chart` shows several plots in one chart with one y axis. `Plot.Group` shows several plots under one name, and each plot of the group keeps a y axis of its own.
 
 `MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames hold the samples of the added plots:
 

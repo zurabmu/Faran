@@ -56,6 +56,11 @@ class Visualization:
         rendered together."""
         return self._chart_of(line.label).id
 
+    def group_of(self, *, line: Plot.Line) -> str | None:
+        """Returns the name of the group that the plot of the line is shown in, or None
+        when the plot is outside a group."""
+        return self._chart_of(line.label).group
+
     def plot_line_names(self) -> list[str]:
         """Returns the legend names of every plot line, sorted."""
         return sorted(line.name for chart in self.data.charts for line in chart.lines)

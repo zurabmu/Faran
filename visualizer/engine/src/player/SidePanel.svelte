@@ -2,6 +2,7 @@
     import uPlotStyles from "uplot/dist/uPlot.min.css?raw";
     import type { Chart, Frame, Row } from "@engine/data";
     import ChartFigure from "@engine/player/ChartFigure.svelte";
+    import { groupStartedBy } from "@engine/player/charts";
     import { format } from "@engine/player/format";
 
     let { rows, charts, frames, index, seek }: { rows: readonly Row[]; charts: readonly Chart[]; frames: readonly Frame[]; index: number; seek: (index: number) => void } = $props();
@@ -26,6 +27,10 @@
         </tbody>
     </table>
     {#each charts as chart, chartIndex (chart.id)}
+        {@const group = groupStartedBy(charts, chartIndex)}
+        {#if group !== undefined}
+            <h3>{group}</h3>
+        {/if}
         <ChartFigure {chart} {chartIndex} {frames} {index} {seek} />
     {/each}
 </aside>
@@ -50,6 +55,14 @@
 
     td {
         padding: 0.15rem 0;
+    }
+
+    h3 {
+        margin: 0.3rem 0 -0.4rem;
+        padding-top: 0.6rem;
+        border-top: 1px solid var(--rule);
+        font-size: 13px;
+        font-weight: 600;
     }
 
     td:first-child {

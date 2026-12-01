@@ -53,6 +53,18 @@ class Plot:
         unit: str | None = None
         scale: Types.Scale = "linear"
 
+    @dataclass(kw_only=True, frozen=True, eq=False)
+    class Group:
+        """Plots shown together under one name, each with a y axis of its own.
+
+        Attributes:
+            name: The name shown above the plots of the group.
+            plots: The plots of the group, and charts of several plots.
+        """
+
+        name: str
+        plots: "Sequence[Plot | Plot.Chart]"
+
     @dataclass(frozen=True, eq=False)
     class Line:
         label: str
@@ -101,8 +113,9 @@ class Plot:
         label: str
 
 
-type Plots = Sequence[Plot | Plot.Chart]
-"""Plots shown next to the scene: single plots, and charts of several plots."""
+type Plots = Sequence[Plot | Plot.Chart | Plot.Group]
+"""Plots shown next to the scene: single plots, charts of several plots, and groups of
+plots."""
 
 
 def plots_in(entry: Plot | Plot.Chart) -> Sequence[Plot]:

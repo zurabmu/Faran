@@ -292,6 +292,63 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
     assert visualization.plot_of(line=speed) != visualization.plot_of(line=contouring)
 
 
+async def test_that_the_plots_of_a_group_are_shown_under_the_name_of_the_group(
+    visualize: Visualize,
+) -> None:
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        plots=[
+            Plot.Group(
+                name="Efforts",
+                plots=[
+                    Plot(name="Cart", lines=[cart := Plot.Line(label="Cart")]),
+                    Plot(name="Wrist", lines=[wrist := Plot.Line(label="Wrist")]),
+                ],
+            ),
+            Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")]),
+        ],
+        frames=frames.of(
+            [VisualizationDescription.Frame(lines={cart: 1.0, wrist: 2.0, speed: 3.0})]
+        ),
+    )
+
+    visualization = await visualize.description(description)
+
+    assert visualization.plot_of(line=cart) != visualization.plot_of(line=wrist)
+    assert visualization.group_of(line=cart) == "Efforts"
+    assert visualization.group_of(line=wrist) == "Efforts"
+    assert visualization.group_of(line=speed) is None
+
+
+async def test_that_the_samples_of_a_plot_in_a_group_are_rendered_at_each_step(
+    visualize: Visualize,
+) -> None:
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        plots=[
+            Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")]),
+            Plot.Group(
+                name="Efforts",
+                plots=[
+                    Plot(name="Cart", lines=[cart := Plot.Line(label="Cart")]),
+                    Plot(name="Wrist", lines=[wrist := Plot.Line(label="Wrist")]),
+                ],
+            ),
+        ],
+        frames=frames.of(
+            VisualizationDescription.Frame(
+                lines={speed: 0.0, cart: sample, wrist: -sample}
+            )
+            for sample in [1.0, 2.0]
+        ),
+    )
+
+    visualization = await visualize.description(description)
+
+    assert visualization.samples(of=cart) == approx([1.0, 2.0])
+    assert visualization.samples(of=wrist) == approx([-1.0, -2.0])
+
+
 async def test_that_lines_with_the_same_label_are_different_lines(
     visualize: Visualize,
 ) -> None:

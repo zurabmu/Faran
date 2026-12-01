@@ -148,6 +148,16 @@ export const charts = {
     },
 };
 
+/**
+ * Returns the name of the group that starts with the chart at `index`. Returns undefined when that
+ * chart is outside a group, or when the chart before it is in the same group.
+ */
+export function groupStartedBy(all: readonly Chart[], index: number): string | undefined {
+    const group = all[index]?.group;
+    const continuesGroup = index > 0 && all[index - 1]?.group === group;
+    return continuesGroup ? undefined : group;
+}
+
 function nearestIndex(steps: readonly number[], step: number): number {
     const distances = steps.map((candidate) => Math.abs(candidate - step));
     return distances.indexOf(Math.min(...distances));

@@ -117,6 +117,33 @@ async def test_that_chart_samples_are_the_same_after_saving(
     assert saved.samples(of=limit) == [3.0]
 
 
+async def test_that_the_group_of_a_plot_is_the_same_after_saving(
+    tmp_path: Path,
+) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        plots=[
+            Plot.Group(
+                name="Efforts",
+                plots=[Plot(name="Cart", lines=[cart := Plot.Line(label="Cart")])],
+            ),
+            Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")]),
+        ],
+        frames=frames.of(
+            [VisualizationDescription.Frame(lines={cart: 1.0, speed: 2.0})]
+        ),
+    )
+
+    await visualize(description, key="run")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
+
+    assert saved.group_of(line=cart) == "Efforts"
+    assert saved.group_of(line=speed) is None
+
+
 async def test_that_small_samples_stay_above_zero_after_saving(
     tmp_path: Path,
 ) -> None:
