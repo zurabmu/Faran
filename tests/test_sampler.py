@@ -15,7 +15,7 @@ from numtypes import array
 import numpy as np
 
 from tests.dsl import mppi as data
-from tests.dsl import backends
+from tests.dsl import backends, stubs
 
 
 class ObstacleStateSamplerProvider[StateT, SampleT](Protocol):
@@ -587,3 +587,94 @@ class test_that_halton_spline_works_with_minimum_knot_count:
 
         assert samples.array.shape == expected_shape
         assert np.all(np.isfinite(samples.array)), "All samples should be finite"
+
+
+class test_that_samples_are_clipped_to_the_limits_of_each_input:
+    @staticmethod
+    def cases(sampler, data, types) -> Sequence[tuple]:
+        return [
+            (
+                sampler.clipped(
+                    stubs.Sampler.returns(
+                        data.control_input_batch(
+                            array(
+                                [[[-5.0, 0.5, 5.0], [-3.0, 1.0, 7.0]]],
+                                shape=(T := 1, D_u := 2, M := 3),
+                            )
+                        ),
+                        when_nominal_input_is=(
+                            input_sequence := data.control_input_sequence(
+                                array([[0.0, 1.0]], shape=(T, D_u))
+                            )
+                        ),
+                    ),
+                    limits=[(-1.0, 1.0), (0.0, 2.0)],
+                    to_batch=types.simple.control_input_batch.create,
+                ),
+                input_sequence,
+                expected := array(
+                    [[[-1.0, 0.5, 1.0], [0.0, 1.0, 2.0]]], shape=(T, D_u, M)
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["sampler", "input_sequence", "expected"],
+        numpy=cases(sampler=sampler.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(
+            sampler=sampler.jax, data=data.jax, types=types.jax
+        ),
+    )
+    def test[InputSequenceT](
+        self,
+        sampler: Sampler[InputSequenceT, ControlInputBatch],
+        input_sequence: InputSequenceT,
+        expected: np.ndarray,
+    ) -> None:
+        assert np.array_equal(sampler.sample(around=input_sequence), expected)
+
+
+class test_that_samples_within_the_limits_are_not_changed_by_clipping:
+    @staticmethod
+    def cases(sampler, data, types) -> Sequence[tuple]:
+        def gaussian():
+            return sampler.gaussian(
+                standard_deviation=array([0.1, 0.1], shape=(D_u := 2,)),
+                rollout_count=20,
+                to_batch=types.simple.control_input_batch.create,
+                seed=7,
+            )
+
+        return [
+            (
+                clipped := sampler.clipped(
+                    gaussian(),
+                    limits=[(-100.0, 100.0), (-100.0, 100.0)],
+                    to_batch=types.simple.control_input_batch.create,
+                ),
+                unclipped := gaussian(),
+                input_sequence := data.control_input_sequence(
+                    array(
+                        [[0.0, 1.0], [1.0, 0.0], [0.5, -0.5]], shape=(T := 3, D_u := 2)
+                    )
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["clipped", "unclipped", "input_sequence"],
+        numpy=cases(sampler=sampler.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(
+            sampler=sampler.jax, data=data.jax, types=types.jax
+        ),
+    )
+    def test[InputSequenceT](
+        self,
+        clipped: Sampler[InputSequenceT, ControlInputBatch],
+        unclipped: Sampler[InputSequenceT, ControlInputBatch],
+        input_sequence: InputSequenceT,
+    ) -> None:
+        assert np.allclose(
+            clipped.sample(around=input_sequence),
+            unclipped.sample(around=input_sequence),
+        )
