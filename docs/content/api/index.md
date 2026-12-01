@@ -16,6 +16,7 @@ Factory functions, protocols, and types for every Faran component.
 | [`costs`](costs/index.md) | Cost functions (tracking, safety, comfort, risk) |
 | [`sampler`](sampler/index.md) | Control input samplers (Gaussian, Halton) |
 | [`path`](path/index.md) | Reference path definitions (line, waypoints) |
+| [`trajectory`](trajectory/pose.md) | Trajectories over time (pose) |
 | [`boundary`](boundary/index.md) | Drivable corridor constraints |
 | [`obstacles`](obstacles/index.md) | Obstacle state handling, distance, and sampling |
 | [`predictor`](predictor/index.md) | Obstacle motion prediction |

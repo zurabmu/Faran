@@ -145,6 +145,12 @@ from .paths import (
     JaxLongitudinalPositions as JaxLongitudinalPositions,
     JaxNormals as JaxNormals,
 )
+from .trajectories import (
+    PoseReference as PoseReference,
+    PoseTrajectory as PoseTrajectory,
+    NumPyPoseReference as NumPyPoseReference,
+    JaxPoseReference as JaxPoseReference,
+)
 from .samplers import (
     NumPyControlInputBatchCreator as NumPyControlInputBatchCreator,
     JaxControlInputBatchCreator as JaxControlInputBatchCreator,

@@ -1,0 +1,260 @@
+from typing import Sequence
+
+from faran import PoseReference, PoseTrajectory, trajectory
+
+from numtypes import Array
+
+import numpy as np
+
+from tests.dsl import backends
+
+
+class test_that_velocities_and_accelerations_are_derivatives_of_poses:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.circle(
+                    center=(1.0, 2.0), radius=0.5, period=3.0, phase=0.4, angle=0.2
+                ),
+            ),
+            (
+                trajectory.pose.minimum_jerk(
+                    start=(0.0, 1.0, -0.5), end=(2.0, 0.5, 1.0), duration=3.0
+                ),
+            ),
+            (
+                trajectory.pose.sinusoid(
+                    center=(1.0, 0.0, 0.5),
+                    amplitude=(0.2, 0.1, 0.3),
+                    period=1.5,
+                    phase=0.7,
+                ),
+            ),
+            (
+                trajectory.pose.sum(
+                    [
+                        trajectory.pose.circle(
+                            center=(0.0, 0.0), radius=0.3, period=2.0
+                        ),
+                        trajectory.pose.minimum_jerk(
+                            start=(0.0, 0.0, 0.0), end=(1.0, 0.0, 0.0), duration=3.0
+                        ),
+                    ]
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(self, trajectory: PoseTrajectory[PoseReference]) -> None:
+        times = np.linspace(0.0, 3.0, 601)
+
+        reference = trajectory.query(times)
+
+        assert np.allclose(
+            reference.velocities(),
+            np.gradient(reference.poses(), times, axis=0, edge_order=2),
+            atol=1e-3,
+        )
+        assert np.allclose(
+            reference.accelerations(),
+            np.gradient(reference.velocities(), times, axis=0, edge_order=2),
+            atol=1e-3,
+        )
+
+
+class test_that_constant_trajectory_stays_at_its_pose_at_rest:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.constant((1.0, -2.0, 0.3)),
+                times := np.array([0.0, 1.0, 5.0]),
+                expected_poses := np.array([[1.0, -2.0, 0.3]] * 3),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory", "times", "expected_poses"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PoseTrajectory[PoseReference],
+        times: Array,
+        expected_poses: Array,
+    ) -> None:
+        reference = trajectory.query(times)
+
+        assert np.allclose(reference.poses(), expected_poses)
+        assert np.allclose(reference.velocities(), 0.0)
+        assert np.allclose(reference.accelerations(), 0.0)
+
+
+class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.circle(
+                    center=(1.0, 2.0), radius=0.5, period=4.0, angle=0.3
+                ),
+                # A quarter of the period apart
+                times := np.array([0.0, 1.0, 2.0, 3.0]),
+                expected_poses := np.array(
+                    [[1.5, 2.0, 0.3], [1.0, 2.5, 0.3], [0.5, 2.0, 0.3], [1.0, 1.5, 0.3]]
+                ),
+            ),
+            (
+                trajectory.pose.circle(
+                    center=(0.0, 0.0), radius=2.0, period=8.0, phase=np.pi / 2
+                ),
+                times := np.array([0.0, 2.0]),
+                expected_poses := np.array([[0.0, 2.0, 0.0], [-2.0, 0.0, 0.0]]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory", "times", "expected_poses"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PoseTrajectory[PoseReference],
+        times: Array,
+        expected_poses: Array,
+    ) -> None:
+        assert np.allclose(trajectory.query(times).poses(), expected_poses)
+
+
+class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.minimum_jerk(
+                    start=(0.0, 1.0, 0.0),
+                    end=(2.0, 0.0, 1.0),
+                    start_time=1.0,
+                    duration=2.0,
+                ),
+                # Before, at the start of, halfway through, at the end of and after
+                # the motion
+                times := np.array([0.0, 1.0, 2.0, 3.0, 4.0]),
+                expected_poses := np.array(
+                    [
+                        [0.0, 1.0, 0.0],
+                        [0.0, 1.0, 0.0],
+                        [1.0, 0.5, 0.5],
+                        [2.0, 0.0, 1.0],
+                        [2.0, 0.0, 1.0],
+                    ]
+                ),
+                at_rest := np.array([True, True, False, True, True]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory", "times", "expected_poses", "at_rest"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PoseTrajectory[PoseReference],
+        times: Array,
+        expected_poses: Array,
+        at_rest: Array,
+    ) -> None:
+        reference = trajectory.query(times)
+
+        assert np.allclose(reference.poses(), expected_poses)
+        assert np.allclose(reference.velocities()[at_rest], 0.0)
+        assert np.allclose(reference.accelerations()[at_rest], 0.0)
+
+
+class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.sinusoid(
+                    center=(1.0, 0.0, 0.5), amplitude=(0.2, 0.1, 0.3), period=2.0
+                ),
+                times := np.array([0.0, 0.5, 1.0, 1.5]),
+                expected_poses := np.array(
+                    [
+                        [1.0, 0.0, 0.5],
+                        [1.2, 0.1, 0.8],
+                        [1.0, 0.0, 0.5],
+                        [0.8, -0.1, 0.2],
+                    ]
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory", "times", "expected_poses"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PoseTrajectory[PoseReference],
+        times: Array,
+        expected_poses: Array,
+    ) -> None:
+        assert np.allclose(trajectory.query(times).poses(), expected_poses)
+
+
+class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.pose.sum(
+                    [
+                        trajectory.pose.constant((1.0, 2.0, 0.3)),
+                        trajectory.pose.circle(
+                            center=(0.0, 0.0), radius=1.0, period=2 * np.pi
+                        ),
+                    ]
+                ),
+                # A quarter of the period of the circle, which moves at 1 m/s
+                times := np.array([np.pi / 2]),
+                expected_poses := np.array([[1.0, 3.0, 0.3]]),
+                expected_velocities := np.array([[-1.0, 0.0, 0.0]]),
+                expected_accelerations := np.array([[0.0, -1.0, 0.0]]),
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "trajectory",
+            "times",
+            "expected_poses",
+            "expected_velocities",
+            "expected_accelerations",
+        ],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PoseTrajectory[PoseReference],
+        times: Array,
+        expected_poses: Array,
+        expected_velocities: Array,
+        expected_accelerations: Array,
+    ) -> None:
+        reference = trajectory.query(times)
+
+        assert np.allclose(reference.poses(), expected_poses)
+        assert np.allclose(reference.velocities(), expected_velocities)
+        assert np.allclose(reference.accelerations(), expected_accelerations)

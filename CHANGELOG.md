@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CanvasRenderer(buffered_frames=...)` sets how many of the latest frames a live viewer keeps for a browser that has not received them yet.
 - `CanvasRenderer.page(visualization)` returns an HTML page that plays a canvas visualization, and `faran-visualizer export` exports each visualization file as such a page. By default the canvas engine is included in each page. A page made with `engine=engine.linked(url=...)`, or exported with `--engine-url`, loads the engine from that URL. `CanvasRenderer.save_engine(directory)` and `faran-visualizer engine` save the engine file.
 - `CanvasRenderer.page(visualization, controls=False)` and `faran-visualizer export --no-controls` export a page without player controls. A website that shows an exported page in a frame can control the playback of the page with messages, which the visualizer guide describes.
+- `trajectory.pose` in `faran.numpy` and `faran.jax`, with trajectories of planar poses over time: `constant`, `circle`, `minimum_jerk`, `sinusoid` and `sum`. Querying a pose trajectory at given times returns a `PoseReference` with the poses, velocities and accelerations.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 
 ### Changed
