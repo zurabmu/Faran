@@ -61,8 +61,8 @@ importers:
         version: 0.180.0
     devDependencies:
       '@rerun-io/web-viewer':
-        specifier: 0.43.2
-        version: 0.43.2
+        specifier: 0.44.0
+        version: 0.44.0
       '@resvg/resvg-js':
         specifier: ^2.6.2
         version: 2.6.2
@@ -328,8 +328,8 @@ packages:
   '@marijn/find-cluster-break@1.0.4':
     resolution: {integrity: sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ==}
 
-  '@rerun-io/web-viewer@0.43.2':
-    resolution: {integrity: sha512-5CjqPuT9i0UA8oQlJnInDrBJ+qG+L2i4nIhOxnFr7WmpqTAwM4Ew0LbFyoAwjyEiKBZa0tZNl0ymjYjrexuDzA==}
+  '@rerun-io/web-viewer@0.44.0':
+    resolution: {integrity: sha512-7qWL9qBsSLA1RYvIuY/jybAYRk0+iNeK5WGp2+SgUYFxNJHcBWDvaen+lAfaCS30fIEwypEv5ME9hOM807bOMg==}
 
   '@resvg/resvg-js-android-arm-eabi@2.6.2':
     resolution: {integrity: sha512-FrJibrAk6v29eabIPgcTUMPXiEz8ssrAk7TXxsiZzww9UTQ1Z5KAbFJs+Z0Ez+VZTYgnE5IQJqBcoSiMebtPHA==}
@@ -1080,7 +1080,7 @@ snapshots:
 
   '@marijn/find-cluster-break@1.0.4': {}
 
-  '@rerun-io/web-viewer@0.43.2':
+  '@rerun-io/web-viewer@0.44.0':
     dependencies:
       '@bufbuild/protobuf': 2.17.0
 
