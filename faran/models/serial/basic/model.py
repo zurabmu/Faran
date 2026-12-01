@@ -1,7 +1,7 @@
 from typing import Sequence
 from dataclasses import dataclass
 
-from faran.types import Array, NumPyControlInputBatch, SerialModel
+from faran.types import Array, NumPyControlInputBatch, SerialModel, PlanarPoint
 from faran.states import NumPySimpleControlInputBatch
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
 from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
@@ -21,6 +21,10 @@ from faran.models.serial.basic.kinematics import mount_and_link_frames
 from faran.models.serial.basic.momentum import NumPySerialMomentum, momentum_of
 from faran.models.serial.basic.mount import NumPySerialMotion
 from faran.models.serial.basic.pose import NumPySerialPoses, poses_of
+from faran.models.serial.basic.velocity import (
+    NumPySerialVelocities,
+    velocities_of,
+)
 from faran.models.serial.basic.spatial import wrench_at, Wrench
 from faran.models.serial.basic.states import (
     NumPySerialState,
@@ -113,9 +117,16 @@ class NumPySerialModel(
     ) -> NumPySerialStateSequence:
         return self.simulate(NumPySimpleControlInputBatch.of(inputs), state).rollout(0)
 
-    def pose(self, states: NumPySerialStateBatch, *, link: int) -> NumPySerialPoses:
-        """Returns the pose of the mount or a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount."""
+    def pose(
+        self,
+        states: NumPySerialStateBatch,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> NumPySerialPoses:
+        """Returns the pose of a point on the mount or a link after each time step. Link
+        0 is the mount and link k is the k-th link from the mount. The point is given
+        in the frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -124,6 +135,29 @@ class NumPySerialModel(
             positions=per_coordinate(states.positions()),
             mount=self._mount_frames(horizon=states.horizon).step_ends,
             link=link,
+            point=point,
+        )
+
+    def velocity(
+        self,
+        states: NumPySerialStateBatch,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> NumPySerialVelocities:
+        """Returns the velocity of a point on the mount or a link after each time step,
+        in the world frame. Link 0 is the mount and link k is the k-th link from the
+        mount. The point is given in the frame of the link, in m."""
+        self._assert_is_link(link)
+        self._assert_matches(states)
+
+        return velocities_of(
+            chain=self._chain,
+            positions=per_coordinate(states.positions()),
+            velocities=per_coordinate(states.velocities()),
+            mount=self._mount_frames(horizon=states.horizon).step_ends,
+            link=link,
+            point=point,
         )
 
     def energy(self, states: NumPySerialStateBatch) -> NumPySerialEnergy:

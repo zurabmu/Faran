@@ -41,3 +41,18 @@ class LagCost[InputBatchT, StateBatchT, ErrorT = Error](Protocol):
     def error(self, *, states: StateBatchT) -> ErrorT:
         """Computes the lag error for the given states."""
         ...
+
+
+class PoseReferenceProvider[PoseReferenceT](Protocol):
+    def __call__(self) -> PoseReferenceT:
+        """Returns the reference of a frame for each time step of the planning horizon,
+        for the state after the time step."""
+        ...
+
+
+class StoredPoseReference[PoseReferenceT](
+    PoseReferenceProvider[PoseReferenceT], Protocol
+):
+    def replace(self, reference: PoseReferenceT) -> None:
+        """Stores the reference that later calls provide."""
+        ...

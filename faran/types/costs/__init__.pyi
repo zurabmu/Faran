@@ -5,18 +5,22 @@ from .common import (
     TrajectoryPreferenceProvider as TrajectoryPreferenceProvider,
     ContouringCost as ContouringCost,
     LagCost as LagCost,
+    PoseReferenceProvider as PoseReferenceProvider,
+    StoredPoseReference as StoredPoseReference,
 )
 from .basic import (
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,
     NumPyPathVelocityExtractor as NumPyPathVelocityExtractor,
     NumPyPositionExtractor as NumPyPositionExtractor,
     NumPyHeadingExtractor as NumPyHeadingExtractor,
+    NumPyPlanarFrameExtractor as NumPyPlanarFrameExtractor,
 )
 from .accelerated import (
     JaxPathParameterExtractor as JaxPathParameterExtractor,
     JaxPathVelocityExtractor as JaxPathVelocityExtractor,
     JaxPositionExtractor as JaxPositionExtractor,
     JaxHeadingExtractor as JaxHeadingExtractor,
+    JaxPlanarFrameExtractor as JaxPlanarFrameExtractor,
 )
 from .combined import (
     CostSumFunction as CostSumFunction,

@@ -10,6 +10,7 @@ from faran import (
     MetricRegistry,
     EnergyMetric,
     MomentumMetric,
+    PlanarPoint,
 )
 from faran.types import EnergyModel, MomentumModel
 
@@ -2014,3 +2015,102 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                 initial_state=initial_state,
             ),
         )
+
+
+class test_that_point_on_link_moves_with_link:
+    @staticmethod
+    def cases(serial_types, serial) -> Sequence[tuple]:
+        def states_of(*, positions: list[float], velocities: list[float]):
+            return serial_types.state_sequence.of_states(
+                [
+                    serial_types.state.create(
+                        positions=np.array(positions), velocities=np.array(velocities)
+                    )
+                ]
+            ).batched()
+
+        pendulum = serial.chain_on_fixed_mount(
+            links=serial.triple_pendulum_links()[:1],
+            gravity=9.81,
+            time_step_size=0.01,
+            substep_count=1,
+        )
+        cart_pendulum = serial.chain_on_rail(
+            links=serial.triple_pendulum_links()[:1],
+            cart_mass=3.0,
+            gravity=9.81,
+            time_step_size=0.01,
+            substep_count=1,
+        )
+
+        return [
+            (
+                model := pendulum,
+                states := states_of(positions=[0.0], velocities=[2.0]),
+                link := 1,
+                point := PlanarPoint.of(x=0.6, y=0.0),
+                expected_pose := np.array([0.6, 0.0, 0.0]),
+                # The point moves perpendicular to the link, at 0.6 m * 2 rad/s
+                expected_velocity := np.array([0.0, 1.2, 2.0]),
+            ),
+            (
+                model := pendulum,
+                states := states_of(positions=[np.pi / 2], velocities=[2.0]),
+                link := 1,
+                point := PlanarPoint.of(x=0.6, y=0.1),
+                expected_pose := np.array([-0.1, 0.6, np.pi / 2]),
+                expected_velocity := np.array([-1.2, -0.2, 2.0]),
+            ),
+            (
+                model := cart_pendulum,
+                # The cart is at x = 2 m and moves at 0.5 m/s
+                states := states_of(positions=[2.0, 0.0], velocities=[0.5, 2.0]),
+                link := 2,
+                point := PlanarPoint.of(x=0.6, y=0.0),
+                expected_pose := np.array([2.6, 0.0, 0.0]),
+                expected_velocity := np.array([0.5, 1.2, 2.0]),
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "model",
+            "states",
+            "link",
+            "point",
+            "expected_pose",
+            "expected_velocity",
+        ],
+        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
+        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT,
+        WrenchSequenceT,
+    ](
+        self,
+        model: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        states: StateBatchT,
+        link: int,
+        point: PlanarPoint,
+        expected_pose: Array,
+        expected_velocity: Array,
+    ) -> None:
+        pose = model.pose(states, link=link, point=point)
+        velocity = model.velocity(states, link=link, point=point)
+
+        assert np.allclose(np.asarray(pose)[0, :, 0], expected_pose)
+        assert np.allclose(np.asarray(velocity)[0, :, 0], expected_velocity)

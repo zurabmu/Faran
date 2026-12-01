@@ -1,6 +1,7 @@
 from typing import Final
 
 from faran.states.augmented import extract as augmented_extract
+from faran.models import NumPySerialFrameExtractor
 from faran.states.planar import (
     NumPyPlanarPositionExtractor,
     NumPyPlanarHeadingExtractor,
@@ -22,3 +23,8 @@ class extract:
         obstacle_positions: Final = NumPyPlanarObstaclePositionExtractor
         sampled_obstacle_positions: Final = NumPySampledPlanarObstaclePositionExtractor
         sampled_obstacle_headings: Final = NumPySampledPlanarObstacleHeadingExtractor
+
+    class serial:
+        """Extractors for the states of serial chains."""
+
+        frame: Final = NumPySerialFrameExtractor.create

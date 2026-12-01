@@ -20,6 +20,8 @@ from faran.types import (
     CostFunction as CostFunction,
     JaxPathParameters,
     JaxReferencePoints,
+    JaxPlanarPoseReference,
+    JaxPlanarPoseComponents,
     JaxPositions,
     JaxSimplePositions,
     JaxHeadings,
@@ -158,6 +160,7 @@ class types:
     ]
     type SampledPlanarObstaclePoses = JaxSampledPlanarObstaclePoses
     type PlanarObstaclePoses = JaxPlanarObstaclePoses
+    type PlanarPoseReference = JaxPlanarPoseReference
     type PlanarObstaclePosesForTimeStep = JaxPlanarObstaclePosesForTimeStep
     type PlanarObstaclePositions = JaxPlanarObstaclePositions
     type PlanarObstaclePositionsForTimeStep = JaxPlanarObstaclePositionsForTimeStep
@@ -193,6 +196,8 @@ class types:
 
     path_parameters: Final = JaxPathParameters.create
     reference_points: Final = JaxReferencePoints.create
+    planar_pose_reference: Final = JaxPlanarPoseReference.create
+    planar_pose_components: Final = JaxPlanarPoseComponents.wrap
     positions: Final = JaxSimplePositions.create
     headings: Final = JaxHeadings.create
     lateral_positions: Final = JaxLateralPositions.create

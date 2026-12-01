@@ -8,6 +8,7 @@ from .basic import (
     NumPySerialStateBatch as NumPySerialStateBatch,
     NumPySerialControlInputSequence as NumPySerialControlInputSequence,
     NumPySerialPoses as NumPySerialPoses,
+    NumPySerialVelocities as NumPySerialVelocities,
     NumPySerialEnergy as NumPySerialEnergy,
     NumPySerialMomentum as NumPySerialMomentum,
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
@@ -24,6 +25,7 @@ from .basic import (
     NumPySerialIntegrationScheme as NumPySerialIntegrationScheme,
     NumPySerialSemiImplicitEuler as NumPySerialSemiImplicitEuler,
     NumPySerialModel as NumPySerialModel,
+    NumPySerialFrameExtractor as NumPySerialFrameExtractor,
 )
 from .accelerated import (
     JaxSerialLink as JaxSerialLink,
@@ -35,6 +37,7 @@ from .accelerated import (
     JaxSerialStateBatch as JaxSerialStateBatch,
     JaxSerialControlInputSequence as JaxSerialControlInputSequence,
     JaxSerialPoses as JaxSerialPoses,
+    JaxSerialVelocities as JaxSerialVelocities,
     JaxSerialEnergy as JaxSerialEnergy,
     JaxSerialMomentum as JaxSerialMomentum,
     JaxSerialWrenchSequence as JaxSerialWrenchSequence,
@@ -51,4 +54,5 @@ from .accelerated import (
     JaxSerialIntegrationScheme as JaxSerialIntegrationScheme,
     JaxSerialSemiImplicitEuler as JaxSerialSemiImplicitEuler,
     JaxSerialModel as JaxSerialModel,
+    JaxSerialFrameExtractor as JaxSerialFrameExtractor,
 )

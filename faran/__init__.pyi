@@ -90,6 +90,8 @@ from .types import (
     TrajectoryPreferenceProvider as TrajectoryPreferenceProvider,
     ContouringCost as ContouringCost,
     LagCost as LagCost,
+    PoseReferenceProvider as PoseReferenceProvider,
+    StoredPoseReference as StoredPoseReference,
     EstimatedObstacleStates as EstimatedObstacleStates,
     InputAssumptionProvider as InputAssumptionProvider,
     ObstacleModel as ObstacleModel,

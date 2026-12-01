@@ -28,3 +28,15 @@ class NumPyHeadingExtractor[StateBatchT](Protocol):
     def __call__(self, states: StateBatchT, /) -> NumPyHeadings:
         """Extracts heading angles from a batch of states."""
         ...
+
+
+class NumPyPlanarFrameExtractor[StateBatchT](Protocol):
+    def poses(self, states: StateBatchT, /) -> Float[Array, "T 3 M"]:
+        """Extracts the poses [x, y, angle] of a planar frame from a batch of states, in
+        m and rad."""
+        ...
+
+    def velocities(self, states: StateBatchT, /) -> Float[Array, "T 3 M"]:
+        """Extracts the velocities [x, y, angular] of a planar frame from a batch of
+        states, in m/s and rad/s."""
+        ...

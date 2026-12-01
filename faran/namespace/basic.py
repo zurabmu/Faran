@@ -20,6 +20,8 @@ from faran.types import (
     CostFunction as CostFunction,
     NumPyPathParameters,
     NumPyReferencePoints,
+    NumPyPlanarPoseReference,
+    NumPyPlanarPoseComponents,
     NumPyPositions,
     NumPySimplePositions,
     NumPyHeadings,
@@ -158,6 +160,7 @@ class types:
     ]
     type SampledPlanarObstaclePoses = NumPySampledPlanarObstaclePoses
     type PlanarObstaclePoses = NumPyPlanarObstaclePoses
+    type PlanarPoseReference = NumPyPlanarPoseReference
     type PlanarObstaclePosesForTimeStep = NumPyPlanarObstaclePosesForTimeStep
     type PlanarObstaclePositions = NumPyPlanarObstaclePositions
     type PlanarObstaclePositionsForTimeStep = NumPyPlanarObstaclePositionsForTimeStep
@@ -193,6 +196,8 @@ class types:
 
     path_parameters: Final = NumPyPathParameters
     reference_points: Final = NumPyReferencePoints.create
+    planar_pose_reference: Final = NumPyPlanarPoseReference.create
+    planar_pose_components: Final = NumPyPlanarPoseComponents.wrap
     positions: Final = NumPySimplePositions.create
     headings: Final = NumPyHeadings.create
     lateral_positions: Final = NumPyLateralPositions.create

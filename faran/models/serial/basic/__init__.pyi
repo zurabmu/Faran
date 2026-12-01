@@ -34,6 +34,9 @@ from .tip import (
 from .pose import (
     NumPySerialPoses as NumPySerialPoses,
 )
+from .velocity import (
+    NumPySerialVelocities as NumPySerialVelocities,
+)
 from .energy import (
     NumPySerialEnergy as NumPySerialEnergy,
 )
@@ -42,4 +45,7 @@ from .momentum import (
 )
 from .model import (
     NumPySerialModel as NumPySerialModel,
+)
+from .extractor import (
+    NumPySerialFrameExtractor as NumPySerialFrameExtractor,
 )

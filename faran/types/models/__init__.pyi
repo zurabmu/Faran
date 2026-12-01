@@ -44,6 +44,7 @@ from .serial import (
     SerialStoredTipWrench as SerialStoredTipWrench,
     SerialStoredMotion as SerialStoredMotion,
     SerialPoses as SerialPoses,
+    SerialVelocities as SerialVelocities,
     SerialEnergy as SerialEnergy,
     SerialMomentum as SerialMomentum,
     EnergyModel as EnergyModel,

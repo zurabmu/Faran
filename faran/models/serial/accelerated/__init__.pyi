@@ -34,6 +34,9 @@ from .tip import (
 from .pose import (
     JaxSerialPoses as JaxSerialPoses,
 )
+from .velocity import (
+    JaxSerialVelocities as JaxSerialVelocities,
+)
 from .energy import (
     JaxSerialEnergy as JaxSerialEnergy,
 )
@@ -42,4 +45,7 @@ from .momentum import (
 )
 from .model import (
     JaxSerialModel as JaxSerialModel,
+)
+from .extractor import (
+    JaxSerialFrameExtractor as JaxSerialFrameExtractor,
 )

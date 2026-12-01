@@ -1,12 +1,14 @@
 from faran import types
 
-from numtypes import shape_of
+from jaxtyping import Float
+from numtypes import Array, shape_of
 
 import numpy as np
 from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
+    from jaxtyping import Array as JaxArray
     import jax.numpy as jnp
 
 
@@ -21,7 +23,29 @@ type JaxCosts = types.jax.Costs
 type JaxCostFunction = types.jax.CostFunction
 
 
+class NumPyStateFrame:
+    def poses(self, states: NumPyStateBatch, /) -> Float[Array, "T 3 M"]:
+        return np.asarray(states)[:, :3]
+
+    def velocities(self, states: NumPyStateBatch, /) -> Float[Array, "T 3 M"]:
+        return np.asarray(states)[:, 3:6]
+
+
+class JaxStateFrame:
+    def poses(self, states: JaxStateBatch, /) -> 'Float[JaxArray, "T 3 M"]':
+        return states.array[:, :3]
+
+    def velocities(self, states: JaxStateBatch, /) -> 'Float[JaxArray, "T 3 M"]':
+        return states.array[:, 3:6]
+
+
 class numpy:
+    @staticmethod
+    def frame_of_states() -> NumPyStateFrame:
+        """Extractor that reads a planar frame from states laid out as
+        [x, y, angle, velocity x, velocity y, angular velocity]."""
+        return NumPyStateFrame()
+
     @staticmethod
     def energy() -> NumPyCostFunction:
         """Cost function that penalizes control energy: cost = sum(u^2)."""
@@ -53,6 +77,12 @@ class numpy:
 
 
 class jax:
+    @staticmethod
+    def frame_of_states() -> JaxStateFrame:
+        """Extractor that reads a planar frame from states laid out as
+        [x, y, angle, velocity x, velocity y, angular velocity]."""
+        return JaxStateFrame()
+
     @staticmethod
     def energy() -> JaxCostFunction:
         """Cost function that penalizes control energy: cost = sum(u^2)."""
