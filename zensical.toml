@@ -79,6 +79,7 @@ nav = [
             "api/sampler/index.md",
             { "Gaussian" = "api/sampler/gaussian.md" },
             { "Halton Spline" = "api/sampler/halton.md" },
+            { "Clipped" = "api/sampler/clipped.md" },
         ] },
         { "Costs" = [
             "api/costs/index.md",
