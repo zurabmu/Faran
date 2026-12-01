@@ -8,25 +8,36 @@ from faran_visualizer.visualization import Visualization
 
 
 def view(visualizations: Sequence[Visualization], *, in_browser: bool) -> None:
-    """Opens the visualizations in the Rerun viewer and returns when it closes."""
+    """Opens the visualizations in a new Rerun viewer and returns when it closes."""
     with TemporaryDirectory() as directory:
         recordings = [
-            write_recording(visualization, index=index, into=Path(directory))
+            save_recording(visualization, index=index, into=Path(directory))
             for index, visualization in enumerate(visualizations)
         ]
         subprocess.run(
             [
-                sys.executable,
-                "-m",
-                "rerun",
+                *rerun(),
                 *(str(recording) for recording in recordings),
-                *(["--web-viewer"] if in_browser else []),
+                *(["--web-viewer"] if in_browser else ["--port", "auto"]),
             ],
             check=True,
         )
 
 
-def write_recording(visualization: Visualization, *, index: int, into: Path) -> Path:
-    recording = into / f"{index}-{visualization.title}.rrd"
-    _ = recording.write_bytes(visualization.contents)
-    return recording
+def save_recording(visualization: Visualization, *, index: int, into: Path) -> Path:
+    streams = into / f"{index}-streams.rrd"
+    _ = streams.write_bytes(visualization.contents)
+    return merge_streams(streams, into=into / f"{index}-{visualization.title}.rrd")
+
+
+def merge_streams(streams: Path, *, into: Path) -> Path:
+    subprocess.run(
+        [*rerun(), "rrd", "merge", str(streams), "-o", str(into)],
+        check=True,
+        capture_output=True,
+    )
+    return into
+
+
+def rerun() -> list[str]:
+    return [sys.executable, "-m", "rerun"]
