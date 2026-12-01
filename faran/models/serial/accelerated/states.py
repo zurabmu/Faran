@@ -87,6 +87,9 @@ class JaxSerialStateSequence(SerialStateSequence, JaxStateSequence):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self._numpy_array
 
+    def step(self, index: int) -> JaxSerialState:
+        return JaxSerialState(self.array[index])
+
     def batched(self) -> "JaxSerialStateBatch":
         return JaxSerialStateBatch.wrap(self.array[..., None])
 

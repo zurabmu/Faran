@@ -78,6 +78,9 @@ class NumPySerialStateSequence(SerialStateSequence, NumPyStateSequence):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
         return self.array
 
+    def step(self, index: int) -> NumPySerialState:
+        return NumPySerialState(self.array[index])
+
     def batched(self) -> "NumPySerialStateBatch":
         return NumPySerialStateBatch.wrap(self.array[..., None])
 
