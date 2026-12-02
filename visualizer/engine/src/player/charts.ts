@@ -166,8 +166,8 @@ export interface ChartGroup {
 }
 
 /**
- * Returns the charts grouped by the group of each chart, in their order. Charts of the same group that
- * are not consecutive are in separate groups.
+ * Returns the charts grouped by the group of each chart. The groups, and the charts in each group, are
+ * in the order of `all`. Charts of the same group that are not consecutive are in separate groups.
  */
 export function chartGroupsOf(all: readonly Chart[]): ChartGroup[] {
     const groups: { name: string | undefined; charts: IndexedChart[] }[] = [];
