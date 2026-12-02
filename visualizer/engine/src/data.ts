@@ -96,8 +96,8 @@ export interface ChartLine {
 }
 
 /**
- * A chart of the side panel. Consecutive charts with the same `group` are shown under the name of
- * the group, and `group` is undefined for a chart outside a group.
+ * A chart of the side panel. Consecutive charts with the same `group` are shown below a heading with
+ * the name of the group. `group` is undefined for a chart outside a group.
  */
 export interface Chart {
     readonly id: string;

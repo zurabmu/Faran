@@ -55,11 +55,12 @@ class Plot:
 
     @dataclass(kw_only=True, frozen=True, eq=False)
     class Group:
-        """Plots shown together under one name, each with a y axis of its own.
+        """Plots shown together with separate y axes.
 
         Attributes:
-            name: The name shown above the plots of the group.
-            plots: The plots of the group, and charts of several plots.
+            name: The heading shown above the plots of the group.
+            plots: The plots of the group. Each plot gets a chart of its own, and the
+                plots of a `Plot.Chart` share one chart.
         """
 
         name: str

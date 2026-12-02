@@ -17,9 +17,9 @@ class ChartEntry(NamedTuple):
 
 def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
     """Returns the charts of the plots: a plot gets a chart of its own, and a
-    `Plot.Chart` renders all of its plots in one chart. The charts of the plots in a
-    `Plot.Group` carry the name of the group. Lines and bands without a color of their
-    own take the colors of the theme."""
+    `Plot.Chart` renders all of its plots in one chart. Each chart of a plot in a
+    `Plot.Group` has the name of the group as its `group`. Lines and bands that have
+    no color are drawn in the colors of the theme."""
     return [
         chart_of(entry, chart_id=str(index), group=group, theme=theme)
         for index, (entry, group) in enumerate(chart_entries(plots))

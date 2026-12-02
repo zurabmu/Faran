@@ -149,13 +149,35 @@ export const charts = {
 };
 
 /**
- * Returns the name of the group that starts with the chart at `index`. Returns undefined when that
- * chart is outside a group, or when the chart before it is in the same group.
+ * A chart of the side panel, and the index of the chart in the visualization data.
  */
-export function groupStartedBy(all: readonly Chart[], index: number): string | undefined {
-    const group = all[index]?.group;
-    const continuesGroup = index > 0 && all[index - 1]?.group === group;
-    return continuesGroup ? undefined : group;
+export interface IndexedChart {
+    readonly chart: Chart;
+    readonly chartIndex: number;
+}
+
+/**
+ * Consecutive charts of the side panel with the same group. The name is undefined for charts outside a
+ * group.
+ */
+export interface ChartGroup {
+    readonly name: string | undefined;
+    readonly charts: readonly IndexedChart[];
+}
+
+/**
+ * Returns the charts grouped by the group of each chart, in their order. Charts of the same group that
+ * are not consecutive are in separate groups.
+ */
+export function chartGroupsOf(all: readonly Chart[]): ChartGroup[] {
+    const groups: { name: string | undefined; charts: IndexedChart[] }[] = [];
+    all.forEach((chart, chartIndex) => {
+        const last = groups.at(-1);
+        const continuesGroup = last !== undefined && last.name === chart.group;
+        if (continuesGroup) last.charts.push({ chart, chartIndex });
+        else groups.push({ name: chart.group, charts: [{ chart, chartIndex }] });
+    });
+    return groups;
 }
 
 function nearestIndex(steps: readonly number[], step: number): number {
