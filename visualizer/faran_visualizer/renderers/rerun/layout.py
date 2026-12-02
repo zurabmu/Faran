@@ -1,4 +1,5 @@
-from typing import Final
+from typing import Final, Sequence
+from itertools import groupby
 
 from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.legend import legend_bounds, legend_rows
@@ -15,7 +16,7 @@ LEGEND_SHARE_PER_ROW: Final = 0.45
 
 def blueprint_for(data: VisualizationData, *, timeline: Timeline) -> rrb.Blueprint:
     """Returns the default layout: the scene on the left, and the legend and the info
-    table above one tab per chart on the right."""
+    table above one tab per chart on the right. The charts of a group share one tab."""
     return rrb.Blueprint(
         rrb.Horizontal(
             rrb.Spatial2DView(
@@ -72,11 +73,25 @@ def chart_tabs(data: VisualizationData) -> list[rrb.Tabs]:
     return [
         rrb.Tabs(
             *(
-                chart_view(chart, background=data.background_color)
-                for chart in data.charts
+                tab
+                for group, charts in groupby(data.charts, key=lambda it: it.group)
+                for tab in tabs_of(
+                    list(charts), group=group, background=data.background_color
+                )
             )
         )
     ]
+
+
+def tabs_of(
+    charts: Sequence[VisualizationData.Chart], *, group: str | None, background: Color
+) -> Sequence[rrb.TimeSeriesView | rrb.Vertical]:
+    views = [chart_view(chart, background=background) for chart in charts]
+
+    if group is None:
+        return views
+
+    return [rrb.Vertical(*views, name=group)]
 
 
 def chart_view(

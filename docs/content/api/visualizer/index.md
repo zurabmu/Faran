@@ -155,6 +155,13 @@ mpcc_viz = visualizer.mpcc(
       show_root_heading: true
       heading_level: 3
 
+### Plot.Group
+
+::: faran_visualizer.Plot.Group
+    options:
+      show_root_heading: true
+      heading_level: 3
+
 ### Plot.Line
 
 ::: faran_visualizer.Plot.Line

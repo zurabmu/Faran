@@ -77,12 +77,13 @@ class ChartLineJson(msgspec.Struct):
     style: LineStyleJson
 
 
-class ChartJson(msgspec.Struct, rename="camel"):
+class ChartJson(msgspec.Struct, rename="camel", omit_defaults=True):
     id: str
     title: str
     y_label: str
     scale: Types.Scale
     lines: list[ChartLineJson]
+    group: str | None = None
 
 
 class DataJson(msgspec.Struct, rename="camel"):
@@ -153,6 +154,7 @@ def rendering_from(rendering: LinesJson | DotsJson) -> Rendering:
 def chart_from(chart: ChartJson) -> VisualizationData.Chart:
     return VisualizationData.Chart(
         id=chart.id,
+        group=chart.group,
         title=chart.title,
         y_label=chart.y_label,
         scale=chart.scale,

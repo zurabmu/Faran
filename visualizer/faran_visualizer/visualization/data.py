@@ -99,6 +99,7 @@ class VisualizationData:
     @dataclass(kw_only=True, frozen=True)
     class Chart:
         id: str
+        group: str | None
         title: str
         y_label: str
         scale: Types.Scale

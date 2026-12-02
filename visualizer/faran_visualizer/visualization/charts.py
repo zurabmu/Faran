@@ -1,4 +1,4 @@
-from typing import Mapping, Sequence
+from typing import Mapping, NamedTuple, Sequence
 
 from faran_visualizer.inputs import Plot, Plots, plots_in
 from faran_visualizer.visualization.colors import color, line_color
@@ -10,13 +10,19 @@ from faran_visualizer.theme import Theme
 import numpy as np
 
 
+class ChartEntry(NamedTuple):
+    entry: Plot | Plot.Chart
+    group: str | None
+
+
 def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
-    """Returns one chart per entry: a plot gets a chart of its own, and a
-    `Plot.Chart` renders all of its plots in one chart. Lines and bands without a
-    color of their own take the colors of the theme."""
+    """Returns the charts of the plots: a plot gets a chart of its own, and a
+    `Plot.Chart` renders all of its plots in one chart. When a plot is in a
+    `Plot.Group`, the `group` of the chart of the plot is the name of the group. Lines
+    and bands that have no color are drawn in the colors of the theme."""
     return [
-        chart_of(entry, chart_id=str(index), theme=theme)
-        for index, entry in enumerate(plots)
+        chart_of(entry, chart_id=str(index), group=group, theme=theme)
+        for index, (entry, group) in enumerate(chart_entries(plots))
     ]
 
 
@@ -31,17 +37,30 @@ def samples_of(
             for plot in plots_in(entry)
             for sample in plot_samples_of(plot, frame=frame, step=step)
         ]
-        for entry in plots
+        for entry, _ in chart_entries(plots)
     ]
 
 
+def chart_entries(plots: Plots) -> list[ChartEntry]:
+    return [chart_entry for entry in plots for chart_entry in entries_of(entry)]
+
+
+def entries_of(entry: Plot | Plot.Chart | Plot.Group) -> list[ChartEntry]:
+    match entry:
+        case Plot.Group(name=name, plots=plots):
+            return [ChartEntry(entry=plot, group=name) for plot in plots]
+        case Plot() | Plot.Chart():
+            return [ChartEntry(entry=entry, group=None)]
+
+
 def chart_of(
-    entry: Plot | Plot.Chart, *, chart_id: str, theme: Theme
+    entry: Plot | Plot.Chart, *, chart_id: str, group: str | None, theme: Theme
 ) -> VisualizationData.Chart:
     plots = plots_in(entry)
     line_offsets = np.cumsum([0, *(len(plot.lines) for plot in plots)])
     return VisualizationData.Chart(
         id=chart_id,
+        group=group,
         title=entry.name,
         y_label=axis_label(entry.name, unit=entry.unit),
         scale=entry.scale,
