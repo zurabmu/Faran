@@ -1,3 +1,4 @@
+import type { ExportedVisualization } from "@/shared/player";
 import { FIRST_RUN_DOWNLOADS } from "@/shared/python";
 import { failureMessage } from "@/shared/worker";
 import type { SnippetEditor } from "@/live/editor";
@@ -5,14 +6,13 @@ import { snippetRunner } from "@/live/runner";
 
 /**
  * The state of one live snippet: its editor, whether it runs, what the run reports, and the
- * page of the visualization of the latest successful run. `runs` counts the successful runs.
+ * visualization of the latest successful run.
  */
 export class LiveSession {
     running = $state(false);
     status = $state(`Runs in your browser. ${FIRST_RUN_DOWNLOADS}`);
     failure = $state("");
-    page = $state.raw<string | undefined>(undefined);
-    runs = $state(0);
+    visualization = $state.raw<ExportedVisualization | undefined>(undefined);
     editable = $state(false);
     #editor: SnippetEditor;
 
@@ -34,7 +34,7 @@ export class LiveSession {
         this.failure = "";
         this.status = "Starting";
         snippetRunner.run(this.#editor.source, (text) => (this.status = text)).then(
-            (page) => this.#show(page),
+            (visualization) => this.#show(visualization),
             (error: unknown) => this.#fail(failureMessage(error)),
         );
     }
@@ -49,9 +49,8 @@ export class LiveSession {
         return editor;
     }
 
-    #show(page: string): void {
-        this.page = page;
-        this.runs += 1;
+    #show(visualization: ExportedVisualization): void {
+        this.visualization = visualization;
         this.running = false;
         this.status = "Done";
     }

@@ -139,5 +139,4 @@ class files:
     def canvas_steps(visualization: Path) -> list[int]:
         """Returns the steps of the frames in a visualization file of the canvas
         renderer."""
-        contents = read(visualization, renderer=CanvasRenderer()).contents
-        return CanvasRenderer.steps(contents.decode("utf-8"))
+        return CanvasRenderer.steps(read(visualization, renderer=CanvasRenderer()))

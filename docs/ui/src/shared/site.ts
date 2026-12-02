@@ -17,8 +17,7 @@ export function pythonAssetsUrl(): string {
 }
 
 /**
- * The address of the canvas engine that the pages of the live snippets load, which
- * `docs/scripts/wheel.py` saves.
+ * The address of the canvas engine that exported visualizations load.
  */
 export function canvasEngineUrl(): string {
     return siteUrl("assets/pyodide/engine.js").href;

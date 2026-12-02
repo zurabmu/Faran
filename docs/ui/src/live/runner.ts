@@ -1,4 +1,5 @@
 import { proxy } from "comlink";
+import { ExportedVisualization } from "@/shared/player";
 import { canvasEngineUrl, pythonAssetsUrl } from "@/shared/site";
 import { ConnectedWorker } from "@/shared/worker";
 import type { SnippetWorker } from "@/live/worker";
@@ -10,13 +11,12 @@ class SnippetRunner {
     #worker: ConnectedWorker<SnippetWorker> | undefined;
 
     /**
-     * Runs `source` and returns the HTML page of the visualization that `source` saved. Calls `report` with what the
-     * worker is doing.
+     * Runs `source` and returns the visualization that `source` saved. Calls `report` with what the worker is doing.
      */
-    run(source: string, report: (text: string) => void): Promise<string> {
+    run(source: string, report: (text: string) => void): Promise<ExportedVisualization> {
         this.#worker ??= new ConnectedWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }));
         const snippet = { source, assetsUrl: pythonAssetsUrl(), engineUrl: canvasEngineUrl() };
-        return this.#worker.call((worker) => worker.run(snippet, proxy(report)));
+        return this.#worker.call((worker) => worker.run(snippet, proxy(report))).then((exported) => new ExportedVisualization(exported));
     }
 }
 

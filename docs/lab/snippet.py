@@ -17,9 +17,13 @@ class SnippetVisualizationError(Exception):
     """Raised when a documentation snippet does not save exactly one visualization."""
 
 
-async def snippet_page(source: str, *, engine_url: str) -> str:
-    """Returns an HTML page without player controls that plays the visualization that
-    `run_snippet` returns for `source`. The page loads the canvas engine from `engine_url`.
+async def export_snippet(source: str, *, engine_url: str) -> str:
+    """Runs a documentation snippet like `run_snippet`, and returns the visualization that
+    the snippet saved as an HTML page without player controls. The page loads the canvas
+    engine from `engine_url`.
+
+    Raises:
+        SnippetVisualizationError: If the snippet saved no visualization or more than one.
     """
     return CanvasRenderer().page(
         await run_snippet(source), engine=engine.linked(url=engine_url), controls=False

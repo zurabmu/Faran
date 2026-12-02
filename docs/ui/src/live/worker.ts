@@ -7,22 +7,29 @@ interface Snippet {
     readonly engineUrl: string;
 }
 
-interface SnippetPage {
+/**
+ * The Python function `export_snippet` of the `lab` package.
+ */
+interface ExportSnippet {
+    /**
+     * Runs `source` and returns the exported visualization that `source` saved, which loads the canvas engine from
+     * `engine_url`.
+     */
     callKwargs(source: string, options: { engine_url: string }): Promise<string>;
 }
 
-const loadSnippetPage = labExport<SnippetPage>("snippet_page");
+const loadExportSnippet = labExport<ExportSnippet>("export_snippet");
 let queue: Promise<unknown> = Promise.resolve();
 
 const snippetWorker = {
     /**
-     * Runs a snippet after the snippets requested before, and returns the HTML page of the visualization that the
-     * snippet saved. `report` receives status texts.
+     * Runs a snippet after the snippets requested before, and returns the exported visualization that the snippet
+     * saved. `report` receives status texts.
      */
     run(snippet: Snippet, report: (text: string) => void): Promise<string> {
-        const page = queue.then(() => runInTurn(snippet, report));
-        queue = page.catch(() => undefined);
-        return page;
+        const exported = queue.then(() => runInTurn(snippet, report));
+        queue = exported.catch(() => undefined);
+        return exported;
     },
 };
 
@@ -34,7 +41,7 @@ export type SnippetWorker = typeof snippetWorker;
 expose(snippetWorker);
 
 async function runInTurn({ source, assetsUrl, engineUrl }: Snippet, report: (text: string) => void): Promise<string> {
-    const snippetPage = await loadSnippetPage({ assetsUrl, report });
+    const exportSnippet = await loadExportSnippet({ assetsUrl, report });
     report("Running");
-    return snippetPage.callKwargs(source, { engine_url: engineUrl });
+    return exportSnippet.callKwargs(source, { engine_url: engineUrl });
 }

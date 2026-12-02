@@ -20,7 +20,7 @@ app = typer.Typer(add_completion=False)
     help=(
         "Builds Faran and Faran visualizer wheels from the current source and zips the "
         f"{LAB} package into {OUTPUT}, for the home page to load in Pyodide. Also saves "
-        "the canvas engine there, which the pages of the live snippets load."
+        "the canvas engine there, which the live snippets load."
     )
 )
 def main() -> None:

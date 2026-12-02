@@ -1,9 +1,10 @@
+import type { PlayerCommand, PlayerEvent, StateEvent } from "@engine";
 import type { PlayerControls } from "@/shared/player/controls";
-import type { PlayerCommand, PlayerEvent, StateEvent } from "@/shared/player/protocol";
+import type { ExportedVisualization } from "@/shared/player/exported";
 
 /**
- * Player controls for an exported visualization page in a frame. The player is not ready until
- * the page in the frame that `connect` receives sends the state of the playback.
+ * Player controls for an exported visualization in a frame. The player is not ready until the
+ * visualization in the frame sends the state of the playback.
  */
 export class VisualizationPlayer implements PlayerControls {
     readonly first = 0;
@@ -15,26 +16,19 @@ export class VisualizationPlayer implements PlayerControls {
     endSeconds = $state(0);
     speed = $state(1);
 
-    #page: Window | undefined = undefined;
+    #frame: Window | undefined = undefined;
 
     /**
-     * Mirrors and drives the visualization page in `frame`. Every page that the frame loads plays at
-     * the speed picked so far. Returns a function that disconnects the player from the frame.
+     * Shows `visualization` in `frame` at the speed picked so far, and mirrors and drives the
+     * playback of the visualization. Returns a function that disconnects the player from the frame.
      */
-    connect(frame: HTMLIFrameElement): () => void {
-        const page = windowOf(frame);
-        this.#page = page;
-        const sendSpeed = () => this.#send({ type: "speed", factor: this.speed });
-        const mirrorState = ({ source, data }: MessageEvent<PlayerEvent>) => {
-            if (source === page && data.type === "state") this.#mirror(data);
-        };
-        frame.addEventListener("load", sendSpeed);
-        window.addEventListener("message", mirrorState);
+    show(visualization: ExportedVisualization, { frame }: { frame: HTMLIFrameElement }): () => void {
+        this.#frame = windowOf(frame);
+        const stopReceiving = this.#receiveFrom(this.#frame);
+        visualization.loadInto(frame);
         return () => {
-            frame.removeEventListener("load", sendSpeed);
-            window.removeEventListener("message", mirrorState);
-            this.#page = undefined;
-            this.ready = false;
+            stopReceiving();
+            this.#disconnect();
         };
     }
 
@@ -55,6 +49,19 @@ export class VisualizationPlayer implements PlayerControls {
         this.#send({ type: "speed", factor: speed });
     }
 
+    #receiveFrom(frame: Window): () => void {
+        const receive = ({ source, data }: MessageEvent<PlayerEvent>) => {
+            if (source === frame) this.#handle(data);
+        };
+        window.addEventListener("message", receive);
+        return () => window.removeEventListener("message", receive);
+    }
+
+    #handle(event: PlayerEvent): void {
+        if (event.type === "ready") this.changeSpeed(this.speed);
+        else this.#mirror(event);
+    }
+
     #mirror(state: StateEvent): void {
         this.ready = true;
         this.playing = state.playing;
@@ -65,12 +72,17 @@ export class VisualizationPlayer implements PlayerControls {
     }
 
     #send(command: PlayerCommand): void {
-        if (this.#page === undefined) throw new Error("The visualization player is not connected to a frame.");
-        this.#page.postMessage(command, "*");
+        if (this.#frame === undefined) throw new Error("The visualization player is not connected to a frame.");
+        this.#frame.postMessage(command, "*");
+    }
+
+    #disconnect(): void {
+        this.#frame = undefined;
+        this.ready = false;
     }
 }
 
 function windowOf(frame: HTMLIFrameElement): Window {
-    if (frame.contentWindow === null) throw new Error("The frame of the visualization page is not in a document.");
+    if (frame.contentWindow === null) throw new Error("The frame of the visualization is not in a document.");
     return frame.contentWindow;
 }
