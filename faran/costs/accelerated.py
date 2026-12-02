@@ -13,7 +13,7 @@ from faran.types import (
     LagCost,
     Error,
     Preference,
-    Trajectory,
+    Path,
     TrajectoryPreferenceProvider,
     JaxControlInputBatch,
     JaxCosts,
@@ -37,7 +37,7 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxError(Error):
-    """Contouring or lag error between the state batch and reference trajectory."""
+    """Contouring or lag error between the state batch and reference path."""
 
     array: Float[JaxArray, "T M"]
 
@@ -75,9 +75,9 @@ class JaxContouringCost[StateBatchT](
     ContouringCost[ControlInputBatch, StateBatchT, JaxError],
     CostFunction[ControlInputBatch, StateBatchT, JaxCosts],
 ):
-    """Penalizes lateral deviation from a reference trajectory."""
+    """Penalizes lateral deviation from a reference path."""
 
-    reference: Trajectory[JaxPathParameters, JaxReferencePoints]
+    reference: Path[JaxPathParameters, JaxReferencePoints]
     path_parameter_extractor: JaxPathParameterExtractor[StateBatchT]
     position_extractor: JaxPositionExtractor[StateBatchT]
     weight: float
@@ -85,7 +85,7 @@ class JaxContouringCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[JaxPathParameters, JaxReferencePoints],
+        reference: Path[JaxPathParameters, JaxReferencePoints],
         path_parameter_extractor: JaxPathParameterExtractor[S],
         position_extractor: JaxPositionExtractor[S],
         weight: float,
@@ -93,7 +93,7 @@ class JaxContouringCost[StateBatchT](
         """Creates a contouring cost implemented with JAX.
 
         Args:
-            reference: The reference trajectory to follow.
+            reference: The reference path to follow.
             path_parameter_extractor: Extracts the path parameters from a state batch.
             position_extractor: Extracts the (x, y) positions from a state batch.
             weight: The weight of the contouring cost.
@@ -142,9 +142,9 @@ class JaxLagCost[StateBatchT](
     LagCost[ControlInputBatch, StateBatchT, JaxError],
     CostFunction[ControlInputBatch, StateBatchT, JaxCosts],
 ):
-    """Penalizes longitudinal deviation from a reference trajectory."""
+    """Penalizes longitudinal deviation from a reference path."""
 
-    reference: Trajectory[JaxPathParameters, JaxReferencePoints]
+    reference: Path[JaxPathParameters, JaxReferencePoints]
     path_parameter_extractor: JaxPathParameterExtractor[StateBatchT]
     position_extractor: JaxPositionExtractor[StateBatchT]
     weight: float
@@ -152,7 +152,7 @@ class JaxLagCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[JaxPathParameters, JaxReferencePoints],
+        reference: Path[JaxPathParameters, JaxReferencePoints],
         path_parameter_extractor: JaxPathParameterExtractor[S],
         position_extractor: JaxPositionExtractor[S],
         weight: float,
@@ -160,7 +160,7 @@ class JaxLagCost[StateBatchT](
         """Creates a lag cost implemented with JAX.
 
         Args:
-            reference: The reference trajectory to follow.
+            reference: The reference path to follow.
             path_parameter_extractor: Extracts the path parameters from a state batch.
             position_extractor: Extracts the (x, y) positions from a state batch.
             weight: The weight of the lag cost.
@@ -212,7 +212,7 @@ class JaxLagCost[StateBatchT](
 
 @dataclass(kw_only=True, frozen=True)
 class JaxProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, JaxCosts]):
-    """Rewards forward progress along a reference trajectory."""
+    """Rewards forward progress along a reference path."""
 
     path_velocity_extractor: JaxPathVelocityExtractor[InputBatchT]
     time_step_size: float

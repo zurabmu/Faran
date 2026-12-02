@@ -43,7 +43,7 @@ Evaluates minimum ego–obstacle distances and detects collisions. [`CollisionMe
 
 ## Task Completion
 
-Tracks progress along the reference trajectory and goal arrival. [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric) documents the parameters, and [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult) the result fields.
+Tracks progress along the reference path and goal arrival. [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric) documents the parameters, and [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult) the result fields.
 
 ## MPCC Error
 

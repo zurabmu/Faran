@@ -4,7 +4,7 @@ from faran import (
     BoundaryDistanceExtractor,
     ExplicitBoundary,
     types,
-    trajectory,
+    path,
     boundary,
 )
 
@@ -18,11 +18,11 @@ from tests.dsl import backends
 
 class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
     @staticmethod
-    def cases(trajectory, types, data, create_boundary) -> Sequence[tuple]:
+    def cases(path, types, data, create_boundary) -> Sequence[tuple]:
         return [
-            (  # Ego on left boundary of line trajectory
+            (  # Ego on left boundary of line path
                 boundary := create_boundary.fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
                     ),
                     position_extractor=lambda states: types.positions(
@@ -41,9 +41,9 @@ class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
                 ),
                 expected_distance := 0.0,
             ),
-            (  # Ego on right boundary of line trajectory
+            (  # Ego on right boundary of line path
                 boundary := create_boundary.fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -66,7 +66,7 @@ class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
             ),
             (  # Ego on boundary at different longitudinal segments
                 boundary := create_boundary.piecewise_fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -98,7 +98,7 @@ class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
             ),
             (  # Segment boundary selection at s=5.0 should use the second segment
                 boundary := create_boundary.piecewise_fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -133,13 +133,13 @@ class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
     @backends.parametrize(
         ["boundary", "states", "expected_distance"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             create_boundary=boundary.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             create_boundary=boundary.jax,
@@ -161,11 +161,11 @@ class test_that_extractor_returns_zero_distance_when_ego_is_on_the_boundary:
 
 class test_that_extractor_returns_positive_distance_inside_boundary:
     @staticmethod
-    def cases(trajectory, types, data, create_boundary) -> Sequence[tuple]:
+    def cases(path, types, data, create_boundary) -> Sequence[tuple]:
         return [
-            (  # Vehicle inside corridor on line trajectory
+            (  # Vehicle inside corridor on line path
                 boundary := create_boundary.fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -193,7 +193,7 @@ class test_that_extractor_returns_positive_distance_inside_boundary:
             ),
             (  # Vehicle inside corridor with piecewise widths
                 boundary := create_boundary.piecewise_fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -228,13 +228,13 @@ class test_that_extractor_returns_positive_distance_inside_boundary:
     @backends.parametrize(
         ["boundary", "states", "expected_distances"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             create_boundary=boundary.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             create_boundary=boundary.jax,
@@ -256,11 +256,11 @@ class test_that_extractor_returns_positive_distance_inside_boundary:
 
 class test_that_extractor_returns_negative_distance_outside_boundary:
     @staticmethod
-    def cases(trajectory, types, data, create_boundary) -> Sequence[tuple]:
+    def cases(path, types, data, create_boundary) -> Sequence[tuple]:
         return [
             (
                 boundary := create_boundary.fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(2.0, 0.0),
                         end=(2.0, -10.0),
                         path_length=10.0,
@@ -293,7 +293,7 @@ class test_that_extractor_returns_negative_distance_outside_boundary:
             ),
             (
                 boundary := create_boundary.piecewise_fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -340,13 +340,13 @@ class test_that_extractor_returns_negative_distance_outside_boundary:
     @backends.parametrize(
         ["boundary", "states", "expected_distance"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             create_boundary=boundary.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             create_boundary=boundary.jax,
@@ -368,7 +368,7 @@ class test_that_extractor_returns_negative_distance_outside_boundary:
 
 class test_that_distance_between_edges_of_explicit_boundary_is_constant_when_width_is_fixed:
     @staticmethod
-    def cases(trajectory, types, create_boundary) -> Sequence[tuple]:
+    def cases(path, types, create_boundary) -> Sequence[tuple]:
         return [
             (
                 boundary := create_boundary.fixed_width(
@@ -384,17 +384,17 @@ class test_that_distance_between_edges_of_explicit_boundary_is_constant_when_wid
                 right_width,
             )
             for reference in (
-                trajectory.line(
+                path.line(
                     start=(0.0, 0.0),
                     end=(10.0, 0.0),
                     path_length=10.0,
                 ),
-                trajectory.line(
+                path.line(
                     start=(5.0, 5.0),
                     end=(5.0, -5.0),
                     path_length=10.0,
                 ),
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], shape=(3, 2)),
                     path_length=20.0,
                 ),
@@ -404,12 +404,12 @@ class test_that_distance_between_edges_of_explicit_boundary_is_constant_when_wid
     @backends.parametrize(
         ["boundary", "left_width", "right_width"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             create_boundary=boundary.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             create_boundary=boundary.jax,
         ),
@@ -434,11 +434,11 @@ class test_that_distance_between_edges_of_explicit_boundary_is_constant_when_wid
 
 class test_that_distance_between_edges_of_explicit_boundary_matches_piecewise_widths:
     @staticmethod
-    def cases(trajectory, types, create_boundary) -> Sequence[tuple]:
+    def cases(path, types, create_boundary) -> Sequence[tuple]:
         return [
             (
                 boundary := create_boundary.piecewise_fixed_width(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0),
                         end=(10.0, 0.0),
                         path_length=10.0,
@@ -461,12 +461,12 @@ class test_that_distance_between_edges_of_explicit_boundary_matches_piecewise_wi
     @backends.parametrize(
         ["boundary", "expected_widths"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             create_boundary=boundary.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             create_boundary=boundary.jax,
         ),

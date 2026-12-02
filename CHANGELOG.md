@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** Reference paths are named paths instead of trajectories, because they are parameterized by arc length and not by time. The `trajectory` factory is now `path`, so `trajectory.line(...)` and `trajectory.waypoints(...)` are now `path.line(...)` and `path.waypoints(...)`. The protocol `Trajectory` is now `Path`, and `NumPyLineTrajectory`, `NumPyWaypointsTrajectory`, `JaxLineTrajectory` and `JaxWaypointsTrajectory` are now `NumPyLinePath`, `NumPyWaypointsPath`, `JaxLinePath` and `JaxWaypointsPath`.
 - **Breaking:** The obstacle pose types are named for planar poses instead of 2D poses. For example, `Obstacle2dPoses` is now `PlanarObstaclePoses`, and `types.obstacle_2d_poses` is now `types.planar_obstacle_poses`.
 - **Breaking:** `VisualizationDescription` takes `frames` instead of `step_count` and `at_step`. Each `VisualizationDescription.Frame` holds the renderings and samples of one step. `Plot.Line`, `Plot.Band`, `Plot.Bound` and `Info` no longer hold arrays, and `Plot.line` is removed.
 - **Breaking:** `MpccVisualizationDescription` replaces `MpccSimulationResult`. It holds what stays the same for the whole run and one `MpccVisualizationDescription.Frame` per step.

@@ -188,13 +188,13 @@ All functionality must work identically on all backends. Using parameterized tes
 ```python
 class test_that_...:
     @mark.parametrize(
-        ["trajectory", "expected"],
+        ["path", "expected"],
         [
-            *cases(trajectory=trajectory.numpy),
-            *cases(trajectory=trajectory.jax),
+            *cases(path=path.numpy),
+            *cases(path=path.jax),
         ],
     )
-    def test(self, trajectory, expected):
+    def test(self, path, expected):
         ...
 ```
 

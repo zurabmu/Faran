@@ -1,6 +1,6 @@
 from typing import Sequence
 
-from faran import costs, trajectory, types, ContouringCost, LagCost, Error
+from faran import costs, path, types, ContouringCost, LagCost, Error
 
 from numtypes import array, Array
 
@@ -30,13 +30,11 @@ def jax_path_parameter_extractor(
 
 class test_that_contouring_cost_computes_correct_lateral_error:
     @staticmethod
-    def cases(
-        costs, trajectory, path_parameter_extractor, types, data
-    ) -> Sequence[tuple]:
+    def cases(costs, path, path_parameter_extractor, types, data) -> Sequence[tuple]:
         return [
             (
                 contouring_cost := costs.tracking.contouring(
-                    reference=trajectory.waypoints(
+                    reference=path.waypoints(
                         points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)),
                         path_length=(path_length := 10.0),
                     ),
@@ -61,7 +59,7 @@ class test_that_contouring_cost_computes_correct_lateral_error:
             *[
                 (
                     contouring_cost := costs.tracking.contouring(
-                        reference=trajectory.waypoints(
+                        reference=path.waypoints(
                             points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                             path_length=10.0,
                         ),
@@ -93,14 +91,14 @@ class test_that_contouring_cost_computes_correct_lateral_error:
         ["contouring_cost", "states", "expected_error"],
         numpy=cases(
             costs=costs.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             path_parameter_extractor=numpy_path_parameter_extractor,
             types=types.numpy,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             costs=costs.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             path_parameter_extractor=jax_path_parameter_extractor,
             types=types.jax,
             data=data.jax,
@@ -118,13 +116,11 @@ class test_that_contouring_cost_computes_correct_lateral_error:
 
 class test_that_contouring_error_handles_multiple_timesteps_and_rollouts:
     @staticmethod
-    def cases(
-        costs, trajectory, path_parameter_extractor, types, data
-    ) -> Sequence[tuple]:
+    def cases(costs, path, path_parameter_extractor, types, data) -> Sequence[tuple]:
         return [
             (
                 contouring_cost := costs.tracking.contouring(
-                    reference=trajectory.waypoints(
+                    reference=path.waypoints(
                         points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                         path_length=10.0,
                     ),
@@ -157,14 +153,14 @@ class test_that_contouring_error_handles_multiple_timesteps_and_rollouts:
         ["contouring_cost", "states", "expected_errors"],
         numpy=cases(
             costs=costs.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             path_parameter_extractor=numpy_path_parameter_extractor,
             types=types.numpy,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             costs=costs.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             path_parameter_extractor=jax_path_parameter_extractor,
             types=types.jax,
             data=data.jax,
@@ -182,14 +178,12 @@ class test_that_contouring_error_handles_multiple_timesteps_and_rollouts:
 
 class test_that_lag_cost_computes_correct_longitudinal_error:
     @staticmethod
-    def cases(
-        costs, trajectory, path_parameter_extractor, types, data
-    ) -> Sequence[tuple]:
+    def cases(costs, path, path_parameter_extractor, types, data) -> Sequence[tuple]:
         return [
             *[  # Ego progress along path exactly matches reference
                 (
                     lag_cost := costs.tracking.lag(
-                        reference=trajectory.waypoints(
+                        reference=path.waypoints(
                             points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)),
                             path_length=(path_length := 10.0),
                         ),
@@ -216,7 +210,7 @@ class test_that_lag_cost_computes_correct_longitudinal_error:
             *[  # Ego progress ahead/behind reference
                 (
                     lag_cost := costs.tracking.lag(
-                        reference=trajectory.waypoints(
+                        reference=path.waypoints(
                             points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                             path_length=10.0,
                         ),
@@ -249,14 +243,14 @@ class test_that_lag_cost_computes_correct_longitudinal_error:
         ["lag_cost", "states", "expected_error"],
         numpy=cases(
             costs=costs.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             path_parameter_extractor=numpy_path_parameter_extractor,
             types=types.numpy,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             costs=costs.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             path_parameter_extractor=jax_path_parameter_extractor,
             types=types.jax,
             data=data.jax,
@@ -274,13 +268,11 @@ class test_that_lag_cost_computes_correct_longitudinal_error:
 
 class test_that_lag_error_handles_multiple_timesteps_and_rollouts:
     @staticmethod
-    def cases(
-        costs, trajectory, path_parameter_extractor, types, data
-    ) -> Sequence[tuple]:
+    def cases(costs, path, path_parameter_extractor, types, data) -> Sequence[tuple]:
         return [
             (
                 lag_cost := costs.tracking.lag(
-                    reference=trajectory.waypoints(
+                    reference=path.waypoints(
                         points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                         path_length=10.0,
                     ),
@@ -326,14 +318,14 @@ class test_that_lag_error_handles_multiple_timesteps_and_rollouts:
         ["lag_cost", "states", "expected_errors"],
         numpy=cases(
             costs=costs.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             path_parameter_extractor=numpy_path_parameter_extractor,
             types=types.numpy,
             data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             costs=costs.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             path_parameter_extractor=jax_path_parameter_extractor,
             types=types.jax,
             data=data.jax,

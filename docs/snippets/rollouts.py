@@ -8,7 +8,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
-    trajectory,
+    path,
     types,
 )
 from faran_visualizer import (
@@ -39,7 +39,7 @@ samples = collectors.samples.decorating(
         seed=42,
     )
 )
-reference = trajectory.waypoints(
+reference = path.waypoints(
     points=[(0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (10.0, 20.0), (0.0, 20.0)],
     path_length=30.0,
 )
@@ -84,7 +84,7 @@ for _ in range(STEPS):
 rollout_positions = [
     it.positions.array for it in rollout_collector.collected(take=STEPS)
 ]
-path = reference.query(
+reference_points = reference.query(
     types.path_parameters(np.linspace(0, 30, 200)[:, None])
 ).positions
 
@@ -97,7 +97,7 @@ asyncio.run(
                 render.lines(
                     name="reference",
                     label="Reference path",
-                    strips=[path[:, :, 0]],
+                    strips=[reference_points[:, :, 0]],
                     color="#f1e4ecaa",
                 )
             ],

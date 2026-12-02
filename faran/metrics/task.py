@@ -11,7 +11,7 @@ from faran.types import (
     Positions,
     LongitudinalPositions,
     PositionExtractor,
-    Trajectory,
+    Path,
 )
 from faran.collectors import access
 
@@ -30,7 +30,7 @@ class TaskCompletionMetricResult:
         completion: Boolean array indicating whether the task was completed at each time step.
         completion_time: Time at which the task was first completed, or inf if not completed.
         stretch: Ratio of traversed distance to optimal distance.
-        completed_part: Proportion of the reference trajectory completed, including lap count.
+        completed_part: Proportion of the reference path completed, including lap count.
             Progress within the current lap is clamped to [0, 1].
             Laps are counted when longitudinal position wraps around (drops by >50% of path length).
     """
@@ -54,7 +54,7 @@ class TaskCompletionMetric[
 ](Metric[TaskCompletionMetricResult]):
     """Metric evaluating whether the ego vehicle reached the goal position."""
 
-    reference: Trajectory[Any, Any, PositionsT, Any, LongitudinalT]
+    reference: Path[Any, Any, PositionsT, Any, LongitudinalT]
     goal_position: Float[Array, "2"]
     optimal_distance: float
     path_length: float
@@ -66,17 +66,17 @@ class TaskCompletionMetric[
     @staticmethod
     def create[S, P: Positions, L: LongitudinalPositions](
         *,
-        reference: Trajectory[Any, Any, P, Any, L],
+        reference: Path[Any, Any, P, Any, L],
         distance_threshold: float,
         time_step_size: float,
         position_extractor: PositionExtractor[S, P],
         lap_detection_threshold: float = 0.5,
     ) -> "TaskCompletionMetric[S, P, L]":
-        """Creates a metric that tracks the progress along the reference trajectory and
+        """Creates a metric that tracks the progress along the reference path and
         whether the vehicle reached its end.
 
         Args:
-            reference: Reference trajectory, whose end is the goal. Must have a
+            reference: Reference path, whose end is the goal. Must have a
                 positive length.
             distance_threshold: Distance to the goal within which the goal counts as
                 reached, in meters.
@@ -86,7 +86,7 @@ class TaskCompletionMetric[
                 length, that counts as starting a new lap.
         """
         assert reference.natural_length > 0.0, (
-            f"Reference trajectory must have positive length, got {reference.natural_length}."
+            f"Reference path must have positive length, got {reference.natural_length}."
         )
 
         return TaskCompletionMetric(

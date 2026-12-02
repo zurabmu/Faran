@@ -1,6 +1,6 @@
 from . import numpy as numpy, jax as jax
-from .trajectories import (
-    trajectory as trajectory,
+from .paths import (
+    path as path,
 )
 from .costs import (
     costs as costs,
@@ -55,7 +55,7 @@ from .types import (
     Weights as Weights,
     DebugData as DebugData,
     Mppi as Mppi,
-    Trajectory as Trajectory,
+    Path as Path,
     PathParameters as PathParameters,
     ReferencePoints as ReferencePoints,
     Positions as Positions,

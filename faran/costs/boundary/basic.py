@@ -4,7 +4,7 @@ from faran.types import (
     Array,
     CostFunction,
     ControlInputBatch,
-    Trajectory,
+    Path,
     BoundaryPoints,
     BoundaryWidthsDescription,
     NumPyReferencePoints,
@@ -62,9 +62,9 @@ class NumPyBoundaryCost[StateT](CostFunction[ControlInputBatch, StateT, NumPyCos
 class NumPyFixedWidthBoundary[StateT](
     NumPyBoundaryDistanceExtractor[StateT, NumPyBoundaryDistance]
 ):
-    """Fixed-width corridor boundary around a reference trajectory."""
+    """Fixed-width corridor boundary around a reference path."""
 
-    reference: Trajectory[
+    reference: Path[
         NumPyPathParameters, NumPyReferencePoints, NumPyPositions, NumPyLateralPositions
     ]
     position_extractor: NumPyPositionExtractor[StateT]
@@ -74,7 +74,7 @@ class NumPyFixedWidthBoundary[StateT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[
+        reference: Path[
             NumPyPathParameters,
             NumPyReferencePoints,
             NumPyPositions,
@@ -86,11 +86,11 @@ class NumPyFixedWidthBoundary[StateT](
     ) -> "NumPyFixedWidthBoundary[S]":
         """Creates a fixed-width boundary distance extractor.
 
-        This component assumes a fixed-width corridor around a reference trajectory. The left and
+        This component assumes a fixed-width corridor around a reference path. The left and
         right widths can be different (asymmetric corridor).
 
         Args:
-            reference: The reference trajectory defining the center of the corridor.
+            reference: The reference path defining the center of the corridor.
             position_extractor: Function to extract positions from states.
             left: The width of the left side of the corridor.
             right: The width of the right side of the corridor.
@@ -143,7 +143,7 @@ class NumPyPiecewiseFixedWidthBoundary[StateT](
 ):
     """Piecewise fixed-width corridor boundary with segment-varying widths."""
 
-    reference: Trajectory[
+    reference: Path[
         NumPyPathParameters, NumPyReferencePoints, NumPyPositions, NumPyLateralPositions
     ]
     position_extractor: NumPyPositionExtractor[StateT]
@@ -154,7 +154,7 @@ class NumPyPiecewiseFixedWidthBoundary[StateT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[
+        reference: Path[
             NumPyPathParameters,
             NumPyReferencePoints,
             NumPyPositions,
@@ -165,11 +165,11 @@ class NumPyPiecewiseFixedWidthBoundary[StateT](
     ) -> "NumPyPiecewiseFixedWidthBoundary[S]":
         """Creates a piecewise fixed-width boundary distance extractor.
 
-        This component assumes a piecewise constant corridor width around a reference trajectory.
-        Different segments of the trajectory can have different left and right widths.
+        This component assumes a piecewise constant corridor width around a reference path.
+        Different segments of the path can have different left and right widths.
 
         Args:
-            reference: The reference trajectory defining the center of the corridor.
+            reference: The reference path defining the center of the corridor.
             position_extractor: Function to extract positions from states.
             widths: A mapping from longitudinal breakpoints to {"left": float, "right": float}
                    dictionaries defining the corridor widths for each segment.

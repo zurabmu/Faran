@@ -89,10 +89,10 @@ nav = [
             { "Comfort" = "api/costs/comfort.md" },
             { "Goal" = "api/costs/goal.md" },
         ] },
-        { "Trajectories" = [
-            "api/trajectory/index.md",
-            { "Waypoints" = "api/trajectory/waypoints.md" },
-            { "Line" = "api/trajectory/line.md" },
+        { "Paths" = [
+            "api/path/index.md",
+            { "Waypoints" = "api/path/waypoints.md" },
+            { "Line" = "api/path/line.md" },
         ] },
         { "Boundaries" = [
             "api/boundary/index.md",

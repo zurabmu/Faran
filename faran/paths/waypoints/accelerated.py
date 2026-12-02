@@ -6,7 +6,7 @@ from faran.types import (
     record,
     Array,
     D_R,
-    Trajectory,
+    Path,
     NumPyPathParameters,
     JaxPathParameters,
     JaxReferencePoints,
@@ -15,7 +15,7 @@ from faran.types import (
     JaxLongitudinalPositions,
     JaxNormals,
 )
-from faran.trajectories.waypoints.basic import NumPyWaypointsTrajectory
+from faran.paths.waypoints.basic import NumPyWaypointsPath
 
 from scipy.interpolate import CubicSpline
 from jaxtyping import Array as JaxArray, Bool, Float, Scalar, Int as JaxInt
@@ -41,8 +41,8 @@ class GuessSamples(NamedTuple):
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxWaypointsTrajectory(
-    Trajectory[
+class JaxWaypointsPath(
+    Path[
         JaxPathParameters | NumPyPathParameters,
         JaxReferencePoints,
         JaxPositions,
@@ -50,7 +50,7 @@ class JaxWaypointsTrajectory(
         JaxLongitudinalPositions,
     ]
 ):
-    """JAX cubic spline trajectory through a set of waypoints."""
+    """JAX cubic spline path through a set of waypoints."""
 
     reference_points: Float[JaxArray, " N"]
     coefficients_x: Float[JaxArray, "N-1 4"]
@@ -60,7 +60,7 @@ class JaxWaypointsTrajectory(
     refining_iterations: int
 
     _path_length: Scalar
-    _inner: NumPyWaypointsTrajectory
+    _inner: NumPyWaypointsPath
 
     @staticmethod
     def create(
@@ -69,12 +69,12 @@ class JaxWaypointsTrajectory(
         path_length: float | None = None,
         coarse_search_samples: int = 200,
         refining_iterations: int = 3,
-    ) -> "JaxWaypointsTrajectory":
-        """Creates a waypoints trajectory from a set of 2D points.
+    ) -> "JaxWaypointsPath":
+        """Creates a waypoints path from a set of 2D points.
 
         Args:
             points: Array of shape (N, 2) containing N waypoints with (x, y) coordinates.
-            path_length: Total length of the trajectory. If omitted, it will be set to the natural length
+            path_length: Total length of the path. If omitted, it will be set to the natural length
                 of the path defined by the waypoints.
             coarse_search_samples: Number of samples to use for the initial coarse nearest-point search.
             refining_iterations: Number of iterations for local refinement of closest points.
@@ -87,20 +87,20 @@ class JaxWaypointsTrajectory(
             query points. The `refining_iterations` parameter controls how many Newton
             steps are used to refine each initial guess.
         """
-        trajectory = NumPyWaypointsTrajectory.create(
+        path = NumPyWaypointsPath.create(
             points=np.asarray(points), path_length=path_length
         )
 
-        return JaxWaypointsTrajectory(
-            reference_points=jnp.asarray(trajectory.reference_points),
-            coefficients_x=coefficients_from(trajectory.spline_x),
-            coefficients_y=coefficients_from(trajectory.spline_y),
+        return JaxWaypointsPath(
+            reference_points=jnp.asarray(path.reference_points),
+            coefficients_x=coefficients_from(path.spline_x),
+            coefficients_y=coefficients_from(path.spline_y),
             guess_samples=compute_guess_samples(
-                trajectory=trajectory, sample_count=coarse_search_samples
+                path=path, sample_count=coarse_search_samples
             ),
             refining_iterations=refining_iterations,
-            _path_length=jnp.asarray(trajectory.path_length),
-            _inner=trajectory,
+            _path_length=jnp.asarray(path.path_length),
+            _inner=path,
         )
 
     def query(
@@ -209,11 +209,11 @@ def coefficients_from(spline: CubicSpline) -> Float[JaxArray, "S 4"]:
 
 
 def compute_guess_samples(
-    trajectory: NumPyWaypointsTrajectory, *, sample_count: int
+    path: NumPyWaypointsPath, *, sample_count: int
 ) -> GuessSamples:
-    sample_s = np.linspace(0, trajectory.path_length, sample_count)
-    sample_x = trajectory.spline_x(sample_s)
-    sample_y = trajectory.spline_y(sample_s)
+    sample_s = np.linspace(0, path.path_length, sample_count)
+    sample_x = path.spline_x(sample_s)
+    sample_y = path.spline_y(sample_s)
 
     return GuessSamples(
         x=jnp.asarray(sample_x),
@@ -419,7 +419,7 @@ def compute_lateral(
     coefficients_x: Float[JaxArray, "S 4"],
     coefficients_y: Float[JaxArray, "S 4"],
 ) -> Float[JaxArray, "T M"]:
-    # Compute signed lateral deviation from trajectory.
+    # Compute signed lateral deviation from the path.
     closest_x = evaluate(arc_lengths, reference_points, coefficients_x)
     closest_y = evaluate(arc_lengths, reference_points, coefficients_y)
 

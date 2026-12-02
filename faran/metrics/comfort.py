@@ -9,7 +9,7 @@ from faran.types import (
     Metric,
     Positions,
     PositionExtractor,
-    Trajectory,
+    Path,
     LateralPositions,
 )
 from faran.collectors import access
@@ -35,16 +35,16 @@ class ComfortMetricResult:
 
 @dataclass(kw_only=True, frozen=True)
 class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResult]):
-    """Metric evaluating lateral acceleration and jerk relative to a reference trajectory."""
+    """Metric evaluating lateral acceleration and jerk relative to a reference path."""
 
-    reference: Trajectory[Any, Any, PositionsT, LateralT]
+    reference: Path[Any, Any, PositionsT, LateralT]
     time_step_size: float
     position_extractor: PositionExtractor[StateBatchT, PositionsT]
 
     @staticmethod
     def create[S, P: Positions, L: LateralPositions](
         *,
-        reference: Trajectory[Any, Any, P, L],
+        reference: Path[Any, Any, P, L],
         time_step_size: float,
         position_extractor: PositionExtractor[S, P],
     ) -> "ComfortMetric[S, P, L]":
@@ -52,7 +52,7 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
         lateral deviations by finite differences.
 
         Args:
-            reference: Reference trajectory that the lateral deviations are measured
+            reference: Reference path that the lateral deviations are measured
                 from.
             time_step_size: Time between consecutive states, in seconds. Must be
                 positive.

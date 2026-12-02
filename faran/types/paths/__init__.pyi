@@ -1,7 +1,7 @@
 from .common import (
     D_r as D_r,
     D_R as D_R,
-    Trajectory as Trajectory,
+    Path as Path,
     PathParameters as PathParameters,
     ReferencePoints as ReferencePoints,
     Positions as Positions,

@@ -2,7 +2,7 @@
 status: draft
 ---
 
-# Line Trajectory
+# Line Path
 
 Straight-line reference path between two endpoints. Heading is constant along the path and given by equation [](#equation-line-heading).
 
@@ -21,14 +21,14 @@ $$
 ## Usage
 
 ```python
-from faran.numpy import trajectory
+from faran.numpy import path
 
-reference = trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0)
+reference = path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0)
 ```
 
 /// backends
 
-::: faran.trajectories.line.basic.NumPyLineTrajectory
+::: faran.paths.line.basic.NumPyLinePath
     options:
       show_root_heading: true
       heading_level: 2
@@ -36,7 +36,7 @@ reference = trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0)
         - create
         - query
 
-::: faran.trajectories.line.accelerated.JaxLineTrajectory
+::: faran.paths.line.accelerated.JaxLinePath
     options:
       show_root_heading: true
       heading_level: 2

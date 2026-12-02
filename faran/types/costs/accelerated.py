@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from faran.types.trajectories import JaxPathParameters, JaxPositions, JaxHeadings
+from faran.types.paths import JaxPathParameters, JaxPositions, JaxHeadings
 from faran.types.costs.common import PositionExtractor
 
 from jaxtyping import Array as JaxArray, Float

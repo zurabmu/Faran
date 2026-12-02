@@ -135,7 +135,7 @@ class Normals(Protocol):
         ...
 
 
-class Trajectory[
+class Path[
     PathParametersT,
     ReferencePointsT,
     PositionsT = Any,
@@ -144,39 +144,39 @@ class Trajectory[
     NormalT = Any,
 ](Protocol):
     def query(self, parameters: PathParametersT) -> ReferencePointsT:
-        """Queries the trajectory at the given path parameters, returning the reference points."""
+        """Queries the path at the given path parameters, returning the reference points."""
         ...
 
     def lateral(self, positions: PositionsT) -> LateralT:
-        """Computes the lateral deviation from the trajectory for each position."""
+        """Computes the lateral deviation from the path for each position."""
         ...
 
     def longitudinal(self, positions: PositionsT) -> LongitudinalT:
-        """Computes the longitudinal coordinate along the trajectory for each position."""
+        """Computes the longitudinal coordinate along the path for each position."""
         ...
 
     def normal(self, parameters: PathParametersT) -> NormalT:
-        """Computes the normal vectors of the trajectory at the given path parameters."""
+        """Computes the normal vectors of the path at the given path parameters."""
         ...
 
     @property
     def end(self) -> tuple[float, float]:
-        """Returns the (x, y) position of the final point of the reference trajectory."""
+        """Returns the (x, y) position of the final point of the reference path."""
         ...
 
     @property
     def path_length(self) -> float:
-        """Returns the parameterization length of the reference trajectory.
+        """Returns the parameterization length of the reference path.
 
         Note:
-            This is not necessarily the same as the length of the trajectory itself, i.e.
+            This is not necessarily the same as the length of the path itself, i.e.
             the integral of the arc length. For example, for a straight line from (0, 0) to (1, 1),
             the path length can be any number (e.g., 2.0, 5.0, 1e6, etc.), even though the actual
-            length of the trajectory is sqrt(2).
+            length of the path is sqrt(2).
         """
         ...
 
     @property
     def natural_length(self) -> float:
-        """Returns the natural length of the trajectory (i.e., the integral of the arc length)."""
+        """Returns the natural length of the path (i.e., the integral of the arc length)."""
         ...

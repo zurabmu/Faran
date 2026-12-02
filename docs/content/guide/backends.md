@@ -8,10 +8,10 @@ Faran exposes compatible APIs for two backends. You can switch by changing the i
 
 ```python
 # NumPy — prototyping, debugging
-from faran.numpy import mppi, model, sampler, costs, trajectory, boundary, types
+from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 
 # JAX — GPU acceleration, JIT compilation
-from faran.jax import mppi, model, sampler, costs, trajectory, boundary, types
+from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
 Compatible means that all backends speak the language of NumPy. That means NumPy arrays can be used for configuration everywhere, and all outputs can be converted to NumPy arrays with `np.asarray()` (see [Output Conversion](#output-conversion)). Also, all backends support the API that the NumPy backend defines, but specific backends may have additional features.

@@ -7,7 +7,7 @@ from faran import (
     ControlInputSequence,
     ControlInputBatch,
     DynamicalModel,
-    Trajectory,
+    Path,
     ExplicitBoundary,
     ObstacleStates,
     ObstacleStateObserver,
@@ -51,8 +51,8 @@ class MpccBicyclePlannerConfiguration[
     ObstacleStatesForTimeStepT: ObstacleStates,
 ](Protocol):
     @property
-    def reference(self) -> Trajectory:
-        """Returns the reference trajectory."""
+    def reference(self) -> Path:
+        """Returns the reference path."""
         ...
 
     @property
@@ -132,8 +132,8 @@ class MpccUnicyclePlannerConfiguration[
     ObstacleStatesForTimeStepT: ObstacleStates,
 ](Protocol):
     @property
-    def reference(self) -> Trajectory:
-        """Returns the reference trajectory."""
+    def reference(self) -> Path:
+        """Returns the reference path."""
         ...
 
     @property
@@ -235,7 +235,7 @@ class MpccUnicyclePlannerConfiguration[
 @mark.filterwarnings("ignore:.*'obstacle_observations'.*not.*data.*")
 @mark.filterwarnings("error")
 @mark.integration
-def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
+def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     StateT: AugmentedState,
     StateBatchT: StateBatch,
     InputSequenceT: ControlInputSequence,
@@ -300,12 +300,12 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
     )
 
     assert (max_contouring := errors.max_contouring) < max_contouring_error, (
-        f"Vehicle deviated too far from the reference trajectory. "
+        f"Vehicle deviated too far from the reference path. "
         f"Max contouring error: {max_contouring:.2f} m, expected < {max_contouring_error:.2f} m"
     )
 
     assert (max_lag := errors.max_lag) < max_lag_error, (
-        f"Vehicle had excessive lag error along the reference trajectory. "
+        f"Vehicle had excessive lag error along the reference path. "
         f"Max lag error: {max_lag:.2f} m, expected < {max_lag_error:.2f} m"
     )
 
@@ -429,7 +429,7 @@ def test_that_mpcc_planner_follows_trajectory_without_excessive_deviation[
 @mark.visualize.with_args(visualizer.mpcc, lambda seed: f"{seed}-obstacles")
 @mark.filterwarnings("error")
 @mark.integration
-def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_are_present[
+def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_present[
     StateT: AugmentedState,
     StateBatchT: StateBatch,
     InputSequenceT: ControlInputSequence,
@@ -514,12 +514,12 @@ def test_that_mpcc_planner_follows_trajectory_without_collision_when_obstacles_a
     )
 
     assert (max_contouring := errors.max_contouring) < max_contouring_error, (
-        f"Vehicle deviated too far from the reference trajectory. "
+        f"Vehicle deviated too far from the reference path. "
         f"Max lateral deviation: {max_contouring:.2f} m, expected < {max_contouring_error:.2f} m"
     )
 
     assert (max_lag := errors.max_lag) < max_lag_error, (
-        f"Vehicle had excessive lag error along the reference trajectory. "
+        f"Vehicle had excessive lag error along the reference path. "
         f"Max lag error: {max_lag:.2f} m, expected < {max_lag_error:.2f} m"
     )
 
@@ -648,12 +648,12 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     )
 
     assert (max_contouring := errors.max_contouring) < max_contouring_error, (
-        f"Vehicle deviated too far from the reference trajectory. "
+        f"Vehicle deviated too far from the reference path. "
         f"Max contouring error: {max_contouring:.2f} m, expected < {max_contouring_error:.2f} m"
     )
 
     assert (max_lag := errors.max_lag) < max_lag_error, (
-        f"Vehicle had excessive lag error along the reference trajectory. "
+        f"Vehicle had excessive lag error along the reference path. "
         f"Max lag error: {max_lag:.2f} m, expected < {max_lag_error:.2f} m"
     )
 
@@ -777,12 +777,12 @@ def test_that_planner_avoids_pedestrians[
     )
 
     assert (max_contouring := errors.max_contouring) < max_contouring_error, (
-        f"Unicycle deviated too far from the reference trajectory. "
+        f"Unicycle deviated too far from the reference path. "
         f"Max lateral deviation: {max_contouring:.2f} m, expected < {max_contouring_error:.2f} m"
     )
 
     assert (max_lag := errors.max_lag) < max_lag_error, (
-        f"Unicycle had excessive lag error along the reference trajectory. "
+        f"Unicycle had excessive lag error along the reference path. "
         f"Max lag error: {max_lag:.2f} m, expected < {max_lag_error:.2f} m"
     )
 

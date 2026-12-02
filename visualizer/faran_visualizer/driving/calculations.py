@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from faran import ReferencePoints, Trajectory, types
+from faran import ReferencePoints, Path, types
 
 from faran_visualizer.array import Array
 from faran_visualizer.inputs import Road, Types
@@ -26,7 +26,7 @@ from jaxtyping import Float
 
 import numpy as np
 
-type Reference = Trajectory[types.numpy.PathParameters, ReferencePoints]
+type Reference = Path[types.numpy.PathParameters, ReferencePoints]
 
 MARKING_PATTERNS: dict[Types.Marking, LinePattern] = {
     "solid": "solid",

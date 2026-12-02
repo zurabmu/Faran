@@ -116,7 +116,7 @@ Voilà! This produces a visualization for your viewing pleasure. You can open it
 
 ## How MPCC Works
 
-MPCC augments the system state with a virtual path parameter $\phi$ that tracks progress along a [reference trajectory](../api/trajectory/index.md):
+MPCC augments the system state with a virtual path parameter $\phi$ that tracks progress along a [reference path](../api/path/index.md):
 
 | Component | State               | Controls       |
 |-----------|---------------------|----------------|

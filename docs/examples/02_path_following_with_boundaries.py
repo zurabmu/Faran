@@ -19,7 +19,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
-    trajectory,
+    path,
     types,
 )
 from faran_visualizer import MpccVisualizationDescription, frames
@@ -41,7 +41,7 @@ STEP_LIMIT = 150
 
 # ── Reference ─────────────────────────────────────────────────────────────── #
 
-REFERENCE = trajectory.waypoints(
+REFERENCE = path.waypoints(
     points=array(
         [
             [0.0, 0.0],

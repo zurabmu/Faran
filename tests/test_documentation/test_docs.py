@@ -10,7 +10,8 @@ from importlib import import_module
 from pathlib import Path
 from functools import lru_cache
 
-from faran import Trajectory, MpccErrorMetricResult
+import faran
+from faran import MpccErrorMetricResult
 from faran_visualizer import (
     RerunRenderer,
     MpccVisualizationDescription,
@@ -50,7 +51,7 @@ class ExampleModule(Protocol):
         ...
 
     @property
-    def REFERENCE(self) -> Trajectory:
+    def REFERENCE(self) -> faran.Path:
         """Path that the vehicle follows."""
         ...
 

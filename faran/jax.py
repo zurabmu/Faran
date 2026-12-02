@@ -17,7 +17,7 @@ from faran.models import model as _model
 from faran.obstacles import obstacles as _obstacles
 from faran.predictors import predictor as _predictor
 from faran.samplers import sampler as _sampler
-from faran.trajectories import trajectory as _trajectory
+from faran.paths import path as _path
 from faran.states import extract as _extract
 from faran.filters import noise as _noise
 from faran.collectors import collectors as _collectors
@@ -37,7 +37,7 @@ model: Final = _model.jax
 obstacles: Final = _obstacles.jax
 predictor: Final = _predictor.jax
 sampler: Final = _sampler.jax
-trajectory: Final = _trajectory.jax
+path: Final = _path.jax
 noise: Final = _noise.jax
 collectors: Final = _collectors.jax
 extract: Final = _extract.jax

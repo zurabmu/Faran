@@ -1,6 +1,6 @@
 from typing import Sequence, Callable
 
-from faran import MpccMppiSetup, mppi, model, sampler, trajectory, types, extract
+from faran import MpccMppiSetup, mppi, model, sampler, path, types, extract
 
 from numtypes import array
 
@@ -9,8 +9,8 @@ from tests.dsl import backends
 
 class test_that_mpcc_factory_creates_mpcc_planner:
     @staticmethod
-    def cases(mppi, model, sampler, trajectory, types) -> Sequence[tuple]:
-        reference = trajectory.waypoints(
+    def cases(mppi, model, sampler, path, types) -> Sequence[tuple]:
+        reference = path.waypoints(
             points=array([[0, 0], [10, 0], [20, 5], [30, 5]], shape=(4, 2)),
             path_length=35.0,
         )
@@ -53,14 +53,14 @@ class test_that_mpcc_factory_creates_mpcc_planner:
             mppi=mppi.numpy,
             model=model.numpy,
             sampler=sampler.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             mppi=mppi.jax,
             model=model.jax,
             sampler=sampler.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
         ),
     )

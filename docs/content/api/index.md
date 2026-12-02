@@ -15,7 +15,7 @@ Factory functions, protocols, and types for every Faran component.
 | [`estimation`](estimation/index.md) | State estimation filters (KF, EKF, UKF, finite difference) |
 | [`costs`](costs/index.md) | Cost functions (tracking, safety, comfort, risk) |
 | [`sampler`](sampler/index.md) | Control input samplers (Gaussian, Halton) |
-| [`trajectory`](trajectory/index.md) | Reference path definitions (line, waypoints) |
+| [`path`](path/index.md) | Reference path definitions (line, waypoints) |
 | [`boundary`](boundary/index.md) | Drivable corridor constraints |
 | [`obstacles`](obstacles/index.md) | Obstacle state handling, distance, and sampling |
 | [`predictor`](predictor/index.md) | Obstacle motion prediction |
@@ -29,8 +29,8 @@ Factory functions, protocols, and types for every Faran component.
 All factory functions are accessed through backend namespaces:
 
 ```python
-from faran.numpy import mppi, model, sampler, costs, trajectory, boundary, types
-from faran.jax import mppi, model, sampler, costs, trajectory, boundary, types
+from faran.numpy import mppi, model, sampler, costs, path, boundary, types
+from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
 Both namespaces expose identical APIs. See [Backends](../guide/backends.md).

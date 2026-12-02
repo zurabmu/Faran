@@ -2,20 +2,20 @@
 status: draft
 ---
 
-# trajectory
+# path
 
 Reference paths parameterized by arc length $\phi \in [0, L]$, where $L$ is the user-specified path length. Querying at $\phi$ returns position $(x_\phi, y_\phi)$ and heading $\theta_\phi$.
 
-## Available Trajectories
+## Available Paths
 
-| Trajectory | Description | Factory |
-|------------|-------------|---------|
-| [Waypoints](waypoints.md) | Cubic-spline path through 2D waypoints | `trajectory.waypoints(...)` |
-| [Line](line.md) | Straight segment between two endpoints | `trajectory.line(...)` |
+| Path | Description | Factory |
+|------|-------------|---------|
+| [Waypoints](waypoints.md) | Cubic-spline path through 2D waypoints | `path.waypoints(...)` |
+| [Line](line.md) | Straight segment between two endpoints | `path.line(...)` |
 
 ## Properties
 
-Every trajectory has a `path_length`, a `natural_length` and an `end` point, which the [Trajectory Protocol](#trajectory-protocol) describes.
+Every path has a `path_length`, a `natural_length` and an `end` point, which the [Path Protocol](#path-protocol) describes.
 
 ## Querying
 
@@ -26,13 +26,13 @@ ref_points.y()        # shape: (T, M)
 ref_points.heading()  # shape: (T, M)
 ```
 
-## Cyclic Trajectories
+## Cyclic Paths
 
 For looped paths, enable periodicity in the MPCC config. See [MPCC](../../guide/concepts/mpcc.md).
 
-## Trajectory Protocol
+## Path Protocol
 
-::: faran.types.Trajectory
+::: faran.types.Path
     options:
       show_root_heading: true
       heading_level: 3

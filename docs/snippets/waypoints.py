@@ -1,7 +1,7 @@
 import asyncio
 
 import numpy as np
-from faran.numpy import trajectory, types
+from faran.numpy import path, types
 from faran_visualizer import VisualizationDescription, frames, render, visualizer
 
 # Try moving a waypoint.
@@ -9,7 +9,7 @@ WAYPOINTS = [(0.0, 0.0), (5.0, 3.0), (10.0, 0.0), (15.0, -3.0), (20.0, 0.0)]
 # Path parameters to query, as fractions of the path length.
 QUERIED = np.linspace(0.0, 1.0, 9)
 
-reference = trajectory.waypoints(points=WAYPOINTS, path_length=1.0)
+reference = path.waypoints(points=WAYPOINTS, path_length=1.0)
 curve = reference.query(
     types.path_parameters(np.linspace(0.0, 1.0, 200)[:, None])
 ).positions

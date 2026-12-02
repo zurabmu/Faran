@@ -15,7 +15,7 @@ from faran.types import (
     NumPyPaddingFunction,
     NumPyFilterFunction,
     Mppi,
-    Trajectory,
+    Path,
     NumPyPathParameters,
     NumPyReferencePoints,
     NumPyPositionExtractor,
@@ -140,7 +140,7 @@ class NumPyMpccConfig:
 def fill_defaults(
     config: NumPyMpccConfig.Partial | None,
     *,
-    reference: Trajectory[NumPyPathParameters, NumPyReferencePoints],
+    reference: Path[NumPyPathParameters, NumPyReferencePoints],
 ) -> NumPyMpccConfig.Full:
     return always_merger.merge(  # type: ignore
         NumPyMpccConfig.Full(
@@ -180,7 +180,7 @@ class NumPyMpccMppi:
         model: NumPyDynamicalModel[S, SS, SB, CS, CB],
         sampler: NumPySampler[CS, CB],
         costs: tuple[NumPyMpccCostFunction[CB, SB, C], ...] = (),
-        reference: Trajectory[NumPyPathParameters, NumPyReferencePoints],
+        reference: Path[NumPyPathParameters, NumPyReferencePoints],
         position_extractor: NumPyPositionExtractor[NumPyMpccAugmentedStateBatch[SB]],
         config: NumPyMpccConfig.Partial | None = None,
         update_function: NumPyUpdateFunction[NumPyMpccAugmentedControlInputSequence[CS]]

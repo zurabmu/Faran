@@ -2,7 +2,7 @@ from typing import AsyncIterator, Mapping, Protocol, Sequence
 from dataclasses import dataclass, field
 
 from faran import (
-    Trajectory,
+    Path,
     ExplicitBoundary,
     BoundaryPoints,
     ReferencePoints,
@@ -196,7 +196,7 @@ class MpccVisualizationDescription:
         retention: Decides which frames are kept.
     """
 
-    reference: Trajectory[PathParameters, ReferencePoints]
+    reference: Path[PathParameters, ReferencePoints]
     time_step_size: float
     frames: "FrameProvider[MpccVisualizationDescription.Frame]"
     wheelbase: float | None = None
