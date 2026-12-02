@@ -1,10 +1,10 @@
 <script lang="ts">
-    import type { ExportedVisualization, VisualizationPlayer } from "@/shared/player";
+    import { type ExportedVisualization, type VisualizationPlayer, visualizationFrame } from "@/shared/player";
 
     let { title, visualization, player }: { title: string; visualization: ExportedVisualization; player: VisualizationPlayer } = $props();
 </script>
 
-<iframe {title} {@attach (frame) => player.show(visualization, { frame })}></iframe>
+<iframe {title} {@attach (element) => player.show(visualization, { frame: visualizationFrame(element) })}></iframe>
 
 <style>
     iframe {
