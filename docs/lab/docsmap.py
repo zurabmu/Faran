@@ -5,7 +5,12 @@ from tempfile import mkdtemp
 
 import anyio
 
-from faran_visualizer import FrameStream, SimulationVisualizer, frames
+from faran_visualizer import (
+    FrameStream,
+    SimulationVisualizer,
+    VisualizationDescription,
+    frames,
+)
 
 from .config import NAVIGATION_CONFIG
 from .forwarding import EncodedSink, ForwardingRenderer
@@ -72,4 +77,4 @@ class DocsMap:
 
 
 def frame_stream() -> FrameStream[Frame]:
-    return frames.stream()
+    return frames.stream(of=VisualizationDescription.Frame)
