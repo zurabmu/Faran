@@ -1,5 +1,5 @@
 /**
- * A player that the player controls show and drive. `seconds` and `endSeconds` are simulation
+ * A player whose state the player controls show and whose playback the player controls change. `seconds` and `endSeconds` are simulation
  * time, and `speed` is a multiple of real time.
  */
 export interface PlayerControls {

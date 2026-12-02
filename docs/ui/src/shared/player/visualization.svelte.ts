@@ -19,7 +19,7 @@ export class VisualizationPlayer implements PlayerControls {
     #frameWindow: Window | undefined = undefined;
 
     /**
-     * Shows `visualization` in `frame` at the speed picked so far, and mirrors and drives the
+     * Shows `visualization` in `frame` at the speed picked so far, and connects the player to the
      * playback of the visualization. Returns a function that disconnects the player from the frame.
      */
     show(visualization: ExportedVisualization, { frame }: { frame: HTMLIFrameElement }): () => void {
