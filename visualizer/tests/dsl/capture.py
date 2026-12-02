@@ -95,7 +95,7 @@ class Streaming:
         )
         with anyio.fail_after(STREAM_TIMEOUT):
             async with anyio.create_task_group() as tasks:
-                with frames.stream(of=VisualizationDescription.Frame) as stream:
+                with frames.stream() as stream:
                     tasks.start_soon(
                         partial(visualize, description(frames=stream), key="run")
                     )

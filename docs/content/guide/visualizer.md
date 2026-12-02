@@ -162,18 +162,18 @@ Colors are hex colors such as `"#3498db"` or `"#3498db80"`, or basic color names
 
 ## Real-Time Visualization
 
-A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream(of=...)`, which takes the type of the frames, and the visualizer runs at the same time. Leaving the `with` block closes the stream:
+A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream()`, and the visualizer runs at the same time. Leaving the `with` block closes the stream:
 
 ```python
 import anyio
 from dataclasses import replace
 from functools import partial
-from faran_visualizer import VisualizationDescription, frames, visualizer
+from faran_visualizer import frames, visualizer
 
 visualize = visualizer.simulation(view=True)
 
 async with anyio.create_task_group() as tasks:
-    with frames.stream(of=VisualizationDescription.Frame) as stream:
+    with frames.stream() as stream:
         tasks.start_soon(partial(visualize, replace(description, frames=stream), key="live"))
         for step in range(step_count):
             state = simulate(state)
