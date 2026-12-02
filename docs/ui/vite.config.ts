@@ -13,6 +13,7 @@ export default defineConfig({
         dedupe: ["three"],
         alias: [
             { find: /^@\/(.*)$/, replacement: `${fileURLToPath(new URL("./src/", import.meta.url))}$1` },
+            { find: /^@test\/(.*)$/, replacement: `${fileURLToPath(new URL("./tests/", import.meta.url))}$1` },
             { find: /^@engine$/, replacement: fileURLToPath(new URL("../../visualizer/engine/src/index.ts", import.meta.url)) },
             { find: /^@engine\/(.*)$/, replacement: `${fileURLToPath(new URL("../../visualizer/engine/src/", import.meta.url))}$1` },
         ],
