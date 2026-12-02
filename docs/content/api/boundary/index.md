@@ -4,7 +4,7 @@ status: draft
 
 # boundary
 
-Drivable corridor constraints around a reference [trajectory](../trajectory/index.md). Boundaries compute signed distances that feed into a [boundary cost](../costs/safety.md#boundary-cost).
+Drivable corridor constraints around a reference [path](../path/index.md). Boundaries compute signed distances that feed into a [boundary cost](../costs/safety.md#boundary-cost).
 
 ## Distance Convention
 

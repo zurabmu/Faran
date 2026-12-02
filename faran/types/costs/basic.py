@@ -1,7 +1,7 @@
 from typing import Protocol
 
 from faran.types.array import Array
-from faran.types.trajectories import NumPyPathParameters, NumPyPositions, NumPyHeadings
+from faran.types.paths import NumPyPathParameters, NumPyPositions, NumPyHeadings
 from faran.types.costs.common import PositionExtractor
 
 from jaxtyping import Float

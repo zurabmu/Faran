@@ -6,7 +6,7 @@ from faran import (
     CostFunction,
     Circles,
     types,
-    trajectory,
+    path,
     costs,
     obstacles,
     distance as distance_measure,
@@ -24,12 +24,12 @@ from tests.dsl import backends
 
 class test_that_tracking_cost_does_not_depend_on_coordinate_system:
     @staticmethod
-    def cases(trajectory, types, data, costs) -> Sequence[tuple]:
+    def cases(path, types, data, costs) -> Sequence[tuple]:
         return [
             *[  # Translation Invariance Tests
                 (
                     cost := tracking_cost(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(x_ref_0 := 2.0, y_ref_0 := 2.0),
                             end=(x_ref_f := 6.0, y_ref_f := 9.0),
                             path_length=(length := 2.0),
@@ -51,7 +51,7 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
                         weight=(k := 2.5),
                     ),
                     transformed_cost := tracking_cost(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(x_ref_0 + (d_x := 5.0), y_ref_0 + (d_y := -3.0)),
                             end=(x_ref_f + d_x, y_ref_f + d_y),
                             path_length=length,
@@ -113,7 +113,7 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
             *[  # Rotation Invariance Tests
                 (
                     cost := costs.tracking.contouring(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0), end=(10.0, 0.0), path_length=1.0
                         ),
                         path_parameter_extractor=(
@@ -129,7 +129,7 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
                         weight=(k := 1.0),
                     ),
                     transformed_cost := costs.tracking.contouring(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0), end=(0.0, 10.0), path_length=1.0
                         ),
                         path_parameter_extractor=path_extractor,
@@ -148,7 +148,7 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
                 ),
                 (
                     cost := costs.tracking.lag(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0), end=(10.0, 0.0), path_length=1.0
                         ),
                         path_parameter_extractor=(
@@ -164,7 +164,7 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
                         weight=(k := 1.0),
                     ),
                     transformed_cost := costs.tracking.lag(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0), end=(0.0, 10.0), path_length=1.0
                         ),
                         path_parameter_extractor=path_extractor,
@@ -193,13 +193,13 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
             "transformed_states",
         ],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             costs=costs.jax,
@@ -221,11 +221,11 @@ class test_that_tracking_cost_does_not_depend_on_coordinate_system:
 
 class test_that_contouring_cost_increases_with_lateral_deviation:
     @staticmethod
-    def cases(trajectory, types, data, costs) -> Sequence[tuple]:
+    def cases(path, types, data, costs) -> Sequence[tuple]:
         return [
             (
                 cost := costs.tracking.contouring(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0), end=(10.0, 0.0), path_length=1.0
                     ),
                     path_parameter_extractor=lambda states: types.path_parameters(
@@ -277,13 +277,13 @@ class test_that_contouring_cost_increases_with_lateral_deviation:
             "increasing_deviation_indices",
         ],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             costs=costs.jax,
@@ -323,11 +323,11 @@ class test_that_contouring_cost_increases_with_lateral_deviation:
 
 class test_that_lag_cost_increases_with_longitudinal_deviation:
     @staticmethod
-    def cases(trajectory, types, data, costs) -> Sequence[tuple]:
+    def cases(path, types, data, costs) -> Sequence[tuple]:
         return [
             (
                 cost := costs.tracking.lag(
-                    reference=trajectory.line(
+                    reference=path.line(
                         start=(0.0, 0.0), end=(10.0, 0.0), path_length=1.0
                     ),
                     path_parameter_extractor=lambda states: types.path_parameters(
@@ -379,13 +379,13 @@ class test_that_lag_cost_increases_with_longitudinal_deviation:
             "increasing_deviation_indices",
         ],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             costs=costs.jax,
@@ -427,7 +427,7 @@ class test_that_lag_cost_increases_with_longitudinal_deviation:
 
 class test_that_cost_increases_with_weight:
     @staticmethod
-    def cases(trajectory, types, data, costs) -> Sequence[tuple]:
+    def cases(path, types, data, costs) -> Sequence[tuple]:
         return [
             *[
                 (
@@ -436,7 +436,7 @@ class test_that_cost_increases_with_weight:
                     ),
                     states := data.state_batch(np.random.uniform(size=(T, 3, M))),
                     create_cost := lambda weight: tracking_cost(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0), end=(10.0, 0.0), path_length=1.0
                         ),
                         path_parameter_extractor=(
@@ -564,13 +564,13 @@ class test_that_cost_increases_with_weight:
     @backends.parametrize(
         ["inputs", "states", "create_cost"],
         numpy=cases(
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             types=types.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax,
+            path=path.jax,
             types=types.jax,
             data=data.jax,
             costs=costs.jax,

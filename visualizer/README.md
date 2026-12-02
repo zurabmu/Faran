@@ -26,7 +26,7 @@ uv add faran-visualizer
 from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 description = MpccVisualizationDescription(
-    reference=trajectory,
+    reference=reference,
     time_step_size=0.1,
     frames=frames.of(
         MpccVisualizationDescription.Frame(state=state, optimal=plan.optimal)

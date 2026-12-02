@@ -4,7 +4,7 @@ from functools import cached_property
 from faran.types import (
     jaxtyped,
     Array,
-    Trajectory,
+    Path,
     NumPyPathParameters,
     NumPyReferencePoints,
     NumPyPositions,
@@ -23,8 +23,8 @@ type Vector = Float[Array, "2"]
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class NumPyLineTrajectory(
-    Trajectory[
+class NumPyLinePath(
+    Path[
         NumPyPathParameters,
         NumPyReferencePoints,
         NumPyPositions,
@@ -32,7 +32,7 @@ class NumPyLineTrajectory(
         NumPyLongitudinalPositions,
     ]
 ):
-    """NumPy straight-line reference trajectory from start to end."""
+    """NumPy straight-line reference path from start to end."""
 
     start: Vector
     direction: Vector
@@ -48,16 +48,16 @@ class NumPyLineTrajectory(
         start: tuple[float, float],
         end: tuple[float, float],
         path_length: float | None = None,
-    ) -> "NumPyLineTrajectory":
-        """Generates a straight line trajectory from start to end.
+    ) -> "NumPyLinePath":
+        """Generates a straight line path from start to end.
 
         Args:
-            start: The starting point of the trajectory.
-            end: The ending point of the trajectory.
-            path_length: Total length of the trajectory. If omitted, it will be set to the natural length
+            start: The starting point of the path.
+            end: The ending point of the path.
+            path_length: Total length of the path. If omitted, it will be set to the natural length
                 of the line segment between start and end.
         """
-        return NumPyLineTrajectory(
+        return NumPyLinePath(
             start=(start_array := np.array(start)),
             direction=(direction := np.array(end) - start_array),
             heading=np.arctan2(direction[1], direction[0]),

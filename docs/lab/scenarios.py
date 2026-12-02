@@ -3,7 +3,7 @@ from typing import Final
 
 import numpy as np
 
-from faran.numpy import boundary, costs, obstacles, trajectory
+from faran.numpy import boundary, costs, obstacles, path
 
 from .avoidance import circle_distance, obstacle_provider
 from .config import CONFIG
@@ -13,7 +13,7 @@ from .simulation import Simulation
 
 
 def path_following() -> Simulation:
-    reference = trajectory.waypoints(
+    reference = path.waypoints(
         points=[
             (0.0, 0.0),
             (10.0, 0.0),
@@ -44,7 +44,7 @@ def path_following() -> Simulation:
 
 
 def corridor() -> Simulation:
-    reference = trajectory.waypoints(
+    reference = path.waypoints(
         points=[
             (0.0, 0.0),
             (10.0, 0.0),
@@ -86,7 +86,7 @@ def corridor() -> Simulation:
 def obstacle_avoidance() -> Simulation:
     positions = ((20.0, 2.5), (35.0, 7.5), (50.0, 2.5))
     headings = (0.0, pi / 4, -pi / 6)
-    reference = trajectory.waypoints(
+    reference = path.waypoints(
         points=[(0.0, 0.0), (15.0, 0.0), (30.0, 5.0), (45.0, 5.0), (60.0, 0.0)],
         path_length=70.0,
     )

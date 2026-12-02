@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types.array import Array, jaxtyped
-from faran.types.trajectories.common import (
+from faran.types.paths.common import (
     D_R,
     PathParameters,
     ReferencePoints,

@@ -24,7 +24,7 @@ from faran.numpy import (
     obstacles as create_obstacles,
     predictor,
     sampler,
-    trajectory,
+    path,
     types,
 )
 from faran_visualizer import MpccVisualizationDescription, frames
@@ -47,7 +47,7 @@ STEP_LIMIT = 350
 # ── Reference & obstacles ─────────────────────────────────────────────────── #
 
 # --8<-- [start:reference]
-REFERENCE = trajectory.waypoints(
+REFERENCE = path.waypoints(
     points=array(
         [
             [0.0, 0.0],

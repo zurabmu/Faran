@@ -4,7 +4,7 @@ from functools import cached_property
 from faran.types import (
     jaxtyped,
     D_R,
-    Trajectory,
+    Path,
     NumPyPathParameters,
     JaxPathParameters,
     JaxReferencePoints,
@@ -25,8 +25,8 @@ type Vector = Float[JaxArray, "2"]
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class JaxLineTrajectory(
-    Trajectory[
+class JaxLinePath(
+    Path[
         JaxPathParameters | NumPyPathParameters,
         JaxReferencePoints,
         JaxPositions,
@@ -34,7 +34,7 @@ class JaxLineTrajectory(
         JaxLongitudinalPositions,
     ]
 ):
-    """JAX straight-line reference trajectory from start to end."""
+    """JAX straight-line reference path from start to end."""
 
     start: Vector
     direction: Vector
@@ -50,16 +50,16 @@ class JaxLineTrajectory(
         start: tuple[float, float],
         end: tuple[float, float],
         path_length: float | None = None,
-    ) -> "JaxLineTrajectory":
-        """Generates a straight line trajectory from start to end.
+    ) -> "JaxLinePath":
+        """Generates a straight line path from start to end.
 
         Args:
-            start: The starting point of the trajectory.
-            end: The ending point of the trajectory.
-            path_length: Total length of the trajectory. If omitted, it will be set to the natural length
+            start: The starting point of the path.
+            end: The ending point of the path.
+            path_length: Total length of the path. If omitted, it will be set to the natural length
                 of the line segment between start and end.
         """
-        return JaxLineTrajectory(
+        return JaxLinePath(
             start=(start_array := jnp.array(start)),
             direction=(direction := jnp.array(end) - start_array),
             heading=jnp.arctan2(direction[1], direction[0]),

@@ -9,11 +9,11 @@ type BoundaryPoints = Float[Array, "L 2"]
 type Breakpoint = float
 type BoundaryWidthsDescription = Mapping[Breakpoint, "BoundaryWidths"]
 """A mapping describing the widths of the boundary at various segments
-along a reference trajectory.
+along a reference path.
 
 Example:
     If the corridor width changes at longitudinal positions 0.0, 10.0, and 20.0
-    along the reference trajectory, the mapping could be defined as:
+    along the reference path, the mapping could be defined as:
     {
         0.0: {"left": 2.0, "right": 2.0},
         10.0: {"left": 1.5, "right": 2.5},

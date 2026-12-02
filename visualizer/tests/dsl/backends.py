@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from faran import ControlInputSequence, ReferencePoints, Trajectory, trajectory, types
+from faran import ControlInputSequence, ReferencePoints, Path, path, types
 from faran_visualizer import Array, JaxArray
 
 from numpy.typing import ArrayLike
@@ -23,7 +23,7 @@ type JaxState = types.jax.augmented.State[
     types.jax.bicycle.State, types.jax.simple.State
 ]
 type State = NumPyState | JaxState
-type Reference = Trajectory[types.numpy.PathParameters, ReferencePoints]
+type Reference = Path[types.numpy.PathParameters, ReferencePoints]
 
 
 class Backend(Protocol):
@@ -69,7 +69,7 @@ class NumPyBackend:
         )
 
     def reference(self, *, path_length: float) -> Reference:
-        return trajectory.numpy.line(start=(0.0, 0.0), end=(path_length, 0.0))
+        return path.numpy.line(start=(0.0, 0.0), end=(path_length, 0.0))
 
     def state(self, *, x: float, y: float, path_parameter: float) -> NumPyState:
         return types.numpy.augmented.state.of(
@@ -99,7 +99,7 @@ class JaxBackend:
         )
 
     def reference(self, *, path_length: float) -> Reference:
-        return trajectory.jax.line(start=(0.0, 0.0), end=(path_length, 0.0))
+        return path.jax.line(start=(0.0, 0.0), end=(path_length, 0.0))
 
     def state(self, *, x: float, y: float, path_parameter: float) -> JaxState:
         return types.jax.augmented.state.of(

@@ -1,4 +1,4 @@
-from faran import trajectory
+from faran import path
 from faran_visualizer import DrivingGeometry, Poses, Road, Sizes, Types
 from tests.dsl import measure
 
@@ -22,7 +22,7 @@ def sizes() -> Sizes:
 def test_that_positions_on_the_reference_are_at_the_path_parameters(
     geometry: DrivingGeometry,
 ) -> None:
-    reference = trajectory.numpy.line(start=(0.0, 0.0), end=(10.0, 0.0))
+    reference = path.numpy.line(start=(0.0, 0.0), end=(10.0, 0.0))
 
     positions = geometry.positions_on(reference, path_parameters=np.array([2.5, 7.5]))
 
@@ -32,7 +32,7 @@ def test_that_positions_on_the_reference_are_at_the_path_parameters(
 def test_that_reference_samples_cover_the_whole_reference(
     geometry: DrivingGeometry,
 ) -> None:
-    reference = trajectory.numpy.line(start=(0.0, 0.0), end=(10.0, 0.0))
+    reference = path.numpy.line(start=(0.0, 0.0), end=(10.0, 0.0))
 
     samples = geometry.samples_of(reference, sample_count=3)
 

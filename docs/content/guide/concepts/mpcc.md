@@ -4,7 +4,7 @@ reading_time: true
 
 # Model Predictive Contouring Control
 
-Model Predictive Contouring Control (MPCC) is an MPC formulation for path following[@Lam2010][@Liniger2015]. It introduces a virtual path parameter $\phi$ that moves independently along the reference trajectory, and decomposes the tracking error into the contouring error and the lag error of equation [](#equation-tracking-errors).
+Model Predictive Contouring Control (MPCC) is an MPC formulation for path following[@Lam2010][@Liniger2015]. It introduces a virtual path parameter $\phi$ that moves independently along the reference path, and decomposes the tracking error into the contouring error and the lag error of equation [](#equation-tracking-errors).
 
 /// equation | equation-tracking-errors
 
@@ -23,7 +23,7 @@ $$
 
 ///
 
-The trajectory components provided by Faran support querying by arc length (see [Trajectory API reference](../../api/trajectory/index.md#trajectory)), so the errors in equation [](#equation-tracking-errors) can be computed easily.
+The paths provided by Faran support querying by arc length (see the [path API reference](../../api/path/index.md#path)), so the errors in equation [](#equation-tracking-errors) can be computed easily.
 
 A progress cost pushes $\phi$ forward while contouring and lag costs pull the vehicle toward the reference point.
 

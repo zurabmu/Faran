@@ -11,7 +11,7 @@ from faran.types import (
     Positions,
     LateralPositions,
     PositionExtractor,
-    Trajectory,
+    Path,
     BoundaryDistance,
     BoundaryDistanceExtractor,
 )
@@ -28,7 +28,7 @@ class ConstraintViolationMetricResult:
     """Results of the constraint violation metric, including boundary distances.
 
     Attributes:
-        lateral_deviations: Lateral deviation from the reference trajectory at each time step.
+        lateral_deviations: Lateral deviation from the reference path at each time step.
         boundary_distances: Signed distance to the nearest boundary at each time step.
             Positive values indicate the vehicle is within bounds; zero or negative
             values indicate a violation.
@@ -54,14 +54,14 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
 ):
     """Metric evaluating lateral deviations and boundary constraint violations."""
 
-    reference: Trajectory[Any, Any, PositionsT, LateralT]
+    reference: Path[Any, Any, PositionsT, LateralT]
     boundary: BoundaryDistanceExtractor[StateBatchT, BoundaryDistanceT]
     position_extractor: PositionExtractor[StateBatchT, PositionsT]
 
     @staticmethod
     def create[S, P: Positions, L: LateralPositions, BD: BoundaryDistance](
         *,
-        reference: Trajectory[Any, Any, P, L],
+        reference: Path[Any, Any, P, L],
         boundary: BoundaryDistanceExtractor[S, BD],
         position_extractor: PositionExtractor[S, P],
     ) -> "ConstraintViolationMetric[S, P, L, BD]":
@@ -69,7 +69,7 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
         the time steps where the vehicle is outside the corridor.
 
         Args:
-            reference: Reference trajectory that the lateral deviations are measured
+            reference: Reference path that the lateral deviations are measured
                 from.
             boundary: Computes the signed distances to the corridor boundary.
             position_extractor: Extracts the positions from the collected states.

@@ -1,14 +1,14 @@
 from typing import Sequence, Any
 
 from faran import (
-    Trajectory,
+    Path,
     PathParameters,
     ReferencePoints,
     Positions,
     LateralPositions,
     LongitudinalPositions,
     Normals,
-    trajectory,
+    path,
     types,
 )
 
@@ -19,27 +19,27 @@ import numpy as np
 from tests.dsl import backends
 
 
-class test_that_trajectory_returns_final_position_as_end:
+class test_that_path_returns_final_position_as_end:
     @staticmethod
-    def cases(trajectory) -> Sequence[tuple]:
+    def cases(path) -> Sequence[tuple]:
         return [
             (
-                trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
+                path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                 expected := (10.0, 0.0),
             ),
             (
-                trajectory.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
+                path.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
                 expected := (3.0, 4.0),
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [5.0, 5.0], [10.0, 0.0]], shape=(3, 2)),
                     path_length=10.0,
                 ),
                 expected := (10.0, 0.0),
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[2.1, 3.4], [4.5, 6.7], [8.9, 1.2]], shape=(3, 2)),
                     path_length=15.0,
                 ),
@@ -48,31 +48,31 @@ class test_that_trajectory_returns_final_position_as_end:
         ]
 
     @backends.parametrize(
-        ["trajectory", "expected"],
-        numpy=cases(trajectory=trajectory.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+        ["path", "expected"],
+        numpy=cases(path=path.numpy),
+        jax=lambda cases=cases: cases(path=path.jax),
     )
-    def test(self, trajectory: Trajectory, expected: tuple[float, float]) -> None:
-        assert np.allclose(trajectory.end, expected)
+    def test(self, path: Path, expected: tuple[float, float]) -> None:
+        assert np.allclose(path.end, expected)
 
 
-class test_that_trajectory_returns_natural_length_of_trajectory:
+class test_that_path_returns_natural_length_of_path:
     @staticmethod
-    def cases(trajectory) -> Sequence[tuple]:
+    def cases(path) -> Sequence[tuple]:
         return [
             (
-                trajectory.line(start=(-1.0, -2.0), end=(2.0, 2.0), path_length=10.0),
+                path.line(start=(-1.0, -2.0), end=(2.0, 2.0), path_length=10.0),
                 expected := 5.0,
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [3.0, 4.0], [6.0, 8.0]], shape=(3, 2)),
                     path_length=20.0,
                 ),
                 expected := 10.0,
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, -2.0], [0.0, 4.0], [3.0, 4.0]], shape=(3, 2)),
                     path_length=15.0,
                 ),
@@ -81,31 +81,31 @@ class test_that_trajectory_returns_natural_length_of_trajectory:
         ]
 
     @backends.parametrize(
-        ["trajectory", "expected"],
-        numpy=cases(trajectory=trajectory.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+        ["path", "expected"],
+        numpy=cases(path=path.numpy),
+        jax=lambda cases=cases: cases(path=path.jax),
     )
-    def test(self, trajectory: Trajectory, expected: float) -> None:
-        # The exact length may vary depending on how the trajectory is implemented.
-        assert np.allclose(trajectory.natural_length, expected, rtol=0.05)
+    def test(self, path: Path, expected: float) -> None:
+        # The exact length may vary depending on how the path is implemented.
+        assert np.allclose(path.natural_length, expected, rtol=0.05)
 
 
-class test_that_trajectory_returns_natural_length_as_path_length_when_path_length_is_not_specified:
+class test_that_path_returns_natural_length_as_path_length_when_path_length_is_not_specified:
     @staticmethod
-    def cases(trajectory) -> Sequence[tuple]:
+    def cases(path) -> Sequence[tuple]:
         return [
             (
-                trajectory.line(start=(-1.0, -2.0), end=(2.0, 2.0)),
+                path.line(start=(-1.0, -2.0), end=(2.0, 2.0)),
                 expected := 5.0,
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [3.0, 4.0], [6.0, 8.0]], shape=(3, 2))
                 ),
                 expected := 10.0,
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, -2.0], [0.0, 4.0], [3.0, 4.0]], shape=(3, 2))
                 ),
                 expected := 9.0,
@@ -113,20 +113,20 @@ class test_that_trajectory_returns_natural_length_as_path_length_when_path_lengt
         ]
 
     @backends.parametrize(
-        ["trajectory", "expected"],
-        numpy=cases(trajectory=trajectory.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+        ["path", "expected"],
+        numpy=cases(path=path.numpy),
+        jax=lambda cases=cases: cases(path=path.jax),
     )
-    def test(self, trajectory: Trajectory, expected: float) -> None:
-        assert np.allclose(trajectory.natural_length, expected)
+    def test(self, path: Path, expected: float) -> None:
+        assert np.allclose(path.natural_length, expected)
 
 
 class test_that_batch_query_returns_correct_positions_and_headings:
     @staticmethod
-    def cases(trajectory, types, types_common) -> Sequence[tuple]:
+    def cases(path, types, types_common) -> Sequence[tuple]:
         return [
             (
-                trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
+                path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                 path_parameters := types.path_parameters(
                     array(
                         [[0.0, 10.0], [5.0, 5.0], [10.0, 0.0]],
@@ -140,7 +140,7 @@ class test_that_batch_query_returns_correct_positions_and_headings:
                 ),
             ),
             (
-                trajectory.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
+                path.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
                 path_parameters := types.path_parameters(
                     array([[0.0, 5.0], [2.5, 2.5], [5.0, 0.0]], shape=(T := 3, M := 2))
                 ),
@@ -153,7 +153,7 @@ class test_that_batch_query_returns_correct_positions_and_headings:
                 ),
             ),
             (  # Should also work with common types
-                trajectory.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
+                path.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
                 path_parameters := types_common.path_parameters(
                     array([[0.0, 5.0], [2.5, 2.5], [5.0, 0.0]], shape=(T := 3, M := 2))
                 ),
@@ -168,31 +168,29 @@ class test_that_batch_query_returns_correct_positions_and_headings:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters", "expected"],
-        numpy=cases(
-            trajectory=trajectory.numpy, types=types.numpy, types_common=types.numpy
-        ),
+        ["path", "path_parameters", "expected"],
+        numpy=cases(path=path.numpy, types=types.numpy, types_common=types.numpy),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax, types=types.jax, types_common=types.numpy
+            path=path.jax, types=types.jax, types_common=types.numpy
         ),
     )
     def test[PathParametersT: PathParameters, ReferencePointsT: ReferencePoints](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePointsT],
+        path: Path[PathParametersT, ReferencePointsT],
         path_parameters: PathParametersT,
         expected: ReferencePointsT,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
 
         assert np.allclose(actual, expected)
 
 
 class test_that_waypoints_interpolate_linearly_when_waypoints_follow_a_straight_line:
     @staticmethod
-    def cases(trajectory, types, types_common) -> Sequence[tuple]:
+    def cases(path, types, types_common) -> Sequence[tuple]:
         return [
             (  # Horizontal line from (0,0) to (10,0)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                     path_length=5.0,
                 ),
@@ -206,7 +204,7 @@ class test_that_waypoints_interpolate_linearly_when_waypoints_follow_a_straight_
                 ),
             ),
             (  # Vertical line from (0,0) to (0,10)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [0.0, 10.0]], shape=(2, 2)),
                     path_length=20.0,
                 ),
@@ -222,7 +220,7 @@ class test_that_waypoints_interpolate_linearly_when_waypoints_follow_a_straight_
                 ),
             ),
             (  # Should also work with common types
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [0.0, 10.0]], shape=(2, 2)),
                     path_length=20.0,
                 ),
@@ -240,31 +238,29 @@ class test_that_waypoints_interpolate_linearly_when_waypoints_follow_a_straight_
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters", "expected"],
-        numpy=cases(
-            trajectory=trajectory.numpy, types=types.numpy, types_common=types.numpy
-        ),
+        ["path", "path_parameters", "expected"],
+        numpy=cases(path=path.numpy, types=types.numpy, types_common=types.numpy),
         jax=lambda cases=cases: cases(
-            trajectory=trajectory.jax, types=types.jax, types_common=types.numpy
+            path=path.jax, types=types.jax, types_common=types.numpy
         ),
     )
     def test[PathParametersT: PathParameters, ReferencePointsT: ReferencePoints](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePointsT],
+        path: Path[PathParametersT, ReferencePointsT],
         path_parameters: PathParametersT,
         expected: ReferencePointsT,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
 
         assert np.allclose(actual, expected, atol=1e-6)
 
 
 class test_that_query_returns_first_waypoint_when_path_parameter_is_zero:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[1.0, 2.0], [5.0, 3.0], [10.0, 7.0]], shape=(3, 2)),
                     path_length=20.0,
                 ),
@@ -275,16 +271,16 @@ class test_that_query_returns_first_waypoint_when_path_parameter_is_zero:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "path_parameters"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePoints],
+        path: Path[PathParametersT, ReferencePoints],
         path_parameters: PathParametersT,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
 
         assert np.allclose(actual.x(), 1.0, atol=1e-6)
         assert np.allclose(actual.y(), 2.0, atol=1e-6)
@@ -292,10 +288,10 @@ class test_that_query_returns_first_waypoint_when_path_parameter_is_zero:
 
 class test_that_query_returns_last_waypoint_when_path_parameter_is_total_length:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [3.0, 4.0]], shape=(2, 2)),
                     path_length=(total_length := 7.2),
                 ),
@@ -306,27 +302,27 @@ class test_that_query_returns_last_waypoint_when_path_parameter_is_total_length:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "path_parameters"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePoints],
+        path: Path[PathParametersT, ReferencePoints],
         path_parameters: PathParametersT,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
 
         assert np.allclose(actual.x(), 3.0, atol=1e-6)
         assert np.allclose(actual.y(), 4.0, atol=1e-6)
 
 
-class test_that_heading_matches_tangent_direction_of_waypoint_trajectory:
+class test_that_heading_matches_tangent_direction_of_waypoint_path:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (  # Horizontal line (heading = 0)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                     path_length=20.0,
                 ),
@@ -336,7 +332,7 @@ class test_that_heading_matches_tangent_direction_of_waypoint_trajectory:
                 expected_heading := 0.0,
             ),
             (  # Vertical line (heading = π/2)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [0.0, 10.0]], shape=(2, 2)),
                     path_length=1.0,
                 ),
@@ -346,7 +342,7 @@ class test_that_heading_matches_tangent_direction_of_waypoint_trajectory:
                 expected_heading := np.pi / 2,
             ),
             (  # Diagonal line at 45 degrees (heading = π/4)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)),
                     path_length=1.0,
                 ),
@@ -356,7 +352,7 @@ class test_that_heading_matches_tangent_direction_of_waypoint_trajectory:
                 expected_heading := np.pi / 4,
             ),
             (  # Diagonal line at 135 degrees (heading = 3π/4)
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [-10.0, 10.0]], shape=(2, 2)),
                     path_length=1.0,
                 ),
@@ -368,27 +364,27 @@ class test_that_heading_matches_tangent_direction_of_waypoint_trajectory:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters", "expected_heading"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "path_parameters", "expected_heading"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePoints],
+        path: Path[PathParametersT, ReferencePoints],
         path_parameters: PathParametersT,
         expected_heading: float,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
 
         assert np.allclose(actual.heading(), expected_heading, atol=1e-6)
 
 
 class test_that_heading_changes_smoothly_through_waypoints:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (  # East -> North
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]], shape=(3, 2)),
                     path_length=2.0,
                 ),
@@ -400,7 +396,7 @@ class test_that_heading_changes_smoothly_through_waypoints:
                 should_increase := True,
             ),
             (  # North -> East
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [0.0, 1.0], [1.0, 1.0]], shape=(3, 2)),
                     path_length=2.0,
                 ),
@@ -415,24 +411,24 @@ class test_that_heading_changes_smoothly_through_waypoints:
 
     @backends.parametrize(
         [
-            "trajectory",
+            "path",
             "path_parameters",
             "expected_start_heading",
             "expected_end_heading",
             "should_increase",
         ],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[PathParametersT, ReferencePoints],
+        path: Path[PathParametersT, ReferencePoints],
         path_parameters: PathParametersT,
         expected_start_heading: float,
         expected_end_heading: float,
         should_increase: bool,
     ) -> None:
-        actual = trajectory.query(path_parameters)
+        actual = path.query(path_parameters)
         headings = actual.heading().flatten()
 
         assert np.allclose(headings[0], expected_start_heading, atol=0.2)
@@ -448,14 +444,14 @@ class test_that_heading_changes_smoothly_through_waypoints:
             ), f"Headings did not decrease monotonically. Got: {headings}"
 
 
-class test_that_lateral_position_is_signed_perpendicular_distance_from_trajectory:
+class test_that_lateral_position_is_signed_perpendicular_distance_from_path:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         cases = []
 
         for horizontal_line in [
-            trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
-            trajectory.waypoints(
+            path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)), path_length=10.0
             ),
         ]:
@@ -494,9 +490,9 @@ class test_that_lateral_position_is_signed_perpendicular_distance_from_trajector
                 ]
             )
 
-        for diagonal_line in [  # Diagonal trajectory 45 degrees
-            trajectory.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
-            trajectory.waypoints(
+        for diagonal_line in [  # Diagonal path 45 degrees
+            path.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)), path_length=10.0
             ),
         ]:
@@ -515,8 +511,8 @@ class test_that_lateral_position_is_signed_perpendicular_distance_from_trajector
                 ]
             )
 
-        for curved_line in [  # Curved trajectory with three waypoints
-            trajectory.waypoints(
+        for curved_line in [  # Curved path with three waypoints
+            path.waypoints(
                 points=array([[0.0, 0.0], [5.0, 5.0], [10.0, 0.0]], shape=(3, 2)),
                 path_length=10.0,
             )
@@ -564,8 +560,8 @@ class test_that_lateral_position_is_signed_perpendicular_distance_from_trajector
                 ]
             )
 
-        for l_shaped_line in [  # L-shaped trajectory with three waypoints
-            trajectory.waypoints(
+        for l_shaped_line in [  # L-shaped path with three waypoints
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], shape=(3, 2)),
                 path_length=20.0,
             )
@@ -617,40 +613,38 @@ class test_that_lateral_position_is_signed_perpendicular_distance_from_trajector
         return cases
 
     @backends.parametrize(
-        ["trajectory", "positions", "expected"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "positions", "expected"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PositionsT: Positions, LateralT: LateralPositions](
         self,
-        trajectory: Trajectory[
+        path: Path[
             PathParameters, ReferencePoints, PositionsT, LateralT, LongitudinalPositions
         ],
         positions: PositionsT,
         expected: LateralT,
     ) -> None:
-        actual = trajectory.lateral(positions)
+        actual = path.lateral(positions)
 
         assert np.allclose(actual, expected, atol=1e-6)
 
 
-class test_that_longitudinal_position_is_distance_along_trajectory:
+class test_that_longitudinal_position_is_distance_along_path:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         cases = []
 
         for horizontal_line in [
-            trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
-            trajectory.waypoints(
+            path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)), path_length=10.0
             ),
         ]:
             cases.extend(
                 [
                     (  # Point at start of horizontal line
-                        trajectory.line(
-                            start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
-                        ),
+                        path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                         positions := types.positions(
                             x=array([[0.0]], shape=(T := 1, M := 1)),
                             y=array([[0.0]], shape=(T, M)),
@@ -660,9 +654,7 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
                         ),
                     ),
                     (  # Point at middle of horizontal line
-                        trajectory.line(
-                            start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
-                        ),
+                        path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                         positions := types.positions(
                             x=array([[5.0]], shape=(T := 1, M := 1)),
                             y=array([[0.0]], shape=(T, M)),
@@ -672,9 +664,7 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
                         ),
                     ),
                     (  # Point at end of horizontal line
-                        trajectory.line(
-                            start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
-                        ),
+                        path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                         positions := types.positions(
                             x=array([[10.0]], shape=(T := 1, M := 1)),
                             y=array([[0.0]], shape=(T, M)),
@@ -684,9 +674,7 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
                         ),
                     ),
                     (  # Point offset from horizontal line (projection matters)
-                        trajectory.line(
-                            start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
-                        ),
+                        path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
                         positions := types.positions(
                             x=array([[5.0]], shape=(T := 1, M := 1)),
                             y=array([[3.0]], shape=(T, M)),
@@ -698,18 +686,16 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
                 ]
             )
 
-        for diagonal_line in [  # Diagonal trajectory 45 degrees
-            trajectory.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
-            trajectory.waypoints(
+        for diagonal_line in [  # Diagonal path 45 degrees
+            path.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)), path_length=10.0
             ),
         ]:
             cases.extend(
                 [
                     (
-                        trajectory.line(
-                            start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0
-                        ),
+                        path.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
                         positions := types.positions(
                             x=array([[5.0]], shape=(T := 1, M := 1)),
                             y=array([[5.0]], shape=(T, M)),
@@ -721,8 +707,8 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
                 ]
             )
 
-        for curved_line in [  # Long curved trajectory with three waypoints
-            trajectory.waypoints(
+        for curved_line in [  # Long curved path with three waypoints
+            path.waypoints(
                 points=array([[0.0, 0.0], [10.0, 5.0], [20.0, 0.0]], shape=(3, 2)),
                 path_length=20.0,
             )
@@ -794,26 +780,26 @@ class test_that_longitudinal_position_is_distance_along_trajectory:
         return cases
 
     @backends.parametrize(
-        ["trajectory", "positions", "expected"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "positions", "expected"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PositionsT: Positions, LongitudinalT: LongitudinalPositions](
         self,
-        trajectory: Trajectory[
+        path: Path[
             PathParameters, ReferencePoints, PositionsT, LateralPositions, LongitudinalT
         ],
         positions: PositionsT,
         expected: LongitudinalT,
     ) -> None:
-        actual = trajectory.longitudinal(positions)
+        actual = path.longitudinal(positions)
 
         assert np.allclose(actual, expected, atol=1e-5)
 
 
-class test_that_normal_is_perpendicular_to_trajectory_direction:
+class test_that_normal_is_perpendicular_to_path_direction:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             *[
                 (  # Horizontal line (heading = 0) → normal = (0, 1)
@@ -827,10 +813,8 @@ class test_that_normal_is_perpendicular_to_trajectory_direction:
                     ),
                 )
                 for horizontal_line in (
-                    trajectory.line(
-                        start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
-                    ),
-                    trajectory.waypoints(
+                    path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0),
+                    path.waypoints(
                         points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                         path_length=10.0,
                     ),
@@ -848,10 +832,8 @@ class test_that_normal_is_perpendicular_to_trajectory_direction:
                     ),
                 )
                 for vertical_line in (
-                    trajectory.line(
-                        start=(0.0, 0.0), end=(0.0, 10.0), path_length=10.0
-                    ),
-                    trajectory.waypoints(
+                    path.line(start=(0.0, 0.0), end=(0.0, 10.0), path_length=10.0),
+                    path.waypoints(
                         points=array(
                             [[0.0, 0.0], [0.0, 5.0], [0.0, 10.0]], shape=(3, 2)
                         ),
@@ -871,10 +853,8 @@ class test_that_normal_is_perpendicular_to_trajectory_direction:
                     ),
                 )
                 for diagonal_line in (
-                    trajectory.line(
-                        start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0
-                    ),
-                    trajectory.waypoints(
+                    path.line(start=(0.0, 0.0), end=(10.0, 10.0), path_length=10.0),
+                    path.waypoints(
                         points=array([[0.0, 0.0], [10.0, 10.0]], shape=(2, 2)),
                         path_length=10.0,
                     ),
@@ -883,35 +863,33 @@ class test_that_normal_is_perpendicular_to_trajectory_direction:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters", "expected"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "path_parameters", "expected"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters, NormalT: Normals](
         self,
-        trajectory: Trajectory[
-            PathParametersT, ReferencePoints, Any, Any, Any, NormalT
-        ],
+        path: Path[PathParametersT, ReferencePoints, Any, Any, Any, NormalT],
         path_parameters: PathParametersT,
         expected: NormalT,
     ) -> None:
-        actual = trajectory.normal(path_parameters)
+        actual = path.normal(path_parameters)
 
         assert np.allclose(actual, expected, atol=1e-6)
 
 
 class test_that_normal_has_unit_length:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (
-                trajectory.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
+                path.line(start=(0.0, 0.0), end=(3.0, 4.0), path_length=5.0),
                 path_parameters := types.path_parameters(
                     array([[0.0], [2.5], [5.0]], shape=(T := 3, M := 1))
                 ),
             ),
             (
-                trajectory.waypoints(
+                path.waypoints(
                     points=array([[0.0, 0.0], [5.0, 5.0], [10.0, 0.0]], shape=(3, 2)),
                     path_length=10.0,
                 ),
@@ -922,29 +900,27 @@ class test_that_normal_has_unit_length:
         ]
 
     @backends.parametrize(
-        ["trajectory", "path_parameters"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        ["path", "path_parameters"],
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[
-            PathParametersT, ReferencePoints, Any, Any, Any, Normals
-        ],
+        path: Path[PathParametersT, ReferencePoints, Any, Any, Any, Normals],
         path_parameters: PathParametersT,
     ) -> None:
-        actual = trajectory.normal(path_parameters)
+        actual = path.normal(path_parameters)
         magnitude = np.sqrt(actual.x() ** 2 + actual.y() ** 2)
 
         assert np.allclose(magnitude, 1.0, atol=1e-6)
 
 
-class test_that_normal_changes_direction_when_trajectory_is_curved:
+class test_that_normal_changes_direction_when_path_is_curved:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
-            (  # L-shaped trajectory: starts heading east, ends heading north
-                trajectory.waypoints(
+            (  # L-shaped path: starts heading east, ends heading north
+                path.waypoints(
                     points=array([[0.0, 0.0], [10.0, 0.0], [10.0, 10.0]], shape=(3, 2)),
                     path_length=20.0,
                 ),
@@ -957,27 +933,25 @@ class test_that_normal_changes_direction_when_trajectory_is_curved:
 
     @backends.parametrize(
         [
-            "trajectory",
+            "path",
             "start_params",
             "end_params",
             "expected_start_normal",
             "expected_end_normal",
         ],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        trajectory: Trajectory[
-            PathParametersT, ReferencePoints, Any, Any, Any, Normals
-        ],
+        path: Path[PathParametersT, ReferencePoints, Any, Any, Any, Normals],
         start_params: PathParametersT,
         end_params: PathParametersT,
         expected_start_normal: tuple[float, float],
         expected_end_normal: tuple[float, float],
     ) -> None:
-        start_normal = trajectory.normal(start_params)
-        end_normal = trajectory.normal(end_params)
+        start_normal = path.normal(start_params)
+        end_normal = path.normal(end_params)
 
         assert np.allclose(start_normal.x(), expected_start_normal[0], atol=0.2)
         assert np.allclose(start_normal.y(), expected_start_normal[1], atol=0.2)
@@ -985,16 +959,16 @@ class test_that_normal_changes_direction_when_trajectory_is_curved:
         assert np.allclose(end_normal.y(), expected_end_normal[1], atol=0.2)
 
 
-class test_that_waypoint_trajectory_is_created_correctly_when_alternative_api_is_used:
+class test_that_waypoint_path_is_created_correctly_when_alternative_api_is_used:
     @staticmethod
-    def cases(trajectory, types) -> Sequence[tuple]:
+    def cases(path, types) -> Sequence[tuple]:
         return [
             (
-                reference := trajectory.waypoints(
+                reference := path.waypoints(
                     points=array([[0.0, 0.0], [5.0, 5.0], [10.0, 10.0]], shape=(3, 2)),
                     path_length=10.0,
                 ),
-                alternative := trajectory.waypoints(
+                alternative := path.waypoints(
                     points=[(0.0, 0.0), (5.0, 5.0), (10.0, 10.0)],
                     path_length=10.0,
                 ),
@@ -1006,13 +980,13 @@ class test_that_waypoint_trajectory_is_created_correctly_when_alternative_api_is
 
     @backends.parametrize(
         ["reference", "alternative", "path_parameters"],
-        numpy=cases(trajectory=trajectory.numpy, types=types.numpy),
-        jax=lambda cases=cases: cases(trajectory=trajectory.jax, types=types.jax),
+        numpy=cases(path=path.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(path=path.jax, types=types.jax),
     )
     def test[PathParametersT: PathParameters](
         self,
-        reference: Trajectory[PathParametersT, ReferencePoints],
-        alternative: Trajectory[PathParametersT, ReferencePoints],
+        reference: Path[PathParametersT, ReferencePoints],
+        alternative: Path[PathParametersT, ReferencePoints],
         path_parameters: PathParametersT,
     ) -> None:
         reference_points = reference.query(path_parameters)

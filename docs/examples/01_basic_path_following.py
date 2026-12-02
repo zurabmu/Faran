@@ -1,6 +1,6 @@
 """Basic MPCC path following with a kinematic bicycle model.
 
-The planner tracks an S-curve reference trajectory using contouring, lag,
+The planner tracks an S-curve reference path using contouring, lag,
 and progress costs with a Savitzky-Golay filter for control smoothing.
 """
 
@@ -8,9 +8,9 @@ and progress costs with a Savitzky-Golay filter for control smoothing.
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 # --8<-- [start:reference]
-from faran.numpy import trajectory
+from faran.numpy import path
 
-REFERENCE = trajectory.waypoints(
+REFERENCE = path.waypoints(
     points=[
         (0.0, 0.0),
         (10.0, 0.0),

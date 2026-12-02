@@ -7,7 +7,7 @@ from faran import (
     costs as create_costs,
     obstacles as create_obstacles,
     risk as create_risk,
-    trajectory as create_trajectory,
+    path as create_path,
     types,
 )
 
@@ -44,7 +44,7 @@ class test_that_types_can_be_used_in_compiled_functions:
         create_costs,
         create_obstacles,
         create_risk,
-        create_trajectory,
+        create_path,
         data,
         costs,
     ) -> Sequence[tuple]:
@@ -475,7 +475,7 @@ class test_that_types_can_be_used_in_compiled_functions:
                 ),
             ]
 
-        def trajectory_cases() -> list[tuple]:
+        def path_cases() -> list[tuple]:
             return [
                 (
                     types.path_parameters(input := rng.random((T := 2, M := 3))),
@@ -545,7 +545,7 @@ class test_that_types_can_be_used_in_compiled_functions:
                 ),
                 (
                     create_costs.tracking.contouring(
-                        reference=create_trajectory.waypoints(
+                        reference=create_path.waypoints(
                             points=array([[0.0, 0.0], [10.0, 0.0]], shape=(2, 2)),
                             path_length=10.0,
                         ),
@@ -630,7 +630,7 @@ class test_that_types_can_be_used_in_compiled_functions:
             *integrator_cases(),
             *augmented_cases(),
             *obstacle_cases(),
-            *trajectory_cases(),
+            *path_cases(),
             *cost_cases(),
             *planner_cases(),
         ]
@@ -647,7 +647,7 @@ class test_that_types_can_be_used_in_compiled_functions:
                 create_costs=create_costs.jax,
                 create_obstacles=create_obstacles.jax,
                 create_risk=create_risk.jax,
-                create_trajectory=create_trajectory.jax,
+                create_path=create_path.jax,
                 data=data.jax,
                 costs=costs.jax,
             )
@@ -665,14 +665,14 @@ class test_that_types_can_be_used_in_compiled_functions:
 
 class test_that_compiled_components_return_the_same_results_as_the_uncompiled_components:
     @staticmethod
-    def cases(create_obstacles, create_trajectory, types, data) -> Sequence[tuple]:
-        def waypoints_trajectory() -> tuple:
+    def cases(create_obstacles, create_path, types, data) -> Sequence[tuple]:
+        def waypoints_path() -> tuple:
             return (
-                create_trajectory.waypoints(
+                create_path.waypoints(
                     points=array([[1.0, 2.0], [5.0, 3.0], [10.0, 7.0]], shape=(3, 2)),
                     path_length=20.0,
                 ),
-                call := lambda trajectory: trajectory.query(
+                call := lambda path: path.query(
                     types.path_parameters(
                         array([[0.0, 5.0], [10.0, 20.0]], shape=(T := 2, M := 2))
                     )
@@ -704,14 +704,14 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
                 ],
             )
 
-        return [waypoints_trajectory(), obstacle_state_provider()]
+        return [waypoints_path(), obstacle_state_provider()]
 
     @backends.parametrize(
         ["component", "call", "before_each_call"],
         numpy=[],
         jax=lambda cases=cases: cases(
             create_obstacles=create_obstacles.jax,
-            create_trajectory=create_trajectory.jax,
+            create_path=create_path.jax,
             types=types.jax,
             data=data.jax,
         ),

@@ -8,7 +8,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
-    trajectory,
+    path,
     types,
 )
 from faran_visualizer import MpccVisualizationDescription, frames, visualizer
@@ -16,7 +16,7 @@ from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 HORIZON = 30  # Planning steps. Try 10 or 50.
 TIME_STEP = 0.1
 
-reference = trajectory.waypoints(
+reference = path.waypoints(
     points=[(0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (10.0, 20.0), (0.0, 20.0)],
     path_length=30.0,
 )

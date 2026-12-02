@@ -7,10 +7,10 @@ from typing import (
 )
 from types import ModuleType
 from importlib import import_module
-from pathlib import Path
+from pathlib import Path as FilePath
 from functools import lru_cache
 
-from faran import Trajectory, MpccErrorMetricResult
+from faran import Path, MpccErrorMetricResult
 from faran_visualizer import (
     RerunRenderer,
     MpccVisualizationDescription,
@@ -22,7 +22,7 @@ from docs.lab import dusk
 from tests.utilities import VisualizationData, doc_example, project_root
 from pytest import mark, fixture
 
-EXAMPLES_DIRECTORY: Final = Path("docs/examples")
+EXAMPLES_DIRECTORY: Final = FilePath("docs/examples")
 
 
 @fixture(scope="session", autouse=True)
@@ -50,7 +50,7 @@ class ExampleModule(Protocol):
         ...
 
     @property
-    def REFERENCE(self) -> Trajectory:
+    def REFERENCE(self) -> Path:
         """Path that the vehicle follows."""
         ...
 

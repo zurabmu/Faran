@@ -2,7 +2,7 @@
 status: draft
 ---
 
-# Waypoints Trajectory
+# Waypoints Path
 
 Cubic-spline path through a sequence of 2D waypoints. Cumulative arc lengths are computed from the waypoints to build natural cubic spline interpolants[@deBoor1978] for $x(\phi)$ and $y(\phi)$. Heading is derived from the spline tangent with equation [](#equation-waypoints-heading).
 
@@ -21,7 +21,7 @@ Closest-point queries use a coarse KD-tree[@Bentley1975] (NumPy) or brute-force 
 
 ## Usage
 
-/// live | Waypoints trajectory
+/// live | Waypoints path
     still: true
 
 ```python
@@ -32,7 +32,7 @@ Closest-point queries use a coarse KD-tree[@Bentley1975] (NumPy) or brute-force 
 
 /// backends
 
-::: faran.trajectories.waypoints.basic.NumPyWaypointsTrajectory
+::: faran.paths.waypoints.basic.NumPyWaypointsPath
     options:
       show_root_heading: true
       heading_level: 2
@@ -40,7 +40,7 @@ Closest-point queries use a coarse KD-tree[@Bentley1975] (NumPy) or brute-force 
         - create
         - query
 
-::: faran.trajectories.waypoints.accelerated.JaxWaypointsTrajectory
+::: faran.paths.waypoints.accelerated.JaxWaypointsPath
     options:
       show_root_heading: true
       heading_level: 2

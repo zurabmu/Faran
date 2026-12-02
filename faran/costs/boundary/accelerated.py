@@ -4,7 +4,7 @@ from faran.types import (
     jaxtyped,
     CostFunction,
     ControlInputBatch,
-    Trajectory,
+    Path,
     BoundaryPoints,
     BoundaryWidthsDescription,
     JaxReferencePoints,
@@ -70,9 +70,9 @@ class JaxBoundaryCost[StateT](CostFunction[ControlInputBatch, StateT, JaxCosts])
 class JaxFixedWidthBoundary[StateT](
     JaxBoundaryDistanceExtractor[StateT, JaxBoundaryDistance]
 ):
-    """Fixed-width corridor boundary around a reference trajectory."""
+    """Fixed-width corridor boundary around a reference path."""
 
-    reference: Trajectory[
+    reference: Path[
         JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
     ]
     position_extractor: JaxPositionExtractor[StateT]
@@ -82,7 +82,7 @@ class JaxFixedWidthBoundary[StateT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[
+        reference: Path[
             JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
         ],
         position_extractor: JaxPositionExtractor[S],
@@ -91,11 +91,11 @@ class JaxFixedWidthBoundary[StateT](
     ) -> "JaxFixedWidthBoundary[S]":
         """Creates a fixed-width boundary distance extractor.
 
-        This component assumes a fixed-width corridor around a reference trajectory. The left and
+        This component assumes a fixed-width corridor around a reference path. The left and
         right widths can be different (asymmetric corridor).
 
         Args:
-            reference: The reference trajectory defining the center of the corridor.
+            reference: The reference path defining the center of the corridor.
             position_extractor: Function to extract positions from states.
             left: The width of the left side of the corridor.
             right: The width of the right side of the corridor.
@@ -151,7 +151,7 @@ class JaxPiecewiseFixedWidthBoundary[StateT](
 ):
     """Piecewise fixed-width corridor boundary with segment-varying widths."""
 
-    reference: Trajectory[
+    reference: Path[
         JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
     ]
     position_extractor: JaxPositionExtractor[StateT]
@@ -162,7 +162,7 @@ class JaxPiecewiseFixedWidthBoundary[StateT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[
+        reference: Path[
             JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
         ],
         position_extractor: JaxPositionExtractor[S],
@@ -170,11 +170,11 @@ class JaxPiecewiseFixedWidthBoundary[StateT](
     ) -> "JaxPiecewiseFixedWidthBoundary[S]":
         """Creates a piecewise fixed-width boundary distance extractor.
 
-        This component assumes a piecewise constant corridor width around a reference trajectory.
-        Different segments of the trajectory can have different left and right widths.
+        This component assumes a piecewise constant corridor width around a reference path.
+        Different segments of the path can have different left and right widths.
 
         Args:
-            reference: The reference trajectory defining the center of the corridor.
+            reference: The reference path defining the center of the corridor.
             position_extractor: Function to extract positions from states.
             widths: A mapping from longitudinal breakpoints to {"left": float, "right": float}
                    dictionaries defining the corridor widths for each segment.

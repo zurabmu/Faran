@@ -3,7 +3,7 @@ from typing import Final
 
 import numpy as np
 
-from faran import ExplicitBoundary, Trajectory
+from faran import ExplicitBoundary, Path
 from faran.numpy import types
 from faran_visualizer import DrivingGeometry, Points, Poses, Rendering, Sizes, render
 
@@ -11,7 +11,7 @@ from .config import CONFIG
 from .theme import dusk
 
 type Point = tuple[float, float]
-type Reference = Trajectory[types.PathParameters, types.ReferencePoints]
+type Reference = Path[types.PathParameters, types.ReferencePoints]
 
 GEOMETRY: Final = DrivingGeometry.create()
 SIZES: Final = Sizes(

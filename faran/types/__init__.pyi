@@ -118,10 +118,10 @@ from .models import (
     MomentumModel as MomentumModel,
     SerialModel as SerialModel,
 )
-from .trajectories import (
+from .paths import (
     D_r as D_r,
     D_R as D_R,
-    Trajectory as Trajectory,
+    Path as Path,
     PathParameters as PathParameters,
     ReferencePoints as ReferencePoints,
     Positions as Positions,

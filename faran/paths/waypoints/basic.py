@@ -6,7 +6,7 @@ from functools import cached_property
 from faran.types import (
     jaxtyped,
     Array,
-    Trajectory,
+    Path,
     NumPyPathParameters,
     NumPyReferencePoints,
     NumPyPositions,
@@ -38,8 +38,8 @@ class standardize:
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class NumPyWaypointsTrajectory(
-    Trajectory[
+class NumPyWaypointsPath(
+    Path[
         NumPyPathParameters,
         NumPyReferencePoints,
         NumPyPositions,
@@ -47,7 +47,7 @@ class NumPyWaypointsTrajectory(
         NumPyLongitudinalPositions,
     ]
 ):
-    """NumPy cubic spline trajectory through a set of waypoints."""
+    """NumPy cubic spline path through a set of waypoints."""
 
     reference_points: Float[Array, " N_ref"]
     spline_x: CubicSpline
@@ -66,12 +66,12 @@ class NumPyWaypointsTrajectory(
         path_length: float | None = None,
         coarse_search_samples: int = 200,
         refining_iterations: int = 3,
-    ) -> "NumPyWaypointsTrajectory":
-        """Creates a waypoints trajectory from a set of 2D points.
+    ) -> "NumPyWaypointsPath":
+        """Creates a waypoints path from a set of 2D points.
 
         Args:
             points: Array of shape (N, 2) containing N waypoints with (x, y) coordinates.
-            path_length: Total length of the trajectory. If omitted, it will be set to the natural length
+            path_length: Total length of the path. If omitted, it will be set to the natural length
                 of the path defined by the waypoints.
             coarse_search_samples: Number of samples to use for the initial coarse nearest-point search.
             refining_iterations: Number of iterations for local refinement of closest points.
@@ -93,7 +93,7 @@ class NumPyWaypointsTrajectory(
         spline_x = CubicSpline(normalized_lengths, x, bc_type="natural")
         spline_y = CubicSpline(normalized_lengths, y, bc_type="natural")
 
-        return NumPyWaypointsTrajectory(
+        return NumPyWaypointsPath(
             reference_points=normalized_lengths,
             spline_x=spline_x,
             spline_y=spline_y,
@@ -200,7 +200,7 @@ class NumPyWaypointsTrajectory(
             ddx, ddy = self.spline_x(s, 2), self.spline_y(s, 2)
             return -(dx**2 + dy**2) + (x - c_x) * ddx + (y - c_y) * ddy
 
-        # NOTE: Newton may not fully converge for points far from trajectory.
+        # NOTE: Newton may not fully converge for points far from the path.
         # This is fine, since we don't care about high precision for such points.
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="some failed to converge")

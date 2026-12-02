@@ -12,7 +12,7 @@ from faran import (
     collectors,
     metrics,
     types,
-    trajectory,
+    path,
 )
 
 from numtypes import Array, array
@@ -320,12 +320,12 @@ class TaskCompletionExpectation(NamedTuple):
 
 class test_that_task_completion_is_detected:
     @staticmethod
-    def cases(data, types, trajectory, collectors) -> Sequence[tuple]:
+    def cases(data, types, path, collectors) -> Sequence[tuple]:
         return [
             (
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(1.0, -1.0),
                             end=(15.0, 10.0),  # Goal
                             path_length=999.0,
@@ -405,13 +405,13 @@ class test_that_task_completion_is_detected:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             collectors=collectors.jax,
         ),
     )
@@ -443,12 +443,12 @@ class test_that_task_completion_is_detected:
 
 class test_that_task_stretch_is_computed:
     @staticmethod
-    def cases(data, types, trajectory, collectors) -> Sequence[tuple]:
+    def cases(data, types, path, collectors) -> Sequence[tuple]:
         return [
             (
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             # Path length should not matter.
                             # Actual length and optimal distance is 5.0
                             start=(0.0, 0.0),
@@ -514,13 +514,13 @@ class test_that_task_stretch_is_computed:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             collectors=collectors.jax,
         ),
     )
@@ -548,9 +548,9 @@ class test_that_task_stretch_is_computed:
 
 
 class test_that_completed_part_is_computed:
-    """Tests that `completed_part` represents the proportion of the trajectory completed.
+    """Tests that `completed_part` represents the proportion of the path completed.
 
-    `completed_part` is computed by projecting the ego position onto the trajectory
+    `completed_part` is computed by projecting the ego position onto the path
     to get the longitudinal arc-length coordinate and dividing by `path_length`.
     Laps are counted when the longitudinal position wraps around (drops from near end to near start).
 
@@ -562,12 +562,12 @@ class test_that_completed_part_is_computed:
     """
 
     @staticmethod
-    def cases(data, types, trajectory, collectors) -> Sequence[tuple]:
+    def cases(data, types, path, collectors) -> Sequence[tuple]:
         return [
             (  # Simple linear progress along horizontal line.
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(10.0, 0.0),
                             path_length=10.0,
@@ -609,7 +609,7 @@ class test_that_completed_part_is_computed:
             (  # Lateral deviation should not affect completed_part.
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(10.0, 0.0),
                             path_length=10.0,
@@ -651,7 +651,7 @@ class test_that_completed_part_is_computed:
             (  # Progress is clamped to 0.0 when ego is behind start.
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(10.0, 0.0),
                             path_length=10.0,
@@ -691,7 +691,7 @@ class test_that_completed_part_is_computed:
             (  # Progress is clamped to 1.0 when past end without wrap-around.
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(10.0, 0.0),
                             path_length=10.0,
@@ -729,10 +729,10 @@ class test_that_completed_part_is_computed:
                 # All clamped to 1.0 since no wrap-around
                 expected_completed_parts := [1.0, 1.0, 1.0],
             ),
-            (  # Diagonal trajectory (3-4-5 triangle).
+            (  # Diagonal path (3-4-5 triangle).
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(3.0, 4.0),
                             path_length=5.0,  # natural length = 5.0
@@ -772,7 +772,7 @@ class test_that_completed_part_is_computed:
             (  # Lap counted when longitudinal wraps around.
                 registry := metrics.registry(
                     metric := metrics.task_completion(
-                        reference=trajectory.line(
+                        reference=path.line(
                             start=(0.0, 0.0),
                             end=(10.0, 0.0),
                             path_length=10.0,
@@ -830,13 +830,13 @@ class test_that_completed_part_is_computed:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            trajectory=trajectory.numpy,
+            path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            trajectory=trajectory.jax,
+            path=path.jax,
             collectors=collectors.jax,
         ),
     )
@@ -872,10 +872,8 @@ class ConstraintViolationExpectation(NamedTuple):
 
 class test_that_constraint_violation_metrics_are_computed:
     @staticmethod
-    def cases(
-        data, types, create_trajectory, create_boundary, collectors
-    ) -> Sequence[tuple]:
-        reference = create_trajectory.line(
+    def cases(data, types, create_path, create_boundary, collectors) -> Sequence[tuple]:
+        reference = create_path.line(
             start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
         )
 
@@ -986,14 +984,14 @@ class test_that_constraint_violation_metrics_are_computed:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            create_trajectory=trajectory.numpy,
+            create_path=path.numpy,
             create_boundary=boundary.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            create_trajectory=trajectory.jax,
+            create_path=path.jax,
             create_boundary=boundary.jax,
             collectors=collectors.jax,
         ),
@@ -1035,8 +1033,8 @@ class ComfortExpectation(NamedTuple):
 
 class test_that_comfort_metrics_are_computed:
     @staticmethod
-    def cases(data, types, create_trajectory, collectors) -> Sequence[tuple]:
-        reference = create_trajectory.line(
+    def cases(data, types, create_path, collectors) -> Sequence[tuple]:
+        reference = create_path.line(
             start=(0.0, 0.0), end=(100.0, 0.0), path_length=100.0
         )
 
@@ -1175,13 +1173,13 @@ class test_that_comfort_metrics_are_computed:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            create_trajectory=trajectory.numpy,
+            create_path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            create_trajectory=trajectory.jax,
+            create_path=path.jax,
             collectors=collectors.jax,
         ),
     )
@@ -1216,8 +1214,8 @@ class test_that_comfort_metrics_are_computed:
 
 class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
     @staticmethod
-    def cases(data, types, create_trajectory, collectors) -> Sequence[tuple]:
-        reference = create_trajectory.line(
+    def cases(data, types, create_path, collectors) -> Sequence[tuple]:
+        reference = create_path.line(
             start=(0.0, 0.0), end=(100.0, 0.0), path_length=100.0
         )
 
@@ -1279,13 +1277,13 @@ class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            create_trajectory=trajectory.numpy,
+            create_path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            create_trajectory=trajectory.jax,
+            create_path=path.jax,
             collectors=collectors.jax,
         ),
     )
@@ -1315,8 +1313,8 @@ class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
 
 class test_that_comfort_metric_measures_jerk_when_it_is_constant:
     @staticmethod
-    def cases(data, types, create_trajectory, collectors) -> Sequence[tuple]:
-        reference = create_trajectory.line(
+    def cases(data, types, create_path, collectors) -> Sequence[tuple]:
+        reference = create_path.line(
             start=(0.0, 0.0), end=(100.0, 0.0), path_length=100.0
         )
 
@@ -1379,13 +1377,13 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
         numpy=cases(
             data=data.numpy,
             types=types.numpy,
-            create_trajectory=trajectory.numpy,
+            create_path=path.numpy,
             collectors=collectors.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
             types=types.jax,
-            create_trajectory=trajectory.jax,
+            create_path=path.jax,
             collectors=collectors.jax,
         ),
     )

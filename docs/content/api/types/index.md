@@ -53,9 +53,9 @@ Core protocols and type definitions used throughout Faran. For dimension and sha
       show_root_heading: true
       heading_level: 3
 
-## Trajectory & Path Types
+## Path Types
 
-- [`Trajectory`](../trajectory/index.md) — see [trajectory](../trajectory/index.md)
+- [`Path`](../path/index.md)
 
 ::: faran.types.PathParameters
     options:

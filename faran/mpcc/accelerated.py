@@ -3,7 +3,7 @@ from typing import TypedDict
 
 from faran.types import (
     Mppi,
-    Trajectory,
+    Path,
     JaxState,
     JaxStateSequence,
     JaxStateBatch,
@@ -143,7 +143,7 @@ class JaxMpccConfig:
 def fill_defaults(
     config: JaxMpccConfig.Partial | None,
     *,
-    reference: Trajectory[JaxPathParameters, JaxReferencePoints],
+    reference: Path[JaxPathParameters, JaxReferencePoints],
 ) -> JaxMpccConfig.Full:
     return always_merger.merge(  # type: ignore
         JaxMpccConfig.Full(
@@ -183,7 +183,7 @@ class JaxMpccMppi:
         model: JaxDynamicalModel[S, SS, SB, CS, CB],
         sampler: JaxSampler[CS, CB],
         costs: tuple[JaxMpccCostFunction[CB, SB, C], ...] = (),
-        reference: Trajectory[JaxPathParameters, JaxReferencePoints],
+        reference: Path[JaxPathParameters, JaxReferencePoints],
         position_extractor: JaxPositionExtractor[JaxMpccAugmentedStateBatch[SB]],
         config: JaxMpccConfig.Partial | None = None,
         update_function: JaxUpdateFunction[JaxMpccAugmentedControlInputSequence[CS]]

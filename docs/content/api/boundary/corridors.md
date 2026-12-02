@@ -24,9 +24,9 @@ $$
 ### Usage
 
 ```python
-from faran.numpy import boundary, trajectory, types
+from faran.numpy import boundary, path, types
 
-reference = trajectory.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0)
+reference = path.line(start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0)
 
 corridor = boundary.fixed_width(
     reference=reference,

@@ -6,7 +6,7 @@ from faran import (
     AugmentedModel,
     DynamicalModel,
     AugmentedSampler,
-    Trajectory,
+    Path,
     ExplicitBoundary,
     Circles,
     ConvexPolygon,
@@ -26,7 +26,7 @@ from faran.numpy import (
     costs,
     distance,
     boundary,
-    trajectory,
+    path,
     types,
     extract,
     predictor,
@@ -120,7 +120,7 @@ class IntegratorPredictionCreator:
 class NumPyMpccBicyclePlannerConfiguration:
     horizon: int
 
-    reference: Trajectory
+    reference: Path
     planner: BicyclePlanner
     model: DynamicalModel
     temperature: float
@@ -154,7 +154,7 @@ class NumPyMpccBicyclePlannerConfiguration:
 class NumPyMpccUnicyclePlannerConfiguration:
     horizon: int
 
-    reference: Trajectory
+    reference: Path
     planner: UnicyclePlanner
     model: DynamicalModel
     temperature: float
@@ -212,7 +212,7 @@ class NumPySamplingOptions:
 
 
 class reference:
-    small_circle: Final = trajectory.waypoints(
+    small_circle: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -234,7 +234,7 @@ class reference:
         path_length=30.0,
     )
 
-    short_loop: Final = trajectory.waypoints(
+    short_loop: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -251,7 +251,7 @@ class reference:
         path_length=70.0,
     )
 
-    loop: Final = trajectory.waypoints(
+    loop: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -274,7 +274,7 @@ class reference:
         path_length=120.0,
     )
 
-    slalom: Final = trajectory.waypoints(
+    slalom: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -291,7 +291,7 @@ class reference:
         path_length=100.0,
     )
 
-    short: Final = trajectory.waypoints(
+    short: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -304,7 +304,7 @@ class reference:
         path_length=35.0,
     )
 
-    cyclic: Final = trajectory.waypoints(
+    cyclic: Final = path.waypoints(
         points=array(
             [
                 [0.0, 0.0],
@@ -447,7 +447,7 @@ class configure:
         *,
         horizon: int = 30,
         temperature: float = 50.0,
-        reference: Trajectory = reference.small_circle,
+        reference: Path = reference.small_circle,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
         sampling: NumPySamplingOptions = NumPySamplingOptions(),
     ) -> NumPyMpccBicyclePlannerConfiguration:
@@ -558,7 +558,7 @@ class configure:
         *,
         horizon: int = 30,
         temperature: float = 50.0,
-        reference: Trajectory = reference.small_circle,
+        reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
         sampling: NumPySamplingOptions = NumPySamplingOptions(),
@@ -741,7 +741,7 @@ class configure:
         *,
         horizon: int = 30,
         temperature: float = 50.0,
-        reference: Trajectory = reference.small_circle,
+        reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
         sampling: NumPySamplingOptions = NumPySamplingOptions(),
@@ -977,7 +977,7 @@ class configure:
         *,
         horizon: int = 30,
         temperature: float = 50.0,
-        reference: Trajectory = reference.small_circle,
+        reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
         sampling: NumPySamplingOptions = NumPySamplingOptions(),

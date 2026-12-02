@@ -12,7 +12,7 @@ from faran.types import (
     LagCost,
     Error,
     Preference,
-    Trajectory,
+    Path,
     TrajectoryPreferenceProvider,
     NumPyControlInputBatch,
     NumPyCosts,
@@ -32,7 +32,7 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyError(Error):
-    """Contouring or lag error between the state batch and reference trajectory."""
+    """Contouring or lag error between the state batch and reference path."""
 
     array: Float[Array, "T M"]
 
@@ -68,9 +68,9 @@ class NumPyContouringCost[StateBatchT](
     ContouringCost[ControlInputBatch, StateBatchT, NumPyError],
     CostFunction[ControlInputBatch, StateBatchT, NumPyCosts],
 ):
-    """Penalizes lateral deviation from a reference trajectory."""
+    """Penalizes lateral deviation from a reference path."""
 
-    reference: Trajectory[NumPyPathParameters, NumPyReferencePoints]
+    reference: Path[NumPyPathParameters, NumPyReferencePoints]
     path_parameter_extractor: NumPyPathParameterExtractor[StateBatchT]
     position_extractor: NumPyPositionExtractor[StateBatchT]
     weight: float
@@ -78,7 +78,7 @@ class NumPyContouringCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[NumPyPathParameters, NumPyReferencePoints],
+        reference: Path[NumPyPathParameters, NumPyReferencePoints],
         path_parameter_extractor: NumPyPathParameterExtractor[S],
         position_extractor: NumPyPositionExtractor[S],
         weight: float,
@@ -86,7 +86,7 @@ class NumPyContouringCost[StateBatchT](
         """Creates a contouring cost implemented with NumPy.
 
         Args:
-            reference: The reference trajectory to follow.
+            reference: The reference path to follow.
             path_parameter_extractor: Extracts the path parameters from a state batch.
             position_extractor: Extracts the (x, y) positions from a state batch.
             weight: The weight of the contouring cost.
@@ -118,9 +118,9 @@ class NumPyLagCost[StateBatchT](
     LagCost[ControlInputBatch, StateBatchT, NumPyError],
     CostFunction[ControlInputBatch, StateBatchT, NumPyCosts],
 ):
-    """Penalizes longitudinal deviation from a reference trajectory."""
+    """Penalizes longitudinal deviation from a reference path."""
 
-    reference: Trajectory[NumPyPathParameters, NumPyReferencePoints]
+    reference: Path[NumPyPathParameters, NumPyReferencePoints]
     path_parameter_extractor: NumPyPathParameterExtractor[StateBatchT]
     position_extractor: NumPyPositionExtractor[StateBatchT]
     weight: float
@@ -128,7 +128,7 @@ class NumPyLagCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        reference: Trajectory[NumPyPathParameters, NumPyReferencePoints],
+        reference: Path[NumPyPathParameters, NumPyReferencePoints],
         path_parameter_extractor: NumPyPathParameterExtractor[S],
         position_extractor: NumPyPositionExtractor[S],
         weight: float,
@@ -136,7 +136,7 @@ class NumPyLagCost[StateBatchT](
         """Creates a lag cost implemented with NumPy.
 
         Args:
-            reference: The reference trajectory to follow.
+            reference: The reference path to follow.
             path_parameter_extractor: Extracts the path parameters from a state batch.
             position_extractor: Extracts the (x, y) positions from a state batch.
             weight: The weight of the lag cost.
@@ -165,7 +165,7 @@ class NumPyLagCost[StateBatchT](
 
 @dataclass(kw_only=True, frozen=True)
 class NumPyProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, NumPyCosts]):
-    """Rewards forward progress along a reference trajectory."""
+    """Rewards forward progress along a reference path."""
 
     path_velocity_extractor: NumPyPathVelocityExtractor[InputBatchT]
     time_step_size: float

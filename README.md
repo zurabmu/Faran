@@ -47,11 +47,11 @@ pip install faran-visualizer
 Here's how you can configure an MPPI planner for the [MPCC](https://risk-metrics.gitlab.io/faran/guide/concepts/mpcc/) formulation, assuming a kinematic bicycle model:
 
 ```python
-from faran.numpy import mppi, model, sampler, trajectory, types, extract
+from faran.numpy import mppi, model, sampler, path, types, extract
 import numpy as np
 
 # The reference path to follow.
-reference = trajectory.waypoints(
+reference = path.waypoints(
     points=[(0, 0), (10, 0), (20, 5), (30, 0), (40, -5), (50, 0)],
     path_length=35.0,
 )

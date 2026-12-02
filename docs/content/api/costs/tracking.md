@@ -8,7 +8,7 @@ MPCC path-following objectives[@Liniger2015]. Require extractors mapping augment
 
 ## Contouring Cost
 
-Lateral (orthogonal) deviation from the reference trajectory, as equation [](#equation-contouring) defines it.
+Lateral (orthogonal) deviation from the reference path, as equation [](#equation-contouring) defines it.
 
 /// equation | equation-contouring
 
