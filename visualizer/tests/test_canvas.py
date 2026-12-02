@@ -49,7 +49,7 @@ async def test_that_steps_of_a_saved_visualization_are_read(tmp_path: Path) -> N
     )
     saved = read(tmp_path / "results" / "run.frn", renderer=CanvasRenderer())
 
-    assert CanvasRenderer.steps(saved.contents.decode("utf-8")) == [0, 1]
+    assert CanvasRenderer.steps(saved) == [0, 1]
 
 
 async def test_that_frames_are_the_same_after_saving(

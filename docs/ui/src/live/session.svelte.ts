@@ -1,4 +1,4 @@
-import type { VisualizationData } from "@engine";
+import type { ExportedVisualization } from "@/shared/player";
 import { FIRST_RUN_DOWNLOADS } from "@/shared/python";
 import { failureMessage } from "@/shared/worker";
 import type { SnippetEditor } from "@/live/editor";
@@ -12,7 +12,7 @@ export class LiveSession {
     running = $state(false);
     status = $state(`Runs in your browser. ${FIRST_RUN_DOWNLOADS}`);
     failure = $state("");
-    visualization = $state.raw<VisualizationData | undefined>(undefined);
+    visualization = $state.raw<ExportedVisualization | undefined>(undefined);
     editable = $state(false);
     #editor: SnippetEditor;
 
@@ -49,7 +49,7 @@ export class LiveSession {
         return editor;
     }
 
-    #show(visualization: VisualizationData): void {
+    #show(visualization: ExportedVisualization): void {
         this.visualization = visualization;
         this.running = false;
         this.status = "Done";

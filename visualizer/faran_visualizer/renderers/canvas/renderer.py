@@ -83,10 +83,9 @@ class CanvasRenderer:
         return save_engine(directory)
 
     @staticmethod
-    def steps(contents: str) -> list[int]:
-        """Returns the steps of the frames in the contents of a visualization that this
-        renderer saved."""
-        return steps_in(contents)
+    def steps(visualization: Visualization) -> list[int]:
+        """Returns the steps of the frames in a visualization that this renderer saved."""
+        return steps_in(visualization.contents.decode("utf-8"))
 
     @staticmethod
     def frame_json(*, renderings: Sequence[Rendering]) -> str:

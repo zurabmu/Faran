@@ -6,6 +6,7 @@ from tempfile import mkdtemp
 from typing import Final
 
 import typer
+from faran_visualizer import CanvasRenderer
 
 OUTPUT: Final = Path("docs/content/assets/pyodide")
 VISUALIZER: Final = Path("visualizer")
@@ -18,7 +19,8 @@ app = typer.Typer(add_completion=False)
 @app.command(
     help=(
         "Builds Faran and Faran visualizer wheels from the current source and zips the "
-        f"{LAB} package into {OUTPUT}, for the home page to load in Pyodide."
+        f"{LAB} package into {OUTPUT}, for the home page to load in Pyodide. Also saves "
+        "the canvas engine there, which the live snippets load."
     )
 )
 def main() -> None:
@@ -29,6 +31,7 @@ def main() -> None:
         manifest="visualizer-wheel.txt",
     )
     publish_lab()
+    print(f"Saved {CanvasRenderer.save_engine(OUTPUT)}")
 
 
 def built_wheel(*, project: Path, name: str) -> Path:

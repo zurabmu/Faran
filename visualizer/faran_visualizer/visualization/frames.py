@@ -79,8 +79,11 @@ class frames:
         return IterableFrames([VisualizationDescription.Frame()] * count)
 
     @staticmethod
-    def stream[F]() -> FrameStream[F]:
-        """Provides the frames that are written to the returned stream."""
+    def stream[F = VisualizationDescription.Frame](
+        *, of: type[F] = VisualizationDescription.Frame
+    ) -> FrameStream[F]:
+        """Provides the frames that are written to the returned stream. `of` is the type
+        of the frames."""
         sender, receiver = anyio.create_memory_object_stream[F](
             max_buffer_size=math.inf
         )

@@ -30,7 +30,7 @@
         <div class="live">
             <div class="player">
                 {#if session.visualization !== undefined}
-                    <Visualization data={session.visualization} {player} />
+                    <Visualization title={caption} visualization={session.visualization} {player} />
                 {:else if !session.running}
                     <Start status={session.status} onstart={() => session.run()} />
                 {/if}
