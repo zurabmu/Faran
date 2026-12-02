@@ -16,7 +16,8 @@ class SnippetRunner {
     run(source: string, report: (text: string) => void): Promise<ExportedVisualization> {
         this.#worker ??= new ConnectedWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }));
         const snippet = { source, assetsUrl: pythonAssetsUrl(), engineUrl: canvasEngineUrl() };
-        return this.#worker.call((worker) => worker.run(snippet, proxy(report))).then((exported) => new ExportedVisualization(exported));
+        const run = this.#worker.call((worker) => worker.run(snippet, proxy(report)));
+        return run.then((exported) => new ExportedVisualization(exported));
     }
 }
 

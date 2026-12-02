@@ -16,15 +16,15 @@ export class VisualizationPlayer implements PlayerControls {
     endSeconds = $state(0);
     speed = $state(1);
 
-    #frame: Window | undefined = undefined;
+    #frameWindow: Window | undefined = undefined;
 
     /**
      * Shows `visualization` in `frame` at the speed picked so far, and mirrors and drives the
      * playback of the visualization. Returns a function that disconnects the player from the frame.
      */
     show(visualization: ExportedVisualization, { frame }: { frame: HTMLIFrameElement }): () => void {
-        this.#frame = windowOf(frame);
-        const stopReceiving = this.#receiveFrom(this.#frame);
+        this.#frameWindow = windowOf(frame);
+        const stopReceiving = this.#receiveFrom(this.#frameWindow);
         visualization.loadInto(frame);
         return () => {
             stopReceiving();
@@ -49,9 +49,9 @@ export class VisualizationPlayer implements PlayerControls {
         this.#send({ type: "speed", factor: speed });
     }
 
-    #receiveFrom(frame: Window): () => void {
+    #receiveFrom(frameWindow: Window): () => void {
         const receive = ({ source, data }: MessageEvent<PlayerEvent>) => {
-            if (source === frame) this.#handle(data);
+            if (source === frameWindow) this.#handle(data);
         };
         window.addEventListener("message", receive);
         return () => window.removeEventListener("message", receive);
@@ -72,12 +72,12 @@ export class VisualizationPlayer implements PlayerControls {
     }
 
     #send(command: PlayerCommand): void {
-        if (this.#frame === undefined) throw new Error("The visualization player is not connected to a frame.");
-        this.#frame.postMessage(command, "*");
+        if (this.#frameWindow === undefined) throw new Error("The visualization player is not connected to a frame.");
+        this.#frameWindow.postMessage(command, "*");
     }
 
     #disconnect(): void {
-        this.#frame = undefined;
+        this.#frameWindow = undefined;
         this.ready = false;
     }
 }

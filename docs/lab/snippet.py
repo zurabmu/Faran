@@ -1,16 +1,15 @@
 import asyncio
-from collections.abc import Callable, Coroutine, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
 
 from faran_visualizer import CanvasRenderer, Visualization, configure, engine, read
 
 from .theme import dusk
 from .threads import replaced, threadless
 
-type Scheduled = list[asyncio.Future[Any]]
+type Scheduled = list[asyncio.Future[object]]
 
 
 class SnippetVisualizationError(Exception):
@@ -25,7 +24,7 @@ async def export_snippet(source: str, *, engine_url: str) -> str:
     Raises:
         SnippetVisualizationError: If the snippet saved no visualization or more than one.
     """
-    return CanvasRenderer().page(
+    return CanvasRenderer.page(
         await run_snippet(source), engine=engine.linked(url=engine_url), controls=False
     )
 
@@ -64,8 +63,8 @@ def running_loop_only() -> Iterator[Scheduled]:
         yield scheduled
 
 
-def scheduling_into(scheduled: Scheduled) -> Callable[..., None]:
-    def schedule(main: Coroutine[Any, Any, Any], **_: object) -> None:
+def scheduling_into(scheduled: Scheduled) -> Callable[[Awaitable[object]], None]:
+    def schedule(main: Awaitable[object], **_: object) -> None:
         scheduled.append(asyncio.ensure_future(main))
 
     return schedule
