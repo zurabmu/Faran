@@ -145,6 +145,17 @@ from .paths import (
     JaxLongitudinalPositions as JaxLongitudinalPositions,
     JaxNormals as JaxNormals,
 )
+from .trajectories import (
+    PlanarPose as PlanarPose,
+    PlanarAmplitude as PlanarAmplitude,
+    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseReference as PlanarPoseReference,
+    PlanarPoseTrajectory as PlanarPoseTrajectory,
+    NumPyPlanarPoseComponents as NumPyPlanarPoseComponents,
+    NumPyPlanarPoseReference as NumPyPlanarPoseReference,
+    JaxPlanarPoseComponents as JaxPlanarPoseComponents,
+    JaxPlanarPoseReference as JaxPlanarPoseReference,
+)
 from .samplers import (
     NumPyControlInputBatchCreator as NumPyControlInputBatchCreator,
     JaxControlInputBatchCreator as JaxControlInputBatchCreator,

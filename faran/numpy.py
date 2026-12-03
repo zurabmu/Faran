@@ -18,6 +18,7 @@ from faran.obstacles import obstacles as _obstacles
 from faran.predictors import predictor as _predictor
 from faran.samplers import sampler as _sampler
 from faran.paths import path as _path
+from faran.trajectories import trajectory as _trajectory
 from faran.states import extract as _extract
 from faran.filters import noise as _noise
 from faran.collectors import collectors as _collectors
@@ -37,6 +38,7 @@ obstacles: Final = _obstacles.numpy
 predictor: Final = _predictor.numpy
 sampler: Final = _sampler.numpy
 path: Final = _path.numpy
+trajectory: Final = _trajectory.numpy
 noise: Final = _noise.numpy
 collectors: Final = _collectors.numpy
 extract: Final = _extract.numpy

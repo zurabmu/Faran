@@ -2,6 +2,9 @@ from . import numpy as numpy, jax as jax
 from .paths import (
     path as path,
 )
+from .trajectories import (
+    trajectory as trajectory,
+)
 from .costs import (
     costs as costs,
     distance as distance,
@@ -62,6 +65,11 @@ from .types import (
     LateralPositions as LateralPositions,
     LongitudinalPositions as LongitudinalPositions,
     Normals as Normals,
+    PlanarPose as PlanarPose,
+    PlanarAmplitude as PlanarAmplitude,
+    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseReference as PlanarPoseReference,
+    PlanarPoseTrajectory as PlanarPoseTrajectory,
     AugmentedState as AugmentedState,
     ObstacleStatesHistory as ObstacleStatesHistory,
     ObstacleStatesRunningHistory as ObstacleStatesRunningHistory,

@@ -94,6 +94,9 @@ nav = [
             { "Waypoints" = "api/path/waypoints.md" },
             { "Line" = "api/path/line.md" },
         ] },
+        { "Trajectories" = [
+            { "Planar Pose" = "api/trajectory/pose.md" },
+        ] },
         { "Boundaries" = [
             "api/boundary/index.md",
             { "Corridors" = "api/boundary/corridors.md" },
