@@ -1,28 +1,29 @@
-## What does this MR do?
+## Summary
 
-A brief description of the change.
+<!-- One or two sentences: what a user can do after this MR and could not do before, and why the feature is needed. -->
 
-## Related Issue
+## API
 
-Closes #
+<!-- The new or changed public API as a short code example. Leave out internal classes and file names. -->
 
-## Type of Change
+```python
 
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Refactor (no behavior change)
-- [ ] Documentation
-- [ ] Other: 
+```
+
+## Breaking changes
+
+<!-- What existing code has to change, and what to write instead. Write "None." when nothing breaks. -->
+
+## Testing
+
+<!-- One line for each group of new tests, and one line for each manual check. -->
+
+-
 
 ## Checklist
 
-- [ ] I have read [CONTRIBUTING.md](CONTRIBUTING.md)
-- [ ] Tests & linting pass locally (`just check`)
-- [ ] New code has tests
-- [ ] New code works on all applicable backends (if applicable)
-- [ ] Documentation is updated (if applicable)
+- [ ] `just check` passes
 - [ ] CHANGELOG.md is updated
+- [ ] The docs are updated, or the change needs no docs
 
-## Notes for Reviewer
-
-Anything the reviewer should know — design decisions, trade-offs, areas of uncertainty.
+<!-- Closes #<issue>, if the MR resolves an issue. -->

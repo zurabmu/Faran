@@ -41,7 +41,7 @@ Hi! Thanks for considering contributing to Faran. All contributions are welcome,
     - `just check` (recommended), or
     - `uv run ruff check --fix && uv run ruff format && uv run pyright && uv run pytest` (manually).
 5. Update documentation if needed.
-6. Submit a merge request with a clear description.
+6. Write [commit messages](#commit-messages) and a [merge request](#merge-requests) that follow the conventions below.
 7. Open an issue if you have any questions or need help.
 
 ## Branch Naming Convention
@@ -55,6 +55,33 @@ Depending on the type of work, use the following format for branch names:
 - **Tests**: `tests/<short-description>`
 - **Chore**: `chore/<short-description>`
 - **Other**: `other/<short-description>`
+
+## Commit Messages
+
+A commit makes one change, and the subject names the change:
+
+- Start with a capitalized verb in the imperative, such as Add, Implement, Fix, Remove, Rename, Move, Extract, Rework, Improve or Migrate.
+- Name the component and the change, and leave the reason for the body.
+- Keep the subject under 60 characters, and never over 72. End the subject without a period.
+- When the subject needs "and" to join two changes, split the commit.
+
+| Instead of | Write |
+| --- | --- |
+| Plot the commanded effort of each joint of the distributed demo against the effort limit of the joint | Plot joint efforts against the effort limits in the demo |
+| Rename reference trajectories to paths, since they are parameterized by arc length and not by time | Rename reference trajectories to paths |
+| Show the help of the distributed demo commands, and make the text of the demo name the planners | Add help to the demo commands<br>Name the planners and parts in the demo text |
+
+Most commits need no body. Add a body of one to three sentences when the reason for the change is not clear from the subject and the diff. The body does not list files or repeat the diff.
+
+## Merge Requests
+
+Pick the template in GitLab that matches the change: Default (a new feature), Bug Fix, Refactor, Docs or Chore, or Demo or CLI. The title follows the rules for commit subjects, because GitLab adds the title to the message of the merge commit.
+
+Write the description for a reviewer who has not seen the work:
+
+- Fill in each section of the template with one or two sentences or a short list, and keep the whole description under about 200 words.
+- Describe what changes for a user of Faran and why. The diff shows which files changed, so do not describe each file or the implementation.
+- Show a change to the public API as a short code example instead of describing the API in prose.
 
 ## Running Things
 
