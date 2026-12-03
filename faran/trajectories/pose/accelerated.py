@@ -48,7 +48,7 @@ class JaxConstantPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 @dataclass(kw_only=True, frozen=True)
 class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory whose position moves counterclockwise around a circle at constant
-    speed, with the same angle at all times."""
+    speed, with the same absolute angle at all times."""
 
     center: tuple[float, float]
     radius: float
@@ -73,7 +73,8 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
             period: Duration of one revolution, in s.
             phase: Position on the circle at time zero, as an angle counterclockwise
                 from the x axis, in rad.
-            angle: The angle of the pose, in rad.
+            angle: The absolute angle of the pose, counterclockwise from the x axis, in
+                rad.
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 
