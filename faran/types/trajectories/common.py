@@ -1,8 +1,16 @@
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 from faran.types.array import Array, DataType
 
 from jaxtyping import Float
+
+
+class PlanarPose(NamedTuple):
+    """A planar pose, in m and rad. The angle is counterclockwise from the x axis."""
+
+    x: float
+    y: float
+    angle: float
 
 
 class PoseComponents(Protocol):

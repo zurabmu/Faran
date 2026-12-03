@@ -146,6 +146,7 @@ from .paths import (
     JaxNormals as JaxNormals,
 )
 from .trajectories import (
+    PlanarPose as PlanarPose,
     PoseComponents as PoseComponents,
     PoseReference as PoseReference,
     PoseTrajectory as PoseTrajectory,

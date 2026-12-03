@@ -6,6 +6,7 @@ from faran.types import (
     NumPyPoseComponents,
     NumPyPoseReference,
     PoseTrajectory,
+    PlanarPose,
 )
 
 from jaxtyping import Float
@@ -13,17 +14,16 @@ from jaxtyping import Float
 import numpy as np
 
 type NumPyPoseTrajectory = PoseTrajectory[NumPyPoseReference]
-type Pose = tuple[float, float, float]
 
 
 @dataclass(frozen=True)
 class NumPyConstantPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
     """A trajectory with the same pose at all times."""
 
-    pose: Pose
+    pose: PlanarPose
 
     @staticmethod
-    def create(pose: Pose) -> "NumPyConstantPoseTrajectory":
+    def create(pose: PlanarPose) -> "NumPyConstantPoseTrajectory":
         """Creates a trajectory that stays at `pose` (x, y, angle), in m and rad."""
         return NumPyConstantPoseTrajectory(pose)
 
@@ -129,8 +129,8 @@ class NumPyMinimumJerkPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
     @staticmethod
     def create(
         *,
-        start: Pose,
-        end: Pose,
+        start: PlanarPose,
+        end: PlanarPose,
         start_time: float = 0.0,
         duration: float,
     ) -> "NumPyMinimumJerkPoseTrajectory":
@@ -184,8 +184,8 @@ class NumPySinusoidalPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
     @staticmethod
     def create(
         *,
-        center: Pose,
-        amplitude: Pose,
+        center: PlanarPose,
+        amplitude: PlanarPose,
         period: float,
         phase: float = 0.0,
     ) -> "NumPySinusoidalPoseTrajectory":

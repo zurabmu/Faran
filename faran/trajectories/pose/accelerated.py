@@ -6,8 +6,8 @@ from faran.types import (
     JaxPoseComponents,
     JaxPoseReference,
     PoseTrajectory,
+    PlanarPose,
 )
-from faran.trajectories.pose.basic import Pose
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -30,7 +30,7 @@ class JaxConstantPoseTrajectory(JaxPoseTrajectory):
     pose: Float[JaxArray, " 3"]
 
     @staticmethod
-    def create(pose: Pose) -> "JaxConstantPoseTrajectory":
+    def create(pose: PlanarPose) -> "JaxConstantPoseTrajectory":
         """Creates a trajectory that stays at `pose` (x, y, angle), in m and rad."""
         return JaxConstantPoseTrajectory(jnp.array(pose))
 
@@ -138,8 +138,8 @@ class JaxMinimumJerkPoseTrajectory(JaxPoseTrajectory):
     @staticmethod
     def create(
         *,
-        start: Pose,
-        end: Pose,
+        start: PlanarPose,
+        end: PlanarPose,
         start_time: float = 0.0,
         duration: float,
     ) -> "JaxMinimumJerkPoseTrajectory":
@@ -193,8 +193,8 @@ class JaxSinusoidalPoseTrajectory(JaxPoseTrajectory):
     @staticmethod
     def create(
         *,
-        center: Pose,
-        amplitude: Pose,
+        center: PlanarPose,
+        amplitude: PlanarPose,
         period: float,
         phase: float = 0.0,
     ) -> "JaxSinusoidalPoseTrajectory":
