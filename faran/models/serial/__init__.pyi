@@ -1,5 +1,4 @@
 from .common import (
-    SerialPose as SerialPose,
     SerialPoint as SerialPoint,
     SerialVelocity as SerialVelocity,
 )

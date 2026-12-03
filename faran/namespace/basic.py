@@ -1,6 +1,7 @@
 from typing import Final, Any
 
 from faran.types import (
+    PlanarPose,
     NumPyState,
     NumPyStateSequence,
     NumPyStateBatch,
@@ -78,7 +79,6 @@ from faran.models import (
     NumPySerialJoint,
     NumPySerialRevoluteJoint,
     NumPySerialPrismaticJoint,
-    SerialPose,
     SerialPoint,
     SerialVelocity,
 )
@@ -282,7 +282,7 @@ class types:
         type Poses = NumPySerialPoses
         type Link = NumPySerialLink
         type Joint = NumPySerialJoint
-        type Pose = SerialPose
+        type Pose = PlanarPose
         type Point = SerialPoint
         type Velocity = SerialVelocity
 
@@ -294,7 +294,7 @@ class types:
         motion: Final = NumPySerialMotion
         acceleration_sequence: Final = NumPySerialAccelerationSequence
         link: Final = NumPySerialLink
-        pose: Final = SerialPose
+        pose: Final = PlanarPose
         point: Final = SerialPoint
         velocity: Final = SerialVelocity
 
@@ -414,7 +414,7 @@ class classes:
         Joint: Final = NumPySerialJoint
         RevoluteJoint: Final = NumPySerialRevoluteJoint
         PrismaticJoint: Final = NumPySerialPrismaticJoint
-        Pose: Final = SerialPose
+        Pose: Final = PlanarPose
         Point: Final = SerialPoint
         Velocity: Final = SerialVelocity
 

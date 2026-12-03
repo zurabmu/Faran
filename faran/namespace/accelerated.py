@@ -1,6 +1,7 @@
 from typing import Final, Any
 
 from faran.types import (
+    PlanarPose,
     JaxState,
     JaxStateSequence,
     JaxStateBatch,
@@ -78,7 +79,6 @@ from faran.models import (
     JaxSerialJoint,
     JaxSerialRevoluteJoint,
     JaxSerialPrismaticJoint,
-    SerialPose,
     SerialPoint,
     SerialVelocity,
 )
@@ -282,7 +282,7 @@ class types:
         type Poses = JaxSerialPoses
         type Link = JaxSerialLink
         type Joint = JaxSerialJoint
-        type Pose = SerialPose
+        type Pose = PlanarPose
         type Point = SerialPoint
         type Velocity = SerialVelocity
 
@@ -294,7 +294,7 @@ class types:
         motion: Final = JaxSerialMotion
         acceleration_sequence: Final = JaxSerialAccelerationSequence
         link: Final = JaxSerialLink
-        pose: Final = SerialPose
+        pose: Final = PlanarPose
         point: Final = SerialPoint
         velocity: Final = SerialVelocity
 
@@ -413,7 +413,7 @@ class classes:
         Joint: Final = JaxSerialJoint
         RevoluteJoint: Final = JaxSerialRevoluteJoint
         PrismaticJoint: Final = JaxSerialPrismaticJoint
-        Pose: Final = SerialPose
+        Pose: Final = PlanarPose
         Point: Final = SerialPoint
         Velocity: Final = SerialVelocity
 

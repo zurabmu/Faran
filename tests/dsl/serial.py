@@ -1,7 +1,7 @@
 from typing import Callable, Protocol, Sequence
 
 from faran import model as create_model, mppi as create_mppi, models, types, Mppi
-from faran.types import NumPyControlInputBatch
+from faran.types import NumPyControlInputBatch, PlanarPose
 from faran.models import (
     NumPySerialLink,
     NumPySerialMotion,
@@ -10,7 +10,6 @@ from faran.models import (
     NumPySerialState,
     NumPySerialStoredMotion,
     NumPySerialStoredTipWrench,
-    SerialPose,
     SerialPoint,
 )
 
@@ -63,13 +62,13 @@ def triple_pendulum_links[LinkT, JointT](
             inertia=0.036,
         ),
         link(
-            joint=revolute(origin=SerialPose(x=0.6)),
+            joint=revolute(origin=PlanarPose(x=0.6)),
             mass=0.8,
             center_of_mass=SerialPoint(x=0.25),
             inertia=0.017,
         ),
         link(
-            joint=revolute(origin=SerialPose(x=0.5)),
+            joint=revolute(origin=PlanarPose(x=0.5)),
             mass=0.4,
             center_of_mass=SerialPoint(x=0.15),
             inertia=0.003,
