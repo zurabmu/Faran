@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 
-from faran.types.array import Array, jaxtyped
+from faran.types.array import Array, DataType, jaxtyped
 from faran.types.pytrees import pytree
-from faran.types.trajectories.common import PoseReference
+from faran.types.trajectories.common import PoseComponents, PoseReference
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -12,44 +12,61 @@ import numpy as np
 
 @jaxtyped
 @pytree
-@dataclass(kw_only=True, frozen=True)
-class JaxPoseReference(PoseReference):
-    """Pose, velocity and acceleration of a planar frame per time step."""
+@dataclass(frozen=True)
+class JaxPoseComponents(PoseComponents):
+    """The x, y and angle components of poses, or of their derivatives, per time step."""
 
-    poses_array: Float[JaxArray, "T 3"]
-    velocities_array: Float[JaxArray, "T 3"]
-    accelerations_array: Float[JaxArray, "T 3"]
+    array: Float[JaxArray, "T 3"]
 
     @staticmethod
     def create(
         *,
-        poses: Float[Array, "T 3"] | Float[JaxArray, "T 3"],
-        velocities: Float[Array, "T 3"] | Float[JaxArray, "T 3"],
-        accelerations: Float[Array, "T 3"] | Float[JaxArray, "T 3"],
-    ) -> "JaxPoseReference":
-        """Creates a pose reference.
+        x: Float[JaxArray, " T"],
+        y: Float[JaxArray, " T"],
+        angle: Float[JaxArray, " T"],
+    ) -> "JaxPoseComponents":
+        """Creates the components from one array per component."""
+        return JaxPoseComponents(jnp.stack([x, y, angle], axis=1))
 
-        Args:
-            poses: Poses [x, y, angle] per time step, in m and rad.
-            velocities: Velocities [x, y, angular] per time step, in m/s and rad/s.
-            accelerations: Accelerations [x, y, angular] per time step, in m/s² and
-                rad/s².
-        """
+    def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
+        return np.asarray(self.array)
+
+    def x(self) -> Float[Array, " T"]:
+        return np.asarray(self.array[:, 0])
+
+    def y(self) -> Float[Array, " T"]:
+        return np.asarray(self.array[:, 1])
+
+    def angle(self) -> Float[Array, " T"]:
+        return np.asarray(self.array[:, 2])
+
+
+@pytree
+@dataclass(kw_only=True, frozen=True)
+class JaxPoseReference(PoseReference):
+    """Poses, velocities and accelerations of a planar frame per time step."""
+
+    _poses: JaxPoseComponents
+    _velocities: JaxPoseComponents
+    _accelerations: JaxPoseComponents
+
+    @staticmethod
+    def create(
+        *,
+        poses: JaxPoseComponents,
+        velocities: JaxPoseComponents,
+        accelerations: JaxPoseComponents,
+    ) -> "JaxPoseReference":
+        """Creates a reference from the poses and their derivatives per time step."""
         return JaxPoseReference(
-            poses_array=jnp.asarray(poses, dtype=float),
-            velocities_array=jnp.asarray(velocities, dtype=float),
-            accelerations_array=jnp.asarray(accelerations, dtype=float),
+            _poses=poses, _velocities=velocities, _accelerations=accelerations
         )
 
-    def poses(self) -> Float[Array, "T 3"]:
-        return np.asarray(self.poses_array)
+    def poses(self) -> JaxPoseComponents:
+        return self._poses
 
-    def velocities(self) -> Float[Array, "T 3"]:
-        return np.asarray(self.velocities_array)
+    def velocities(self) -> JaxPoseComponents:
+        return self._velocities
 
-    def accelerations(self) -> Float[Array, "T 3"]:
-        return np.asarray(self.accelerations_array)
-
-    @property
-    def horizon(self) -> int:
-        return self.poses_array.shape[0]
+    def accelerations(self) -> JaxPoseComponents:
+        return self._accelerations

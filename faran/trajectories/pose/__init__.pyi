@@ -6,4 +6,11 @@ from .basic import (
     NumPySinusoidalPoseTrajectory as NumPySinusoidalPoseTrajectory,
     NumPySummedPoseTrajectory as NumPySummedPoseTrajectory,
 )
-from .accelerated import JaxPoseTrajectory as JaxPoseTrajectory
+from .accelerated import (
+    JaxPoseTrajectory as JaxPoseTrajectory,
+    JaxConstantPoseTrajectory as JaxConstantPoseTrajectory,
+    JaxCircularPoseTrajectory as JaxCircularPoseTrajectory,
+    JaxMinimumJerkPoseTrajectory as JaxMinimumJerkPoseTrajectory,
+    JaxSinusoidalPoseTrajectory as JaxSinusoidalPoseTrajectory,
+    JaxSummedPoseTrajectory as JaxSummedPoseTrajectory,
+)

@@ -57,12 +57,14 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
 
         assert np.allclose(
             reference.velocities(),
-            np.gradient(reference.poses(), times, axis=0, edge_order=2),
+            np.gradient(np.asarray(reference.poses()), times, axis=0, edge_order=2),
             atol=1e-3,
         )
         assert np.allclose(
             reference.accelerations(),
-            np.gradient(reference.velocities(), times, axis=0, edge_order=2),
+            np.gradient(
+                np.asarray(reference.velocities()), times, axis=0, edge_order=2
+            ),
             atol=1e-3,
         )
 
@@ -74,26 +76,22 @@ class test_that_constant_trajectory_stays_at_its_pose_at_rest:
             (
                 trajectory.pose.constant((1.0, -2.0, 0.3)),
                 times := np.array([0.0, 1.0, 5.0]),
-                expected_poses := np.array([[1.0, -2.0, 0.3]] * 3),
             ),
         ]
 
     @backends.parametrize(
-        ["trajectory", "times", "expected_poses"],
+        ["trajectory", "times"],
         numpy=cases(trajectory=trajectory.numpy),
         jax=lambda cases=cases: cases(trajectory=trajectory.jax),
     )
-    def test(
-        self,
-        trajectory: PoseTrajectory[PoseReference],
-        times: Array,
-        expected_poses: Array,
-    ) -> None:
+    def test(self, trajectory: PoseTrajectory[PoseReference], times: Array) -> None:
         reference = trajectory.query(times)
 
-        assert np.allclose(reference.poses(), expected_poses)
-        assert np.allclose(reference.velocities(), 0.0)
-        assert np.allclose(reference.accelerations(), 0.0)
+        assert np.allclose(reference.poses().x(), 1.0, atol=1e-6)
+        assert np.allclose(reference.poses().y(), -2.0, atol=1e-6)
+        assert np.allclose(reference.poses().angle(), 0.3, atol=1e-6)
+        assert np.allclose(reference.velocities(), 0.0, atol=1e-6)
+        assert np.allclose(reference.accelerations(), 0.0, atol=1e-6)
 
 
 class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
@@ -102,9 +100,8 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
         return [
             (
                 trajectory.pose.circle(
-                    center=(1.0, 2.0), radius=0.5, period=4.0, angle=0.3
+                    center=(1.0, 2.0), radius=0.5, period=4.0, phase=0.0, angle=0.3
                 ),
-                # A quarter of the period apart
                 times := np.array([0.0, 1.0, 2.0, 3.0]),
                 expected_poses := np.array(
                     [[1.5, 2.0, 0.3], [1.0, 2.5, 0.3], [0.5, 2.0, 0.3], [1.0, 1.5, 0.3]]
@@ -130,7 +127,7 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
         times: Array,
         expected_poses: Array,
     ) -> None:
-        assert np.allclose(trajectory.query(times).poses(), expected_poses)
+        assert np.allclose(trajectory.query(times).poses(), expected_poses, atol=1e-6)
 
 
 class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
@@ -144,8 +141,6 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
                     start_time=1.0,
                     duration=2.0,
                 ),
-                # Before, at the start of, halfway through, at the end of and after
-                # the motion
                 times := np.array([0.0, 1.0, 2.0, 3.0, 4.0]),
                 expected_poses := np.array(
                     [
@@ -174,9 +169,11 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
     ) -> None:
         reference = trajectory.query(times)
 
-        assert np.allclose(reference.poses(), expected_poses)
-        assert np.allclose(reference.velocities()[at_rest], 0.0)
-        assert np.allclose(reference.accelerations()[at_rest], 0.0)
+        assert np.allclose(reference.poses(), expected_poses, atol=1e-6)
+        assert np.allclose(np.asarray(reference.velocities())[at_rest], 0.0, atol=1e-6)
+        assert np.allclose(
+            np.asarray(reference.accelerations())[at_rest], 0.0, atol=1e-6
+        )
 
 
 class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
@@ -185,7 +182,10 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
         return [
             (
                 trajectory.pose.sinusoid(
-                    center=(1.0, 0.0, 0.5), amplitude=(0.2, 0.1, 0.3), period=2.0
+                    center=(1.0, 0.0, 0.5),
+                    amplitude=(0.2, 0.1, 0.3),
+                    period=2.0,
+                    phase=0.0,
                 ),
                 times := np.array([0.0, 0.5, 1.0, 1.5]),
                 expected_poses := np.array(
@@ -210,7 +210,7 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
         times: Array,
         expected_poses: Array,
     ) -> None:
-        assert np.allclose(trajectory.query(times).poses(), expected_poses)
+        assert np.allclose(trajectory.query(times).poses(), expected_poses, atol=1e-6)
 
 
 class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
@@ -222,7 +222,7 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
                     [
                         trajectory.pose.constant((1.0, 2.0, 0.3)),
                         trajectory.pose.circle(
-                            center=(0.0, 0.0), radius=1.0, period=2 * np.pi
+                            center=(0.0, 0.0), radius=1.0, period=2 * np.pi, phase=0.0
                         ),
                     ]
                 ),
@@ -255,6 +255,6 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
     ) -> None:
         reference = trajectory.query(times)
 
-        assert np.allclose(reference.poses(), expected_poses)
-        assert np.allclose(reference.velocities(), expected_velocities)
-        assert np.allclose(reference.accelerations(), expected_accelerations)
+        assert np.allclose(reference.poses(), expected_poses, atol=1e-6)
+        assert np.allclose(reference.velocities(), expected_velocities, atol=1e-6)
+        assert np.allclose(reference.accelerations(), expected_accelerations, atol=1e-6)

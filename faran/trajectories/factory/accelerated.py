@@ -1,14 +1,20 @@
 from typing import Final
 
-from faran.trajectories.pose import JaxPoseTrajectory
+from faran.trajectories.pose import (
+    JaxConstantPoseTrajectory,
+    JaxCircularPoseTrajectory,
+    JaxMinimumJerkPoseTrajectory,
+    JaxSinusoidalPoseTrajectory,
+    JaxSummedPoseTrajectory,
+)
 
 
 class trajectory:
     class pose:
         """Trajectories of planar poses over time."""
 
-        constant: Final = JaxPoseTrajectory.constant
-        circle: Final = JaxPoseTrajectory.circle
-        minimum_jerk: Final = JaxPoseTrajectory.minimum_jerk
-        sinusoid: Final = JaxPoseTrajectory.sinusoid
-        sum: Final = JaxPoseTrajectory.sum
+        constant: Final = JaxConstantPoseTrajectory.create
+        circle: Final = JaxCircularPoseTrajectory.create
+        minimum_jerk: Final = JaxMinimumJerkPoseTrajectory.create
+        sinusoid: Final = JaxSinusoidalPoseTrajectory.create
+        sum: Final = JaxSummedPoseTrajectory.create

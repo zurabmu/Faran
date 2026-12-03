@@ -1,33 +1,45 @@
 from typing import Protocol
 
-from faran.types.array import Array
+from faran.types.array import Array, DataType
 
 from jaxtyping import Float
 
 
+class PoseComponents(Protocol):
+    def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
+        """Returns the x, y and angle components per time step as a NumPy array."""
+        ...
+
+    def x(self) -> Float[Array, " T"]:
+        """Returns the x component per time step."""
+        ...
+
+    def y(self) -> Float[Array, " T"]:
+        """Returns the y component per time step."""
+        ...
+
+    def angle(self) -> Float[Array, " T"]:
+        """Returns the angle component per time step."""
+        ...
+
+
 class PoseReference(Protocol):
-    def poses(self) -> Float[Array, "T 3"]:
-        """Returns the poses [x, y, angle] per time step, in m and rad. Angles are
-        counterclockwise from the x axis."""
+    def poses(self) -> PoseComponents:
+        """Returns the poses per time step, in m and rad. Angles are counterclockwise
+        from the x axis."""
         ...
 
-    def velocities(self) -> Float[Array, "T 3"]:
-        """Returns the velocities [x, y, angular] per time step, in m/s and rad/s."""
+    def velocities(self) -> PoseComponents:
+        """Returns the velocities of the poses per time step, in m/s and rad/s."""
         ...
 
-    def accelerations(self) -> Float[Array, "T 3"]:
-        """Returns the accelerations [x, y, angular] per time step, in m/s² and
-        rad/s²."""
-        ...
-
-    @property
-    def horizon(self) -> int:
-        """Number of time steps of the reference."""
+    def accelerations(self) -> PoseComponents:
+        """Returns the accelerations of the poses per time step, in m/s² and rad/s²."""
         ...
 
 
 class PoseTrajectory[PoseReferenceT](Protocol):
     def query(self, times: Float[Array, " T"]) -> PoseReferenceT:
-        """Returns the pose, velocity and acceleration of the trajectory at the given
-        times, in seconds."""
+        """Returns the poses, velocities and accelerations of the trajectory at the
+        given times, in s."""
         ...

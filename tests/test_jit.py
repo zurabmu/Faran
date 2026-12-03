@@ -8,6 +8,7 @@ from faran import (
     obstacles as create_obstacles,
     risk as create_risk,
     path as create_path,
+    trajectory as create_trajectory,
     types,
 )
 
@@ -665,7 +666,9 @@ class test_that_types_can_be_used_in_compiled_functions:
 
 class test_that_compiled_components_return_the_same_results_as_the_uncompiled_components:
     @staticmethod
-    def cases(create_obstacles, create_path, types, data) -> Sequence[tuple]:
+    def cases(
+        create_obstacles, create_path, create_trajectory, types, data
+    ) -> Sequence[tuple]:
         def waypoints_path() -> tuple:
             return (
                 create_path.waypoints(
@@ -704,7 +707,25 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
                 ],
             )
 
-        return [waypoints_path(), obstacle_state_provider()]
+        def pose_trajectory() -> tuple:
+            return (
+                create_trajectory.pose.sum(
+                    [
+                        create_trajectory.pose.circle(
+                            center=(1.0, 2.0), radius=0.5, period=4.0
+                        ),
+                        create_trajectory.pose.minimum_jerk(
+                            start=(0.0, 0.0, 0.0), end=(2.0, 1.0, 1.0), duration=2.0
+                        ),
+                    ]
+                ),
+                call := lambda trajectory: trajectory.query(
+                    jnp.array([0.0, 0.5, 1.0])
+                ).accelerations(),
+                before_each_call := [lambda: None],
+            )
+
+        return [waypoints_path(), obstacle_state_provider(), pose_trajectory()]
 
     @backends.parametrize(
         ["component", "call", "before_each_call"],
@@ -712,6 +733,7 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
         jax=lambda cases=cases: cases(
             create_obstacles=create_obstacles.jax,
             create_path=create_path.jax,
+            create_trajectory=create_trajectory.jax,
             types=types.jax,
             data=data.jax,
         ),

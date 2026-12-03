@@ -1,48 +1,65 @@
 from dataclasses import dataclass
 
-from faran.types.array import Array, jaxtyped
-from faran.types.trajectories.common import PoseReference
+from faran.types.array import Array, DataType, jaxtyped
+from faran.types.trajectories.common import PoseComponents, PoseReference
 
 from jaxtyping import Float
 
+import numpy as np
+
 
 @jaxtyped
+@dataclass(frozen=True)
+class NumPyPoseComponents(PoseComponents):
+    """The x, y and angle components of poses, or of their derivatives, per time step."""
+
+    array: Float[Array, "T 3"]
+
+    @staticmethod
+    def create(
+        *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
+    ) -> "NumPyPoseComponents":
+        """Creates the components from one array per component."""
+        return NumPyPoseComponents(np.stack([x, y, angle], axis=1))
+
+    def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
+        return self.array
+
+    def x(self) -> Float[Array, " T"]:
+        return self.array[:, 0]
+
+    def y(self) -> Float[Array, " T"]:
+        return self.array[:, 1]
+
+    def angle(self) -> Float[Array, " T"]:
+        return self.array[:, 2]
+
+
 @dataclass(kw_only=True, frozen=True)
 class NumPyPoseReference(PoseReference):
-    """Pose, velocity and acceleration of a planar frame per time step."""
+    """Poses, velocities and accelerations of a planar frame per time step."""
 
-    _poses: Float[Array, "T 3"]
-    _velocities: Float[Array, "T 3"]
-    _accelerations: Float[Array, "T 3"]
+    _poses: NumPyPoseComponents
+    _velocities: NumPyPoseComponents
+    _accelerations: NumPyPoseComponents
 
     @staticmethod
     def create(
         *,
-        poses: Float[Array, "T 3"],
-        velocities: Float[Array, "T 3"],
-        accelerations: Float[Array, "T 3"],
+        poses: NumPyPoseComponents,
+        velocities: NumPyPoseComponents,
+        accelerations: NumPyPoseComponents,
     ) -> "NumPyPoseReference":
-        """Creates a pose reference.
-
-        Args:
-            poses: Poses [x, y, angle] per time step, in m and rad.
-            velocities: Velocities [x, y, angular] per time step, in m/s and rad/s.
-            accelerations: Accelerations [x, y, angular] per time step, in m/s² and
-                rad/s².
-        """
+        """Creates a reference from the poses and their derivatives per time step."""
         return NumPyPoseReference(
             _poses=poses, _velocities=velocities, _accelerations=accelerations
         )
 
-    def poses(self) -> Float[Array, "T 3"]:
+    def poses(self) -> NumPyPoseComponents:
         return self._poses
 
-    def velocities(self) -> Float[Array, "T 3"]:
+    def velocities(self) -> NumPyPoseComponents:
         return self._velocities
 
-    def accelerations(self) -> Float[Array, "T 3"]:
+    def accelerations(self) -> NumPyPoseComponents:
         return self._accelerations
-
-    @property
-    def horizon(self) -> int:
-        return self._poses.shape[0]

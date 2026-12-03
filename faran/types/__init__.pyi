@@ -146,9 +146,12 @@ from .paths import (
     JaxNormals as JaxNormals,
 )
 from .trajectories import (
+    PoseComponents as PoseComponents,
     PoseReference as PoseReference,
     PoseTrajectory as PoseTrajectory,
+    NumPyPoseComponents as NumPyPoseComponents,
     NumPyPoseReference as NumPyPoseReference,
+    JaxPoseComponents as JaxPoseComponents,
     JaxPoseReference as JaxPoseReference,
 )
 from .samplers import (

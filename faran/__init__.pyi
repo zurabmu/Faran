@@ -65,6 +65,7 @@ from .types import (
     LateralPositions as LateralPositions,
     LongitudinalPositions as LongitudinalPositions,
     Normals as Normals,
+    PoseComponents as PoseComponents,
     PoseReference as PoseReference,
     PoseTrajectory as PoseTrajectory,
     AugmentedState as AugmentedState,
