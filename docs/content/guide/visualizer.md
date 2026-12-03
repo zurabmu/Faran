@@ -94,6 +94,25 @@ Every exported page that is shown in a frame accepts these messages:
 
 Once the page has loaded, it sends `{ type: "ready" }` to the website. Whenever the playback changes, the page sends `{ type: "state", step, last, playing, seconds, endSeconds, speed }`. In this message, `step` and `last` are the indices of the shown frame and of the last frame, and `seconds` and `endSeconds` are the times of those two frames.
 
+### Showing Frames as They Are Computed
+
+A website can also show a visualization while a simulation computes its frames, for example in Pyodide in a web worker. The canvas renderer passes the visualization to a function instead of opening a viewer:
+
+```python
+from faran_visualizer import CanvasRenderer, connection, visualizer
+
+renderer = CanvasRenderer(connection=connection.forwarding(send=port.postMessage))
+visualize = visualizer.simulation(renderer=renderer, view=True)
+```
+
+`CanvasRenderer.live_page()` returns the page that shows the forwarded frames. The website shows the page in an `iframe`, creates a `MessageChannel`, and gives one port to the simulation as `send` and the other port to the page:
+
+```js
+frame.contentWindow.postMessage({ type: "connect" }, "*", [channel.port2]);
+```
+
+The page keeps the latest 10,000 frames, always shows the newest one, and accepts the messages above. With `smoothing=True`, the renderings move smoothly from one frame to the next. With `legend=False`, the page shows no legend, and with `controls=False`, it shows no player controls.
+
 ## MPCC Visualization
 
 For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.
@@ -130,6 +149,8 @@ The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_
 For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
 
 Plots and info rows are defined once in the description. Each frame holds the samples of the plots and info rows at the step of the frame.
+
+By default, the renderers show every rendering. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description, in the units of the renderings.
 
 ```python
 import asyncio

@@ -9,6 +9,7 @@ from faran_visualizer import (
     DotStyle,
     Lines,
     LineStyle,
+    Region,
     Rendering,
 )
 
@@ -78,6 +79,9 @@ class Visualization:
     def background_color(self) -> str:
         """Returns the color behind the scene and the charts, as `#rrggbbaa`."""
         return hex_of(self.data.background_color)
+
+    def region(self) -> Region:
+        return self.data.region
 
     def info(self, *, of: Info, step: int) -> float:
         """Returns the sample of the info row at the step."""

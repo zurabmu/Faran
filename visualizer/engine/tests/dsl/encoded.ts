@@ -14,7 +14,7 @@ export const encoded = {
      * Visualization data without frames.
      */
     data(): string {
-        return JSON.stringify({ timeStepSize: 0.1, backgroundColor: [0, 0, 0, 255], background: [], charts: [], legend: [] });
+        return JSON.stringify({ timeStepSize: 0.1, backgroundColor: [0, 0, 0, 255], background: [], region: { kind: "fitted" }, charts: [], legend: [] });
     },
 
     /**

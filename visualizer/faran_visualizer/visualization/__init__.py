@@ -9,6 +9,12 @@ from .data import (
     LineStyle as LineStyle,
     Points as Points,
 )
+from .region import (
+    FittedRegion as FittedRegion,
+    FixedRegion as FixedRegion,
+    Region as Region,
+    region as region,
+)
 from .retention import (
     FrameRetention as FrameRetention,
     default_retention as default_retention,

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { VisualizationData } from "@engine/data";
+    import type { Frame, VisualizationData } from "@engine/data";
     import type { Playback } from "@engine/playback.svelte";
     import { style } from "@engine/style";
     import Controls from "@engine/player/Controls.svelte";
@@ -7,18 +7,34 @@
     import SceneView from "@engine/player/SceneView.svelte";
     import SidePanel from "@engine/player/SidePanel.svelte";
     import { PlayerView } from "@engine/player/view.svelte";
+    import type { FrameTransition } from "@engine/transition";
 
-    let { data, playback, showsControls, legendOpen }: { data: VisualizationData; playback: Playback; showsControls: boolean; legendOpen: boolean } =
-        $props();
+    let {
+        data,
+        playback,
+        transition,
+        showsControls,
+        showsLegend,
+        legendOpen,
+    }: {
+        data: VisualizationData;
+        playback: Playback;
+        transition: (show: (frame: Frame) => void) => FrameTransition;
+        showsControls: boolean;
+        showsLegend: boolean;
+        legendOpen: boolean;
+    } = $props();
 
-    const view = new PlayerView(() => ({ data, playback }));
+    const view = new PlayerView(() => ({ data, playback, transition }));
 </script>
 
 <div class="player">
     <div class="layout" class:single-column={!view.hasSidePanel} style:background-color={style.cssColor(data.backgroundColor)}>
         <div class="stage">
-            <SceneView renderings={[...data.background, ...view.frame.renderings]} bounds={view.bounds} />
-            <Legend entries={data.legend} open={legendOpen} />
+            <SceneView renderings={[...data.background, ...view.sceneFrame.renderings]} framing={view.framing} />
+            {#if showsLegend}
+                <Legend entries={data.legend} open={legendOpen} />
+            {/if}
         </div>
         {#if view.hasSidePanel}
             <SidePanel rows={view.frame.info} charts={data.charts} frames={data.frames} index={playback.step} seek={(index) => playback.seek(index)} />

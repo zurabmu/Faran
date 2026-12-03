@@ -12,6 +12,7 @@ from faran_visualizer.visualization.data import (
     LineStyle,
     Points,
 )
+from faran_visualizer.visualization.region import Region, region
 from faran_visualizer.visualization.retention import FrameRetention, default_retention
 
 
@@ -84,6 +85,7 @@ class VisualizationDescription:
         background: Renderings shown at every step, below the renderings of the step.
         plots: The plots shown next to the scene.
         info: The rows of the info table.
+        region: The region of the x-y plane that is shown.
         retention: Decides which frames are kept.
     """
 
@@ -92,6 +94,7 @@ class VisualizationDescription:
     background: Sequence[Rendering] = ()
     plots: Plots = ()
     info: Sequence[Info] = ()
+    region: Region = field(default_factory=region.fitted)
     retention: FrameRetention = field(default_factory=default_retention)
 
     @dataclass(kw_only=True, frozen=True)

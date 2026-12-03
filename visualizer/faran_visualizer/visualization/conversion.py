@@ -22,6 +22,7 @@ def fixed_data_of(
         time_step_size=description.time_step_size,
         background_color=color(theme.background),
         background=description.background,
+        region=description.region,
         charts=charts_from(description.plots, theme=theme),
         legend=legend_of(description.background),
         frames=[],

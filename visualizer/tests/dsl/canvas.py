@@ -4,6 +4,9 @@ from faran_visualizer import (
     Color,
     Dots,
     DotStyle,
+    FittedRegion,
+    FixedRegion,
+    Region,
     LinePattern,
     Lines,
     LineStyle,
@@ -86,10 +89,22 @@ class ChartJson(msgspec.Struct, rename="camel", omit_defaults=True):
     group: str | None = None
 
 
+class FittedRegionJson(msgspec.Struct, tag_field="kind", tag="fitted"):
+    pass
+
+
+class FixedRegionJson(msgspec.Struct, tag_field="kind", tag="fixed"):
+    left: float
+    bottom: float
+    right: float
+    top: float
+
+
 class DataJson(msgspec.Struct, rename="camel"):
     time_step_size: float
     background_color: ColorJson
     background: list[LinesJson | DotsJson]
+    region: FittedRegionJson | FixedRegionJson
     charts: list[ChartJson]
     legend: list[LegendEntryJson]
 
@@ -101,12 +116,19 @@ class canvas:
     @staticmethod
     def visualization(contents: str) -> VisualizationData:
         """Returns the visualization data of a saved canvas visualization."""
-        data, *frames = contents.splitlines()
+        return canvas.parts(contents.splitlines())
+
+    @staticmethod
+    def parts(parts: Sequence[str]) -> VisualizationData:
+        """Returns the visualization data of the encoded parts of a visualization: the
+        data without frames, then each frame."""
+        data, *frames = parts
         decoded = msgspec.json.decode(data, type=DataJson)
         return VisualizationData(
             time_step_size=decoded.time_step_size,
             background_color=Color(*decoded.background_color),
             background=renderings_from(decoded.background),
+            region=region_from(decoded.region),
             charts=[chart_from(chart) for chart in decoded.charts],
             legend=[entry_from(entry) for entry in decoded.legend],
             frames=[canvas.frame(frame) for frame in frames],
@@ -149,6 +171,14 @@ def rendering_from(rendering: LinesJson | DotsJson) -> Rendering:
                 positions=np.array(positions),
                 style=DotStyle(color=Color(*style.color), size=style.size),
             )
+
+
+def region_from(region: FittedRegionJson | FixedRegionJson) -> Region:
+    match region:
+        case FittedRegionJson():
+            return FittedRegion()
+        case FixedRegionJson(left=left, bottom=bottom, right=right, top=top):
+            return FixedRegion(left=left, bottom=bottom, right=right, top=top)
 
 
 def chart_from(chart: ChartJson) -> VisualizationData.Chart:

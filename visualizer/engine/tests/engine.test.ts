@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { control, decode, Playback, style, view } from "@engine";
+import { control, decode, type Frame, Playback, type Point, type Rendering, style, transition, view } from "@engine";
 import { encoded } from "@test/dsl/encoded";
 import { commands, events } from "@test/dsl/protocol";
 import { dots, lines, square } from "@test/dsl/renderings";
@@ -9,6 +9,67 @@ import { StubFrames } from "@test/stubs/frames";
 describe("view", () => {
     it("bounds cover lines and dots alike", () => {
         expect(view.boundsOf([lines([square({ side: 10 })]), dots([[-5, 20]])])).toEqual({ left: -5, right: 10, bottom: 0, top: 20 });
+    });
+
+    it("a fixed region is shown exactly, whatever the renderings hold", () => {
+        const framing = view.framingOf({ region: { kind: "fixed", left: 0, bottom: 0, right: 4, top: 3 }, renderings: [dots([[10, 10]])] });
+
+        expect(framing).toEqual({ bounds: expect.objectContaining({ left: 0, bottom: 0, right: 4, top: 3 }), padding: 0 });
+    });
+
+    it("a fitted region holds every rendering, with space around it", () => {
+        const framing = view.framingOf({ region: { kind: "fitted" }, renderings: [dots([[10, 10]]), dots([[12, 14]])] });
+
+        expect(framing.bounds).toEqual({ left: 10, bottom: 10, right: 12, top: 14 });
+        expect(framing.padding).toBeGreaterThan(0);
+    });
+});
+
+describe("transitions", () => {
+    it("an instant transition shows each frame at once", () => {
+        const shown: Frame[] = [];
+        const instant = transition.instant((frame) => shown.push(frame));
+
+        instant.moveTo(frameWith([dots([[0, 0]])]));
+        instant.moveTo(frameWith([dots([[10, 0]])]));
+
+        expect(shown.map(dotPosition)).toEqual([
+            [0, 0],
+            [10, 0],
+        ]);
+    });
+
+    it("a smooth transition shows the first frame at once", () => {
+        const { shown, smooth } = smoothTransition();
+
+        smooth.moveTo(frameWith([dots([[0, 0]])]));
+
+        expect(dotPosition(shown.at(-1))).toEqual([0, 0]);
+    });
+
+    it("a smooth transition moves the renderings between two frames", () => {
+        const { shown, smooth, frames } = smoothTransition();
+        smooth.moveTo(frameWith([dots([[0, 0]])]));
+        frames.showFrameAt(100);
+
+        smooth.moveTo(frameWith([dots([[10, 0]])]));
+        frames.showFrameAt(110);
+
+        const [x] = dotPosition(shown.at(-1));
+        expect(x).toBeGreaterThan(0);
+        expect(x).toBeLessThan(10);
+    });
+
+    it("a smooth transition ends at the next frame", () => {
+        const { shown, smooth, frames } = smoothTransition();
+        smooth.moveTo(frameWith([dots([[0, 0]])]));
+        frames.showFrameAt(100);
+
+        smooth.moveTo(frameWith([dots([[10, 0]])]));
+        frames.showFrameAt(110);
+        frames.showFrameAt(10_000);
+
+        expect(dotPosition(shown.at(-1))).toEqual([10, 0]);
     });
 });
 
@@ -152,6 +213,22 @@ describe("control", () => {
         expect(() => channel.deliver({ type: "seek" })).toThrow('to have a number in "step"');
     });
 });
+
+function smoothTransition(): { shown: Frame[]; smooth: ReturnType<typeof transition.smooth>; frames: StubFrames } {
+    const shown: Frame[] = [];
+    const frames = new StubFrames();
+    return { shown, smooth: transition.smooth((frame) => shown.push(frame), { clock: frames }), frames };
+}
+
+function frameWith(renderings: readonly Rendering[]): Frame {
+    return { step: 0, renderings, info: [], samples: [] };
+}
+
+function dotPosition(frame: Frame | undefined): Point {
+    const rendering = frame?.renderings[0];
+    if (rendering?.kind !== "dots" || rendering.positions[0] === undefined) throw new Error(`Expected a frame with a dot, but got ${JSON.stringify(frame)}.`);
+    return rendering.positions[0];
+}
 
 function controlled({ stepCount, timeStepSize }: { stepCount: number; timeStepSize: number }): { playback: Playback; channel: StubChannel } {
     const playback = new Playback({ stepCount, timeStepSize, clock: new StubFrames() });

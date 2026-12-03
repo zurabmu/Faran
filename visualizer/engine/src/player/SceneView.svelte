@@ -1,15 +1,13 @@
 <script lang="ts">
     import type { Rendering } from "@engine/data";
     import { SceneCanvas } from "@engine/scene";
-    import type { Bounds } from "@engine/view";
+    import type { Framing } from "@engine/view";
 
-    const SCENE_PADDING = 24;
-
-    let { renderings, bounds }: { renderings: readonly Rendering[]; bounds: Bounds } = $props();
+    let { renderings, framing }: { renderings: readonly Rendering[]; framing: Framing } = $props();
 
     function attachScene(canvas: HTMLCanvasElement): () => void {
         const scene = SceneCanvas.on(canvas);
-        $effect(() => scene.draw({ renderings, bounds, padding: SCENE_PADDING }));
+        $effect(() => scene.draw({ renderings, ...framing }));
         return () => scene.dispose();
     }
 </script>

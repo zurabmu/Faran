@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from faran_visualizer.renderers.canvas.browser import Browser, SystemBrowser
+from faran_visualizer.renderers.canvas.connection import Connection, connection
 from faran_visualizer.renderers.canvas.engine import Engine, engine, save_engine
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
@@ -12,8 +13,11 @@ from faran_visualizer.renderers.canvas.encoding import (
 )
 from faran_visualizer.renderers.canvas.live import CanvasViewer
 from faran_visualizer.renderers.canvas.notebook import show
-from faran_visualizer.renderers.canvas.page import page_html
-from faran_visualizer.renderers.canvas.server import LocalServer, Server
+from faran_visualizer.renderers.canvas.page import (
+    forwarded_parts,
+    live_page_html,
+    page_html,
+)
 from faran_visualizer.renderers.canvas.viewer import view
 from faran_visualizer.visualization import (
     FrameSink,
@@ -38,8 +42,7 @@ class CanvasRenderer:
     """Saves visualizations that the canvas engine renders in the browser."""
 
     browser: Browser = field(default_factory=SystemBrowser)
-    server: Server = field(default_factory=LocalServer)
-    buffered_frames: int = 10_000
+    connection: Connection = field(default_factory=connection.served)
 
     @property
     def name(self) -> str:
@@ -49,13 +52,12 @@ class CanvasRenderer:
         return CanvasEncoder()
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Opens a viewer in `browser`, served by `server`."""
+        """Opens a viewer through `connection`."""
         return CanvasViewer(
             title=title,
             encoder=self.encoder(title=title),
             browser=self.browser,
-            server=self.server,
-            buffered_frames=self.buffered_frames,
+            connection=self.connection,
         )
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
@@ -75,6 +77,28 @@ class CanvasRenderer:
         """Returns an HTML page that plays the visualization. With `controls=False`,
         the page shows no player controls."""
         return page_html(visualization, engine=engine, controls=controls)
+
+    @staticmethod
+    def live_page(
+        *,
+        title: str,
+        engine: Engine = engine.inline(),
+        controls: bool = True,
+        smoothing: bool = False,
+        legend: bool = True,
+    ) -> str:
+        """Returns an HTML page that shows the frames that a forwarding connection
+        sends, once a website that shows the page in a frame connects the page to the
+        connection. With `smoothing=True`, the renderings move smoothly from one frame
+        to the next. With `legend=False`, the page shows no legend."""
+        return live_page_html(
+            title=title,
+            engine=engine,
+            parts=forwarded_parts(),
+            controls=controls,
+            smoothing=smoothing,
+            legend=legend,
+        )
 
     @staticmethod
     def save_engine(directory: Path) -> Path:
