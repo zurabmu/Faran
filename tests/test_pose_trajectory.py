@@ -1,15 +1,16 @@
 from typing import Sequence
 
-from faran import PoseReference, PoseTrajectory, trajectory
+from faran import PlanarPose, PlanarPoseReference, PlanarPoseTrajectory, trajectory
 
 from numtypes import Array
+from jaxtyping import Bool
 
 import numpy as np
 
 from tests.dsl import backends
 
 
-class test_that_velocities_and_accelerations_are_derivatives_of_poses:
+class test_that_velocities_and_accelerations_match_finite_differences_of_poses:
     @staticmethod
     def cases(trajectory) -> Sequence[tuple]:
         return [
@@ -20,13 +21,15 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
             ),
             (
                 trajectory.planar.pose.minimum_jerk(
-                    start=(0.0, 1.0, -0.5), end=(2.0, 0.5, 1.0), duration=3.0
+                    start=PlanarPose(x=0.0, y=1.0, angle=-0.5),
+                    end=PlanarPose(x=2.0, y=0.5, angle=1.0),
+                    duration=3.0,
                 ),
             ),
             (
                 trajectory.planar.pose.sinusoid(
-                    center=(1.0, 0.0, 0.5),
-                    amplitude=(0.2, 0.1, 0.3),
+                    center=PlanarPose(x=1.0, y=0.0, angle=0.5),
+                    amplitude=PlanarPose(x=0.2, y=0.1, angle=0.3),
                     period=1.5,
                     phase=0.7,
                 ),
@@ -38,7 +41,9 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
                             center=(0.0, 0.0), radius=0.3, period=2.0
                         ),
                         trajectory.planar.pose.minimum_jerk(
-                            start=(0.0, 0.0, 0.0), end=(1.0, 0.0, 0.0), duration=3.0
+                            start=PlanarPose(x=0.0, y=0.0, angle=0.0),
+                            end=PlanarPose(x=1.0, y=0.0, angle=0.0),
+                            duration=3.0,
                         ),
                     ]
                 ),
@@ -50,7 +55,7 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
         numpy=cases(trajectory=trajectory.numpy),
         jax=lambda cases=cases: cases(trajectory=trajectory.jax),
     )
-    def test(self, trajectory: PoseTrajectory[PoseReference]) -> None:
+    def test(self, trajectory: PlanarPoseTrajectory[PlanarPoseReference]) -> None:
         times = np.linspace(0.0, 3.0, 601)
 
         reference = trajectory.query(times)
@@ -69,12 +74,12 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
         )
 
 
-class test_that_constant_trajectory_stays_at_its_pose_at_rest:
+class test_that_constant_trajectory_stays_at_its_pose:
     @staticmethod
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.planar.pose.constant((1.0, -2.0, 0.3)),
+                trajectory.planar.pose.constant(PlanarPose(x=1.0, y=-2.0, angle=0.3)),
                 times := np.array([0.0, 1.0, 5.0]),
             ),
         ]
@@ -84,7 +89,9 @@ class test_that_constant_trajectory_stays_at_its_pose_at_rest:
         numpy=cases(trajectory=trajectory.numpy),
         jax=lambda cases=cases: cases(trajectory=trajectory.jax),
     )
-    def test(self, trajectory: PoseTrajectory[PoseReference], times: Array) -> None:
+    def test(
+        self, trajectory: PlanarPoseTrajectory[PlanarPoseReference], times: Array
+    ) -> None:
         reference = trajectory.query(times)
 
         assert np.allclose(reference.poses().x(), 1.0, atol=1e-6)
@@ -123,7 +130,7 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
     )
     def test(
         self,
-        trajectory: PoseTrajectory[PoseReference],
+        trajectory: PlanarPoseTrajectory[PlanarPoseReference],
         times: Array,
         expected_poses: Array,
     ) -> None:
@@ -136,8 +143,8 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
         return [
             (
                 trajectory.planar.pose.minimum_jerk(
-                    start=(0.0, 1.0, 0.0),
-                    end=(2.0, 0.0, 1.0),
+                    start=PlanarPose(x=0.0, y=1.0, angle=0.0),
+                    end=PlanarPose(x=2.0, y=0.0, angle=1.0),
                     start_time=1.0,
                     duration=2.0,
                 ),
@@ -146,6 +153,8 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
                     [
                         [0.0, 1.0, 0.0],
                         [0.0, 1.0, 0.0],
+                        # The minimum-jerk profile is point symmetric about its
+                        # midpoint, so the pose is halfway at half the duration.
                         [1.0, 0.5, 0.5],
                         [2.0, 0.0, 1.0],
                         [2.0, 0.0, 1.0],
@@ -162,10 +171,10 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
     )
     def test(
         self,
-        trajectory: PoseTrajectory[PoseReference],
+        trajectory: PlanarPoseTrajectory[PlanarPoseReference],
         times: Array,
         expected_poses: Array,
-        at_rest: Array,
+        at_rest: Bool[Array, " T"],
     ) -> None:
         reference = trajectory.query(times)
 
@@ -182,8 +191,8 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
         return [
             (
                 trajectory.planar.pose.sinusoid(
-                    center=(1.0, 0.0, 0.5),
-                    amplitude=(0.2, 0.1, 0.3),
+                    center=PlanarPose(x=1.0, y=0.0, angle=0.5),
+                    amplitude=PlanarPose(x=0.2, y=0.1, angle=0.3),
                     period=2.0,
                     phase=0.0,
                 ),
@@ -206,7 +215,7 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
     )
     def test(
         self,
-        trajectory: PoseTrajectory[PoseReference],
+        trajectory: PlanarPoseTrajectory[PlanarPoseReference],
         times: Array,
         expected_poses: Array,
     ) -> None:
@@ -220,7 +229,9 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
             (
                 trajectory.planar.pose.sum(
                     [
-                        trajectory.planar.pose.constant((1.0, 2.0, 0.3)),
+                        trajectory.planar.pose.constant(
+                            PlanarPose(x=1.0, y=2.0, angle=0.3)
+                        ),
                         trajectory.planar.pose.circle(
                             center=(0.0, 0.0), radius=1.0, period=2 * np.pi, phase=0.0
                         ),
@@ -247,7 +258,7 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
     )
     def test(
         self,
-        trajectory: PoseTrajectory[PoseReference],
+        trajectory: PlanarPoseTrajectory[PlanarPoseReference],
         times: Array,
         expected_poses: Array,
         expected_velocities: Array,

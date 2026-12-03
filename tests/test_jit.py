@@ -2,6 +2,7 @@ from typing import Sequence, Callable, Protocol
 from functools import partial
 
 from faran import (
+    PlanarPose,
     mppi as create_mppi,
     model as create_model,
     costs as create_costs,
@@ -715,7 +716,9 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
                             center=(1.0, 2.0), radius=0.5, period=4.0
                         ),
                         create_trajectory.planar.pose.minimum_jerk(
-                            start=(0.0, 0.0, 0.0), end=(2.0, 1.0, 1.0), duration=2.0
+                            start=PlanarPose(x=0.0, y=0.0, angle=0.0),
+                            end=PlanarPose(x=2.0, y=1.0, angle=1.0),
+                            duration=2.0,
                         ),
                     ]
                 ),

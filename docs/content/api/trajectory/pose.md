@@ -2,7 +2,7 @@
 status: draft
 ---
 
-# Pose Trajectories
+# Planar Pose Trajectories
 
 A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Querying a pose trajectory at times in seconds returns the poses at those times, together with their velocities and accelerations.
 
@@ -14,7 +14,7 @@ A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Qu
 | Sinusoid | Oscillation of each component of the pose about a center pose | `trajectory.planar.pose.sinusoid(...)` |
 | Sum | The sum of several trajectories, component by component | `trajectory.planar.pose.sum(...)` |
 
-Each component of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk).
+Each component of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk), which minimizes the integral of the squared jerk over the motion[@Flash1985].
 
 /// equation | equation-minimum-jerk
 
@@ -31,13 +31,16 @@ $$
 
 ```python
 import numpy as np
+from faran import PlanarPose
 from faran.numpy import trajectory
 
 hand = trajectory.planar.pose.sum(
     [
         trajectory.planar.pose.circle(center=(0.0, 0.0), radius=0.2, period=4.0),
         trajectory.planar.pose.minimum_jerk(
-            start=(0.5, 1.0, 0.0), end=(1.5, 1.0, 0.0), duration=5.0
+            start=PlanarPose(x=0.5, y=1.0, angle=0.0),
+            end=PlanarPose(x=1.5, y=1.0, angle=0.0),
+            duration=5.0,
         ),
     ]
 )
@@ -47,19 +50,24 @@ reference.velocities().angle()       # shape: (T,)
 np.asarray(reference.accelerations())  # shape: (T, 3)
 ```
 
-## Pose Trajectory Protocol
+## Planar Pose Trajectory Protocol
 
-::: faran.types.PoseTrajectory
+::: faran.types.PlanarPose
     options:
       show_root_heading: true
       heading_level: 3
 
-::: faran.types.PoseReference
+::: faran.types.PlanarPoseTrajectory
     options:
       show_root_heading: true
       heading_level: 3
 
-::: faran.types.PoseComponents
+::: faran.types.PlanarPoseReference
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.PlanarPoseComponents
     options:
       show_root_heading: true
       heading_level: 3
@@ -71,21 +79,21 @@ np.asarray(reference.accelerations())  # shape: (T, 3)
       show_root_heading: false
       heading_level: 2
       members:
-        - NumPyConstantPoseTrajectory
-        - NumPyCircularPoseTrajectory
-        - NumPyMinimumJerkPoseTrajectory
-        - NumPySinusoidalPoseTrajectory
-        - NumPySummedPoseTrajectory
+        - NumPyConstantPlanarPoseTrajectory
+        - NumPyCircularPlanarPoseTrajectory
+        - NumPyMinimumJerkPlanarPoseTrajectory
+        - NumPySinusoidalPlanarPoseTrajectory
+        - NumPySummedPlanarPoseTrajectory
 
 ::: faran.trajectories.pose.accelerated
     options:
       show_root_heading: false
       heading_level: 2
       members:
-        - JaxConstantPoseTrajectory
-        - JaxCircularPoseTrajectory
-        - JaxMinimumJerkPoseTrajectory
-        - JaxSinusoidalPoseTrajectory
-        - JaxSummedPoseTrajectory
+        - JaxConstantPlanarPoseTrajectory
+        - JaxCircularPlanarPoseTrajectory
+        - JaxMinimumJerkPlanarPoseTrajectory
+        - JaxSinusoidalPlanarPoseTrajectory
+        - JaxSummedPlanarPoseTrajectory
 
 ///

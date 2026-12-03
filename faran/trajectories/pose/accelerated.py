@@ -3,9 +3,9 @@ from dataclasses import dataclass
 
 from faran.types import (
     Array,
-    JaxPoseComponents,
-    JaxPoseReference,
-    PoseTrajectory,
+    JaxPlanarPoseComponents,
+    JaxPlanarPoseReference,
+    PlanarPoseTrajectory,
     PlanarPose,
 )
 
@@ -16,36 +16,36 @@ import jax.numpy as jnp
 type Times = Float[Array, " T"] | Float[JaxArray, " T"]
 
 
-class JaxPoseTrajectory(PoseTrajectory[JaxPoseReference], Protocol):
-    def query(self, times: Times) -> JaxPoseReference:
+class JaxPlanarPoseTrajectory(PlanarPoseTrajectory[JaxPlanarPoseReference], Protocol):
+    def query(self, times: Times) -> JaxPlanarPoseReference:
         """Returns the poses, velocities and accelerations of the trajectory at the
         given times, in s. The times can be NumPy or JAX arrays."""
         ...
 
 
 @dataclass(frozen=True)
-class JaxConstantPoseTrajectory(JaxPoseTrajectory):
+class JaxConstantPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory with the same pose at all times."""
 
     pose: Float[JaxArray, " 3"]
 
     @staticmethod
-    def create(pose: PlanarPose) -> "JaxConstantPoseTrajectory":
-        """Creates a trajectory that stays at `pose` (x, y, angle), in m and rad."""
-        return JaxConstantPoseTrajectory(jnp.array(pose))
+    def create(pose: PlanarPose) -> "JaxConstantPlanarPoseTrajectory":
+        """Creates a trajectory that stays at `pose`."""
+        return JaxConstantPlanarPoseTrajectory(jnp.array(pose))
 
-    def query(self, times: Times) -> JaxPoseReference:
-        rest = JaxPoseComponents.wrap(jnp.zeros((len(times), 3)))
+    def query(self, times: Times) -> JaxPlanarPoseReference:
+        rest = JaxPlanarPoseComponents.wrap(jnp.zeros((len(times), 3)))
 
-        return JaxPoseReference.create(
-            poses=JaxPoseComponents.wrap(jnp.tile(self.pose, (len(times), 1))),
+        return JaxPlanarPoseReference.create(
+            poses=JaxPlanarPoseComponents.wrap(jnp.tile(self.pose, (len(times), 1))),
             velocities=rest,
             accelerations=rest,
         )
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxCircularPoseTrajectory(JaxPoseTrajectory):
+class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory whose position moves counterclockwise around a circle at constant
     speed, with the same angle at all times."""
 
@@ -63,7 +63,7 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
         period: float,
         phase: float = 0.0,
         angle: float = 0.0,
-    ) -> "JaxCircularPoseTrajectory":
+    ) -> "JaxCircularPlanarPoseTrajectory":
         """Creates a circular trajectory.
 
         Args:
@@ -76,7 +76,7 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 
-        return JaxCircularPoseTrajectory(
+        return JaxCircularPlanarPoseTrajectory(
             center=center,
             radius=radius,
             angular_frequency=2.0 * jnp.pi / period,
@@ -84,19 +84,21 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
             angle=angle,
         )
 
-    def query(self, times: Times) -> JaxPoseReference:
+    def query(self, times: Times) -> JaxPlanarPoseReference:
         position_angle = self.angular_frequency * jnp.asarray(times) + self.phase
 
-        return JaxPoseReference.create(
+        return JaxPlanarPoseReference.create(
             poses=self._poses_at(position_angle),
             velocities=self._velocities_at(position_angle),
             accelerations=self._accelerations_at(position_angle),
         )
 
-    def _poses_at(self, position_angle: Float[JaxArray, " T"]) -> JaxPoseComponents:
+    def _poses_at(
+        self, position_angle: Float[JaxArray, " T"]
+    ) -> JaxPlanarPoseComponents:
         center_x, center_y = self.center
 
-        return JaxPoseComponents.create(
+        return JaxPlanarPoseComponents.create(
             x=center_x + self.radius * jnp.cos(position_angle),
             y=center_y + self.radius * jnp.sin(position_angle),
             angle=jnp.full_like(position_angle, self.angle),
@@ -104,10 +106,10 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
 
     def _velocities_at(
         self, position_angle: Float[JaxArray, " T"]
-    ) -> JaxPoseComponents:
+    ) -> JaxPlanarPoseComponents:
         speed = self.radius * self.angular_frequency
 
-        return JaxPoseComponents.create(
+        return JaxPlanarPoseComponents.create(
             x=-speed * jnp.sin(position_angle),
             y=speed * jnp.cos(position_angle),
             angle=jnp.zeros_like(position_angle),
@@ -115,10 +117,10 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
 
     def _accelerations_at(
         self, position_angle: Float[JaxArray, " T"]
-    ) -> JaxPoseComponents:
+    ) -> JaxPlanarPoseComponents:
         centripetal = self.radius * self.angular_frequency**2
 
-        return JaxPoseComponents.create(
+        return JaxPlanarPoseComponents.create(
             x=-centripetal * jnp.cos(position_angle),
             y=-centripetal * jnp.sin(position_angle),
             angle=jnp.zeros_like(position_angle),
@@ -126,7 +128,7 @@ class JaxCircularPoseTrajectory(JaxPoseTrajectory):
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxMinimumJerkPoseTrajectory(JaxPoseTrajectory):
+class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory in which each component of the pose changes from a start value to
     an end value with a minimum-jerk profile, which starts and ends at rest."""
 
@@ -142,36 +144,36 @@ class JaxMinimumJerkPoseTrajectory(JaxPoseTrajectory):
         end: PlanarPose,
         start_time: float = 0.0,
         duration: float,
-    ) -> "JaxMinimumJerkPoseTrajectory":
+    ) -> "JaxMinimumJerkPlanarPoseTrajectory":
         """Creates a minimum-jerk trajectory. The trajectory stays at `start` before
         `start_time`, and at `end` after the motion.
 
         Args:
-            start: The pose (x, y, angle) before the motion, in m and rad.
-            end: The pose (x, y, angle) after the motion, in m and rad.
+            start: The pose before the motion.
+            end: The pose after the motion.
             start_time: When the motion starts, in s.
             duration: Duration of the motion, in s.
         """
         assert duration > 0.0, f"The duration must be positive, found {duration}."
 
-        return JaxMinimumJerkPoseTrajectory(
+        return JaxMinimumJerkPlanarPoseTrajectory(
             start=jnp.array(start),
             change=jnp.array(end) - jnp.array(start),
             start_time=start_time,
             duration=duration,
         )
 
-    def query(self, times: Times) -> JaxPoseReference:
+    def query(self, times: Times) -> JaxPlanarPoseReference:
         progress = self._progress_at(jnp.asarray(times))
 
-        return JaxPoseReference.create(
-            poses=JaxPoseComponents.wrap(
+        return JaxPlanarPoseReference.create(
+            poses=JaxPlanarPoseComponents.wrap(
                 self.start + self.change * minimum_jerk.profile(progress)
             ),
-            velocities=JaxPoseComponents.wrap(
+            velocities=JaxPlanarPoseComponents.wrap(
                 self.change * minimum_jerk.rate(progress) / self.duration
             ),
-            accelerations=JaxPoseComponents.wrap(
+            accelerations=JaxPlanarPoseComponents.wrap(
                 self.change * minimum_jerk.rate_change(progress) / self.duration**2
             ),
         )
@@ -181,7 +183,7 @@ class JaxMinimumJerkPoseTrajectory(JaxPoseTrajectory):
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxSinusoidalPoseTrajectory(JaxPoseTrajectory):
+class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory in which each component of the pose oscillates about a center
     pose, as `center + amplitude * sin(2π t / period + phase)`."""
 
@@ -197,62 +199,61 @@ class JaxSinusoidalPoseTrajectory(JaxPoseTrajectory):
         amplitude: PlanarPose,
         period: float,
         phase: float = 0.0,
-    ) -> "JaxSinusoidalPoseTrajectory":
+    ) -> "JaxSinusoidalPlanarPoseTrajectory":
         """Creates a sinusoidal trajectory.
 
         Args:
-            center: The pose (x, y, angle) that the trajectory oscillates about, in m
-                and rad.
+            center: The pose that the trajectory oscillates about.
             amplitude: Amplitude of each component of the pose, in m and rad.
             period: Duration of one oscillation, in s.
             phase: Phase at time zero, in rad.
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 
-        return JaxSinusoidalPoseTrajectory(
+        return JaxSinusoidalPlanarPoseTrajectory(
             center=jnp.array(center),
             amplitude=jnp.array(amplitude),
             angular_frequency=2.0 * jnp.pi / period,
             phase=phase,
         )
 
-    def query(self, times: Times) -> JaxPoseReference:
+    def query(self, times: Times) -> JaxPlanarPoseReference:
         oscillation_angle = (
             self.angular_frequency * jnp.asarray(times)[:, None] + self.phase
         )
         sine, cosine = jnp.sin(oscillation_angle), jnp.cos(oscillation_angle)
 
-        return JaxPoseReference.create(
-            poses=JaxPoseComponents.wrap(self.center + self.amplitude * sine),
-            velocities=JaxPoseComponents.wrap(
+        return JaxPlanarPoseReference.create(
+            poses=JaxPlanarPoseComponents.wrap(self.center + self.amplitude * sine),
+            velocities=JaxPlanarPoseComponents.wrap(
                 self.amplitude * self.angular_frequency * cosine
             ),
-            accelerations=JaxPoseComponents.wrap(
+            accelerations=JaxPlanarPoseComponents.wrap(
                 -self.amplitude * self.angular_frequency**2 * sine
             ),
         )
 
 
 @dataclass(frozen=True)
-class JaxSummedPoseTrajectory(JaxPoseTrajectory):
+class JaxSummedPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """The sum of several trajectories. The poses, velocities and accelerations are
     added component by component."""
 
-    trajectories: tuple[JaxPoseTrajectory, ...]
+    trajectories: tuple[JaxPlanarPoseTrajectory, ...]
 
     @staticmethod
     def create(
-        trajectories: Sequence[JaxPoseTrajectory],
-    ) -> "JaxSummedPoseTrajectory":
+        trajectories: Sequence[JaxPlanarPoseTrajectory],
+    ) -> "JaxSummedPlanarPoseTrajectory":
         """Creates a trajectory that adds `trajectories`, which must not be empty."""
         assert len(trajectories) > 0, "A sum needs at least one trajectory."
 
-        return JaxSummedPoseTrajectory(tuple(trajectories))
+        return JaxSummedPlanarPoseTrajectory(tuple(trajectories))
 
-    def query(self, times: Times) -> JaxPoseReference:
+    def query(self, times: Times) -> JaxPlanarPoseReference:
         references = [trajectory.query(times) for trajectory in self.trajectories]
 
-        return JaxPoseReference.create(
+        return JaxPlanarPoseReference.create(
             poses=sum_of([reference.poses() for reference in references]),
             velocities=sum_of([reference.velocities() for reference in references]),
             accelerations=sum_of(
@@ -275,7 +276,7 @@ class minimum_jerk:
         return 60 * progress - 180 * progress**2 + 120 * progress**3
 
 
-def sum_of(components: Sequence[JaxPoseComponents]) -> JaxPoseComponents:
-    return JaxPoseComponents.wrap(
+def sum_of(components: Sequence[JaxPlanarPoseComponents]) -> JaxPlanarPoseComponents:
+    return JaxPlanarPoseComponents.wrap(
         jnp.sum(jnp.stack([part.array for part in components]), axis=0)
     )

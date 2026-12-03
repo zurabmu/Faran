@@ -13,7 +13,7 @@ class PlanarPose(NamedTuple):
     angle: float
 
 
-class PoseComponents(Protocol):
+class PlanarPoseComponents(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         """Returns the x, y and angle components per time step as a NumPy array."""
         ...
@@ -31,22 +31,22 @@ class PoseComponents(Protocol):
         ...
 
 
-class PoseReference(Protocol):
-    def poses(self) -> PoseComponents:
+class PlanarPoseReference(Protocol):
+    def poses(self) -> PlanarPoseComponents:
         """Returns the poses per time step, in m and rad. Angles are counterclockwise
         from the x axis."""
         ...
 
-    def velocities(self) -> PoseComponents:
+    def velocities(self) -> PlanarPoseComponents:
         """Returns the velocities of the poses per time step, in m/s and rad/s."""
         ...
 
-    def accelerations(self) -> PoseComponents:
+    def accelerations(self) -> PlanarPoseComponents:
         """Returns the accelerations of the poses per time step, in m/s² and rad/s²."""
         ...
 
 
-class PoseTrajectory[PoseReferenceT](Protocol):
+class PlanarPoseTrajectory[PoseReferenceT](Protocol):
     def query(self, times: Float[Array, " T"]) -> PoseReferenceT:
         """Returns the poses, velocities and accelerations of the trajectory at the
         given times, in s."""

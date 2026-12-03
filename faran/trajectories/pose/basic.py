@@ -3,9 +3,9 @@ from dataclasses import dataclass
 
 from faran.types import (
     Array,
-    NumPyPoseComponents,
-    NumPyPoseReference,
-    PoseTrajectory,
+    NumPyPlanarPoseComponents,
+    NumPyPlanarPoseReference,
+    PlanarPoseTrajectory,
     PlanarPose,
 )
 
@@ -13,25 +13,25 @@ from jaxtyping import Float
 
 import numpy as np
 
-type NumPyPoseTrajectory = PoseTrajectory[NumPyPoseReference]
+type NumPyPlanarPoseTrajectory = PlanarPoseTrajectory[NumPyPlanarPoseReference]
 
 
 @dataclass(frozen=True)
-class NumPyConstantPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
+class NumPyConstantPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseReference]):
     """A trajectory with the same pose at all times."""
 
     pose: PlanarPose
 
     @staticmethod
-    def create(pose: PlanarPose) -> "NumPyConstantPoseTrajectory":
-        """Creates a trajectory that stays at `pose` (x, y, angle), in m and rad."""
-        return NumPyConstantPoseTrajectory(pose)
+    def create(pose: PlanarPose) -> "NumPyConstantPlanarPoseTrajectory":
+        """Creates a trajectory that stays at `pose`."""
+        return NumPyConstantPlanarPoseTrajectory(pose)
 
-    def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
-        rest = NumPyPoseComponents.wrap(np.zeros((len(times), 3)))
+    def query(self, times: Float[Array, " T"]) -> NumPyPlanarPoseReference:
+        rest = NumPyPlanarPoseComponents.wrap(np.zeros((len(times), 3)))
 
-        return NumPyPoseReference.create(
-            poses=NumPyPoseComponents.wrap(
+        return NumPyPlanarPoseReference.create(
+            poses=NumPyPlanarPoseComponents.wrap(
                 np.tile(np.array(self.pose), (len(times), 1))
             ),
             velocities=rest,
@@ -40,7 +40,7 @@ class NumPyConstantPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
 
 
 @dataclass(kw_only=True, frozen=True)
-class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
+class NumPyCircularPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseReference]):
     """A trajectory whose position moves counterclockwise around a circle at constant
     speed, with the same angle at all times."""
 
@@ -58,7 +58,7 @@ class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         period: float,
         phase: float = 0.0,
         angle: float = 0.0,
-    ) -> "NumPyCircularPoseTrajectory":
+    ) -> "NumPyCircularPlanarPoseTrajectory":
         """Creates a circular trajectory.
 
         Args:
@@ -71,7 +71,7 @@ class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 
-        return NumPyCircularPoseTrajectory(
+        return NumPyCircularPlanarPoseTrajectory(
             center=center,
             radius=radius,
             angular_frequency=2.0 * np.pi / period,
@@ -79,28 +79,32 @@ class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
             angle=angle,
         )
 
-    def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
+    def query(self, times: Float[Array, " T"]) -> NumPyPlanarPoseReference:
         position_angle = self.angular_frequency * times + self.phase
 
-        return NumPyPoseReference.create(
+        return NumPyPlanarPoseReference.create(
             poses=self._poses_at(position_angle),
             velocities=self._velocities_at(position_angle),
             accelerations=self._accelerations_at(position_angle),
         )
 
-    def _poses_at(self, position_angle: Float[Array, " T"]) -> NumPyPoseComponents:
+    def _poses_at(
+        self, position_angle: Float[Array, " T"]
+    ) -> NumPyPlanarPoseComponents:
         center_x, center_y = self.center
 
-        return NumPyPoseComponents.create(
+        return NumPyPlanarPoseComponents.create(
             x=center_x + self.radius * np.cos(position_angle),
             y=center_y + self.radius * np.sin(position_angle),
             angle=np.full_like(position_angle, self.angle),
         )
 
-    def _velocities_at(self, position_angle: Float[Array, " T"]) -> NumPyPoseComponents:
+    def _velocities_at(
+        self, position_angle: Float[Array, " T"]
+    ) -> NumPyPlanarPoseComponents:
         speed = self.radius * self.angular_frequency
 
-        return NumPyPoseComponents.create(
+        return NumPyPlanarPoseComponents.create(
             x=-speed * np.sin(position_angle),
             y=speed * np.cos(position_angle),
             angle=np.zeros_like(position_angle),
@@ -108,10 +112,10 @@ class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
 
     def _accelerations_at(
         self, position_angle: Float[Array, " T"]
-    ) -> NumPyPoseComponents:
+    ) -> NumPyPlanarPoseComponents:
         centripetal = self.radius * self.angular_frequency**2
 
-        return NumPyPoseComponents.create(
+        return NumPyPlanarPoseComponents.create(
             x=-centripetal * np.cos(position_angle),
             y=-centripetal * np.sin(position_angle),
             angle=np.zeros_like(position_angle),
@@ -119,7 +123,9 @@ class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
 
 
 @dataclass(kw_only=True, frozen=True)
-class NumPyMinimumJerkPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
+class NumPyMinimumJerkPlanarPoseTrajectory(
+    PlanarPoseTrajectory[NumPyPlanarPoseReference]
+):
     """A trajectory in which each component of the pose changes from a start value to
     an end value with a minimum-jerk profile, which starts and ends at rest."""
 
@@ -135,36 +141,36 @@ class NumPyMinimumJerkPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         end: PlanarPose,
         start_time: float = 0.0,
         duration: float,
-    ) -> "NumPyMinimumJerkPoseTrajectory":
+    ) -> "NumPyMinimumJerkPlanarPoseTrajectory":
         """Creates a minimum-jerk trajectory. The trajectory stays at `start` before
         `start_time`, and at `end` after the motion.
 
         Args:
-            start: The pose (x, y, angle) before the motion, in m and rad.
-            end: The pose (x, y, angle) after the motion, in m and rad.
+            start: The pose before the motion.
+            end: The pose after the motion.
             start_time: When the motion starts, in s.
             duration: Duration of the motion, in s.
         """
         assert duration > 0.0, f"The duration must be positive, found {duration}."
 
-        return NumPyMinimumJerkPoseTrajectory(
+        return NumPyMinimumJerkPlanarPoseTrajectory(
             start=np.array(start),
             change=np.array(end) - np.array(start),
             start_time=start_time,
             duration=duration,
         )
 
-    def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
+    def query(self, times: Float[Array, " T"]) -> NumPyPlanarPoseReference:
         progress = self._progress_at(times)
 
-        return NumPyPoseReference.create(
-            poses=NumPyPoseComponents.wrap(
+        return NumPyPlanarPoseReference.create(
+            poses=NumPyPlanarPoseComponents.wrap(
                 self.start + self.change * minimum_jerk.profile(progress)
             ),
-            velocities=NumPyPoseComponents.wrap(
+            velocities=NumPyPlanarPoseComponents.wrap(
                 self.change * minimum_jerk.rate(progress) / self.duration
             ),
-            accelerations=NumPyPoseComponents.wrap(
+            accelerations=NumPyPlanarPoseComponents.wrap(
                 self.change * minimum_jerk.rate_change(progress) / self.duration**2
             ),
         )
@@ -174,7 +180,9 @@ class NumPyMinimumJerkPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
 
 
 @dataclass(kw_only=True, frozen=True)
-class NumPySinusoidalPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
+class NumPySinusoidalPlanarPoseTrajectory(
+    PlanarPoseTrajectory[NumPyPlanarPoseReference]
+):
     """A trajectory in which each component of the pose oscillates about a center
     pose, as `center + amplitude * sin(2π t / period + phase)`."""
 
@@ -190,60 +198,59 @@ class NumPySinusoidalPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         amplitude: PlanarPose,
         period: float,
         phase: float = 0.0,
-    ) -> "NumPySinusoidalPoseTrajectory":
+    ) -> "NumPySinusoidalPlanarPoseTrajectory":
         """Creates a sinusoidal trajectory.
 
         Args:
-            center: The pose (x, y, angle) that the trajectory oscillates about, in m
-                and rad.
+            center: The pose that the trajectory oscillates about.
             amplitude: Amplitude of each component of the pose, in m and rad.
             period: Duration of one oscillation, in s.
             phase: Phase at time zero, in rad.
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 
-        return NumPySinusoidalPoseTrajectory(
+        return NumPySinusoidalPlanarPoseTrajectory(
             center=np.array(center),
             amplitude=np.array(amplitude),
             angular_frequency=2.0 * np.pi / period,
             phase=phase,
         )
 
-    def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
+    def query(self, times: Float[Array, " T"]) -> NumPyPlanarPoseReference:
         oscillation_angle = self.angular_frequency * times[:, None] + self.phase
         sine, cosine = np.sin(oscillation_angle), np.cos(oscillation_angle)
 
-        return NumPyPoseReference.create(
-            poses=NumPyPoseComponents.wrap(self.center + self.amplitude * sine),
-            velocities=NumPyPoseComponents.wrap(
+        return NumPyPlanarPoseReference.create(
+            poses=NumPyPlanarPoseComponents.wrap(self.center + self.amplitude * sine),
+            velocities=NumPyPlanarPoseComponents.wrap(
                 self.amplitude * self.angular_frequency * cosine
             ),
-            accelerations=NumPyPoseComponents.wrap(
+            accelerations=NumPyPlanarPoseComponents.wrap(
                 -self.amplitude * self.angular_frequency**2 * sine
             ),
         )
 
 
 @dataclass(frozen=True)
-class NumPySummedPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
+class NumPySummedPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseReference]):
     """The sum of several trajectories. The poses, velocities and accelerations are
     added component by component."""
 
-    trajectories: tuple[NumPyPoseTrajectory, ...]
+    trajectories: tuple[NumPyPlanarPoseTrajectory, ...]
 
     @staticmethod
     def create(
-        trajectories: Sequence[NumPyPoseTrajectory],
-    ) -> "NumPySummedPoseTrajectory":
+        trajectories: Sequence[NumPyPlanarPoseTrajectory],
+    ) -> "NumPySummedPlanarPoseTrajectory":
         """Creates a trajectory that adds `trajectories`, which must not be empty."""
         assert len(trajectories) > 0, "A sum needs at least one trajectory."
 
-        return NumPySummedPoseTrajectory(tuple(trajectories))
+        return NumPySummedPlanarPoseTrajectory(tuple(trajectories))
 
-    def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
+    def query(self, times: Float[Array, " T"]) -> NumPyPlanarPoseReference:
         references = [trajectory.query(times) for trajectory in self.trajectories]
 
-        return NumPyPoseReference.create(
+        return NumPyPlanarPoseReference.create(
             poses=sum_of([reference.poses() for reference in references]),
             velocities=sum_of([reference.velocities() for reference in references]),
             accelerations=sum_of(
@@ -266,5 +273,9 @@ class minimum_jerk:
         return 60 * progress - 180 * progress**2 + 120 * progress**3
 
 
-def sum_of(components: Sequence[NumPyPoseComponents]) -> NumPyPoseComponents:
-    return NumPyPoseComponents.wrap(np.sum([part.array for part in components], axis=0))
+def sum_of(
+    components: Sequence[NumPyPlanarPoseComponents],
+) -> NumPyPlanarPoseComponents:
+    return NumPyPlanarPoseComponents.wrap(
+        np.sum([part.array for part in components], axis=0)
+    )

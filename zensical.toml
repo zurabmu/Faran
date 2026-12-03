@@ -95,7 +95,7 @@ nav = [
             { "Line" = "api/path/line.md" },
         ] },
         { "Trajectories" = [
-            { "Pose" = "api/trajectory/pose.md" },
+            { "Planar Pose" = "api/trajectory/pose.md" },
         ] },
         { "Boundaries" = [
             "api/boundary/index.md",

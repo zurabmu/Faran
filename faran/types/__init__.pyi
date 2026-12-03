@@ -147,13 +147,13 @@ from .paths import (
 )
 from .trajectories import (
     PlanarPose as PlanarPose,
-    PoseComponents as PoseComponents,
-    PoseReference as PoseReference,
-    PoseTrajectory as PoseTrajectory,
-    NumPyPoseComponents as NumPyPoseComponents,
-    NumPyPoseReference as NumPyPoseReference,
-    JaxPoseComponents as JaxPoseComponents,
-    JaxPoseReference as JaxPoseReference,
+    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseReference as PlanarPoseReference,
+    PlanarPoseTrajectory as PlanarPoseTrajectory,
+    NumPyPlanarPoseComponents as NumPyPlanarPoseComponents,
+    NumPyPlanarPoseReference as NumPyPlanarPoseReference,
+    JaxPlanarPoseComponents as JaxPlanarPoseComponents,
+    JaxPlanarPoseReference as JaxPlanarPoseReference,
 )
 from .samplers import (
     NumPyControlInputBatchCreator as NumPyControlInputBatchCreator,

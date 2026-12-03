@@ -1,14 +1,14 @@
 from .common import (
     PlanarPose as PlanarPose,
-    PoseComponents as PoseComponents,
-    PoseReference as PoseReference,
-    PoseTrajectory as PoseTrajectory,
+    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseReference as PlanarPoseReference,
+    PlanarPoseTrajectory as PlanarPoseTrajectory,
 )
 from .basic import (
-    NumPyPoseComponents as NumPyPoseComponents,
-    NumPyPoseReference as NumPyPoseReference,
+    NumPyPlanarPoseComponents as NumPyPlanarPoseComponents,
+    NumPyPlanarPoseReference as NumPyPlanarPoseReference,
 )
 from .accelerated import (
-    JaxPoseComponents as JaxPoseComponents,
-    JaxPoseReference as JaxPoseReference,
+    JaxPlanarPoseComponents as JaxPlanarPoseComponents,
+    JaxPlanarPoseReference as JaxPlanarPoseReference,
 )
