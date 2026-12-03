@@ -22,3 +22,5 @@
 
 - [ ] `just check` passes
 - [ ] CHANGELOG.md is updated, or the public API is unchanged
+
+/label ~"Refactor"

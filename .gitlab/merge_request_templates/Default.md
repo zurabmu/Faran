@@ -27,3 +27,5 @@
 - [ ] The docs are updated, or the change needs no docs
 
 <!-- Closes #<issue>, if the MR resolves an issue. -->
+
+/label ~"Feature"

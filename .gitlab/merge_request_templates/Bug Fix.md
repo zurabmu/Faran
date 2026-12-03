@@ -32,3 +32,5 @@
 - [ ] CHANGELOG.md lists the fix under Fixed
 
 <!-- Closes #<issue>, if the MR resolves an issue. -->
+
+/label ~"Bug Fix"

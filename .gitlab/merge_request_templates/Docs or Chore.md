@@ -12,3 +12,5 @@
 
 - [ ] `just check` passes
 - [ ] The docs build, if the MR changes the docs
+
+/label ~"Docs or Chore"

@@ -30,3 +30,5 @@
 
 - [ ] `just check` passes
 - [ ] The help of each changed command is updated
+
+/label ~"Demo or CLI"
