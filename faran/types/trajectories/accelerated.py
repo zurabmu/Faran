@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from functools import cached_property
 
 from faran.types.array import Array, DataType, jaxtyped
 from faran.types.pytrees import pytree
@@ -35,16 +36,20 @@ class JaxPoseComponents(PoseComponents):
         return JaxPoseComponents(array)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
-        return np.asarray(self.array)
+        return self._numpy_array
 
     def x(self) -> Float[Array, " T"]:
-        return np.asarray(self.array[:, 0])
+        return self._numpy_array[:, 0]
 
     def y(self) -> Float[Array, " T"]:
-        return np.asarray(self.array[:, 1])
+        return self._numpy_array[:, 1]
 
     def angle(self) -> Float[Array, " T"]:
-        return np.asarray(self.array[:, 2])
+        return self._numpy_array[:, 2]
+
+    @cached_property
+    def _numpy_array(self) -> Float[Array, "T 3"]:
+        return np.asarray(self.array)
 
 
 @pytree
