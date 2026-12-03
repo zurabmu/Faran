@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The Gaussian and Halton sampler factories losing the type of the control input batch they create in type checking.
+- The replays on the documentation site failing to load, because the `.rrd` files of the replays were not built for the deployed site.
 
 ## [0.4.0] — 2026-11-26
 
