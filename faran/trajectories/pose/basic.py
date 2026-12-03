@@ -42,7 +42,7 @@ class NumPyConstantPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
 @dataclass(kw_only=True, frozen=True)
 class NumPyCircularPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
     """A trajectory whose position moves counterclockwise around a circle at constant
-    speed, while the angle stays constant."""
+    speed, with the same angle at all times."""
 
     center: tuple[float, float]
     radius: float
