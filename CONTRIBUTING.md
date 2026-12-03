@@ -41,8 +41,9 @@ Hi! Thanks for considering contributing to Faran. All contributions are welcome,
     - `just check` (recommended), or
     - `uv run ruff check --fix && uv run ruff format && uv run pyright && uv run pytest` (manually).
 5. Update documentation if needed.
-6. Submit a merge request with a clear description.
-7. Open an issue if you have any questions or need help.
+6. Write meaningful commit messages. You can take a look at [this article](https://cbea.ms/git-commit/) for some guidance.
+7. Open a merge request with the [template](.gitlab/merge_request_templates/) that matches the change.
+8. Open an issue if you have any questions or need help.
 
 ## Branch Naming Convention
 
