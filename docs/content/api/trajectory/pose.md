@@ -57,6 +57,11 @@ np.asarray(reference.accelerations())  # shape: (T, 3)
       show_root_heading: true
       heading_level: 3
 
+::: faran.types.PlanarAmplitude
+    options:
+      show_root_heading: true
+      heading_level: 3
+
 ::: faran.types.PlanarPoseTrajectory
     options:
       show_root_heading: true

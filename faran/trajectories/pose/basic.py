@@ -7,6 +7,7 @@ from faran.types import (
     NumPyPlanarPoseReference,
     PlanarPoseTrajectory,
     PlanarPose,
+    PlanarAmplitude,
 )
 
 from jaxtyping import Float
@@ -195,7 +196,7 @@ class NumPySinusoidalPlanarPoseTrajectory(
     def create(
         *,
         center: PlanarPose,
-        amplitude: PlanarPose,
+        amplitude: PlanarAmplitude,
         period: float,
         phase: float = 0.0,
     ) -> "NumPySinusoidalPlanarPoseTrajectory":
@@ -203,7 +204,7 @@ class NumPySinusoidalPlanarPoseTrajectory(
 
         Args:
             center: The pose that the trajectory oscillates about.
-            amplitude: Amplitude of each component of the pose, in m and rad.
+            amplitude: Amplitude of each component of the pose.
             period: Duration of one oscillation, in s.
             phase: Phase at time zero, in rad.
         """

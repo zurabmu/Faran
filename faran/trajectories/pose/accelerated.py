@@ -7,6 +7,7 @@ from faran.types import (
     JaxPlanarPoseReference,
     PlanarPoseTrajectory,
     PlanarPose,
+    PlanarAmplitude,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -196,7 +197,7 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     def create(
         *,
         center: PlanarPose,
-        amplitude: PlanarPose,
+        amplitude: PlanarAmplitude,
         period: float,
         phase: float = 0.0,
     ) -> "JaxSinusoidalPlanarPoseTrajectory":
@@ -204,7 +205,7 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
         Args:
             center: The pose that the trajectory oscillates about.
-            amplitude: Amplitude of each component of the pose, in m and rad.
+            amplitude: Amplitude of each component of the pose.
             period: Duration of one oscillation, in s.
             phase: Phase at time zero, in rad.
         """

@@ -1,6 +1,12 @@
 from typing import Sequence
 
-from faran import PlanarPose, PlanarPoseReference, PlanarPoseTrajectory, trajectory
+from faran import (
+    PlanarAmplitude,
+    PlanarPose,
+    PlanarPoseReference,
+    PlanarPoseTrajectory,
+    trajectory,
+)
 
 from numtypes import Array, BoolArray
 
@@ -28,7 +34,7 @@ class test_that_velocities_and_accelerations_match_finite_differences_of_poses:
             (
                 trajectory.planar.pose.sinusoid(
                     center=PlanarPose(x=1.0, y=0.0, angle=0.5),
-                    amplitude=PlanarPose(x=0.2, y=0.1, angle=0.3),
+                    amplitude=PlanarAmplitude(x=0.2, y=0.1, angle=0.3),
                     period=1.5,
                     phase=0.7,
                 ),
@@ -191,7 +197,7 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
             (
                 trajectory.planar.pose.sinusoid(
                     center=PlanarPose(x=1.0, y=0.0, angle=0.5),
-                    amplitude=PlanarPose(x=0.2, y=0.1, angle=0.3),
+                    amplitude=PlanarAmplitude(x=0.2, y=0.1, angle=0.3),
                     period=2.0,
                     phase=0.0,
                 ),

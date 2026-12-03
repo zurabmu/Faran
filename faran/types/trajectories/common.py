@@ -13,6 +13,15 @@ class PlanarPose(NamedTuple):
     angle: float
 
 
+class PlanarAmplitude(NamedTuple):
+    """The amplitudes of the x, y and angle components of a planar pose, in m and
+    rad."""
+
+    x: float
+    y: float
+    angle: float
+
+
 class PlanarPoseComponents(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         """Returns the x, y and angle components per time step as a NumPy array."""

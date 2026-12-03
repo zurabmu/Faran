@@ -1,5 +1,6 @@
 from .common import (
     PlanarPose as PlanarPose,
+    PlanarAmplitude as PlanarAmplitude,
     PlanarPoseComponents as PlanarPoseComponents,
     PlanarPoseReference as PlanarPoseReference,
     PlanarPoseTrajectory as PlanarPoseTrajectory,

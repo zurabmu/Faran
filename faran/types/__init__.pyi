@@ -147,6 +147,7 @@ from .paths import (
 )
 from .trajectories import (
     PlanarPose as PlanarPose,
+    PlanarAmplitude as PlanarAmplitude,
     PlanarPoseComponents as PlanarPoseComponents,
     PlanarPoseReference as PlanarPoseReference,
     PlanarPoseTrajectory as PlanarPoseTrajectory,
