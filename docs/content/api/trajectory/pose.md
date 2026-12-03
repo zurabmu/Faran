@@ -4,17 +4,17 @@ status: draft
 
 # Pose Trajectories
 
-Planar poses $(x, y, \theta)$ as functions of time. Querying a pose trajectory at times in seconds returns the pose, the velocity and the acceleration at each time, which a tracking cost can use as its reference.
+A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Querying a pose trajectory at times in seconds returns the poses at those times, together with their velocities and accelerations.
 
 | Trajectory | Description | Factory |
 |------------|-------------|---------|
-| Constant | Stays at one pose | `trajectory.pose.constant(...)` |
-| Circle | Moves counterclockwise around a circle at constant speed | `trajectory.pose.circle(...)` |
-| Minimum jerk | Moves from one pose to another, starting and ending at rest | `trajectory.pose.minimum_jerk(...)` |
-| Sinusoid | Oscillates each component of the pose about a center pose | `trajectory.pose.sinusoid(...)` |
-| Sum | Adds several trajectories component by component | `trajectory.pose.sum(...)` |
+| Constant | The same pose at all times | `trajectory.pose.constant(...)` |
+| Circle | Counterclockwise motion around a circle at constant speed | `trajectory.pose.circle(...)` |
+| Minimum jerk | Motion from one pose to another that starts and ends at rest | `trajectory.pose.minimum_jerk(...)` |
+| Sinusoid | Oscillation of each component of the pose about a center pose | `trajectory.pose.sinusoid(...)` |
+| Sum | The sum of several trajectories, component by component | `trajectory.pose.sum(...)` |
 
-The minimum-jerk trajectory moves each component of the pose with the profile in equation [](#equation-minimum-jerk).
+Each component of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk).
 
 /// equation | equation-minimum-jerk
 
@@ -42,9 +42,9 @@ hand = trajectory.pose.sum(
     ]
 )
 reference = hand.query(np.linspace(0.0, 5.0, 51))
-reference.poses()          # shape: (T, 3)
-reference.velocities()     # shape: (T, 3)
-reference.accelerations()  # shape: (T, 3)
+reference.poses().x()                # shape: (T,)
+reference.velocities().angle()       # shape: (T,)
+np.asarray(reference.accelerations())  # shape: (T, 3)
 ```
 
 ## Pose Trajectory Protocol
@@ -59,6 +59,11 @@ reference.accelerations()  # shape: (T, 3)
       show_root_heading: true
       heading_level: 3
 
+::: faran.types.PoseComponents
+    options:
+      show_root_heading: true
+      heading_level: 3
+
 /// backends
 
 ::: faran.trajectories.pose.basic
@@ -66,13 +71,21 @@ reference.accelerations()  # shape: (T, 3)
       show_root_heading: false
       heading_level: 2
       members:
+        - NumPyConstantPoseTrajectory
         - NumPyCircularPoseTrajectory
         - NumPyMinimumJerkPoseTrajectory
         - NumPySinusoidalPoseTrajectory
+        - NumPySummedPoseTrajectory
 
-::: faran.trajectories.pose.accelerated.JaxPoseTrajectory
+::: faran.trajectories.pose.accelerated
     options:
-      show_root_heading: true
+      show_root_heading: false
       heading_level: 2
+      members:
+        - JaxConstantPoseTrajectory
+        - JaxCircularPoseTrajectory
+        - JaxMinimumJerkPoseTrajectory
+        - JaxSinusoidalPoseTrajectory
+        - JaxSummedPoseTrajectory
 
 ///

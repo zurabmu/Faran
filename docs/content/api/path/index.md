@@ -13,8 +13,6 @@ Reference paths parameterized by arc length $\phi \in [0, L]$, where $L$ is the 
 | [Waypoints](waypoints.md) | Cubic-spline path through 2D waypoints | `path.waypoints(...)` |
 | [Line](line.md) | Straight segment between two endpoints | `path.line(...)` |
 
-[Pose trajectories](../trajectory/pose.md) are parameterized by time instead, and return poses with their velocities and accelerations.
-
 ## Properties
 
 Every path has a `path_length`, a `natural_length` and an `end` point, which the [Path Protocol](#path-protocol) describes.
