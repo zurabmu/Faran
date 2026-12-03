@@ -2,8 +2,7 @@ from typing import Sequence
 
 from faran import PlanarPose, PlanarPoseReference, PlanarPoseTrajectory, trajectory
 
-from numtypes import Array
-from jaxtyping import Bool
+from numtypes import Array, BoolArray
 
 import numpy as np
 
@@ -174,7 +173,7 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
         trajectory: PlanarPoseTrajectory[PlanarPoseReference],
         times: Array,
         expected_poses: Array,
-        at_rest: Bool[Array, " T"],
+        at_rest: BoolArray,
     ) -> None:
         reference = trajectory.query(times)
 
