@@ -8,11 +8,11 @@ A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Qu
 
 | Trajectory | Description | Factory |
 |------------|-------------|---------|
-| Constant | The same pose at all times | `trajectory.pose.constant(...)` |
-| Circle | Counterclockwise motion around a circle at constant speed | `trajectory.pose.circle(...)` |
-| Minimum jerk | Motion from one pose to another that starts and ends at rest | `trajectory.pose.minimum_jerk(...)` |
-| Sinusoid | Oscillation of each component of the pose about a center pose | `trajectory.pose.sinusoid(...)` |
-| Sum | The sum of several trajectories, component by component | `trajectory.pose.sum(...)` |
+| Constant | The same pose at all times | `trajectory.planar.pose.constant(...)` |
+| Circle | Counterclockwise motion around a circle at constant speed | `trajectory.planar.pose.circle(...)` |
+| Minimum jerk | Motion from one pose to another that starts and ends at rest | `trajectory.planar.pose.minimum_jerk(...)` |
+| Sinusoid | Oscillation of each component of the pose about a center pose | `trajectory.planar.pose.sinusoid(...)` |
+| Sum | The sum of several trajectories, component by component | `trajectory.planar.pose.sum(...)` |
 
 Each component of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk).
 
@@ -33,10 +33,10 @@ $$
 import numpy as np
 from faran.numpy import trajectory
 
-hand = trajectory.pose.sum(
+hand = trajectory.planar.pose.sum(
     [
-        trajectory.pose.circle(center=(0.0, 0.0), radius=0.2, period=4.0),
-        trajectory.pose.minimum_jerk(
+        trajectory.planar.pose.circle(center=(0.0, 0.0), radius=0.2, period=4.0),
+        trajectory.planar.pose.minimum_jerk(
             start=(0.5, 1.0, 0.0), end=(1.5, 1.0, 0.0), duration=5.0
         ),
     ]

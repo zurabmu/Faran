@@ -8,8 +8,6 @@ if TYPE_CHECKING:
 
 
 class trajectory:
-    """Factory namespace for creating trajectories over time."""
-
     numpy = numpy_trajectory
 
     if TYPE_CHECKING:

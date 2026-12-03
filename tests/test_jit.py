@@ -709,12 +709,12 @@ class test_that_compiled_components_return_the_same_results_as_the_uncompiled_co
 
         def pose_trajectory() -> tuple:
             return (
-                create_trajectory.pose.sum(
+                create_trajectory.planar.pose.sum(
                     [
-                        create_trajectory.pose.circle(
+                        create_trajectory.planar.pose.circle(
                             center=(1.0, 2.0), radius=0.5, period=4.0
                         ),
-                        create_trajectory.pose.minimum_jerk(
+                        create_trajectory.planar.pose.minimum_jerk(
                             start=(0.0, 0.0, 0.0), end=(2.0, 1.0, 1.0), duration=2.0
                         ),
                     ]

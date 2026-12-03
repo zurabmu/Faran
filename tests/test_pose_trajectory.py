@@ -14,17 +14,17 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.circle(
+                trajectory.planar.pose.circle(
                     center=(1.0, 2.0), radius=0.5, period=3.0, phase=0.4, angle=0.2
                 ),
             ),
             (
-                trajectory.pose.minimum_jerk(
+                trajectory.planar.pose.minimum_jerk(
                     start=(0.0, 1.0, -0.5), end=(2.0, 0.5, 1.0), duration=3.0
                 ),
             ),
             (
-                trajectory.pose.sinusoid(
+                trajectory.planar.pose.sinusoid(
                     center=(1.0, 0.0, 0.5),
                     amplitude=(0.2, 0.1, 0.3),
                     period=1.5,
@@ -32,12 +32,12 @@ class test_that_velocities_and_accelerations_are_derivatives_of_poses:
                 ),
             ),
             (
-                trajectory.pose.sum(
+                trajectory.planar.pose.sum(
                     [
-                        trajectory.pose.circle(
+                        trajectory.planar.pose.circle(
                             center=(0.0, 0.0), radius=0.3, period=2.0
                         ),
-                        trajectory.pose.minimum_jerk(
+                        trajectory.planar.pose.minimum_jerk(
                             start=(0.0, 0.0, 0.0), end=(1.0, 0.0, 0.0), duration=3.0
                         ),
                     ]
@@ -74,7 +74,7 @@ class test_that_constant_trajectory_stays_at_its_pose_at_rest:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.constant((1.0, -2.0, 0.3)),
+                trajectory.planar.pose.constant((1.0, -2.0, 0.3)),
                 times := np.array([0.0, 1.0, 5.0]),
             ),
         ]
@@ -99,7 +99,7 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.circle(
+                trajectory.planar.pose.circle(
                     center=(1.0, 2.0), radius=0.5, period=4.0, phase=0.0, angle=0.3
                 ),
                 times := np.array([0.0, 1.0, 2.0, 3.0]),
@@ -108,7 +108,7 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
                 ),
             ),
             (
-                trajectory.pose.circle(
+                trajectory.planar.pose.circle(
                     center=(0.0, 0.0), radius=2.0, period=8.0, phase=np.pi / 2
                 ),
                 times := np.array([0.0, 2.0]),
@@ -135,7 +135,7 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.minimum_jerk(
+                trajectory.planar.pose.minimum_jerk(
                     start=(0.0, 1.0, 0.0),
                     end=(2.0, 0.0, 1.0),
                     start_time=1.0,
@@ -181,7 +181,7 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.sinusoid(
+                trajectory.planar.pose.sinusoid(
                     center=(1.0, 0.0, 0.5),
                     amplitude=(0.2, 0.1, 0.3),
                     period=2.0,
@@ -218,10 +218,10 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.pose.sum(
+                trajectory.planar.pose.sum(
                     [
-                        trajectory.pose.constant((1.0, 2.0, 0.3)),
-                        trajectory.pose.circle(
+                        trajectory.planar.pose.constant((1.0, 2.0, 0.3)),
+                        trajectory.planar.pose.circle(
                             center=(0.0, 0.0), radius=1.0, period=2 * np.pi, phase=0.0
                         ),
                     ]
