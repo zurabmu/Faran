@@ -22,6 +22,12 @@ class NumPyPoseComponents(PoseComponents):
         """Creates the components from one array per component."""
         return NumPyPoseComponents(np.stack([x, y, angle], axis=1))
 
+    @staticmethod
+    def wrap(array: Float[Array, "T 3"]) -> "NumPyPoseComponents":
+        """Creates the components from an array with the x, y and angle components in
+        its columns."""
+        return NumPyPoseComponents(array)
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         return self.array
 

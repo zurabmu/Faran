@@ -35,10 +35,10 @@ class JaxConstantPoseTrajectory(JaxPoseTrajectory):
         return JaxConstantPoseTrajectory(jnp.array(pose))
 
     def query(self, times: Times) -> JaxPoseReference:
-        rest = JaxPoseComponents(jnp.zeros((len(times), 3)))
+        rest = JaxPoseComponents.wrap(jnp.zeros((len(times), 3)))
 
         return JaxPoseReference.create(
-            poses=JaxPoseComponents(jnp.tile(self.pose, (len(times), 1))),
+            poses=JaxPoseComponents.wrap(jnp.tile(self.pose, (len(times), 1))),
             velocities=rest,
             accelerations=rest,
         )
@@ -165,13 +165,13 @@ class JaxMinimumJerkPoseTrajectory(JaxPoseTrajectory):
         progress = self._progress_at(jnp.asarray(times))
 
         return JaxPoseReference.create(
-            poses=JaxPoseComponents(
+            poses=JaxPoseComponents.wrap(
                 self.start + self.change * minimum_jerk.profile(progress)
             ),
-            velocities=JaxPoseComponents(
+            velocities=JaxPoseComponents.wrap(
                 self.change * minimum_jerk.rate(progress) / self.duration
             ),
-            accelerations=JaxPoseComponents(
+            accelerations=JaxPoseComponents.wrap(
                 self.change * minimum_jerk.rate_change(progress) / self.duration**2
             ),
         )
@@ -223,11 +223,11 @@ class JaxSinusoidalPoseTrajectory(JaxPoseTrajectory):
         sine, cosine = jnp.sin(oscillation_angle), jnp.cos(oscillation_angle)
 
         return JaxPoseReference.create(
-            poses=JaxPoseComponents(self.center + self.amplitude * sine),
-            velocities=JaxPoseComponents(
+            poses=JaxPoseComponents.wrap(self.center + self.amplitude * sine),
+            velocities=JaxPoseComponents.wrap(
                 self.amplitude * self.angular_frequency * cosine
             ),
-            accelerations=JaxPoseComponents(
+            accelerations=JaxPoseComponents.wrap(
                 -self.amplitude * self.angular_frequency**2 * sine
             ),
         )
@@ -276,6 +276,6 @@ class minimum_jerk:
 
 
 def sum_of(components: Sequence[JaxPoseComponents]) -> JaxPoseComponents:
-    return JaxPoseComponents(
+    return JaxPoseComponents.wrap(
         jnp.sum(jnp.stack([part.array for part in components]), axis=0)
     )

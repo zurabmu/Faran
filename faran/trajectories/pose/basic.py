@@ -28,10 +28,12 @@ class NumPyConstantPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         return NumPyConstantPoseTrajectory(pose)
 
     def query(self, times: Float[Array, " T"]) -> NumPyPoseReference:
-        rest = NumPyPoseComponents(np.zeros((len(times), 3)))
+        rest = NumPyPoseComponents.wrap(np.zeros((len(times), 3)))
 
         return NumPyPoseReference.create(
-            poses=NumPyPoseComponents(np.tile(np.array(self.pose), (len(times), 1))),
+            poses=NumPyPoseComponents.wrap(
+                np.tile(np.array(self.pose), (len(times), 1))
+            ),
             velocities=rest,
             accelerations=rest,
         )
@@ -156,13 +158,13 @@ class NumPyMinimumJerkPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         progress = self._progress_at(times)
 
         return NumPyPoseReference.create(
-            poses=NumPyPoseComponents(
+            poses=NumPyPoseComponents.wrap(
                 self.start + self.change * minimum_jerk.profile(progress)
             ),
-            velocities=NumPyPoseComponents(
+            velocities=NumPyPoseComponents.wrap(
                 self.change * minimum_jerk.rate(progress) / self.duration
             ),
-            accelerations=NumPyPoseComponents(
+            accelerations=NumPyPoseComponents.wrap(
                 self.change * minimum_jerk.rate_change(progress) / self.duration**2
             ),
         )
@@ -212,11 +214,11 @@ class NumPySinusoidalPoseTrajectory(PoseTrajectory[NumPyPoseReference]):
         sine, cosine = np.sin(oscillation_angle), np.cos(oscillation_angle)
 
         return NumPyPoseReference.create(
-            poses=NumPyPoseComponents(self.center + self.amplitude * sine),
-            velocities=NumPyPoseComponents(
+            poses=NumPyPoseComponents.wrap(self.center + self.amplitude * sine),
+            velocities=NumPyPoseComponents.wrap(
                 self.amplitude * self.angular_frequency * cosine
             ),
-            accelerations=NumPyPoseComponents(
+            accelerations=NumPyPoseComponents.wrap(
                 -self.amplitude * self.angular_frequency**2 * sine
             ),
         )
@@ -265,4 +267,4 @@ class minimum_jerk:
 
 
 def sum_of(components: Sequence[NumPyPoseComponents]) -> NumPyPoseComponents:
-    return NumPyPoseComponents(np.sum([part.array for part in components], axis=0))
+    return NumPyPoseComponents.wrap(np.sum([part.array for part in components], axis=0))
