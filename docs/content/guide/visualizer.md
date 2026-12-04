@@ -96,7 +96,7 @@ Once the page has loaded, it sends `{ type: "ready" }` to the website. Whenever 
 
 ### Showing Frames as They Are Computed
 
-A website can also show a visualization while a simulation computes its frames, for example in Pyodide in a web worker. The canvas renderer passes the visualization to a function instead of opening a viewer:
+A website that runs a simulation in the browser, for example in Pyodide in a web worker, can show the visualization while the simulation computes the frames. The canvas renderer then passes the visualization to a function instead of opening a viewer:
 
 ```python
 from faran_visualizer import CanvasRenderer, connection, visualizer
@@ -105,13 +105,13 @@ renderer = CanvasRenderer(connection=connection.forwarding(send=port.postMessage
 visualize = visualizer.simulation(renderer=renderer, view=True)
 ```
 
-`CanvasRenderer.live_page()` returns the page that shows the forwarded frames. The website shows the page in an `iframe`, creates a `MessageChannel`, and gives one port to the simulation as `send` and the other port to the page:
+`CanvasRenderer.live()` returns the viewer of the forwarded frames. The website shows the viewer in an `iframe`, creates a `MessageChannel`, and gives one port to the simulation as `send` and the other port to the viewer:
 
 ```js
 frame.contentWindow.postMessage({ type: "connect" }, "*", [channel.port2]);
 ```
 
-The page keeps the latest 10,000 frames, always shows the newest one, and accepts the messages above. With `smoothing=True`, the renderings move smoothly from one frame to the next. With `legend=False`, the page shows no legend, and with `controls=False`, it shows no player controls.
+The viewer keeps the latest 10,000 frames, always shows the newest frame, and accepts the messages above. With `smoothing=True`, the renderings move smoothly from one frame to the next. Pass `legend=False` to hide the legend, and `controls=False` to hide the player controls.
 
 ## MPCC Visualization
 
@@ -150,7 +150,7 @@ For any other simulation, describe what to show as a `VisualizationDescription`.
 
 Plots and info rows are defined once in the description. Each frame holds the samples of the plots and info rows at the step of the frame.
 
-By default, the renderers show every rendering. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description, in the units of the renderings.
+By default, the renderers choose the shown region so that every rendering is visible. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description. The bounds of the region are in the same units as the points of the renderings.
 
 ```python
 import asyncio

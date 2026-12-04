@@ -3,7 +3,6 @@ import type { FrameClock } from "@engine/frames";
 import type { FrameTransition } from "@engine/transition/transition";
 import { interpolate } from "@engine/transition/interpolation";
 
-const FIRST_STEP_MILLISECONDS = 45;
 const SMOOTHING = 0.2;
 const PAUSE_FACTOR = 4;
 
@@ -11,17 +10,21 @@ export class SmoothTransition implements FrameTransition {
     #start: Frame | undefined;
     #end: Frame | undefined;
     #startedAt = 0;
-    #stepMilliseconds = FIRST_STEP_MILLISECONDS;
+    #moveMilliseconds: number;
     #cancelNextFrame = () => {};
+    private readonly show: (frame: Frame) => void;
+    private readonly clock: FrameClock;
 
-    constructor(
-        private readonly show: (frame: Frame) => void,
-        private readonly clock: FrameClock,
-    ) {}
+    constructor({ show, clock, firstMoveMilliseconds }: { show: (frame: Frame) => void; clock: FrameClock; firstMoveMilliseconds: number }) {
+        this.show = show;
+        this.clock = clock;
+        this.#moveMilliseconds = firstMoveMilliseconds;
+    }
 
     moveTo(frame: Frame): void {
         const now = this.clock.now();
-        this.#measureStepTime(now - this.#startedAt);
+        const hasShownFrame = this.#end !== undefined;
+        if (hasShownFrame) this.#measureMoveTime(now - this.#startedAt);
         this.#start = this.#end ?? frame;
         this.#end = frame;
         this.#startedAt = now;
@@ -33,15 +36,15 @@ export class SmoothTransition implements FrameTransition {
         this.#cancelNextFrame();
     }
 
-    #measureStepTime(sinceLastStep: number): void {
-        const wasPaused = sinceLastStep > this.#stepMilliseconds * PAUSE_FACTOR;
+    #measureMoveTime(sinceLastMove: number): void {
+        const wasPaused = sinceLastMove > this.#moveMilliseconds * PAUSE_FACTOR;
         if (wasPaused) return;
-        this.#stepMilliseconds += (sinceLastStep - this.#stepMilliseconds) * SMOOTHING;
+        this.#moveMilliseconds += (sinceLastMove - this.#moveMilliseconds) * SMOOTHING;
     }
 
     #showAt(time: number): void {
         const { start, end } = this.#moving();
-        const fraction = Math.min(1, Math.max(0, (time - this.#startedAt) / this.#stepMilliseconds));
+        const fraction = Math.min(1, Math.max(0, (time - this.#startedAt) / this.#moveMilliseconds));
         this.show(interpolate.frames(start, end, fraction));
         if (fraction < 1) this.#cancelNextFrame = this.clock.onNextFrame((next) => this.#showAt(next));
     }

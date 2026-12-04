@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { control, decode, type Frame, Playback, type Point, type Rendering, style, transition, view } from "@engine";
+import { control, decode, type Frame, type FrameTransition, Playback, type Point, type Rendering, style, transition, view } from "@engine";
 import { encoded } from "@test/dsl/encoded";
 import { commands, events } from "@test/dsl/protocol";
 import { dots, lines, square } from "@test/dsl/renderings";
@@ -40,36 +40,36 @@ describe("transitions", () => {
     });
 
     it("a smooth transition shows the first frame at once", () => {
-        const { shown, smooth } = smoothTransition();
+        const { shown, smooth } = smoothTransition({ firstMoveMilliseconds: 100 });
 
         smooth.moveTo(frameWith([dots([[0, 0]])]));
 
         expect(dotPosition(shown.at(-1))).toEqual([0, 0]);
     });
 
-    it("a smooth transition moves the renderings between two frames", () => {
-        const { shown, smooth, frames } = smoothTransition();
+    it("a smooth transition shows the renderings halfway between two frames halfway through a move", () => {
+        const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
         smooth.moveTo(frameWith([dots([[0, 0]])]));
         frames.showFrameAt(100);
-
         smooth.moveTo(frameWith([dots([[10, 0]])]));
-        frames.showFrameAt(110);
 
-        const [x] = dotPosition(shown.at(-1));
-        expect(x).toBeGreaterThan(0);
-        expect(x).toBeLessThan(10);
+        frames.showFrameAt(150);
+
+        expect(dotPosition(shown.at(-1))).toEqual([5, 0]);
     });
 
-    it("a smooth transition ends at the next frame", () => {
-        const { shown, smooth, frames } = smoothTransition();
+    it("a smooth transition stops at the next frame once as much time has passed as between the last two frames", () => {
+        const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
         smooth.moveTo(frameWith([dots([[0, 0]])]));
         frames.showFrameAt(100);
-
         smooth.moveTo(frameWith([dots([[10, 0]])]));
-        frames.showFrameAt(110);
-        frames.showFrameAt(10_000);
+
+        frames.showFrameAt(200);
+        const shownAtEnd = shown.length;
+        frames.showFrameAt(300);
 
         expect(dotPosition(shown.at(-1))).toEqual([10, 0]);
+        expect(shown).toHaveLength(shownAtEnd);
     });
 });
 
@@ -214,10 +214,10 @@ describe("control", () => {
     });
 });
 
-function smoothTransition(): { shown: Frame[]; smooth: ReturnType<typeof transition.smooth>; frames: StubFrames } {
+function smoothTransition({ firstMoveMilliseconds }: { firstMoveMilliseconds: number }): { shown: Frame[]; smooth: FrameTransition; frames: StubFrames } {
     const shown: Frame[] = [];
     const frames = new StubFrames();
-    return { shown, smooth: transition.smooth((frame) => shown.push(frame), { clock: frames }), frames };
+    return { shown, smooth: transition.smooth((frame) => shown.push(frame), { clock: frames, firstMoveMilliseconds }), frames };
 }
 
 function frameWith(renderings: readonly Rendering[]): Frame {

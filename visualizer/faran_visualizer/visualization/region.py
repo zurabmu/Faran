@@ -28,6 +28,7 @@ class region:
 
     @staticmethod
     def fixed(*, left: float, bottom: float, right: float, top: float) -> Region:
-        """Shows exactly the region between `left` and `right` and between `bottom`
-        and `top`, in the units of the renderings."""
+        """Shows exactly the region between `left` and `right` on the x-axis and
+        between `bottom` and `top` on the y-axis. The bounds are in the same units as
+        the points of the renderings."""
         return FixedRegion(left=left, bottom=bottom, right=right, top=top)

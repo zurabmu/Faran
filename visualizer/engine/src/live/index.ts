@@ -7,13 +7,14 @@ export type { LiveParts } from "@engine/live/parts";
 const LIVE_FRAME_LIMIT = 10_000;
 
 /**
- * Shows visualizations whose frames arrive while they are shown.
+ * Shows a visualization while the frames of the visualization are still arriving.
  */
 export const live = {
     /**
      * Mounts a player in `container` once the visualization data and the first frame have arrived
-     * from `parts`, and adds each later frame. The player keeps the latest 10,000 frames. Resolves
-     * with the mounted player.
+     * from `parts`, and adds each later frame. The player keeps the latest 10,000 frames. The
+     * returned promise is fulfilled as soon as the player is mounted, and the value of the promise
+     * is the mounted player.
      */
     mount(container: HTMLElement, parts: LiveParts, { controls, smoothing, legend }: { controls: boolean; smoothing: boolean; legend: boolean }): Promise<MountedPlayer> {
         return new Promise((resolve) => {

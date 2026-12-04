@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from faran_visualizer.renderers.canvas.browser import Browser
 from faran_visualizer.renderers.canvas.broadcast import VisualizationBroadcast
 from faran_visualizer.renderers.canvas.engine import engine
-from faran_visualizer.renderers.canvas.page import live_page_html, served_parts
+from faran_visualizer.renderers.canvas.page import live_html, served_parts
 from faran_visualizer.renderers.canvas.server import LocalServer, Server
 
 
@@ -36,7 +36,7 @@ class ServedConnection:
         )
         browser.open(
             self.server.serve(
-                page=live_page_html(
+                page=live_html(
                     title=title,
                     engine=engine.inline(),
                     parts=served_parts(),
@@ -82,6 +82,6 @@ class connection:
 
     @staticmethod
     def forwarding(*, send: Callable[[str], None]) -> Connection:
-        """Passes the encoded visualization to `send`, part by part, for a page from
-        `CanvasRenderer.live_page` to show."""
+        """Passes the encoded visualization to `send`, part by part: first the
+        visualization data without frames, then each frame as soon as it is provided."""
         return ForwardingConnection(send=send)

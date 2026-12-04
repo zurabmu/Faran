@@ -17,7 +17,7 @@ def page_html(visualization: Visualization, *, engine: Engine, controls: bool) -
     )
 
 
-def live_page_html(
+def live_html(
     *,
     title: str,
     engine: Engine,

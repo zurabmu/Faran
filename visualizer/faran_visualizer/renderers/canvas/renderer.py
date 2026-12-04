@@ -15,7 +15,7 @@ from faran_visualizer.renderers.canvas.live import CanvasViewer
 from faran_visualizer.renderers.canvas.notebook import show
 from faran_visualizer.renderers.canvas.page import (
     forwarded_parts,
-    live_page_html,
+    live_html,
     page_html,
 )
 from faran_visualizer.renderers.canvas.viewer import view
@@ -79,7 +79,7 @@ class CanvasRenderer:
         return page_html(visualization, engine=engine, controls=controls)
 
     @staticmethod
-    def live_page(
+    def live(
         *,
         title: str,
         engine: Engine = engine.inline(),
@@ -87,11 +87,10 @@ class CanvasRenderer:
         smoothing: bool = False,
         legend: bool = True,
     ) -> str:
-        """Returns an HTML page that shows the frames that a forwarding connection
-        sends, once a website that shows the page in a frame connects the page to the
-        connection. With `smoothing=True`, the renderings move smoothly from one frame
-        to the next. With `legend=False`, the page shows no legend."""
-        return live_page_html(
+        """Returns a viewer of the visualizations that a forwarding connection sends.
+        With `smoothing=True`, the renderings move smoothly from one frame to the next.
+        With `legend=False`, the viewer shows no legend."""
+        return live_html(
             title=title,
             engine=engine,
             parts=forwarded_parts(),
