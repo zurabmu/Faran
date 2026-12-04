@@ -1,7 +1,7 @@
 from typing import Final, Protocol
 from dataclasses import dataclass
 
-from faran.types import PlanarPose
+from faran.types import PlanarPose, PlanarPoint
 from faran.models.serial.accelerated.frames import (
     RolloutValues,
     Frame,
@@ -9,7 +9,6 @@ from faran.models.serial.accelerated.frames import (
     slid_along,
 )
 from faran.models.serial.accelerated.spatial import MotionSubspace, Wrench
-from faran.models.serial.common import SerialPoint
 
 import jax.numpy as jnp
 
@@ -171,7 +170,7 @@ class JaxSerialLink:
 
     joint: JaxSerialJoint
     mass: float
-    center_of_mass: SerialPoint
+    center_of_mass: PlanarPoint
     inertia: float
 
     @staticmethod
@@ -179,7 +178,7 @@ class JaxSerialLink:
         *,
         joint: JaxSerialJoint,
         mass: float,
-        center_of_mass: SerialPoint = SerialPoint(),
+        center_of_mass: PlanarPoint = PlanarPoint(),
         inertia: float = 0.0,
     ) -> "JaxSerialLink":
         """Creates a link.

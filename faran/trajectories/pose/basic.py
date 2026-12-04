@@ -7,6 +7,7 @@ from faran.types import (
     NumPyPlanarPoseReference,
     PlanarPoseTrajectory,
     PlanarPose,
+    PlanarPoint,
     PlanarAmplitude,
 )
 
@@ -45,7 +46,7 @@ class NumPyCircularPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseRefe
     """A trajectory whose position moves counterclockwise around a circle at constant
     speed, with the same absolute angle at all times."""
 
-    center: tuple[float, float]
+    center: PlanarPoint
     radius: float
     angular_frequency: float
     phase: float
@@ -54,7 +55,7 @@ class NumPyCircularPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseRefe
     @staticmethod
     def create(
         *,
-        center: tuple[float, float],
+        center: PlanarPoint,
         radius: float,
         period: float,
         phase: float = 0.0,
@@ -63,7 +64,7 @@ class NumPyCircularPlanarPoseTrajectory(PlanarPoseTrajectory[NumPyPlanarPoseRefe
         """Creates a circular trajectory.
 
         Args:
-            center: The (x, y) center of the circle, in m.
+            center: The center of the circle.
             radius: Radius of the circle, in m.
             period: Duration of one revolution, in s.
             phase: Position on the circle at time zero, as an angle counterclockwise

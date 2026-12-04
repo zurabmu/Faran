@@ -1,10 +1,10 @@
 from typing import Protocol
 from dataclasses import dataclass
 
+from faran.types import PlanarPoint
 from faran.models.serial.accelerated.frames import MountFrames
 from faran.models.serial.accelerated.integration import JaxSerialIntegrationScheme
 from faran.models.serial.accelerated.joints import JaxSerialLink
-from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -24,7 +24,7 @@ class JaxSerialMount(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialChain:
     links: tuple[JaxSerialLink, ...]
-    tip_point: SerialPoint
+    tip_point: PlanarPoint
     gravity: float
 
     @property

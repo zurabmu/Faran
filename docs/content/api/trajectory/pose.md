@@ -31,12 +31,14 @@ $$
 
 ```python
 import numpy as np
-from faran import PlanarPose
+from faran import PlanarPoint, PlanarPose
 from faran.numpy import trajectory
 
 hand = trajectory.planar.pose.sum(
     [
-        trajectory.planar.pose.circle(center=(0.0, 0.0), radius=0.2, period=4.0),
+        trajectory.planar.pose.circle(
+            center=PlanarPoint(x=0.0, y=0.0), radius=0.2, period=4.0
+        ),
         trajectory.planar.pose.minimum_jerk(
             start=PlanarPose(x=0.5, y=1.0, angle=0.0),
             end=PlanarPose(x=1.5, y=1.0, angle=0.0),
@@ -53,6 +55,11 @@ np.asarray(reference.accelerations())  # shape: (T, 3)
 ## Planar Pose Trajectory Protocol
 
 ::: faran.types.PlanarPose
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.PlanarPoint
     options:
       show_root_heading: true
       heading_level: 3

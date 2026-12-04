@@ -1,7 +1,7 @@
 from typing import Callable, Protocol, Sequence
 
 from faran import model as create_model, mppi as create_mppi, models, types, Mppi
-from faran.types import NumPyControlInputBatch, PlanarPose
+from faran.types import NumPyControlInputBatch, PlanarPose, PlanarPoint
 from faran.models import (
     NumPySerialLink,
     NumPySerialMotion,
@@ -10,7 +10,6 @@ from faran.models import (
     NumPySerialState,
     NumPySerialStoredMotion,
     NumPySerialStoredTipWrench,
-    SerialPoint,
 )
 
 from jaxtyping import Float
@@ -58,19 +57,19 @@ def triple_pendulum_links[LinkT, JointT](
         link(
             joint=revolute(),
             mass=1.2,
-            center_of_mass=SerialPoint(x=0.3),
+            center_of_mass=PlanarPoint(x=0.3),
             inertia=0.036,
         ),
         link(
             joint=revolute(origin=PlanarPose(x=0.6)),
             mass=0.8,
-            center_of_mass=SerialPoint(x=0.25),
+            center_of_mass=PlanarPoint(x=0.25),
             inertia=0.017,
         ),
         link(
             joint=revolute(origin=PlanarPose(x=0.5)),
             mass=0.4,
-            center_of_mass=SerialPoint(x=0.15),
+            center_of_mass=PlanarPoint(x=0.15),
             inertia=0.003,
         ),
     ]
@@ -148,7 +147,7 @@ class numpy:
         links: Sequence[NumPySerialLink],
         cart_mass: float,
         tip_wrench: NumPySerialStoredTipWrench,
-        tip_point: SerialPoint,
+        tip_point: PlanarPoint,
         gravity: float,
         time_step_size: float,
         substep_count: int,
@@ -320,7 +319,7 @@ class jax:
         links: Sequence[JaxSerialLink],
         cart_mass: float,
         tip_wrench: JaxSerialStoredTipWrench,
-        tip_point: SerialPoint,
+        tip_point: PlanarPoint,
         gravity: float,
         time_step_size: float,
         substep_count: int,

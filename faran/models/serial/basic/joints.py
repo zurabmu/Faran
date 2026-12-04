@@ -1,10 +1,9 @@
 from typing import Final, Protocol
 from dataclasses import dataclass
 
-from faran.types import PlanarPose
+from faran.types import PlanarPose, PlanarPoint
 from faran.models.serial.basic.frames import RolloutValues, Frame, slid_along
 from faran.models.serial.basic.spatial import MotionSubspace, Wrench
-from faran.models.serial.common import SerialPoint
 
 import numpy as np
 
@@ -163,7 +162,7 @@ class NumPySerialLink:
 
     joint: NumPySerialJoint
     mass: float
-    center_of_mass: SerialPoint
+    center_of_mass: PlanarPoint
     inertia: float
 
     @staticmethod
@@ -171,7 +170,7 @@ class NumPySerialLink:
         *,
         joint: NumPySerialJoint,
         mass: float,
-        center_of_mass: SerialPoint = SerialPoint(),
+        center_of_mass: PlanarPoint = PlanarPoint(),
         inertia: float = 0.0,
     ) -> "NumPySerialLink":
         """Creates a link.
