@@ -28,6 +28,12 @@ class Visualization:
         assert isinstance(lines, Lines), f"Expected {at} to render lines, got {lines}."
         return [np.asarray(strip).tolist() for strip in lines.strips]
 
+    def line_style(self, *, at: str, step: int) -> LineStyle:
+        """Returns the style of the named rendering of lines at the step."""
+        lines = self._rendering(at, step=step)
+        assert isinstance(lines, Lines), f"Expected {at} to render lines, got {lines}."
+        return lines.style
+
     def dots(self, *, at: str, step: int) -> list[list[float]]:
         """Returns the positions of the named rendering at the step."""
         dots = self._rendering(at, step=step)

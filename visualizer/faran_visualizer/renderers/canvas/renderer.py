@@ -7,13 +7,11 @@ from faran_visualizer.renderers.canvas.connection import Connection, connection
 from faran_visualizer.renderers.canvas.decoding import (
     data_from_lines,
     data_from_parts,
-    frame_from,
 )
 from faran_visualizer.renderers.canvas.engine import Engine, engine, save_engine
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
     steps_in,
-    frame_json,
     frame_line,
 )
 from faran_visualizer.renderers.canvas.live import CanvasViewer
@@ -27,7 +25,6 @@ from faran_visualizer.renderers.canvas.viewer import view
 from faran_visualizer.visualization import (
     FrameSink,
     VisualizationData,
-    Rendering,
     Visualization,
 )
 
@@ -127,17 +124,3 @@ class CanvasRenderer:
         as the parts that a forwarding connection sends. The renderings have no
         labels, since labels are not encoded."""
         return data_from_parts(parts)
-
-    @staticmethod
-    def frame(frame_json: str) -> VisualizationData.Frame:
-        """Returns the frame that `CanvasRenderer.frame_json` returned as JSON. The
-        renderings have no labels, since labels are not part of the JSON."""
-        return frame_from(frame_json)
-
-    @staticmethod
-    def frame_json(*, renderings: Sequence[Rendering]) -> str:
-        """Returns one frame of renderings in the JSON form that the canvas engine
-        draws, for drawing frames as they are computed instead of saving a visualization."""
-        return frame_json(
-            VisualizationData.Frame(step=0, renderings=renderings, info=[], samples=[])
-        )

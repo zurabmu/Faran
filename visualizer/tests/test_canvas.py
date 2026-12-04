@@ -5,7 +5,6 @@ from faran_visualizer import (
     region,
     Color,
     Info,
-    Lines,
     LineStyle,
     Plot,
     VisualizationDescription,
@@ -163,27 +162,36 @@ async def test_that_small_samples_stay_above_zero_after_saving(
     assert saved.samples(of=risk) == [1.25e-10]
 
 
-def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
-    frame = CanvasRenderer.frame(
-        CanvasRenderer.frame_json(
-            renderings=[
-                render.lines(
-                    name="plan",
-                    label="plan",
-                    strips=[np.array([[0.0, 0.0], [1.0, 1.0]])],
-                    color="#00ff00",
-                    pattern="dashed",
+async def test_that_lines_are_the_same_after_saving(tmp_path: Path) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+    description = VisualizationDescription(
+        time_step_size=0.1,
+        frames=frames.of(
+            [
+                VisualizationDescription.Frame(
+                    renderings=[
+                        render.lines(
+                            name="plan",
+                            label="plan",
+                            strips=[np.array([[0.0, 0.0], [1.0, 1.0]])],
+                            color="#00ff00",
+                            width=3.0,
+                            pattern="dashed",
+                        )
+                    ]
                 )
             ]
-        )
+        ),
     )
 
-    (plan,) = frame.renderings
-    assert isinstance(plan, Lines)
-    assert plan.name == "plan"
-    assert [strip.tolist() for strip in plan.strips] == [[[0.0, 0.0], [1.0, 1.0]]]
-    assert plan.style == LineStyle(
-        color=Color(0, 255, 0, 255), width=2.0, pattern="dashed"
+    await visualize(description, key="run")
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
+
+    assert saved.lines(at="plan", step=0) == [[[0.0, 0.0], [1.0, 1.0]]]
+    assert saved.line_style(at="plan", step=0) == LineStyle(
+        color=Color(0, 255, 0, 255), width=3.0, pattern="dashed"
     )
 
 

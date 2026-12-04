@@ -5,7 +5,6 @@ import "@/docsmap/DocsMap.svelte";
 import "@/entry/Entry.svelte";
 import "@/gallery/Gallery.svelte";
 import "@/install/Install.svelte";
-import "@/lab/Lab.svelte";
 import "@/live/Live.svelte";
 import "@/math/Equation.svelte";
 import "@/mark/Mark.svelte";

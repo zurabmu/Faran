@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { faviconSvg } from "@/favicon/drawing";
 import { loadingSpinnerSvg } from "@/loading/spinner";
 import { markSvg } from "@/mark/static";
-import { icoFile, renderPng } from "./icons";
+import { icoFile, renderPng } from "@scripts/icons";
 
 const ASSETS = join(import.meta.dirname, "..", "..", "content", "assets");
 
