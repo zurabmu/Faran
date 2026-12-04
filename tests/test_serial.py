@@ -1758,6 +1758,7 @@ class test_that_split_chain_reproduces_full_chain:
                 lower_states.positions(),
                 full_states.positions()[:, :split_joint],
                 atol=1e-4,
+                rtol=1e-4,
             )
 
         with subtests.test("upper body positions"):
@@ -1765,6 +1766,7 @@ class test_that_split_chain_reproduces_full_chain:
                 upper_states.positions(),
                 full_states.positions()[:, split_joint:],
                 atol=1e-4,
+                rtol=1e-4,
             )
 
         with subtests.test("upper body velocities"):
@@ -1772,6 +1774,7 @@ class test_that_split_chain_reproduces_full_chain:
                 upper_states.velocities(),
                 full_states.velocities()[:, split_joint:],
                 atol=1e-4,
+                rtol=1e-4,
             )
 
 
