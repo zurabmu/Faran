@@ -49,13 +49,13 @@ class StubServer:
 
         return provide
 
-    def text(self) -> str:
-        """Returns the text that the browser receives."""
+    def parts(self) -> list[str]:
+        """Returns the parts of the stream that the browser receives."""
         if self.connection is None:
             self.connect()
         assert self.connection is not None
         self.received.extend(self.connection)
-        return b"".join(self.received).decode("utf-8")
+        return [part.decode("utf-8") for part in self.received]
 
 
 @dataclass

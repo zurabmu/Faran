@@ -18,7 +18,6 @@ from faran_visualizer import (
     visualizer,
 )
 from tests.dsl import StubBrowser, StubServer, Visualization, files, robot
-from tests.dsl.canvas import canvas
 
 from pytest import mark, raises
 
@@ -165,7 +164,7 @@ async def test_that_small_samples_stay_above_zero_after_saving(
 
 
 def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
-    frame = canvas.frame(
+    frame = CanvasRenderer.frame(
         CanvasRenderer.frame_json(
             renderings=[
                 render.lines(
@@ -249,7 +248,7 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -277,7 +276,7 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -307,7 +306,7 @@ async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 2, 3]
 
 
@@ -334,7 +333,7 @@ async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [1, 2]
 
 
@@ -356,7 +355,7 @@ async def test_that_a_forwarding_connection_sends_every_frame(tmp_path: Path) ->
         key="run",
     )
 
-    forwarded = Visualization(data=canvas.parts(sent))
+    forwarded = Visualization(data=CanvasRenderer.data_from_parts(sent))
     assert forwarded.steps() == [0, 1, 2]
 
 

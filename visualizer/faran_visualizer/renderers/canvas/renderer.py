@@ -4,6 +4,11 @@ from pathlib import Path
 
 from faran_visualizer.renderers.canvas.browser import Browser, SystemBrowser
 from faran_visualizer.renderers.canvas.connection import Connection, connection
+from faran_visualizer.renderers.canvas.decoding import (
+    data_from_lines,
+    data_from_parts,
+    frame_from,
+)
 from faran_visualizer.renderers.canvas.engine import Engine, engine, save_engine
 from faran_visualizer.renderers.canvas.encoding import (
     data_lines,
@@ -109,6 +114,25 @@ class CanvasRenderer:
     def steps(visualization: Visualization) -> list[int]:
         """Returns the steps of the frames in a visualization that this renderer saved."""
         return steps_in(visualization.contents.decode("utf-8"))
+
+    @staticmethod
+    def data(visualization: Visualization) -> VisualizationData:
+        """Returns the visualization data of a visualization that this renderer saved.
+        The renderings have no labels, since labels are not saved."""
+        return data_from_lines(visualization.contents.decode("utf-8"))
+
+    @staticmethod
+    def data_from_parts(parts: Sequence[str]) -> VisualizationData:
+        """Returns the visualization data of the encoded parts of a visualization, such
+        as the parts that a forwarding connection sends. The renderings have no
+        labels, since labels are not encoded."""
+        return data_from_parts(parts)
+
+    @staticmethod
+    def frame(frame_json: str) -> VisualizationData.Frame:
+        """Returns the frame that `CanvasRenderer.frame_json` returned as JSON. The
+        renderings have no labels, since labels are not part of the JSON."""
+        return frame_from(frame_json)
 
     @staticmethod
     def frame_json(*, renderings: Sequence[Rendering]) -> str:
