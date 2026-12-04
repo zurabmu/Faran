@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import Final
 
 from faran_visualizer import Theme
@@ -33,3 +34,7 @@ dusk: Final = Theme(
     uncertainties="#d3a6f066",
 )
 """The colors of the documentation site, for the replays of the examples."""
+
+transparent_dusk: Final = replace(dusk, background="#00000000")
+"""The colors of the documentation site without a background, for visualizations that
+are shown over the page."""

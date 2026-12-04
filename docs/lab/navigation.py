@@ -10,9 +10,10 @@ from faran import DynamicalModel, PlanarPoint, RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import (
     FrameProvider,
-    Info,
+    Region,
     Rendering,
     VisualizationDescription,
+    region,
     render,
     retention,
 )
@@ -48,6 +49,8 @@ class LayoutObstacle(msgspec.Struct, frozen=True):
 
 
 class Layout(msgspec.Struct, frozen=True):
+    width: float
+    height: float
     places: list[tuple[float, float]]
     obstacles: list[LayoutObstacle]
     start: LayoutStart
@@ -96,6 +99,15 @@ class Planning:
 class MotionStep(NamedTuple):
     state: State
     planning: Planning
+
+
+class NavigationStep(NamedTuple):
+    frame: Frame
+    planning_milliseconds: float
+
+    @property
+    def planned(self) -> bool:
+        return self.planning_milliseconds > 0
 
 
 class Motion(Protocol):
@@ -216,12 +228,10 @@ class Navigation:
     places: Positions
     obstacles: Circles
     state: State
+    region: Region
     motion: Motion = field(default_factory=Resting)
     trail: Trail = field(default_factory=Trail)
     planning: Planning = field(default_factory=Planning)
-    planning_time: Info = field(
-        default_factory=lambda: Info(label="Planning time", unit="ms")
-    )
     step_index: int = 0
 
     @staticmethod
@@ -239,6 +249,9 @@ class Navigation:
             state=types.unicycle.state.create(
                 x=start.x, y=start.y, heading=start.heading
             ),
+            region=region.fixed(
+                left=0.0, bottom=0.0, right=layout.width, top=layout.height
+            ),
         )
 
     def aim(self, place: int) -> None:
@@ -251,7 +264,7 @@ class Navigation:
         while self.motion.moving:
             _ = self.move()
         self.trail = Trail()
-        return self.resting_frame()
+        return self.frame()
 
     @property
     def is_changing(self) -> bool:
@@ -262,14 +275,16 @@ class Navigation:
             time_step_size=NAVIGATION_CONFIG.time_step_size,
             frames=frames,
             background=[obstacle_lines(self.obstacles)],
-            info=[self.planning_time],
+            region=self.region,
             retention=retention.last(steps=1),
         )
 
-    def advance(self) -> Frame:
-        planning_time = self.move() if self.motion.moving else self.rest()
+    def advance(self) -> NavigationStep:
+        planning_milliseconds = self.move() if self.motion.moving else self.rest()
         self.trail.forget_faded(now=self.step_index)
-        return self.frame(planning_time=planning_time)
+        return NavigationStep(
+            frame=self.frame(), planning_milliseconds=planning_milliseconds
+        )
 
     def move(self) -> float:
         """Runs one planner step and returns how long it took, in milliseconds."""
@@ -287,18 +302,14 @@ class Navigation:
         self.step_index += 1
         return 0.0
 
-    def resting_frame(self) -> Frame:
-        return self.frame(planning_time=0.0)
-
-    def frame(self, *, planning_time: float) -> Frame:
+    def frame(self) -> Frame:
         planning = self.planning if self.motion.moving else Planning()
         return VisualizationDescription.Frame(
             renderings=[
                 *planning_renderings(planning),
                 *self.trail.renderings(now=self.step_index),
                 unicycle_dot(position_of(self.state)),
-            ],
-            info={self.planning_time: planning_time},
+            ]
         )
 
 

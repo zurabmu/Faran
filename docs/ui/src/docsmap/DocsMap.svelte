@@ -2,7 +2,6 @@
 
 <script lang="ts">
     import Loading from "@/shared/Loading.svelte";
-    import { SceneView } from "@/shared/scene";
     import { destinationsOf } from "@/docsmap/destinations";
     import { MapView } from "@/docsmap/view.svelte";
 
@@ -20,7 +19,7 @@
     {@attach (element) => view.startWhenVisible(element)}
 >
     {#if session.ready}
-        <div class="scene"><SceneView renderings={view.renderings} bounds={view.bounds} padding={0} /></div>
+        <iframe class="scene" title="The planner driving to the page you point at" tabindex="-1" {@attach (frame) => session.showIn(frame)}></iframe>
     {/if}
     <button
         type="button"
@@ -85,6 +84,11 @@
     .scene {
         position: absolute;
         inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        color-scheme: normal;
+        pointer-events: none;
     }
 
     .destination {
