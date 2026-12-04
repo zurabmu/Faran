@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import (
     jaxtyped,
+    PlanarPoint,
     pytree,
     Array,
     DataType,
@@ -303,7 +304,7 @@ class JaxControlEffortCost(CostFunction[JaxControlInputBatch, Any, JaxCosts]):
 class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxCosts]):
     """Penalizes the squared distance of each position to a goal position."""
 
-    goal: tuple[float, float]
+    goal: PlanarPoint
     position_extractor: JaxPositionExtractor[StateBatchT]
     weight: float
     terminal_weight: float
@@ -311,7 +312,7 @@ class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxC
     @staticmethod
     def create[S](
         *,
-        goal: tuple[float, float],
+        goal: PlanarPoint,
         position_extractor: JaxPositionExtractor[S],
         weight: float,
         terminal_weight: float,
@@ -319,7 +320,7 @@ class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxC
         """Creates a goal cost implemented with JAX.
 
         Args:
-            goal: The (x, y) position to reach.
+            goal: The position to reach.
             terminal_weight: Added to `weight` at the last time step of the horizon.
         """
         return JaxGoalCost(
@@ -331,14 +332,13 @@ class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxC
 
     def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> JaxCosts:
         positions = self.position_extractor(states)
-        goal_x, goal_y = self.goal
 
         return JaxSimpleCosts(
             goal_cost(
                 x=positions.x_array,
                 y=positions.y_array,
-                goal_x=goal_x,
-                goal_y=goal_y,
+                goal_x=self.goal.x,
+                goal_y=self.goal.y,
                 weight=self.weight,
                 terminal_weight=self.terminal_weight,
             )

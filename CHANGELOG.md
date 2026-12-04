@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `extract.planar` in `faran.numpy` and `faran.jax`, with extractors for states and obstacles with planar poses: `positions`, `headings`, `obstacle_positions`, `sampled_obstacle_positions` and `sampled_obstacle_headings`. They replace the position extractors that had to be written for obstacle avoidance.
 - `model.bicycle.obstacle_prediction` and `model.unicycle.obstacle_prediction`, which create planar pose predictions from the obstacle states that the model predicts. They replace the prediction creators that had to be written for obstacle avoidance.
-- `costs.goal`, a cost on the squared distance to a goal position given as an (x, y) tuple, with an extra weight at the last time step.
+- `costs.goal`, a cost on the squared distance to a goal position given as `PlanarPoint(x=..., y=...)`, with an extra weight at the last time step.
 - `collectors.samples`, which collects the control input batch that a sampler draws in each planner step. It also works inside the compiled JAX planner step.
 - `collectors.rollouts`, which collects the rollouts of each planner step. It simulates them from the samples that `collectors.samples` collected when they are read.
 - Real-time visualization in `faran-visualizer`. A visualization is a stream of frames that may never end: `frames.of` provides the frames of a finished run, `frames.empty()` provides frames that show only the background, and a running simulation writes its frames to `frames.stream()`, and the stream closes when the `with` block of the stream ends. `view=True` in `configure`, `SimulationVisualizer.create` or `MpccVisualizer.create` opens the renderer's viewer, which shows every frame as it is provided.
