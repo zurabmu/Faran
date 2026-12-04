@@ -37,11 +37,11 @@ from faran.numpy import trajectory
 hand = trajectory.planar.pose.sum(
     [
         trajectory.planar.pose.circle(
-            center=PlanarPoint(x=0.0, y=0.0), radius=0.2, period=4.0
+            center=PlanarPoint.origin(), radius=0.2, period=4.0
         ),
         trajectory.planar.pose.minimum_jerk(
-            start=PlanarPose(x=0.5, y=1.0, angle=0.0),
-            end=PlanarPose(x=1.5, y=1.0, angle=0.0),
+            start=PlanarPose.of(x=0.5, y=1.0, angle=0.0),
+            end=PlanarPose.of(x=1.5, y=1.0, angle=0.0),
             duration=5.0,
         ),
     ]

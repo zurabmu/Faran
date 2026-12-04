@@ -13,6 +13,11 @@ class PlanarAmplitude(NamedTuple):
     y: float
     angle: float
 
+    @staticmethod
+    def of(*, x: float, y: float, angle: float) -> "PlanarAmplitude":
+        """Creates the amplitudes of a planar pose."""
+        return PlanarAmplitude(x=x, y=y, angle=angle)
+
 
 class PlanarPoseComponents(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:

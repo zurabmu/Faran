@@ -73,8 +73,8 @@ class JaxSerialMotion:
     @staticmethod
     def create(
         *,
-        pose: PlanarPose = PlanarPose(),
-        velocity: PlanarVelocity = PlanarVelocity(),
+        pose: PlanarPose = PlanarPose.origin(),
+        velocity: PlanarVelocity = PlanarVelocity.zero(),
         accelerations: JaxSerialAccelerationSequence,
     ) -> "JaxSerialMotion":
         """Creates a motion.

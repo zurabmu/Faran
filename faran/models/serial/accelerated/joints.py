@@ -61,7 +61,7 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
     @staticmethod
     def create(
         *,
-        origin: PlanarPose = PlanarPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "JaxSerialRevoluteJoint":
         """Creates a revolute joint.
@@ -120,7 +120,7 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
     @staticmethod
     def create(
         *,
-        origin: PlanarPose = PlanarPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "JaxSerialPrismaticJoint":
         """Creates a prismatic joint.
@@ -178,7 +178,7 @@ class JaxSerialLink:
         *,
         joint: JaxSerialJoint,
         mass: float,
-        center_of_mass: PlanarPoint = PlanarPoint(),
+        center_of_mass: PlanarPoint = PlanarPoint.origin(),
         inertia: float = 0.0,
     ) -> "JaxSerialLink":
         """Creates a link.

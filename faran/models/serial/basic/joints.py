@@ -56,7 +56,7 @@ class NumPySerialRevoluteJoint(NumPySerialJoint):
     @staticmethod
     def create(
         *,
-        origin: PlanarPose = PlanarPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "NumPySerialRevoluteJoint":
         """Creates a revolute joint.
@@ -110,7 +110,7 @@ class NumPySerialPrismaticJoint(NumPySerialJoint):
     @staticmethod
     def create(
         *,
-        origin: PlanarPose = PlanarPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "NumPySerialPrismaticJoint":
         """Creates a prismatic joint.
@@ -170,7 +170,7 @@ class NumPySerialLink:
         *,
         joint: NumPySerialJoint,
         mass: float,
-        center_of_mass: PlanarPoint = PlanarPoint(),
+        center_of_mass: PlanarPoint = PlanarPoint.origin(),
         inertia: float = 0.0,
     ) -> "NumPySerialLink":
         """Creates a link.

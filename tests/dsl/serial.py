@@ -57,19 +57,19 @@ def triple_pendulum_links[LinkT, JointT](
         link(
             joint=revolute(),
             mass=1.2,
-            center_of_mass=PlanarPoint(x=0.3),
+            center_of_mass=PlanarPoint.of(x=0.3),
             inertia=0.036,
         ),
         link(
-            joint=revolute(origin=PlanarPose(x=0.6)),
+            joint=revolute(origin=PlanarPose.of(x=0.6)),
             mass=0.8,
-            center_of_mass=PlanarPoint(x=0.25),
+            center_of_mass=PlanarPoint.of(x=0.25),
             inertia=0.017,
         ),
         link(
-            joint=revolute(origin=PlanarPose(x=0.5)),
+            joint=revolute(origin=PlanarPose.of(x=0.5)),
             mass=0.4,
-            center_of_mass=PlanarPoint(x=0.15),
+            center_of_mass=PlanarPoint.of(x=0.15),
             inertia=0.003,
         ),
     ]

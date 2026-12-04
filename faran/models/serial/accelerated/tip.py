@@ -105,7 +105,7 @@ class JaxSerialTipWrench(Protocol):
 class JaxSerialNoTipWrench(JaxSerialTipWrench):
     """No wrench on the last link."""
 
-    point = PlanarPoint()
+    point = PlanarPoint.origin()
 
     def sequence(self, *, horizon: int) -> Wrench:
         zeros = jnp.zeros(horizon)

@@ -95,7 +95,7 @@ class NumPySerialTipWrench(Protocol):
 class NumPySerialNoTipWrench(NumPySerialTipWrench):
     """No wrench on the last link."""
 
-    point = PlanarPoint()
+    point = PlanarPoint.origin()
 
     def sequence(self, *, horizon: int) -> Wrench:
         zeros = np.zeros(horizon)
