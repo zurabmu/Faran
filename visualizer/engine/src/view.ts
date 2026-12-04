@@ -1,6 +1,7 @@
-import type { Point, Rendering } from "@engine/data";
+import type { Point, Region, Rendering } from "@engine/data";
 
 const SMALLEST_SCENE_EXTENT = 1e-9;
+const FITTED_REGION_PADDING = 24;
 
 /**
  * The part of the scene to show, in scene units.
@@ -21,9 +22,26 @@ export interface CameraBox extends Bounds {
 }
 
 /**
+ * The bounds to keep in view, and `padding` in CSS pixels to leave free around them.
+ */
+export interface Framing {
+    readonly bounds: Bounds;
+    readonly padding: number;
+}
+
+/**
  * Decides which part of the scene a canvas shows.
  */
 export const view = {
+    /**
+     * Returns how to show `region` of a scene with `renderings`. Fails for a fitted region when
+     * the renderings hold no points.
+     */
+    framingOf({ region, renderings }: { region: Region; renderings: readonly Rendering[] }): Framing {
+        if (region.kind === "fixed") return { bounds: region, padding: 0 };
+        return { bounds: view.boundsOf(renderings), padding: FITTED_REGION_PADDING };
+    },
+
     /**
      * Returns the smallest bounds that hold every point of the renderings.
      * Fails when the renderings hold no points.

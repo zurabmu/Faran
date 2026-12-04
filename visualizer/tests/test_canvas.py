@@ -1,6 +1,8 @@
 from pathlib import Path
 from faran_visualizer import (
     CanvasRenderer,
+    connection,
+    region,
     Color,
     Info,
     Lines,
@@ -16,7 +18,6 @@ from faran_visualizer import (
     visualizer,
 )
 from tests.dsl import StubBrowser, StubServer, Visualization, files, robot
-from tests.dsl.canvas import canvas
 
 from pytest import mark, raises
 
@@ -163,7 +164,7 @@ async def test_that_small_samples_stay_above_zero_after_saving(
 
 
 def test_that_renderings_of_a_frame_are_the_same_after_encoding() -> None:
-    frame = canvas.frame(
+    frame = CanvasRenderer.frame(
         CanvasRenderer.frame_json(
             renderings=[
                 render.lines(
@@ -214,7 +215,8 @@ async def test_that_the_live_viewer_opens_the_served_page(tmp_path: Path) -> Non
         output="results",
         output_directory=tmp_path,
         renderer=CanvasRenderer(
-            browser=(browser := StubBrowser()), server=(server := StubServer())
+            browser=(browser := StubBrowser()),
+            connection=connection.served(server=(server := StubServer())),
         ),
         view=True,
     )
@@ -232,7 +234,10 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
     visualize = visualizer.simulation(
         output="results",
         output_directory=tmp_path,
-        renderer=CanvasRenderer(browser=StubBrowser(), server=(server := StubServer())),
+        renderer=CanvasRenderer(
+            browser=StubBrowser(),
+            connection=connection.served(server=(server := StubServer())),
+        ),
         view=True,
     )
 
@@ -243,7 +248,7 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -254,7 +259,10 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
     visualize = visualizer.simulation(
         output="results",
         output_directory=tmp_path,
-        renderer=CanvasRenderer(browser=StubBrowser(), server=(server := StubServer())),
+        renderer=CanvasRenderer(
+            browser=StubBrowser(),
+            connection=connection.served(server=(server := StubServer())),
+        ),
         view=True,
     )
 
@@ -268,7 +276,7 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 1, 2]
 
 
@@ -280,7 +288,10 @@ async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_fram
         output="results",
         output_directory=tmp_path,
         renderer=CanvasRenderer(
-            browser=StubBrowser(), server=(server := StubServer()), buffered_frames=2
+            browser=StubBrowser(),
+            connection=connection.served(
+                server=(server := StubServer()), buffered_frames=2
+            ),
         ),
         view=True,
     )
@@ -295,7 +306,7 @@ async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [0, 2, 3]
 
 
@@ -307,7 +318,10 @@ async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_fram
         output="results",
         output_directory=tmp_path,
         renderer=CanvasRenderer(
-            browser=StubBrowser(), server=(server := StubServer()), buffered_frames=2
+            browser=StubBrowser(),
+            connection=connection.served(
+                server=(server := StubServer()), buffered_frames=2
+            ),
         ),
         view=True,
     )
@@ -319,8 +333,30 @@ async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_fram
         key="run",
     )
 
-    served = Visualization(data=canvas.visualization(server.text()))
+    served = Visualization(data=CanvasRenderer.data_from_parts(server.parts()))
     assert served.steps() == [1, 2]
+
+
+async def test_that_a_forwarding_connection_sends_every_frame(tmp_path: Path) -> None:
+    sent: list[str] = []
+    visualize = visualizer.simulation(
+        output="results",
+        output_directory=tmp_path,
+        renderer=CanvasRenderer(
+            browser=StubBrowser(), connection=connection.forwarding(send=sent.append)
+        ),
+        view=True,
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+        ),
+        key="run",
+    )
+
+    forwarded = Visualization(data=CanvasRenderer.data_from_parts(sent))
+    assert forwarded.steps() == [0, 1, 2]
 
 
 def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
@@ -330,6 +366,24 @@ def test_that_a_file_cannot_be_shown_when_it_is_not_a_visualization_file(
 
     with raises(UnknownVisualizationError, match=r"run\.json"):
         show(path)
+
+
+async def test_that_the_region_is_the_same_after_saving(tmp_path: Path) -> None:
+    visualize = visualizer.simulation(
+        output="results", output_directory=tmp_path, renderer=CanvasRenderer()
+    )
+
+    await visualize(
+        VisualizationDescription(
+            time_step_size=0.1,
+            region=(shown := region.fixed(left=-1.0, bottom=0.0, right=4.0, top=3.0)),
+            frames=frames.of([robot.at(0.0)]),
+        ),
+        key="run",
+    )
+
+    saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
+    assert saved.region() == shown
 
 
 async def test_that_the_legend_is_the_same_after_saving(tmp_path: Path) -> None:

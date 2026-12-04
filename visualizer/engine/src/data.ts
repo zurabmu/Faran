@@ -109,6 +109,29 @@ export interface Chart {
 }
 
 /**
+ * The smallest region that holds every rendering, with some space around it.
+ */
+export interface FittedRegion {
+    readonly kind: "fitted";
+}
+
+/**
+ * A fixed region of the scene, in the units of the scene, shown without space around it.
+ */
+export interface FixedRegion {
+    readonly kind: "fixed";
+    readonly left: number;
+    readonly bottom: number;
+    readonly right: number;
+    readonly top: number;
+}
+
+/**
+ * The region of the scene that the player shows.
+ */
+export type Region = FittedRegion | FixedRegion;
+
+/**
  * Visualization data as the canvas renderer of `faran_visualizer` saves it. The frames are in step
  * order and may skip steps.
  */
@@ -116,6 +139,7 @@ export interface VisualizationData {
     readonly timeStepSize: number;
     readonly backgroundColor: Color;
     readonly background: readonly Rendering[];
+    readonly region: Region;
     readonly frames: readonly Frame[];
     readonly charts: readonly Chart[];
     readonly legend: readonly LegendEntry[];

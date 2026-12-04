@@ -1,6 +1,7 @@
-import type { VisualizationData, Frame, Rendering } from "@engine/data";
+import type { Frame, Rendering, VisualizationData } from "@engine/data";
 import type { Playback } from "@engine/playback.svelte";
-import { type Bounds, view } from "@engine/view";
+import type { FrameTransition } from "@engine/transition";
+import { type Framing, view } from "@engine/view";
 
 /**
  * What the player shows of the visualization data at the playback's step, which is the index of a frame.
@@ -8,14 +9,29 @@ import { type Bounds, view } from "@engine/view";
 export class PlayerView {
     readonly frame: Frame;
     readonly lastFrame: Frame;
-    readonly bounds: Bounds;
+    readonly framing: Framing;
     readonly hasSidePanel: boolean;
+    sceneFrame: Frame;
 
-    constructor(shown: () => { readonly data: VisualizationData; readonly playback: Playback }) {
+    /**
+     * The `transition` of `shown` decides how the scene moves to the frame at the playback's
+     * step. Only the first `transition` is used.
+     */
+    constructor(
+        shown: () => {
+            readonly data: VisualizationData;
+            readonly playback: Playback;
+            readonly transition: (show: (frame: Frame) => void) => FrameTransition;
+        },
+    ) {
         this.frame = $derived(frameAt(shown().data, shown().playback.step));
         this.lastFrame = $derived(frameAt(shown().data, shown().data.frames.length - 1));
-        this.bounds = $derived(view.boundsOf(everyRenderingOf(shown().data)));
+        this.framing = $derived(view.framingOf({ region: shown().data.region, renderings: everyRenderingOf(shown().data) }));
         this.hasSidePanel = $derived(hasInfoOrCharts(shown().data));
+        this.sceneFrame = $state.raw(this.frame);
+        const moving = shown().transition((frame) => (this.sceneFrame = frame));
+        $effect(() => moving.moveTo(this.frame));
+        $effect(() => () => moving.stop());
     }
 }
 

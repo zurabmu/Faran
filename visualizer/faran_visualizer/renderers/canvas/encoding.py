@@ -10,6 +10,9 @@ from faran_visualizer.visualization import (
     VisualizationData,
     Color,
     Dots,
+    FittedRegion,
+    FixedRegion,
+    Region,
     DotStyle,
     LinePattern,
     Lines,
@@ -92,10 +95,22 @@ class ChartJson(msgspec.Struct, rename="camel", omit_defaults=True):
     group: str | None = None
 
 
+class FittedRegionJson(msgspec.Struct, tag_field="kind", tag="fitted"):
+    pass
+
+
+class FixedRegionJson(msgspec.Struct, tag_field="kind", tag="fixed"):
+    left: float
+    bottom: float
+    right: float
+    top: float
+
+
 class DataJson(msgspec.Struct, rename="camel"):
     time_step_size: float
     background_color: ColorJson
     background: list[LinesJson | DotsJson]
+    region: FittedRegionJson | FixedRegionJson
     charts: list[ChartJson]
     legend: list[LegendEntryJson]
 
@@ -112,6 +127,7 @@ def data_line(data: VisualizationData) -> str:
             time_step_size=data.time_step_size,
             background_color=color_of(data.background_color),
             background=renderings_of(data.background),
+            region=region_of(data.region),
             charts=[chart_of(chart) for chart in data.charts],
             legend=[entry_of(entry) for entry in data.legend],
         )
@@ -172,6 +188,14 @@ def rendering_of(rendering: Rendering) -> LinesJson | DotsJson:
                 positions=points_of(positions),
                 style=DotStyleJson(color=color_of(style.color), size=style.size),
             )
+
+
+def region_of(region: Region) -> FittedRegionJson | FixedRegionJson:
+    match region:
+        case FittedRegion():
+            return FittedRegionJson()
+        case FixedRegion(left=left, bottom=bottom, right=right, top=top):
+            return FixedRegionJson(left=left, bottom=bottom, right=right, top=top)
 
 
 def entry_of(entry: VisualizationData.LegendEntry) -> LegendEntryJson:

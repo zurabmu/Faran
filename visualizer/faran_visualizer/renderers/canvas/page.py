@@ -17,10 +17,29 @@ def page_html(visualization: Visualization, *, engine: Engine, controls: bool) -
     )
 
 
-def live_page_html(*, title: str, engine: Engine) -> str:
+def live_html(
+    *,
+    title: str,
+    engine: Engine,
+    parts: str,
+    controls: bool,
+    smoothing: bool,
+    legend: bool,
+) -> str:
     return Template(resource("live.html").read_text(encoding="utf-8")).substitute(
-        title=escape(title), engine=engine.script()
+        title=escape(title),
+        engine=engine.script(),
+        parts=parts,
+        options=dumps({"controls": controls, "smoothing": smoothing, "legend": legend}),
     )
+
+
+def served_parts() -> str:
+    return "FaranCanvas.live.served()"
+
+
+def forwarded_parts() -> str:
+    return "FaranCanvas.live.forwarded()"
 
 
 def resource(name: str) -> Traversable:

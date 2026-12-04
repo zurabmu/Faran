@@ -2,8 +2,11 @@ import { mount, unmount } from "svelte";
 import type { Frame, VisualizationData } from "@engine/data";
 import { Playback } from "@engine/playback.svelte";
 import Player from "@engine/player/Player.svelte";
+import { transition } from "@engine/transition";
 
 const OPEN_LEGEND_MINIMUM_WIDTH = 560;
+
+type MountedComponent = ReturnType<typeof mount>;
 
 /**
  * A mounted player.
@@ -21,21 +24,47 @@ export interface MountedPlayer {
 }
 
 /**
+ * How a player shows visualization data.
+ */
+export interface PlayerOptions {
+    /**
+     * Whether the player starts playing once it is mounted, when the data has several frames.
+     */
+    readonly autoplay: boolean;
+
+    /**
+     * Whether the player shows controls when the data has several frames. Without controls, the
+     * caller controls the playback.
+     */
+    readonly controls: boolean;
+
+    /**
+     * Whether the renderings move smoothly from one frame to the next, instead of jumping.
+     */
+    readonly smoothing: boolean;
+
+    /**
+     * Whether the player shows a legend.
+     */
+    readonly legend: boolean;
+
+    /**
+     * The largest number of frames that the player keeps. Older frames are dropped.
+     */
+    readonly frameLimit: number;
+}
+
+/**
  * Mounts players that show visualization data.
  */
 export const player = {
     /**
-     * Mounts a player of `data` in `container`. If `controls` is `false`, the caller controls the
-     * playback. The player keeps at most `frameLimit` frames.
+     * Mounts a player of `data` in `container`.
      */
-    mount(
-        container: HTMLElement,
-        data: VisualizationData,
-        { autoplay, controls, frameLimit = Number.POSITIVE_INFINITY }: { autoplay: boolean; controls: boolean; frameLimit?: number },
-    ): MountedPlayer {
+    mount(container: HTMLElement, data: VisualizationData, { autoplay, controls, smoothing, legend, frameLimit }: PlayerOptions): MountedPlayer {
         const playback = new Playback({ stepCount: data.frames.length, timeStepSize: data.timeStepSize });
         const shown = new Shown(data);
-        const component = mountComponent(container, { shown, playback, controls });
+        const component = mountComponent(container, { shown, playback, controls, smoothing, legend });
         if (autoplay && hasSeveralFrames(data)) playback.play();
         return {
             playback,
@@ -56,7 +85,10 @@ class Shown {
     }
 }
 
-function mountComponent(container: HTMLElement, { shown, playback, controls }: { shown: Shown; playback: Playback; controls: boolean }): ReturnType<typeof mount> {
+function mountComponent(
+    container: HTMLElement,
+    { shown, playback, controls, smoothing, legend }: { shown: Shown; playback: Playback; controls: boolean; smoothing: boolean; legend: boolean },
+): MountedComponent {
     return mount(Player, {
         target: container,
         props: {
@@ -67,6 +99,8 @@ function mountComponent(container: HTMLElement, { shown, playback, controls }: {
                 return hasSeveralFrames(shown.data) && controls;
             },
             playback,
+            transition: smoothing ? transition.smooth : transition.instant,
+            showsLegend: legend,
             legendOpen: container.clientWidth >= OPEN_LEGEND_MINIMUM_WIDTH,
         },
     });

@@ -23,13 +23,13 @@ class VisualizationBroadcast:
     def create(*, data: bytes, frame_limit: int) -> "VisualizationBroadcast":
         return VisualizationBroadcast(data=data, frames=deque(maxlen=frame_limit))
 
-    def add_frame(self, frame: bytes) -> None:
+    def send(self, frame: bytes) -> None:
         with self.condition:
             self.frames.append(frame)
             self.written += 1
             self.condition.notify_all()
 
-    def end(self) -> None:
+    def close(self) -> None:
         with self.condition:
             self.has_ended = True
             self.condition.notify_all()

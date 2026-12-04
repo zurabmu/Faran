@@ -16,7 +16,6 @@ from faran_visualizer import (
     read,
     visualizer,
 )
-from tests.dsl.canvas import canvas
 from tests.dsl.renderers import CapturingRenderer
 from tests.dsl.visualization import Visualization
 
@@ -132,8 +131,9 @@ class files:
     @staticmethod
     def canvas_visualization(visualization: Path) -> Visualization:
         """Returns the visualization in a visualization file of the canvas renderer."""
-        contents = read(visualization, renderer=CanvasRenderer()).contents
-        return Visualization(data=canvas.visualization(contents.decode("utf-8")))
+        return Visualization(
+            data=CanvasRenderer.data(read(visualization, renderer=CanvasRenderer()))
+        )
 
     @staticmethod
     def canvas_steps(visualization: Path) -> list[int]:

@@ -5,7 +5,13 @@ from faran_visualizer.renderers.rerun.entities import entities
 from faran_visualizer.renderers.rerun.legend import legend_bounds, legend_rows
 from faran_visualizer.renderers.rerun.scales import axis_label
 from faran_visualizer.renderers.rerun.timeline import Timeline
-from faran_visualizer.visualization import VisualizationData, Color
+from faran_visualizer.visualization import (
+    VisualizationData,
+    Color,
+    FittedRegion,
+    FixedRegion,
+    Region,
+)
 
 import rerun.blueprint as rrb
 
@@ -24,6 +30,7 @@ def blueprint_for(data: VisualizationData, *, timeline: Timeline) -> rrb.Bluepri
                 contents=f"/{entities.scene}/**",
                 name="Scene",
                 background=tuple(data.background_color),
+                visual_bounds=visual_bounds_of(data.region),
             ),
             rrb.Vertical(
                 *legend_views(data),
@@ -41,6 +48,15 @@ def blueprint_for(data: VisualizationData, *, timeline: Timeline) -> rrb.Bluepri
         rrb.SelectionPanel(state="collapsed"),
         timeline.time_panel(),
     )
+
+
+def visual_bounds_of(region: Region) -> rrb.VisualBounds2D | None:
+    match region:
+        case FittedRegion():
+            return None
+        case FixedRegion(left=left, bottom=bottom, right=right, top=top):
+            # NOTE: The scene is flipped so that y points up, so the view sees -y.
+            return rrb.VisualBounds2D(x_range=[left, right], y_range=[-top, -bottom])
 
 
 def legend_views(data: VisualizationData) -> list[rrb.Spatial2DView]:

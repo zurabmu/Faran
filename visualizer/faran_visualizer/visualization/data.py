@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 from jaxtyping import Float
 
+from faran_visualizer.visualization.region import Region
+
 type Points = Float[Array, "N 2"]
 """An (N, 2) array of x-y points."""
 
@@ -65,6 +67,7 @@ class VisualizationData:
     time_step_size: float
     background_color: Color
     background: Sequence[Rendering]
+    region: Region
     charts: "Sequence[VisualizationData.Chart]"
     legend: "Sequence[VisualizationData.LegendEntry]"
     frames: "Sequence[VisualizationData.Frame]"
