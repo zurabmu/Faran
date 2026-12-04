@@ -2,9 +2,19 @@ import { expose } from "comlink";
 import { labExport } from "@/shared/python";
 import type { NavigationLayout } from "@/docsmap/messages";
 
+/**
+ * Receives one encoded part of the visualization of the docs map.
+ */
+type EncodedSink = (part: string) => void;
+
+/**
+ * Receives how long a planner step took, in milliseconds.
+ */
+type PlanningTimeSink = (milliseconds: number) => void;
+
 interface Navigation {
     readonly run: {
-        callKwargs(options: { send: (part: string) => void; planned: (milliseconds: number) => void }): Promise<void>;
+        callKwargs(options: { send: EncodedSink; planned: PlanningTimeSink }): Promise<void>;
     };
     aim(place: number): void;
     arrive_instantly(place: number): void;
@@ -42,9 +52,9 @@ const navigationWorker = {
 
     /**
      * Runs the loaded planner until the worker ends, and sends the encoded visualization to
-     * `port`. `planned` receives how long each planner step took, in milliseconds.
+     * `port`.
      */
-    run(port: MessagePort, planned: (milliseconds: number) => void): Promise<void> {
+    run(port: MessagePort, planned: PlanningTimeSink): Promise<void> {
         return loaded().run.callKwargs({ send: (part) => port.postMessage(part), planned });
     },
 
