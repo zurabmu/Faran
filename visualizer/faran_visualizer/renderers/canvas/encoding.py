@@ -148,11 +148,6 @@ def steps_in(lines: str) -> list[int]:
     return [msgspec.json.decode(frame, type=SavedStepJson).step for frame in frames]
 
 
-def frame_json(frame: VisualizationData.Frame) -> str:
-    """Returns one frame in the JSON form that the canvas engine draws."""
-    return encoded(frame_of(frame))
-
-
 def line_of(value: msgspec.Struct) -> str:
     return encoded(value) + LINE_END
 

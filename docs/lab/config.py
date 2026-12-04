@@ -3,32 +3,6 @@ from typing import Final
 
 
 @dataclass(frozen=True)
-class LabConfig:
-    horizon: int
-    time_step_size: float
-    wheelbase: float
-    temperature: float
-    vehicle_length: float
-    vehicle_width: float
-    reference_sample_count: int
-    circle_offsets: tuple[float, ...]
-    circle_radius: float
-
-
-CONFIG: Final = LabConfig(
-    horizon=30,
-    time_step_size=0.1,
-    wheelbase=2.5,
-    temperature=50.0,
-    vehicle_length=4.0,
-    vehicle_width=1.6,
-    reference_sample_count=200,
-    circle_offsets=(-0.5, 0.0, 0.5),
-    circle_radius=0.8,
-)
-
-
-@dataclass(frozen=True)
 class NavigationConfig:
     time_step_size: float
     step_interval: float

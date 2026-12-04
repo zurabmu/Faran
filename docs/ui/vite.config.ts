@@ -9,13 +9,9 @@ const rerunViewerVersion: string = JSON.parse(readFileSync(new URL(`node_modules
 export default defineConfig({
     plugins: [svelte({ preprocess: vitePreprocess(), compilerOptions: { customElement: true } })],
     resolve: {
-        // The canvas engine and the water surface share one copy of three.js.
-        dedupe: ["three"],
         alias: [
             { find: /^@\/(.*)$/, replacement: `${fileURLToPath(new URL("./src/", import.meta.url))}$1` },
             { find: /^@test\/(.*)$/, replacement: `${fileURLToPath(new URL("./tests/", import.meta.url))}$1` },
-            { find: /^@engine$/, replacement: fileURLToPath(new URL("../../visualizer/engine/src/index.ts", import.meta.url)) },
-            { find: /^@engine\/(.*)$/, replacement: `${fileURLToPath(new URL("../../visualizer/engine/src/", import.meta.url))}$1` },
         ],
     },
     base: "./",
