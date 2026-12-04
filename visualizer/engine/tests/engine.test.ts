@@ -11,7 +11,7 @@ describe("view", () => {
         expect(view.boundsOf([lines([square({ side: 10 })]), dots([[-5, 20]])])).toEqual({ left: -5, right: 10, bottom: 0, top: 20 });
     });
 
-    it("a fixed region is shown exactly, whatever the renderings hold", () => {
+    it("a fixed region is shown exactly, even when the renderings lie outside it", () => {
         const framing = view.framingOf({ region: { kind: "fixed", left: 0, bottom: 0, right: 4, top: 3 }, renderings: [dots([[10, 10]])] });
 
         expect(framing).toEqual({ bounds: expect.objectContaining({ left: 0, bottom: 0, right: 4, top: 3 }), padding: 0 });
@@ -49,27 +49,43 @@ describe("transitions", () => {
 
     it("a smooth transition shows the renderings halfway between two frames halfway through a move", () => {
         const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
-        smooth.moveTo(frameWith([dots([[0, 0]])]));
-        frames.showFrameAt(100);
-        smooth.moveTo(frameWith([dots([[10, 0]])]));
+        const lastFrameAt = sendFramesOfAMovingDot({ smooth, frames, count: 2, millisecondsApart: 100, spacing: 10 });
 
-        frames.showFrameAt(150);
+        frames.showFrameAt(lastFrameAt + 50);
 
         expect(dotPosition(shown.at(-1))).toEqual([5, 0]);
     });
 
-    it("a smooth transition stops at the next frame once as much time has passed as between the last two frames", () => {
+    it("a smooth transition shows the next frame at the end of a move and then stops", () => {
         const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
-        smooth.moveTo(frameWith([dots([[0, 0]])]));
-        frames.showFrameAt(100);
-        smooth.moveTo(frameWith([dots([[10, 0]])]));
+        const lastFrameAt = sendFramesOfAMovingDot({ smooth, frames, count: 2, millisecondsApart: 100, spacing: 10 });
 
-        frames.showFrameAt(200);
+        frames.showFrameAt(lastFrameAt + 100);
         const shownAtEnd = shown.length;
-        frames.showFrameAt(300);
+        frames.showFrameAt(lastFrameAt + 200);
 
         expect(dotPosition(shown.at(-1))).toEqual([10, 0]);
         expect(shown).toHaveLength(shownAtEnd);
+    });
+
+    it("a smooth transition takes as long for a move as the time between recent frames", () => {
+        const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
+        const lastFrameAt = sendFramesOfAMovingDot({ smooth, frames, count: 31, millisecondsApart: 200, spacing: 10 });
+
+        frames.showFrameAt(lastFrameAt + 100);
+
+        expect(dotPosition(shown.at(-1))[0]).toBeCloseTo(295, 0);
+    });
+
+    it("a pause between frames does not change how long a smooth transition takes for a move", () => {
+        const { shown, smooth, frames } = smoothTransition({ firstMoveMilliseconds: 100 });
+        const lastFrameAt = sendFramesOfAMovingDot({ smooth, frames, count: 3, millisecondsApart: 100, spacing: 10 });
+        frames.showFrameAt(lastFrameAt + 1000);
+        smooth.moveTo(frameWith([dots([[30, 0]])]));
+
+        frames.showFrameAt(lastFrameAt + 1050);
+
+        expect(dotPosition(shown.at(-1))).toEqual([25, 0]);
     });
 });
 
@@ -218,6 +234,20 @@ function smoothTransition({ firstMoveMilliseconds }: { firstMoveMilliseconds: nu
     const shown: Frame[] = [];
     const frames = new StubFrames();
     return { shown, smooth: transition.smooth((frame) => shown.push(frame), { clock: frames, firstMoveMilliseconds }), frames };
+}
+
+function sendFramesOfAMovingDot({
+    smooth,
+    frames,
+    count,
+    millisecondsApart,
+    spacing,
+}: { smooth: FrameTransition; frames: StubFrames; count: number; millisecondsApart: number; spacing: number }): number {
+    for (let index = 0; index < count; index++) {
+        frames.showFrameAt(index * millisecondsApart);
+        smooth.moveTo(frameWith([dots([[index * spacing, 0]])]));
+    }
+    return (count - 1) * millisecondsApart;
 }
 
 function frameWith(renderings: readonly Rendering[]): Frame {
