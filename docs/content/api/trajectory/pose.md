@@ -102,3 +102,5 @@ np.asarray(reference.accelerations())  # shape: (T, 3)
         - JaxSummedPlanarPoseTrajectory
 
 ///
+
+\bibliography
