@@ -90,20 +90,20 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                             joint=serial_types.joint.revolute(),
                             mass=1.0,
                             # Relative to the link's own frame
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
                                 # Pose in the parent's link frame at joint angle zero
-                                origin=serial_types.pose(
+                                origin=serial_types.pose.of(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
                                     angle=(origin_angle := np.pi / 4),
                                 )
                             ),
                             mass=1.0,
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         ),
                     ],
@@ -182,12 +182,12 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=1.0,
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.prismatic(
-                                origin=serial_types.pose(
+                                origin=serial_types.pose.of(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
                                     angle=(origin_angle := np.pi / 2),
@@ -267,7 +267,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 2.0),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(center_of_mass := 0.5)
                             ),
                             inertia=0.1,
@@ -299,7 +299,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 2.0),
-                            center_of_mass=serial_types.point(y=(height := 0.5)),
+                            center_of_mass=serial_types.point.of(y=(height := 0.5)),
                             inertia=0.1,
                         )
                     ],
@@ -326,7 +326,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 2.0),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(center_of_mass := 0.5)
                             ),
                             inertia=(inertia := 0.1),
@@ -358,7 +358,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=0.0,
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.0,
                         )
                     ],
@@ -386,12 +386,12 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=0.0,
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.0,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
-                                origin=serial_types.pose(x=(inner_length := 1.0))
+                                origin=serial_types.pose.of(x=(inner_length := 1.0))
                             ),
                             mass=(outer_mass := 2.0),
                             inertia=0.0,
@@ -422,13 +422,13 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 2.0),
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         )
                     ],
                     mount_motion=create_serial.provider.stored_motion(
                         serial_types.motion.create(
-                            velocity=serial_types.velocity(x=(mount_speed := 1.0)),
+                            velocity=serial_types.velocity.of(x=(mount_speed := 1.0)),
                             accelerations=serial_types.acceleration_sequence.create(
                                 x=np.zeros(1), y=np.zeros(1), angular=np.zeros(1)
                             ),
@@ -491,7 +491,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(link_mass := 2.0),
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         )
                     ],
@@ -521,7 +521,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 2.0),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(center_of_mass := 0.5)
                             ),
                             inertia=0.1,
@@ -643,7 +643,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                                 effort_limits=(link_lower_limit := -2.0, 3.0)
                             ),
                             mass=1.2,
-                            center_of_mass=serial_types.point(x=0.3),
+                            center_of_mass=serial_types.point.of(x=0.3),
                             inertia=0.036,
                         ),
                     ],
@@ -706,17 +706,17 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(inner_mass := 0.8),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(inner_center_of_mass := 0.25)
                             ),
                             inertia=0.017,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
-                                origin=serial_types.pose(x=(inner_length := 0.5))
+                                origin=serial_types.pose.of(x=(inner_length := 0.5))
                             ),
                             mass=(outer_mass := 0.4),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(outer_center_of_mass := 0.15)
                             ),
                             inertia=0.003,
@@ -753,7 +753,9 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     links=[
                         serial_types.link.create(
                             joint=serial_types.joint.prismatic(
-                                origin=serial_types.pose(angle=(vertical := np.pi / 2))
+                                origin=serial_types.pose.of(
+                                    angle=(vertical := np.pi / 2)
+                                )
                             ),
                             mass=(mass := 2.0),
                         )
@@ -781,7 +783,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=1.0,
-                            center_of_mass=serial_types.point(x=0.5),
+                            center_of_mass=serial_types.point.of(x=0.5),
                             inertia=0.1,
                         )
                     ],
@@ -794,7 +796,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                             )
                         ),
                         # Relative to the last link's frame
-                        point=serial_types.point(
+                        point=serial_types.point.of(
                             x=(point_x := 0.8), y=(point_y := 0.2)
                         ),
                     ),
@@ -868,15 +870,15 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(inner_mass := 0.8),
-                            center_of_mass=serial_types.point(x=0.25),
+                            center_of_mass=serial_types.point.of(x=0.25),
                             inertia=0.017,
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
-                                origin=serial_types.pose(x=0.5)
+                                origin=serial_types.pose.of(x=0.5)
                             ),
                             mass=(outer_mass := 0.4),
-                            center_of_mass=serial_types.point(x=0.15),
+                            center_of_mass=serial_types.point.of(x=0.15),
                             inertia=0.003,
                         ),
                     ],
@@ -1025,7 +1027,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(),
                             mass=(mass := 1.0),
-                            center_of_mass=serial_types.point(
+                            center_of_mass=serial_types.point.of(
                                 x=(center_of_mass := 0.5)
                             ),
                             inertia=(inertia := 1 / 12),
@@ -1110,10 +1112,10 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
                     links=serial.triple_pendulum_links()[2:],
                     mount_motion=create_serial.provider.stored_motion(
                         serial_types.motion.create(
-                            pose=serial_types.pose(
+                            pose=serial_types.pose.of(
                                 x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.5)
                             ),
-                            velocity=serial_types.velocity(
+                            velocity=serial_types.velocity.of(
                                 x=(velocity_x := 0.5),
                                 y=(velocity_y := -0.2),
                                 angular=(angular_velocity := 0.1),
@@ -1244,23 +1246,23 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(),
                                 mass=1.0,
-                                center_of_mass=serial_types.point(x=0.25),
+                                center_of_mass=serial_types.point.of(x=0.25),
                                 inertia=0.02,
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.prismatic(
-                                    origin=serial_types.pose(x=0.5, angle=0.3)
+                                    origin=serial_types.pose.of(x=0.5, angle=0.3)
                                 ),
                                 mass=0.7,
-                                center_of_mass=serial_types.point(x=0.1),
+                                center_of_mass=serial_types.point.of(x=0.1),
                                 inertia=0.01,
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(
-                                    origin=serial_types.pose(x=0.2)
+                                    origin=serial_types.pose.of(x=0.2)
                                 ),
                                 mass=0.5,
-                                center_of_mass=serial_types.point(x=0.2),
+                                center_of_mass=serial_types.point.of(x=0.2),
                                 inertia=0.007,
                             ),
                         ]
@@ -1291,26 +1293,30 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         links := [
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(
-                                    origin=serial_types.pose(x=0.1, y=-0.05, angle=0.2)
+                                    origin=serial_types.pose.of(
+                                        x=0.1, y=-0.05, angle=0.2
+                                    )
                                 ),
                                 mass=1.0,
-                                center_of_mass=serial_types.point(x=0.25, y=0.08),
+                                center_of_mass=serial_types.point.of(x=0.25, y=0.08),
                                 inertia=0.02,
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.prismatic(
-                                    origin=serial_types.pose(x=0.5, y=0.1, angle=0.6)
+                                    origin=serial_types.pose.of(x=0.5, y=0.1, angle=0.6)
                                 ),
                                 mass=0.7,
-                                center_of_mass=serial_types.point(x=0.1, y=-0.05),
+                                center_of_mass=serial_types.point.of(x=0.1, y=-0.05),
                                 inertia=0.01,
                             ),
                             serial_types.link.create(
                                 joint=serial_types.joint.revolute(
-                                    origin=serial_types.pose(x=0.2, y=-0.1, angle=-0.4)
+                                    origin=serial_types.pose.of(
+                                        x=0.2, y=-0.1, angle=-0.4
+                                    )
                                 ),
                                 mass=0.5,
-                                center_of_mass=serial_types.point(x=0.2, y=0.06),
+                                center_of_mass=serial_types.point.of(x=0.2, y=0.06),
                                 inertia=0.007,
                             ),
                         ]
@@ -1437,7 +1443,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                                 serial_types.link.create(
                                     joint=serial_types.joint.revolute(),
                                     mass=(mass := 2.0),
-                                    center_of_mass=serial_types.point(
+                                    center_of_mass=serial_types.point.of(
                                         x=(center_of_mass := 0.5)
                                     ),
                                     inertia=0.1,
@@ -1529,7 +1535,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                                 serial_types.link.create(
                                     joint=serial_types.joint.revolute(),
                                     mass=(link_mass := 2.0),
-                                    center_of_mass=serial_types.point(x=0.5),
+                                    center_of_mass=serial_types.point.of(x=0.5),
                                     inertia=0.1,
                                 )
                             ],
@@ -1633,7 +1639,7 @@ class test_that_split_chain_reproduces_full_chain:
                                 moment=-wrenches.moment(),
                             )
                         ),
-                        tip_point=serial_types.point(
+                        tip_point=serial_types.point.of(
                             x=links[split_joint - 1].joint.origin.x,
                             y=links[split_joint - 1].joint.origin.y,
                         ),
@@ -1802,7 +1808,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
                         tip_wrench=stored,
-                        tip_point=serial_types.point(x=(tip_x := 0.6)),
+                        tip_point=serial_types.point.of(x=(tip_x := 0.6)),
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,
@@ -1825,7 +1831,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                         tip_wrench=create_serial.provider.stored_tip_wrench(
                             replacement
                         ),
-                        tip_point=serial_types.point(x=tip_x),
+                        tip_point=serial_types.point.of(x=tip_x),
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,
@@ -1908,8 +1914,8 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                     serial.resting_motion(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.motion.create(
-                    pose=serial_types.pose(x=0.3, y=0.6, angle=0.4),
-                    velocity=serial_types.velocity(x=0.2, angular=-0.5),
+                    pose=serial_types.pose.of(x=0.3, y=0.6, angle=0.4),
+                    velocity=serial_types.velocity.of(x=0.2, angular=-0.5),
                     accelerations=serial_types.acceleration_sequence.create(
                         x=np.full(horizon, 4.0),
                         y=np.full(horizon, -2.0),

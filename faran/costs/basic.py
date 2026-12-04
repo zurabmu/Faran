@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import (
     jaxtyped,
+    PlanarPoint,
     Array,
     DataType,
     StateBatch,
@@ -255,7 +256,7 @@ class NumPyGoalCost[StateBatchT](
 ):
     """Penalizes the squared distance of each position to a goal position."""
 
-    goal: tuple[float, float]
+    goal: PlanarPoint
     position_extractor: NumPyPositionExtractor[StateBatchT]
     weight: float
     terminal_weight: float
@@ -263,7 +264,7 @@ class NumPyGoalCost[StateBatchT](
     @staticmethod
     def create[S](
         *,
-        goal: tuple[float, float],
+        goal: PlanarPoint,
         position_extractor: NumPyPositionExtractor[S],
         weight: float,
         terminal_weight: float,
@@ -271,7 +272,7 @@ class NumPyGoalCost[StateBatchT](
         """Creates a goal cost implemented with NumPy.
 
         Args:
-            goal: The (x, y) position to reach.
+            goal: The position to reach.
             terminal_weight: Added to `weight` at the last time step of the horizon.
         """
         return NumPyGoalCost(
@@ -283,9 +284,8 @@ class NumPyGoalCost[StateBatchT](
 
     def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> NumPyCosts:
         positions = self.position_extractor(states)
-        goal_x, goal_y = self.goal
-        squared_distances = (positions.x() - goal_x) ** 2 + (
-            positions.y() - goal_y
+        squared_distances = (positions.x() - self.goal.x) ** 2 + (
+            positions.y() - self.goal.y
         ) ** 2
         weights = np.full(squared_distances.shape[0], self.weight)
         weights[-1] += self.terminal_weight

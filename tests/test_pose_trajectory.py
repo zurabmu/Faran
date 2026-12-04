@@ -2,6 +2,7 @@ from typing import Sequence
 
 from faran import (
     PlanarAmplitude,
+    PlanarPoint,
     PlanarPose,
     PlanarPoseReference,
     PlanarPoseTrajectory,
@@ -21,20 +22,24 @@ class test_that_velocities_and_accelerations_match_finite_differences_of_poses:
         return [
             (
                 trajectory.planar.pose.circle(
-                    center=(1.0, 2.0), radius=0.5, period=3.0, phase=0.4, angle=0.2
+                    center=PlanarPoint.of(x=1.0, y=2.0),
+                    radius=0.5,
+                    period=3.0,
+                    phase=0.4,
+                    angle=0.2,
                 ),
             ),
             (
                 trajectory.planar.pose.minimum_jerk(
-                    start=PlanarPose(x=0.0, y=1.0, angle=-0.5),
-                    end=PlanarPose(x=2.0, y=0.5, angle=1.0),
+                    start=PlanarPose.of(x=0.0, y=1.0, angle=-0.5),
+                    end=PlanarPose.of(x=2.0, y=0.5, angle=1.0),
                     duration=3.0,
                 ),
             ),
             (
                 trajectory.planar.pose.sinusoid(
-                    center=PlanarPose(x=1.0, y=0.0, angle=0.5),
-                    amplitude=PlanarAmplitude(x=0.2, y=0.1, angle=0.3),
+                    center=PlanarPose.of(x=1.0, y=0.0, angle=0.5),
+                    amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.3),
                     period=1.5,
                     phase=0.7,
                 ),
@@ -43,11 +48,11 @@ class test_that_velocities_and_accelerations_match_finite_differences_of_poses:
                 trajectory.planar.pose.sum(
                     [
                         trajectory.planar.pose.circle(
-                            center=(0.0, 0.0), radius=0.3, period=2.0
+                            center=PlanarPoint.of(x=0.0, y=0.0), radius=0.3, period=2.0
                         ),
                         trajectory.planar.pose.minimum_jerk(
-                            start=PlanarPose(x=0.0, y=0.0, angle=0.0),
-                            end=PlanarPose(x=1.0, y=0.0, angle=0.0),
+                            start=PlanarPose.of(x=0.0, y=0.0, angle=0.0),
+                            end=PlanarPose.of(x=1.0, y=0.0, angle=0.0),
                             duration=3.0,
                         ),
                     ]
@@ -84,7 +89,9 @@ class test_that_constant_trajectory_stays_at_its_pose:
     def cases(trajectory) -> Sequence[tuple]:
         return [
             (
-                trajectory.planar.pose.constant(PlanarPose(x=1.0, y=-2.0, angle=0.3)),
+                trajectory.planar.pose.constant(
+                    PlanarPose.of(x=1.0, y=-2.0, angle=0.3)
+                ),
                 times := np.array([0.0, 1.0, 5.0]),
             ),
         ]
@@ -112,7 +119,11 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
         return [
             (
                 trajectory.planar.pose.circle(
-                    center=(1.0, 2.0), radius=0.5, period=4.0, phase=0.0, angle=0.3
+                    center=PlanarPoint.of(x=1.0, y=2.0),
+                    radius=0.5,
+                    period=4.0,
+                    phase=0.0,
+                    angle=0.3,
                 ),
                 times := np.array([0.0, 1.0, 2.0, 3.0]),
                 expected_poses := np.array(
@@ -121,7 +132,10 @@ class test_that_circular_trajectory_passes_through_quarter_points_of_circle:
             ),
             (
                 trajectory.planar.pose.circle(
-                    center=(0.0, 0.0), radius=2.0, period=8.0, phase=np.pi / 2
+                    center=PlanarPoint.of(x=0.0, y=0.0),
+                    radius=2.0,
+                    period=8.0,
+                    phase=np.pi / 2,
                 ),
                 times := np.array([0.0, 2.0]),
                 expected_poses := np.array([[0.0, 2.0, 0.0], [-2.0, 0.0, 0.0]]),
@@ -148,8 +162,8 @@ class test_that_minimum_jerk_trajectory_rests_at_its_start_and_end_poses:
         return [
             (
                 trajectory.planar.pose.minimum_jerk(
-                    start=PlanarPose(x=0.0, y=1.0, angle=0.0),
-                    end=PlanarPose(x=2.0, y=0.0, angle=1.0),
+                    start=PlanarPose.of(x=0.0, y=1.0, angle=0.0),
+                    end=PlanarPose.of(x=2.0, y=0.0, angle=1.0),
                     start_time=1.0,
                     duration=2.0,
                 ),
@@ -196,8 +210,8 @@ class test_that_sinusoidal_trajectory_reaches_its_amplitude_at_quarter_periods:
         return [
             (
                 trajectory.planar.pose.sinusoid(
-                    center=PlanarPose(x=1.0, y=0.0, angle=0.5),
-                    amplitude=PlanarAmplitude(x=0.2, y=0.1, angle=0.3),
+                    center=PlanarPose.of(x=1.0, y=0.0, angle=0.5),
+                    amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.3),
                     period=2.0,
                     phase=0.0,
                 ),
@@ -235,10 +249,13 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
                 trajectory.planar.pose.sum(
                     [
                         trajectory.planar.pose.constant(
-                            PlanarPose(x=1.0, y=2.0, angle=0.3)
+                            PlanarPose.of(x=1.0, y=2.0, angle=0.3)
                         ),
                         trajectory.planar.pose.circle(
-                            center=(0.0, 0.0), radius=1.0, period=2 * np.pi, phase=0.0
+                            center=PlanarPoint.of(x=0.0, y=0.0),
+                            radius=1.0,
+                            period=2 * np.pi,
+                            phase=0.0,
                         ),
                     ]
                 ),

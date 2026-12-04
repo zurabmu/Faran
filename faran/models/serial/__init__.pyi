@@ -1,8 +1,3 @@
-from .common import (
-    SerialPose as SerialPose,
-    SerialPoint as SerialPoint,
-    SerialVelocity as SerialVelocity,
-)
 from .basic import (
     NumPySerialLink as NumPySerialLink,
     NumPySerialJoint as NumPySerialJoint,

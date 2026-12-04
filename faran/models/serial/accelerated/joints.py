@@ -1,6 +1,7 @@
 from typing import Final, Protocol
 from dataclasses import dataclass
 
+from faran.types import PlanarPose, PlanarPoint
 from faran.models.serial.accelerated.frames import (
     RolloutValues,
     Frame,
@@ -8,7 +9,6 @@ from faran.models.serial.accelerated.frames import (
     slid_along,
 )
 from faran.models.serial.accelerated.spatial import MotionSubspace, Wrench
-from faran.models.serial.common import SerialPose, SerialPoint
 
 import jax.numpy as jnp
 
@@ -17,7 +17,7 @@ NO_LIMITS: Final = (float("-inf"), float("inf"))
 
 class JaxSerialJoint(Protocol):
     @property
-    def origin(self) -> SerialPose:
+    def origin(self) -> PlanarPose:
         """Pose of the link relative to its parent's link frame when the joint position
         is zero."""
         ...
@@ -55,13 +55,13 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
     """Turns the link about its origin. The coordinate is the angle from the
     link's pose at joint position zero, counterclockwise, in radians."""
 
-    _origin: SerialPose
+    _origin: PlanarPose
     _effort_limits: tuple[float, float]
 
     @staticmethod
     def create(
         *,
-        origin: SerialPose = SerialPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "JaxSerialRevoluteJoint":
         """Creates a revolute joint.
@@ -74,7 +74,7 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
         return JaxSerialRevoluteJoint(_origin=origin, _effort_limits=effort_limits)
 
     @property
-    def origin(self) -> SerialPose:
+    def origin(self) -> PlanarPose:
         return self._origin
 
     @property
@@ -114,13 +114,13 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
     """Slides the link along its x axis. The coordinate is the distance from the
     link's pose at joint position zero, in meters."""
 
-    _origin: SerialPose
+    _origin: PlanarPose
     _effort_limits: tuple[float, float]
 
     @staticmethod
     def create(
         *,
-        origin: SerialPose = SerialPose(),
+        origin: PlanarPose = PlanarPose.origin(),
         effort_limits: tuple[float, float] = NO_LIMITS,
     ) -> "JaxSerialPrismaticJoint":
         """Creates a prismatic joint.
@@ -133,7 +133,7 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
         return JaxSerialPrismaticJoint(_origin=origin, _effort_limits=effort_limits)
 
     @property
-    def origin(self) -> SerialPose:
+    def origin(self) -> PlanarPose:
         return self._origin
 
     @property
@@ -170,7 +170,7 @@ class JaxSerialLink:
 
     joint: JaxSerialJoint
     mass: float
-    center_of_mass: SerialPoint
+    center_of_mass: PlanarPoint
     inertia: float
 
     @staticmethod
@@ -178,7 +178,7 @@ class JaxSerialLink:
         *,
         joint: JaxSerialJoint,
         mass: float,
-        center_of_mass: SerialPoint = SerialPoint(),
+        center_of_mass: PlanarPoint = PlanarPoint.origin(),
         inertia: float = 0.0,
     ) -> "JaxSerialLink":
         """Creates a link.

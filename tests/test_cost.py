@@ -2,6 +2,7 @@ from typing import Callable, Sequence
 from functools import partial
 
 from faran import (
+    PlanarPoint,
     Costs,
     CostFunction,
     Circles,
@@ -1776,7 +1777,7 @@ class test_that_goal_cost_increases_with_distance_to_goal:
         return [
             (
                 cost := costs.goal(
-                    goal=(x_g := 1.0, y_g := 2.0),
+                    goal=PlanarPoint.of(x=(x_g := 1.0), y=(y_g := 2.0)),
                     position_extractor=lambda states: types.positions(
                         x=states.array[:, 0, :], y=states.array[:, 1, :]
                     ),
@@ -1818,7 +1819,7 @@ class test_that_goal_cost_adds_terminal_weight_at_last_time_step:
     def cases(data, costs, types) -> Sequence[tuple]:
         def goal_cost(*, terminal_weight: float):
             return costs.goal(
-                goal=(0.0, 0.0),
+                goal=PlanarPoint.of(x=0.0, y=0.0),
                 position_extractor=lambda states: types.positions(
                     x=states.array[:, 0, :], y=states.array[:, 1, :]
                 ),

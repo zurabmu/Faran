@@ -66,6 +66,8 @@ from .types import (
     LongitudinalPositions as LongitudinalPositions,
     Normals as Normals,
     PlanarPose as PlanarPose,
+    PlanarPoint as PlanarPoint,
+    PlanarVelocity as PlanarVelocity,
     PlanarAmplitude as PlanarAmplitude,
     PlanarPoseComponents as PlanarPoseComponents,
     PlanarPoseReference as PlanarPoseReference,

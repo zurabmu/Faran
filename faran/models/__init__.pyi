@@ -59,9 +59,6 @@ from .unicycle import (
     JaxUnicycleObstacleModel as JaxUnicycleObstacleModel,
 )
 from .serial import (
-    SerialPose as SerialPose,
-    SerialPoint as SerialPoint,
-    SerialVelocity as SerialVelocity,
     NumPySerialLink as NumPySerialLink,
     NumPySerialJoint as NumPySerialJoint,
     NumPySerialRevoluteJoint as NumPySerialRevoluteJoint,

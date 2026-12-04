@@ -5,6 +5,11 @@ from .array import (
     jaxtyped as jaxtyped,
 )
 from .device import Device as Device, place as place
+from .planar import (
+    PlanarPose as PlanarPose,
+    PlanarPoint as PlanarPoint,
+    PlanarVelocity as PlanarVelocity,
+)
 from .pytrees import (
     pytree as pytree,
     UntracedStateError as UntracedStateError,
@@ -146,7 +151,6 @@ from .paths import (
     JaxNormals as JaxNormals,
 )
 from .trajectories import (
-    PlanarPose as PlanarPose,
     PlanarAmplitude as PlanarAmplitude,
     PlanarPoseComponents as PlanarPoseComponents,
     PlanarPoseReference as PlanarPoseReference,

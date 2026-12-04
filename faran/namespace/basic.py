@@ -1,6 +1,9 @@
 from typing import Final, Any
 
 from faran.types import (
+    PlanarPoint,
+    PlanarVelocity,
+    PlanarPose,
     NumPyState,
     NumPyStateSequence,
     NumPyStateBatch,
@@ -78,9 +81,6 @@ from faran.models import (
     NumPySerialJoint,
     NumPySerialRevoluteJoint,
     NumPySerialPrismaticJoint,
-    SerialPose,
-    SerialPoint,
-    SerialVelocity,
 )
 from faran.costs import (
     NumPyPreference,
@@ -282,9 +282,9 @@ class types:
         type Poses = NumPySerialPoses
         type Link = NumPySerialLink
         type Joint = NumPySerialJoint
-        type Pose = SerialPose
-        type Point = SerialPoint
-        type Velocity = SerialVelocity
+        type Pose = PlanarPose
+        type Point = PlanarPoint
+        type Velocity = PlanarVelocity
 
         state: Final = NumPySerialState
         state_sequence: Final = NumPySerialStateSequence
@@ -294,9 +294,9 @@ class types:
         motion: Final = NumPySerialMotion
         acceleration_sequence: Final = NumPySerialAccelerationSequence
         link: Final = NumPySerialLink
-        pose: Final = SerialPose
-        point: Final = SerialPoint
-        velocity: Final = SerialVelocity
+        pose: Final = PlanarPose
+        point: Final = PlanarPoint
+        velocity: Final = PlanarVelocity
 
         class joint:
             revolute: Final = NumPySerialRevoluteJoint.create
@@ -414,9 +414,9 @@ class classes:
         Joint: Final = NumPySerialJoint
         RevoluteJoint: Final = NumPySerialRevoluteJoint
         PrismaticJoint: Final = NumPySerialPrismaticJoint
-        Pose: Final = SerialPose
-        Point: Final = SerialPoint
-        Velocity: Final = SerialVelocity
+        Pose: Final = PlanarPose
+        Point: Final = PlanarPoint
+        Velocity: Final = PlanarVelocity
 
     class augmented:
         State: Final = NumPyAugmentedState

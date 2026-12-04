@@ -21,10 +21,11 @@ $$
 ///
 
 ```python
+from faran import PlanarPoint
 from faran.numpy import costs, extract
 
 goal = costs.goal(
-    goal=(10.0, 5.0),
+    goal=PlanarPoint.of(x=10.0, y=5.0),
     position_extractor=extract.planar.positions(),
     weight=0.6,
     terminal_weight=12.0,

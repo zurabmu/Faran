@@ -1,7 +1,6 @@
 from typing import NamedTuple
 
-from faran.types import Array
-from faran.models.serial.common import SerialPose
+from faran.types import Array, PlanarPose
 
 from jaxtyping import Float
 
@@ -47,7 +46,7 @@ def in_uniform_field(frame: Frame, *, acceleration: tuple[float, float]) -> Fram
     )
 
 
-def placed_at(frame: Frame, *, origin: SerialPose) -> Frame:
+def placed_at(frame: Frame, *, origin: PlanarPose) -> Frame:
     x, y, angle = origin
     offset = offset_by(frame, offset=(x, y))
 

@@ -5,14 +5,6 @@ from faran.types.array import Array, DataType
 from jaxtyping import Float
 
 
-class PlanarPose(NamedTuple):
-    """A planar pose, in m and rad. The angle is counterclockwise from the x axis."""
-
-    x: float
-    y: float
-    angle: float
-
-
 class PlanarAmplitude(NamedTuple):
     """The amplitudes of the x, y and angle components of a planar pose, in m and
     rad."""
@@ -20,6 +12,11 @@ class PlanarAmplitude(NamedTuple):
     x: float
     y: float
     angle: float
+
+    @staticmethod
+    def of(*, x: float, y: float, angle: float) -> "PlanarAmplitude":
+        """Creates the amplitudes of a planar pose."""
+        return PlanarAmplitude(x=x, y=y, angle=angle)
 
 
 class PlanarPoseComponents(Protocol):

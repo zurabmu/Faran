@@ -1,11 +1,10 @@
 from typing import Protocol
 from dataclasses import dataclass
 
-from faran.types import Array
+from faran.types import Array, PlanarPoint
 from faran.models.serial.basic.frames import MountFrames
 from faran.models.serial.basic.integration import NumPySerialIntegrationScheme
 from faran.models.serial.basic.joints import NumPySerialLink
-from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Float
 
@@ -24,7 +23,7 @@ class NumPySerialMount(Protocol):
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialChain:
     links: tuple[NumPySerialLink, ...]
-    tip_point: SerialPoint
+    tip_point: PlanarPoint
     gravity: float
 
     @property

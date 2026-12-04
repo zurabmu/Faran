@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    PlanarPoint,
     jaxtyped,
     pytree,
     Array,
@@ -12,7 +13,6 @@ from faran.types import (
     SerialWrenchSequence,
 )
 from faran.models.serial.accelerated.spatial import Wrench
-from faran.models.serial.common import SerialPoint
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -94,7 +94,7 @@ class JaxSerialTipWrench(Protocol):
     """A wrench on the last link, acting at a point given relative to the frame of the
     last link."""
 
-    point: SerialPoint
+    point: PlanarPoint
 
     def sequence(self, *, horizon: int) -> Wrench:
         """Returns the wrench applied to the last link at the point, with arrays of
@@ -105,7 +105,7 @@ class JaxSerialTipWrench(Protocol):
 class JaxSerialNoTipWrench(JaxSerialTipWrench):
     """No wrench on the last link."""
 
-    point = SerialPoint()
+    point = PlanarPoint.origin()
 
     def sequence(self, *, horizon: int) -> Wrench:
         zeros = jnp.zeros(horizon)
@@ -118,13 +118,13 @@ class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
     """A wrench on the last link, as a wrench provider gives it."""
 
     provider: SerialTipWrenchProvider[JaxSerialWrenchSequence]
-    point: SerialPoint
+    point: PlanarPoint
 
     @staticmethod
     def create(
         provider: SerialTipWrenchProvider[JaxSerialWrenchSequence],
         *,
-        point: SerialPoint,
+        point: PlanarPoint,
     ) -> "JaxSerialProvidedTipWrench":
         """Creates a wrench that acts on the last link.
 

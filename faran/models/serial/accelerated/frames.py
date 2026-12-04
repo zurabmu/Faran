@@ -1,7 +1,7 @@
 import math
 from typing import NamedTuple
 
-from faran.models.serial.common import SerialPose
+from faran.types import PlanarPose
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -60,7 +60,7 @@ def cos_and_sin(
     return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
 
 
-def placed_at(parent: Frame, *, origin: SerialPose) -> Frame:
+def placed_at(parent: Frame, *, origin: PlanarPose) -> Frame:
     x, y, angle = origin
     offset = offset_by(parent, offset=(x, y))
     cos, sin = math.cos(angle), math.sin(angle)

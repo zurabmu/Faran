@@ -6,7 +6,7 @@ import msgspec
 
 import numpy as np
 
-from faran import DynamicalModel, RolloutCollector
+from faran import DynamicalModel, PlanarPoint, RolloutCollector
 from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
 from faran_visualizer import (
     FrameProvider,
@@ -156,7 +156,7 @@ class Moving:
                     model=dynamics,
                     cost_function=costs.combined(
                         costs.goal(
-                            goal=(float(goal[0]), float(goal[1])),
+                            goal=PlanarPoint.of(goal),
                             position_extractor=extract.planar.positions(),
                             weight=NAVIGATION_CONFIG.goal_weight,
                             terminal_weight=NAVIGATION_CONFIG.terminal_weight,

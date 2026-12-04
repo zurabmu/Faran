@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
 from faran.types import (
+    PlanarVelocity,
+    PlanarPose,
     jaxtyped,
     Array,
     SerialMotionProvider,
@@ -11,10 +13,6 @@ from faran.models.serial.basic.frames import Frame, MountFrames, frame_of_compon
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
     Integration,
-)
-from faran.models.serial.common import (
-    SerialPose,
-    SerialVelocity,
 )
 
 from jaxtyping import Float
@@ -63,8 +61,8 @@ class NumPySerialMotion:
     @staticmethod
     def create(
         *,
-        pose: SerialPose = SerialPose(),
-        velocity: SerialVelocity = SerialVelocity(),
+        pose: PlanarPose = PlanarPose.origin(),
+        velocity: PlanarVelocity = PlanarVelocity.zero(),
         accelerations: NumPySerialAccelerationSequence,
     ) -> "NumPySerialMotion":
         """Creates a motion.
