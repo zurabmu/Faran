@@ -1,4 +1,3 @@
-import type { Bounds, Rendering } from "@engine";
 import { whenVisible } from "@/shared/dom/visibility";
 import { dropOnWater } from "@/water";
 import { type Destination, type MapLayout, tallMapLayout, wideMapLayout } from "@/docsmap/layout";
@@ -38,21 +37,6 @@ export class MapView {
         this.home = destinations.length;
         this.homePlacement = shape.labeling.placeHome(this.layout);
         this.session = new MapSession(this.layout);
-    }
-
-    /**
-     * The renderings of the planner's latest step, over the obstacles.
-     */
-    get renderings(): readonly Rendering[] {
-        const { background, frame } = this.session;
-        return [...background, ...frame.renderings];
-    }
-
-    /**
-     * The whole map, in field units.
-     */
-    get bounds(): Bounds {
-        return { left: 0, right: this.layout.width, bottom: 0, top: this.layout.height };
     }
 
     /** On touch, the first tap aims and the second follows the link. */

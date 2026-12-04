@@ -1,16 +1,23 @@
 import asyncio
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
 from tempfile import mkdtemp
 
 import anyio
 
-from faran_visualizer import FrameStream, SimulationVisualizer, frames
+from faran_visualizer import (
+    CanvasRenderer,
+    FrameStream,
+    SimulationVisualizer,
+    connection,
+    engine,
+    frames,
+)
 
 from .config import NAVIGATION_CONFIG
-from .forwarding import EncodedSink, ForwardingRenderer
 from .navigation import Frame, Navigation
-from .theme import dusk
+from .theme import transparent_dusk
 from .threads import threadless
 from .timing import paced
 
@@ -29,13 +36,28 @@ class DocsMap:
         units."""
         return DocsMap(navigation=Navigation.from_layout(layout_json))
 
-    async def run(self, sink: EncodedSink) -> None:
+    @staticmethod
+    def viewer(*, engine_url: str) -> str:
+        """Returns the viewer of the visualization that `run` sends, as an HTML page that
+        loads the canvas engine from `engine_url`."""
+        return CanvasRenderer.live(
+            title="Docs map",
+            engine=engine.linked(url=engine_url),
+            controls=False,
+            smoothing=True,
+            legend=False,
+        )
+
+    async def run(
+        self, *, send: Callable[[str], None], planned: Callable[[float], None]
+    ) -> None:
         """Visualizes the navigation until cancelled, passing the encoded visualization
-        to `sink`."""
+        to `send`. After each planner step, `planned` receives how long the step took,
+        in milliseconds."""
         visualize = SimulationVisualizer.create(
             output_directory=mkdtemp(prefix="docs-map-"),
-            theme=dusk,
-            renderer=ForwardingRenderer(sink=sink),
+            theme=transparent_dusk,
+            renderer=CanvasRenderer(connection=connection.forwarding(send=send)),
             view=True,
         )
         with threadless():
@@ -47,7 +69,7 @@ class DocsMap:
                         key="docs-map",
                     )
                 )
-                await self.write_steps()
+                await self.write_steps(planned=planned)
 
     def aim(self, place: int) -> None:
         """Starts moving towards the place with the given index, one step at a time."""
@@ -58,12 +80,15 @@ class DocsMap:
         """Moves the unicycle to the place with the given index at once."""
         self.stream.write(self.navigation.arrive_instantly(place))
 
-    async def write_steps(self) -> None:
-        self.stream.write(self.navigation.resting_frame())
+    async def write_steps(self, *, planned: Callable[[float], None]) -> None:
+        self.stream.write(self.navigation.frame())
         while True:
             await self.wait_until_changing()
             async with paced(interval=NAVIGATION_CONFIG.step_interval):
-                self.stream.write(self.navigation.advance())
+                step = self.navigation.advance()
+                self.stream.write(step.frame)
+                if step.planned:
+                    planned(step.planning_milliseconds)
 
     async def wait_until_changing(self) -> None:
         while not self.navigation.is_changing:
