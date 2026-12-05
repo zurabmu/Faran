@@ -129,6 +129,10 @@
   border: none;
 }
 
+.md-typeset faran-docs-map {
+  display: block;
+}
+
 .md-typeset .faran-docs-map > p {
   color: var(--faran-text-muted);
   font-size: 0.74rem;
@@ -140,7 +144,7 @@
   }
 }
 
-@media screen and (max-width: 59.984375em) {
+@media screen and (max-width: 76.234375em) {
   .md-typeset faran-gallery > section {
     grid-template-columns: minmax(0, 1fr);
   }

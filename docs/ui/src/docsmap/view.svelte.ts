@@ -7,13 +7,14 @@ import { MapSession } from "@/docsmap/session.svelte";
 
 interface MapShape {
     readonly tall: boolean;
-    readonly layout: (count: number) => MapLayout;
+    readonly layout: (count: number, pixelWidth: number) => MapLayout;
     readonly labeling: Labeling;
 }
 
+const WIDE_MAP_MIN_PIXELS = 790;
+const TALL_UNIT_PIXELS = 50;
 const WIDE: MapShape = { tall: false, layout: wideMapLayout, labeling: labelsAround };
-const TALL: MapShape = { tall: true, layout: tallMapLayout, labeling: labelsBeside };
-const NARROW_SCREEN = "screen and (max-width: 44.984375em)";
+const TALL: MapShape = { tall: true, layout: (count, pixelWidth) => tallMapLayout(count, { width: pixelWidth / TALL_UNIT_PIXELS }), labeling: labelsBeside };
 const HOME_DROP_STRENGTH = 0.8;
 const START_MARGIN = "200px";
 
@@ -29,10 +30,10 @@ export class MapView {
     readonly session: MapSession;
     readonly homePress = new PressAnimation();
 
-    constructor(destinations: readonly Destination[]) {
-        const shape = matchMedia(NARROW_SCREEN).matches ? TALL : WIDE;
+    constructor({ destinations, pixelWidth }: { destinations: readonly Destination[]; pixelWidth: number }) {
+        const shape = pixelWidth >= WIDE_MAP_MIN_PIXELS ? WIDE : TALL;
         this.tall = shape.tall;
-        this.layout = shape.layout(destinations.length);
+        this.layout = shape.layout(destinations.length, pixelWidth);
         this.markers = markersOf({ destinations, layout: this.layout, labeling: shape.labeling });
         this.home = destinations.length;
         this.homePlacement = shape.labeling.placeHome(this.layout);

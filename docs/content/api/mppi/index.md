@@ -18,7 +18,10 @@ Given a dynamical model $f$, cost function $\mathbf{J}$, sampling distribution $
 /// equation | equation-mppi-weights
 
 $$
-w_m = \frac{1}{\eta} \exp\!\left(-\frac{1}{\lambda}(\mathbf{J}_m - \mathbf{J}_{\min})\right), \quad \eta = \sum_{m=1}^{M} \exp\!\left(-\frac{1}{\lambda}(\mathbf{J}_m - \mathbf{J}_{\min})\right)
+\begin{aligned}
+w_m &= \frac{1}{\eta} \exp\!\left(-\frac{1}{\lambda}(\mathbf{J}_m - \mathbf{J}_{\min})\right), \\
+\eta &= \sum_{m=1}^{M} \exp\!\left(-\frac{1}{\lambda}(\mathbf{J}_m - \mathbf{J}_{\min})\right)
+\end{aligned}
 $$
 
 - $w_m$ is the importance weight of rollout $m$.

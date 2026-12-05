@@ -285,7 +285,7 @@
 
 .md-typeset ol.faran-features__lane {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -362,7 +362,7 @@
   margin-top: 0;
 }
 
-@media screen and (min-width: 60em) {
+@media screen and (min-width: 76.25em) {
   .md-typeset .faran-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

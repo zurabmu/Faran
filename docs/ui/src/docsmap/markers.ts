@@ -1,8 +1,8 @@
 import type { Point } from "@/geometry";
 import type { Destination, MapLayout } from "@/docsmap/layout";
 
-const END_ALIGNED_FROM = 0.8;
 const LABEL_GAP = 0.6;
+const ROW_LABEL_GAP = 0.3;
 
 /**
  * Where a marker sits on the map, as CSS percentages of the map's size.
@@ -18,7 +18,6 @@ export interface Placement {
     readonly room: string;
     readonly indent: string;
     readonly upper: boolean;
-    readonly endAligned: boolean;
 }
 
 export interface Marker extends Placement {
@@ -31,15 +30,15 @@ export interface Labeling {
     placeHome(layout: MapLayout): Placement;
 }
 
-/** Labels below the upper places and above the lower ones. */
+/**
+ * Labels below the upper places and above the lower ones, each reaching up to the next place in its row.
+ */
 export const labelsAround: Labeling = {
     place(layout, point) {
-        const endAligned = point[0] > layout.width * END_ALIGNED_FROM;
-        const room = endAligned ? point[0] : layout.width - point[0];
-        return { position: positionOf(layout, point), room: percent(room, layout.width), indent: "0%", upper: point[1] < layout.height / 2, endAligned };
+        return { position: positionOf(layout, point), room: percent(roomInRowOf(layout, point), layout.width), indent: "0%", upper: point[1] < layout.height / 2 };
     },
     placeHome(layout) {
-        return { position: positionOf(layout, [layout.start.x, layout.start.y]), room: "100%", indent: "0%", upper: true, endAligned: false };
+        return { position: positionOf(layout, [layout.start.x, layout.start.y]), room: "100%", indent: "0%", upper: true };
     },
 };
 
@@ -67,8 +66,12 @@ function besidePlacement(layout: MapLayout, point: Point): Placement {
         room: percent(layout.width - point[0], layout.width),
         indent: percent(labelX - point[0], layout.width),
         upper: true,
-        endAligned: false,
     };
+}
+
+function roomInRowOf(layout: MapLayout, [x, y]: Point): number {
+    const nextInRow = layout.places.filter(([otherX, otherY]) => otherY === y && otherX > x).map(([otherX]) => otherX);
+    return Math.min(layout.width, ...nextInRow) - x - ROW_LABEL_GAP;
 }
 
 function labelColumnOf(layout: MapLayout): number {
