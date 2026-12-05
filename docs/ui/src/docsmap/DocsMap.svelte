@@ -5,7 +5,8 @@
     import { destinationsOf } from "@/docsmap/destinations";
     import { MapView } from "@/docsmap/view.svelte";
 
-    const view = new MapView(destinationsOf($host()));
+    const element = $host();
+    const view = new MapView({ destinations: destinationsOf(element), pixelWidth: element.clientWidth });
     const { layout, session, homePress } = view;
 
     $effect(() => () => view.stop());
@@ -40,12 +41,11 @@
         <span class="title">Home</span>
         <span class="description">You are here</span>
     </button>
-    {#each view.markers as { destination, index, position, room, indent, upper, endAligned } (destination.href)}
+    {#each view.markers as { destination, index, position, room, indent, upper } (destination.href)}
         <a
             class="destination"
             class:aimed={session.aimedAt === index}
             class:upper
-            class:end={endAligned}
             href={destination.href}
             style:left={position.left}
             style:top={position.top}
@@ -109,16 +109,6 @@
 
     .destination:not(.upper) {
         transform: translate(-0.35rem, calc(-100% + 0.35rem));
-    }
-
-    .destination.end {
-        justify-items: end;
-        text-align: right;
-        transform: translate(calc(-100% + 0.35rem), -0.35rem);
-    }
-
-    .destination.end:not(.upper) {
-        transform: translate(calc(-100% + 0.35rem), calc(-100% + 0.35rem));
     }
 
     .map:not(.tall) .home {

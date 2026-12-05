@@ -38,22 +38,21 @@ export interface MapLayout {
 }
 
 const WIDE = {
-    width: 12,
-    height: 4.4,
+    width: 13.4,
+    height: 5.4,
     firstX: 3.4,
     lastX: 11,
     upperY: 0.9,
-    lowerY: 3.5,
-    obstacleAfterUpperY: 2.45,
-    obstacleAfterLowerY: 1.95,
+    lowerY: 4.5,
+    obstacleAfterUpperY: 2.95,
+    obstacleAfterLowerY: 2.45,
 };
 const WIDE_START: Pose = { x: 0.7, y: WIDE.height / 2, heading: 0 };
 const WIDE_OBSTACLE_AHEAD_OF_START: Circle = { center: [2.1, WIDE.height / 2], radius: 0.5 };
 
 const TALL = {
-    width: 6,
     firstY: 2.9,
-    spacing: 1.8,
+    spacing: 2.3,
     leftX: 0.6,
     rightX: 2,
     bottomMargin: 1.4,
@@ -77,15 +76,18 @@ export function wideMapLayout(count: number): MapLayout {
     return { width: WIDE.width, height: WIDE.height, places, obstacles: [WIDE_OBSTACLE_AHEAD_OF_START, ...obstacles], start: WIDE_START };
 }
 
-/** Like `wideMapLayout`, but top to bottom in two columns. */
-export function tallMapLayout(count: number): MapLayout {
+/**
+ * Lays out the destinations from top to bottom, for a map too narrow for `wideMapLayout`. The
+ * field is `width` units wide.
+ */
+export function tallMapLayout(count: number, { width }: { width: number }): MapLayout {
     const places = Array.from({ length: count }, (_, index): Point => [isFirstOfPair(index) ? TALL.leftX : TALL.rightX, TALL.firstY + TALL.spacing * index]);
     const obstacles = neighbors(places).map(([upper, lower], index): Circle => ({
         center: [(upper[0] + lower[0]) / 2 + (isFirstOfPair(index) ? TALL.obstacleShift : -TALL.obstacleShift), (upper[1] + lower[1]) / 2],
         radius: OBSTACLE_BETWEEN_RADIUS,
     }));
     const height = TALL.firstY + TALL.spacing * Math.max(0, count - 1) + TALL.bottomMargin;
-    return { width: TALL.width, height, places, obstacles: [TALL_OBSTACLE_AHEAD_OF_START, ...obstacles], start: TALL_START };
+    return { width, height, places, obstacles: [TALL_OBSTACLE_AHEAD_OF_START, ...obstacles], start: TALL_START };
 }
 
 function wideX(index: number, count: number): number {

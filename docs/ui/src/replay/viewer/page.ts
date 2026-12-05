@@ -1,4 +1,5 @@
 const VISUALIZATION_PARAMETER = "visualization";
+const NARROW_PAGE = window.matchMedia("(max-width: 560px)");
 
 /**
  * The path of the `.rrd` file that the address of the replay page asks for, relative to the
@@ -27,3 +28,19 @@ export async function fetchRerunData(visualization: string): Promise<Uint8Array>
     if (!response.ok) throw new Error(`Expected the replay ${visualization} to load, but the server answered ${response.status}.`);
     return new Uint8Array(await response.arrayBuffer());
 }
+
+/**
+ * Whether the replay page is too narrow to show the views of a replay side by side.
+ */
+export const pageWidth = {
+    isNarrow(): boolean {
+        return NARROW_PAGE.matches;
+    },
+
+    /**
+     * Calls `onChange` whenever the page becomes narrow or stops being narrow.
+     */
+    onChange(onChange: () => void): void {
+        NARROW_PAGE.addEventListener("change", onChange);
+    },
+};

@@ -253,9 +253,13 @@
 
 .md-sidebar--secondary .md-nav__link .md-ellipsis {
   overflow: visible;
-  overflow-wrap: anywhere;
   text-overflow: clip;
   white-space: normal;
+}
+
+.md-sidebar--secondary .md-nav__link .md-ellipsis,
+.md-sidebar--secondary .md-nav__link .md-ellipsis .md-typeset {
+  overflow-wrap: anywhere;
 }
 
 .md-typeset {

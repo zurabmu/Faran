@@ -1,6 +1,7 @@
 import type { BlueprintJson, WebViewer } from "@rerun-io/web-viewer";
 import type { ReplayPage, ReplayReport } from "@/replay/messages";
 import { type ReplayClock, readClock, TIME_TIMELINE } from "@/replay/viewer/clock";
+import { stackedLayout } from "@/replay/viewer/layout";
 import { activeRecording, loadedState, withTimePanel } from "@/replay/viewer/rerun";
 
 /**
@@ -16,18 +17,20 @@ export class ReplaySession implements ReplayPage {
     private constructor(
         private readonly viewer: WebViewer,
         private readonly layout: BlueprintJson,
+        private readonly isNarrow: () => boolean,
         clock: ReplayClock,
     ) {
         this.#clock = clock;
     }
 
     /**
-     * Waits until the viewer has loaded its recording and remembers the recording's layout.
+     * Waits until the viewer has loaded its recording and remembers the recording's layout. The
+     * layout is stacked whenever `isNarrow` returns true.
      */
-    static async open(viewer: WebViewer): Promise<ReplaySession> {
+    static async open({ viewer, isNarrow }: { viewer: WebViewer; isNarrow: () => boolean }): Promise<ReplaySession> {
         const state = await loadedState(viewer);
         const { blueprint } = await viewer.getBlueprint({ kind: "recording" });
-        return new ReplaySession(viewer, blueprint, readClock(activeRecording(state)));
+        return new ReplaySession(viewer, blueprint, isNarrow, readClock(activeRecording(state)));
     }
 
     /**
@@ -71,7 +74,8 @@ export class ReplaySession implements ReplayPage {
     }
 
     async resetLayout(): Promise<void> {
-        await this.viewer.setBlueprint(withTimePanel(this.layout, this.#speed), { kind: "recording" });
+        const layout = this.isNarrow() ? stackedLayout(this.layout) : this.layout;
+        await this.viewer.setBlueprint(withTimePanel(layout, this.#speed), { kind: "recording" });
     }
 
     async #playFrom(step: number): Promise<void> {
