@@ -14,7 +14,7 @@ from faran_visualizer.visualization import (
 
 import rerun as rr
 
-MAXIMUM_COLUMNS: Final = 3
+MAXIMUM_COLUMNS: Final = 2
 CELL_WIDTH: Final = 4.0
 CELL_HEIGHT: Final = 1.5
 SAMPLE_LENGTH: Final = 2.0
