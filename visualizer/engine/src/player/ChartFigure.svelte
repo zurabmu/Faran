@@ -61,7 +61,7 @@
 
     .chart :global(.u-over) {
         cursor: pointer;
-        touch-action: none;
+        touch-action: pan-y;
     }
 
     .chart :global(.u-cursor-x) {

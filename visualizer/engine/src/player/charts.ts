@@ -39,6 +39,7 @@ export class ChartPlot {
     readonly #stopWatchingSize: () => void;
     #steps: readonly number[] = [];
     #index = 0;
+    #press: PointerEvent | undefined = undefined;
 
     constructor({ container, chart, theme, watchSize, pointer }: { container: HTMLElement; chart: Chart; theme: ChartTheme; watchSize: SizeWatcher; pointer: ChartPointer }) {
         this.#container = container;
@@ -105,22 +106,42 @@ export class ChartPlot {
     }
 
     #seekOnPress(pointer: ChartPointer): void {
-        this.#plot.over.addEventListener("pointerdown", (event) => this.#startSeeking(event, pointer));
-        this.#plot.over.addEventListener("pointermove", (event) => this.#seekWhileDragging(event, pointer));
+        const over = this.#plot.over;
+        over.addEventListener("pointerdown", (event) => this.#startSeeking(event, pointer));
+        over.addEventListener("pointermove", (event) => this.#seekWhileDragging(event, pointer));
+        over.addEventListener("pointerup", (event) => this.#stopSeeking(event, pointer));
+        over.addEventListener("pointercancel", (event) => this.#endPress(event, pointer));
     }
 
     #startSeeking(event: PointerEvent, pointer: ChartPointer): void {
         this.#plot.over.setPointerCapture(event.pointerId);
-        this.#seekAt(event, pointer);
+        this.#press = event;
+        // NOTE: A touch may still turn into a scroll, so it seeks only once it drags sideways or lifts.
+        if (!isTouch(event)) this.#seekAt(event, pointer);
     }
 
     #seekWhileDragging(event: PointerEvent, pointer: ChartPointer): void {
-        const isDragging = this.#plot.over.hasPointerCapture(event.pointerId);
+        const press = this.#press;
+        const isPressed = press !== undefined && this.#plot.over.hasPointerCapture(event.pointerId);
+        const isDragging = isPressed && (!isTouch(event) || movesSideways({ from: press, to: event }));
         if (isDragging) this.#seekAt(event, pointer);
     }
 
+    #stopSeeking(event: PointerEvent, pointer: ChartPointer): void {
+        if (isTouch(event)) this.#seekAt(event, pointer);
+        this.#endPress(event, pointer);
+    }
+
+    #endPress(event: PointerEvent, pointer: ChartPointer): void {
+        this.#press = undefined;
+        if (isTouch(event)) pointer.leave();
+    }
+
     #seekAt(event: PointerEvent, pointer: ChartPointer): void {
-        pointer.seek(nearestIndex(this.#steps, this.#plot.posToVal(event.offsetX, "x")));
+        const index = nearestIndex(this.#steps, this.#plot.posToVal(event.offsetX, "x"));
+        pointer.seek(index);
+        // NOTE: The plot shows the samples under a mouse only, so a touch shows them here.
+        if (isTouch(event)) pointer.hover(index);
     }
 }
 
@@ -224,4 +245,12 @@ function strokeLine(
     context.lineTo(...to);
     context.stroke();
     context.restore();
+}
+
+function isTouch(event: PointerEvent): boolean {
+    return event.pointerType === "touch";
+}
+
+function movesSideways({ from, to }: { from: PointerEvent; to: PointerEvent }): boolean {
+    return Math.abs(to.clientX - from.clientX) > Math.abs(to.clientY - from.clientY);
 }

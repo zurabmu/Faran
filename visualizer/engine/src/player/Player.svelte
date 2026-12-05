@@ -87,7 +87,7 @@
     @container faran-player (max-width: 40rem) {
         .layout {
             grid-template-columns: minmax(0, 1fr);
-            grid-template-rows: minmax(14rem, 1fr) auto minmax(0, 8.5rem);
+            grid-template-rows: minmax(14rem, 1fr) auto fit-content(45%);
         }
     }
 </style>
