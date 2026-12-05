@@ -29,13 +29,57 @@ class JaxHeadingExtractor[StateBatchT](Protocol):
         ...
 
 
-class JaxPlanarFrameExtractor[StateBatchT](Protocol):
-    def poses(self, states: StateBatchT, /) -> Float[JaxArray, "T 3 M"]:
-        """Extracts the poses [x, y, angle] of a planar frame from a batch of states, in
-        m and rad."""
+class JaxPlanarFramePoses(Protocol):
+    @property
+    def x_array(self) -> Float[JaxArray, "T M"]:
+        """The x positions, in m."""
         ...
 
-    def velocities(self, states: StateBatchT, /) -> Float[JaxArray, "T 3 M"]:
-        """Extracts the velocities [x, y, angular] of a planar frame from a batch of
-        states, in m/s and rad/s."""
+    @property
+    def y_array(self) -> Float[JaxArray, "T M"]:
+        """The y positions, in m."""
+        ...
+
+    @property
+    def angle_array(self) -> Float[JaxArray, "T M"]:
+        """The angles, counterclockwise from the x axis, in rad."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the poses."""
+        ...
+
+
+class JaxPlanarFrameVelocities(Protocol):
+    @property
+    def x_array(self) -> Float[JaxArray, "T M"]:
+        """The x velocities, in m/s."""
+        ...
+
+    @property
+    def y_array(self) -> Float[JaxArray, "T M"]:
+        """The y velocities, in m/s."""
+        ...
+
+    @property
+    def angular_array(self) -> Float[JaxArray, "T M"]:
+        """The angular velocities, counterclockwise, in rad/s."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the velocities."""
+        ...
+
+
+class JaxPlanarFrameExtractor[StateBatchT](Protocol):
+    def poses(self, states: StateBatchT, /) -> JaxPlanarFramePoses:
+        """Extracts the poses of a planar frame from a batch of states. The poses must
+        be a pytree."""
+        ...
+
+    def velocities(self, states: StateBatchT, /) -> JaxPlanarFrameVelocities:
+        """Extracts the velocities of a planar frame from a batch of states. The
+        velocities must be a pytree."""
         ...

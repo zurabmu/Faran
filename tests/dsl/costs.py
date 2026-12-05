@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from faran import types
 
 from jaxtyping import Float
@@ -8,8 +10,51 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
+    from faran import pytree
     from jaxtyping import Array as JaxArray
     import jax.numpy as jnp
+
+    @pytree
+    @dataclass(frozen=True)
+    class JaxFramePoses:
+        array: 'Float[JaxArray, "T 3 M"]'
+
+        @property
+        def x_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 0]
+
+        @property
+        def y_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 1]
+
+        @property
+        def angle_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 2]
+
+        @property
+        def horizon(self) -> int:
+            return self.array.shape[0]
+
+    @pytree
+    @dataclass(frozen=True)
+    class JaxFrameVelocities:
+        array: 'Float[JaxArray, "T 3 M"]'
+
+        @property
+        def x_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 0]
+
+        @property
+        def y_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 1]
+
+        @property
+        def angular_array(self) -> 'Float[JaxArray, "T M"]':
+            return self.array[:, 2]
+
+        @property
+        def horizon(self) -> int:
+            return self.array.shape[0]
 
 
 type NumPyControlInputBatch = types.numpy.ControlInputBatch
@@ -23,20 +68,56 @@ type JaxCosts = types.jax.Costs
 type JaxCostFunction = types.jax.CostFunction
 
 
-class NumPyStateFrame:
-    def poses(self, states: NumPyStateBatch, /) -> Float[Array, "T 3 M"]:
-        return np.asarray(states)[:, :3]
+@dataclass(frozen=True)
+class NumPyFramePoses:
+    array: Float[Array, "T 3 M"]
 
-    def velocities(self, states: NumPyStateBatch, /) -> Float[Array, "T 3 M"]:
-        return np.asarray(states)[:, 3:6]
+    def x(self) -> Float[Array, "T M"]:
+        return self.array[:, 0]
+
+    def y(self) -> Float[Array, "T M"]:
+        return self.array[:, 1]
+
+    def angle(self) -> Float[Array, "T M"]:
+        return self.array[:, 2]
+
+    @property
+    def horizon(self) -> int:
+        return self.array.shape[0]
+
+
+@dataclass(frozen=True)
+class NumPyFrameVelocities:
+    array: Float[Array, "T 3 M"]
+
+    def x(self) -> Float[Array, "T M"]:
+        return self.array[:, 0]
+
+    def y(self) -> Float[Array, "T M"]:
+        return self.array[:, 1]
+
+    def angular(self) -> Float[Array, "T M"]:
+        return self.array[:, 2]
+
+    @property
+    def horizon(self) -> int:
+        return self.array.shape[0]
+
+
+class NumPyStateFrame:
+    def poses(self, states: NumPyStateBatch, /) -> NumPyFramePoses:
+        return NumPyFramePoses(np.asarray(states)[:, :3])
+
+    def velocities(self, states: NumPyStateBatch, /) -> NumPyFrameVelocities:
+        return NumPyFrameVelocities(np.asarray(states)[:, 3:6])
 
 
 class JaxStateFrame:
-    def poses(self, states: JaxStateBatch, /) -> 'Float[JaxArray, "T 3 M"]':
-        return states.array[:, :3]
+    def poses(self, states: JaxStateBatch, /) -> "JaxFramePoses":
+        return JaxFramePoses(states.array[:, :3])
 
-    def velocities(self, states: JaxStateBatch, /) -> 'Float[JaxArray, "T 3 M"]':
-        return states.array[:, 3:6]
+    def velocities(self, states: JaxStateBatch, /) -> "JaxFrameVelocities":
+        return JaxFrameVelocities(states.array[:, 3:6])
 
 
 class numpy:

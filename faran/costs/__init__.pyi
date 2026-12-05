@@ -19,9 +19,9 @@ from .accelerated import (
     JaxGoalCost as JaxGoalCost,
 )
 from .pose import (
-    NumPyStoredPoseReference as NumPyStoredPoseReference,
+    NumPyExternalPoseReference as NumPyExternalPoseReference,
     NumPyPoseTrackingCost as NumPyPoseTrackingCost,
-    JaxStoredPoseReference as JaxStoredPoseReference,
+    JaxExternalPoseReference as JaxExternalPoseReference,
     JaxPoseTrackingCost as JaxPoseTrackingCost,
 )
 from .combined import (

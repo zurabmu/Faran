@@ -2,9 +2,9 @@ from dataclasses import dataclass
 
 from faran.types import JaxPlanarFrameExtractor, PlanarPoint
 from faran.models.serial.accelerated.model import JaxSerialModel
+from faran.models.serial.accelerated.pose import JaxSerialPoses
+from faran.models.serial.accelerated.velocity import JaxSerialVelocities
 from faran.models.serial.accelerated.states import JaxSerialStateBatch
-
-from jaxtyping import Array as JaxArray, Float
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -32,8 +32,8 @@ class JaxSerialFrameExtractor(JaxPlanarFrameExtractor[JaxSerialStateBatch]):
         """
         return JaxSerialFrameExtractor(model=model, link=link, point=point)
 
-    def poses(self, states: JaxSerialStateBatch, /) -> Float[JaxArray, "T 3 M"]:
-        return self.model.pose(states, link=self.link, point=self.point).array
+    def poses(self, states: JaxSerialStateBatch, /) -> JaxSerialPoses:
+        return self.model.pose(states, link=self.link, point=self.point)
 
-    def velocities(self, states: JaxSerialStateBatch, /) -> Float[JaxArray, "T 3 M"]:
-        return self.model.velocity(states, link=self.link, point=self.point).array
+    def velocities(self, states: JaxSerialStateBatch, /) -> JaxSerialVelocities:
+        return self.model.velocity(states, link=self.link, point=self.point)

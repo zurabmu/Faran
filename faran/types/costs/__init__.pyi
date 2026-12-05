@@ -6,7 +6,9 @@ from .common import (
     ContouringCost as ContouringCost,
     LagCost as LagCost,
     PoseReferenceProvider as PoseReferenceProvider,
-    StoredPoseReference as StoredPoseReference,
+    ExternalPoseReference as ExternalPoseReference,
+    PositionErrorWeights as PositionErrorWeights,
+    PoseComponentWeights as PoseComponentWeights,
 )
 from .basic import (
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,
@@ -14,6 +16,8 @@ from .basic import (
     NumPyPositionExtractor as NumPyPositionExtractor,
     NumPyHeadingExtractor as NumPyHeadingExtractor,
     NumPyPlanarFrameExtractor as NumPyPlanarFrameExtractor,
+    NumPyPlanarFramePoses as NumPyPlanarFramePoses,
+    NumPyPlanarFrameVelocities as NumPyPlanarFrameVelocities,
 )
 from .accelerated import (
     JaxPathParameterExtractor as JaxPathParameterExtractor,
@@ -21,6 +25,8 @@ from .accelerated import (
     JaxPositionExtractor as JaxPositionExtractor,
     JaxHeadingExtractor as JaxHeadingExtractor,
     JaxPlanarFrameExtractor as JaxPlanarFrameExtractor,
+    JaxPlanarFramePoses as JaxPlanarFramePoses,
+    JaxPlanarFrameVelocities as JaxPlanarFrameVelocities,
 )
 from .combined import (
     CostSumFunction as CostSumFunction,

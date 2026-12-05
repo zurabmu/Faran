@@ -134,24 +134,24 @@ $$
 
 ///
 
-The reference is read from a provider in every planner step. A stored reference is replaced between planner steps, so the planner tracks a moving reference without recompiling:
+The reference is read from a provider in every planner step:
 
 ```python
 import numpy as np
-from faran import PlanarPoint
+from faran import PlanarPoint, PoseComponentWeights, PositionErrorWeights
 from faran.numpy import costs, extract, trajectory
 
 circle = trajectory.planar.pose.circle(
     center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
 )
 horizon_times = time_step_size * np.arange(1, horizon + 1)
-reference = costs.tracking.reference.stored(circle.query(horizon_times))
+reference = costs.tracking.reference.external(circle.query(horizon_times))
 cost = costs.tracking.pose(
     reference=reference,
     frame=extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0)),
     time_step_size=time_step_size,
-    position_weights=(2000.0, 2000.0),
-    velocity_weights=(20.0, 20.0, 0.0),
+    position_weights=PositionErrorWeights.of(along=2000.0, across=2000.0),
+    velocity_weights=PoseComponentWeights.of(x=20.0, y=20.0),
 )
 
 for step in range(step_count):

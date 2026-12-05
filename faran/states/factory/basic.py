@@ -25,6 +25,4 @@ class extract:
         sampled_obstacle_headings: Final = NumPySampledPlanarObstacleHeadingExtractor
 
     class serial:
-        """Extractors for the states of serial chains."""
-
         frame: Final = NumPySerialFrameExtractor.create

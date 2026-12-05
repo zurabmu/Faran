@@ -1,8 +1,8 @@
 from .basic import (
-    NumPyStoredPoseReference as NumPyStoredPoseReference,
+    NumPyExternalPoseReference as NumPyExternalPoseReference,
     NumPyPoseTrackingCost as NumPyPoseTrackingCost,
 )
 from .accelerated import (
-    JaxStoredPoseReference as JaxStoredPoseReference,
+    JaxExternalPoseReference as JaxExternalPoseReference,
     JaxPoseTrackingCost as JaxPoseTrackingCost,
 )

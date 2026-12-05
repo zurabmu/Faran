@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 
-from faran.types import Array, NumPyPlanarFrameExtractor, PlanarPoint
+from faran.types import NumPyPlanarFrameExtractor, PlanarPoint
 from faran.models.serial.basic.model import NumPySerialModel
+from faran.models.serial.basic.pose import NumPySerialPoses
+from faran.models.serial.basic.velocity import NumPySerialVelocities
 from faran.models.serial.basic.states import NumPySerialStateBatch
-
-from jaxtyping import Float
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -32,8 +32,8 @@ class NumPySerialFrameExtractor(NumPyPlanarFrameExtractor[NumPySerialStateBatch]
         """
         return NumPySerialFrameExtractor(model=model, link=link, point=point)
 
-    def poses(self, states: NumPySerialStateBatch, /) -> Float[Array, "T 3 M"]:
-        return self.model.pose(states, link=self.link, point=self.point).array
+    def poses(self, states: NumPySerialStateBatch, /) -> NumPySerialPoses:
+        return self.model.pose(states, link=self.link, point=self.point)
 
-    def velocities(self, states: NumPySerialStateBatch, /) -> Float[Array, "T 3 M"]:
-        return self.model.velocity(states, link=self.link, point=self.point).array
+    def velocities(self, states: NumPySerialStateBatch, /) -> NumPySerialVelocities:
+        return self.model.velocity(states, link=self.link, point=self.point)

@@ -1,15 +1,20 @@
+from typing import NamedTuple
 from dataclasses import dataclass
 
 from faran.types import (
-    jaxtyped,
     pytree,
     ControlInputBatch,
     CostFunction,
     JaxCosts,
     JaxPlanarFrameExtractor,
+    JaxPlanarFramePoses,
+    JaxPlanarFrameVelocities,
+    JaxPlanarPoseComponents,
     JaxPlanarPoseReference,
+    PoseComponentWeights,
     PoseReferenceProvider,
-    StoredPoseReference,
+    PositionErrorWeights,
+    ExternalPoseReference,
 )
 from faran.states import JaxSimpleCosts
 
@@ -20,15 +25,15 @@ import jax.numpy as jnp
 
 
 @dataclass(frozen=True)
-class JaxStoredPoseReference(StoredPoseReference[JaxPlanarPoseReference]):
-    """Provides the reference stored last. Inside compiled planner steps, it provides
-    the reference stored before the step."""
+class JaxExternalPoseReference(ExternalPoseReference[JaxPlanarPoseReference]):
+    """Provides the reference given last. Inside compiled planner steps, it provides
+    the reference given before the step."""
 
     reference: pytree.Variable[JaxPlanarPoseReference]
 
     @staticmethod
-    def create(reference: JaxPlanarPoseReference) -> "JaxStoredPoseReference":
-        return JaxStoredPoseReference(pytree.variable(reference))
+    def create(reference: JaxPlanarPoseReference) -> "JaxExternalPoseReference":
+        return JaxExternalPoseReference(pytree.variable(reference))
 
     def __call__(self) -> JaxPlanarPoseReference:
         return self.reference.get()
@@ -47,10 +52,10 @@ class JaxPoseTrackingCost[StateBatchT](
     reference: PoseReferenceProvider[JaxPlanarPoseReference]
     frame: JaxPlanarFrameExtractor[StateBatchT]
     time_step_size: float
-    position_weights: tuple[float, float]
+    position_weights: PositionErrorWeights
     angle_weight: float
-    velocity_weights: tuple[float, float, float]
-    acceleration_weights: tuple[float, float, float]
+    velocity_weights: PoseComponentWeights
+    acceleration_weights: PoseComponentWeights
     tolerance: float
 
     @staticmethod
@@ -59,10 +64,10 @@ class JaxPoseTrackingCost[StateBatchT](
         reference: PoseReferenceProvider[JaxPlanarPoseReference],
         frame: JaxPlanarFrameExtractor[S],
         time_step_size: float,
-        position_weights: tuple[float, float] = (0.0, 0.0),
+        position_weights: PositionErrorWeights = PositionErrorWeights.of(),
         angle_weight: float = 0.0,
-        velocity_weights: tuple[float, float, float] = (0.0, 0.0, 0.0),
-        acceleration_weights: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        velocity_weights: PoseComponentWeights = PoseComponentWeights.of(),
+        acceleration_weights: PoseComponentWeights = PoseComponentWeights.of(),
         tolerance: float = 0.0,
     ) -> "JaxPoseTrackingCost[S]":
         """Creates a pose tracking cost implemented with JAX.
@@ -70,17 +75,11 @@ class JaxPoseTrackingCost[StateBatchT](
         Args:
             reference: Provides the reference for at least the planning horizon.
             frame: Extracts the tracked frame from the states.
-            time_step_size: Duration of a time step, in s. The acceleration of a time
-                step is the change of the velocity over it, so the acceleration of the
-                first time step is not penalized.
-            position_weights: Weights of the squared position error along and across
-                the x axis of the reference pose.
-            angle_weight: Weight of `2 (1 - cos(angle error))`, which is close to the
-                squared angle error for small errors.
-            velocity_weights: Weights of the squared errors of the x, y and angular
-                velocities.
-            acceleration_weights: Weights of the squared errors of the x, y and angular
-                accelerations.
+            time_step_size: Duration of a time step, in s.
+            position_weights: Weights of the squared position error.
+            angle_weight: Weight of the angle error.
+            velocity_weights: Weights of the squared velocity error.
+            acceleration_weights: Weights of the squared acceleration error.
             tolerance: Distance from the reference position, in m, within which the
                 position error is not penalized. Beyond it, only the distance past the
                 tolerance is.
@@ -106,87 +105,99 @@ class JaxPoseTrackingCost[StateBatchT](
     def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> JaxCosts:
         poses = self.frame.poses(states)
         reference = self.reference()
-        horizon = poses.shape[0]
         reference_horizon = reference.poses().array.shape[0]
 
-        assert reference_horizon >= horizon, (
+        assert reference_horizon >= poses.horizon, (
             f"The pose reference must cover the planning horizon. Expected at least "
-            f"{horizon} time steps, found {reference_horizon}."
+            f"{poses.horizon} time steps, found {reference_horizon}."
         )
 
         return JaxSimpleCosts(
             pose_tracking_cost(
                 poses=poses,
                 velocities=self.frame.velocities(states),
-                reference_poses=reference.poses().array[:horizon, :, None],
-                reference_velocities=reference.velocities().array[:horizon, :, None],
-                reference_accelerations=reference.accelerations().array[
-                    :horizon, :, None
-                ],
-                position_weights=jnp.asarray(self.position_weights),
-                angle_weight=jnp.asarray(self.angle_weight),
-                velocity_weights=jnp.asarray(self.velocity_weights),
-                acceleration_weights=jnp.asarray(self.acceleration_weights),
-                tolerance=jnp.asarray(self.tolerance),
-                time_step_size=jnp.asarray(self.time_step_size),
+                reference=reference,
+                weights=Weights(
+                    position=self.position_weights,
+                    angle=self.angle_weight,
+                    velocity=self.velocity_weights,
+                    acceleration=self.acceleration_weights,
+                ),
+                tolerance=self.tolerance,
+                time_step_size=self.time_step_size,
             )
         )
 
 
+class Weights(NamedTuple):
+    position: PositionErrorWeights
+    angle: float
+    velocity: PoseComponentWeights
+    acceleration: PoseComponentWeights
+
+
 @jax.jit
-@jaxtyped
 def pose_tracking_cost(
     *,
-    poses: Float[JaxArray, "T 3 M"],
-    velocities: Float[JaxArray, "T 3 M"],
-    reference_poses: Float[JaxArray, "T 3 1"],
-    reference_velocities: Float[JaxArray, "T 3 1"],
-    reference_accelerations: Float[JaxArray, "T 3 1"],
-    position_weights: Float[JaxArray, "2"],
-    angle_weight: Scalar,
-    velocity_weights: Float[JaxArray, "3"],
-    acceleration_weights: Float[JaxArray, "3"],
-    tolerance: Scalar,
-    time_step_size: Scalar,
+    poses: JaxPlanarFramePoses,
+    velocities: JaxPlanarFrameVelocities,
+    reference: JaxPlanarPoseReference,
+    weights: Weights,
+    tolerance: float,
+    time_step_size: float,
 ) -> Float[JaxArray, "T M"]:
+    horizon = poses.horizon
+
     return (
         position_cost(
             poses,
-            reference_poses,
-            weights=position_weights,
+            within(reference.poses(), horizon=horizon),
+            weights=weights.position,
             tolerance=tolerance,
         )
-        + angle_weight * 2.0 * (1.0 - jnp.cos(poses[:, 2] - reference_poses[:, 2]))
-        + weighted_squares(velocities - reference_velocities, weights=velocity_weights)
+        + angle_cost(
+            poses, within(reference.poses(), horizon=horizon), weight=weights.angle
+        )
+        + velocity_cost(
+            velocities,
+            within(reference.velocities(), horizon=horizon),
+            weights=weights.velocity,
+        )
         + acceleration_cost(
             velocities,
-            reference_accelerations,
-            weights=acceleration_weights,
+            within(reference.accelerations(), horizon=horizon),
+            weights=weights.acceleration,
             time_step_size=time_step_size,
         )
     )
 
 
-def position_cost(
-    poses: Float[JaxArray, "T 3 M"],
-    reference: Float[JaxArray, "T 3 1"],
-    *,
-    weights: Float[JaxArray, "2"],
-    tolerance: Scalar,
-) -> Float[JaxArray, "T M"]:
-    error_x = poses[:, 0] - reference[:, 0]
-    error_y = poses[:, 1] - reference[:, 1]
-    cos, sin = jnp.cos(reference[:, 2]), jnp.sin(reference[:, 2])
-    along = cos * error_x + sin * error_y
-    across = -sin * error_x + cos * error_y
+def within(
+    components: JaxPlanarPoseComponents, *, horizon: int
+) -> JaxPlanarPoseComponents:
+    return JaxPlanarPoseComponents.wrap(components.array[:horizon])
 
-    return (weights[0] * along**2 + weights[1] * across**2) * share_beyond_tolerance(
-        jnp.hypot(error_x, error_y), tolerance=tolerance
-    )
+
+def position_cost(
+    poses: JaxPlanarFramePoses,
+    reference: JaxPlanarPoseComponents,
+    *,
+    weights: PositionErrorWeights,
+    tolerance: Scalar | float,
+) -> Float[JaxArray, "T M"]:
+    error_x = poses.x_array - reference.x_array[:, None]
+    error_y = poses.y_array - reference.y_array[:, None]
+    angle = reference.angle_array[:, None]
+    along = jnp.cos(angle) * error_x + jnp.sin(angle) * error_y
+    across = -jnp.sin(angle) * error_x + jnp.cos(angle) * error_y
+
+    return (
+        weights.along * along**2 + weights.across * across**2
+    ) * share_beyond_tolerance(jnp.hypot(error_x, error_y), tolerance=tolerance)
 
 
 def share_beyond_tolerance(
-    distance: Float[JaxArray, "T M"], *, tolerance: Scalar
+    distance: Float[JaxArray, "T M"], *, tolerance: Scalar | float
 ) -> Float[JaxArray, "T M"]:
     beyond = jnp.maximum(distance - tolerance, 0.0)
     safe_distance = jnp.where(distance > 0.0, distance, 1.0)
@@ -194,20 +205,56 @@ def share_beyond_tolerance(
     return (beyond / safe_distance) ** 2
 
 
-def acceleration_cost(
-    velocities: Float[JaxArray, "T 3 M"],
-    reference: Float[JaxArray, "T 3 1"],
+def angle_cost(
+    poses: JaxPlanarFramePoses,
+    reference: JaxPlanarPoseComponents,
     *,
-    weights: Float[JaxArray, "3"],
-    time_step_size: Scalar,
+    weight: Scalar | float,
 ) -> Float[JaxArray, "T M"]:
-    accelerations = jnp.diff(velocities, axis=0) / time_step_size
-    costs = weighted_squares(accelerations - reference[1:], weights=weights)
+    error = poses.angle_array - reference.angle_array[:, None]
 
-    return jnp.concatenate([jnp.zeros((1, velocities.shape[2])), costs], axis=0)
+    return weight * 2.0 * (1.0 - jnp.cos(error))
+
+
+def velocity_cost(
+    velocities: JaxPlanarFrameVelocities,
+    reference: JaxPlanarPoseComponents,
+    *,
+    weights: PoseComponentWeights,
+) -> Float[JaxArray, "T M"]:
+    return weighted_squares(
+        x=velocities.x_array - reference.x_array[:, None],
+        y=velocities.y_array - reference.y_array[:, None],
+        angle=velocities.angular_array - reference.angle_array[:, None],
+        weights=weights,
+    )
+
+
+def acceleration_cost(
+    velocities: JaxPlanarFrameVelocities,
+    reference: JaxPlanarPoseComponents,
+    *,
+    weights: PoseComponentWeights,
+    time_step_size: Scalar | float,
+) -> Float[JaxArray, "T M"]:
+    def change_of(velocity: Float[JaxArray, "T M"]) -> Float[JaxArray, "T-1 M"]:
+        return jnp.diff(velocity, axis=0) / time_step_size
+
+    costs = weighted_squares(
+        x=change_of(velocities.x_array) - reference.x_array[1:, None],
+        y=change_of(velocities.y_array) - reference.y_array[1:, None],
+        angle=change_of(velocities.angular_array) - reference.angle_array[1:, None],
+        weights=weights,
+    )
+
+    return jnp.concatenate([jnp.zeros((1, costs.shape[1])), costs], axis=0)
 
 
 def weighted_squares(
-    errors: Float[JaxArray, "T 3 M"], *, weights: Float[JaxArray, "3"]
+    *,
+    x: Float[JaxArray, "T M"],
+    y: Float[JaxArray, "T M"],
+    angle: Float[JaxArray, "T M"],
+    weights: PoseComponentWeights,
 ) -> Float[JaxArray, "T M"]:
-    return jnp.einsum("i,tim->tm", weights, errors**2)
+    return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2

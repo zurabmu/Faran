@@ -16,7 +16,7 @@ from faran.costs.basic import (
     NumPyGoalCost,
 )
 from faran.costs.combined import CombinedCost, NumPyCostSumFunction
-from faran.costs.pose import NumPyPoseTrackingCost, NumPyStoredPoseReference
+from faran.costs.pose import NumPyPoseTrackingCost, NumPyExternalPoseReference
 from faran.costs.collision import NumPyCollisionCost
 from faran.costs.distance import (
     NumPyCircleDistanceExtractor,
@@ -48,9 +48,7 @@ class costs:
         pose: Final = NumPyPoseTrackingCost.create
 
         class reference:
-            """References for the pose tracking cost."""
-
-            stored: Final = NumPyStoredPoseReference.create
+            external: Final = NumPyExternalPoseReference.create
 
     class comfort:
         control_smoothing: Final = NumPyControlSmoothingCost.create

@@ -30,13 +30,49 @@ class NumPyHeadingExtractor[StateBatchT](Protocol):
         ...
 
 
-class NumPyPlanarFrameExtractor[StateBatchT](Protocol):
-    def poses(self, states: StateBatchT, /) -> Float[Array, "T 3 M"]:
-        """Extracts the poses [x, y, angle] of a planar frame from a batch of states, in
-        m and rad."""
+class NumPyPlanarFramePoses(Protocol):
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x positions, in m."""
         ...
 
-    def velocities(self, states: StateBatchT, /) -> Float[Array, "T 3 M"]:
-        """Extracts the velocities [x, y, angular] of a planar frame from a batch of
-        states, in m/s and rad/s."""
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y positions, in m."""
+        ...
+
+    def angle(self) -> Float[Array, "T M"]:
+        """Returns the angles, counterclockwise from the x axis, in rad."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the poses."""
+        ...
+
+
+class NumPyPlanarFrameVelocities(Protocol):
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x velocities, in m/s."""
+        ...
+
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y velocities, in m/s."""
+        ...
+
+    def angular(self) -> Float[Array, "T M"]:
+        """Returns the angular velocities, counterclockwise, in rad/s."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the velocities."""
+        ...
+
+
+class NumPyPlanarFrameExtractor[StateBatchT](Protocol):
+    def poses(self, states: StateBatchT, /) -> NumPyPlanarFramePoses:
+        """Extracts the poses of a planar frame from a batch of states."""
+        ...
+
+    def velocities(self, states: StateBatchT, /) -> NumPyPlanarFrameVelocities:
+        """Extracts the velocities of a planar frame from a batch of states."""
         ...

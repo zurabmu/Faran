@@ -47,6 +47,21 @@ class JaxPlanarPoseComponents(PlanarPoseComponents):
     def angle(self) -> Float[Array, " T"]:
         return self._numpy_array[:, 2]
 
+    @property
+    def x_array(self) -> Float[JaxArray, " T"]:
+        """The x component per time step."""
+        return self.array[:, 0]
+
+    @property
+    def y_array(self) -> Float[JaxArray, " T"]:
+        """The y component per time step."""
+        return self.array[:, 1]
+
+    @property
+    def angle_array(self) -> Float[JaxArray, " T"]:
+        """The angle component per time step."""
+        return self.array[:, 2]
+
     @cached_property
     def _numpy_array(self) -> Float[Array, "T 3"]:
         return np.asarray(self.array)
