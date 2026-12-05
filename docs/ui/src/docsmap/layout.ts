@@ -77,7 +77,8 @@ export function wideMapLayout(count: number): MapLayout {
 }
 
 /**
- * Like `wideMapLayout`, but top to bottom in two columns, in a field `width` units wide.
+ * Lays out the destinations from top to bottom, for a map too narrow for `wideMapLayout`. The
+ * field is `width` units wide.
  */
 export function tallMapLayout(count: number, { width }: { width: number }): MapLayout {
     const places = Array.from({ length: count }, (_, index): Point => [isFirstOfPair(index) ? TALL.leftX : TALL.rightX, TALL.firstY + TALL.spacing * index]);

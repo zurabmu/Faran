@@ -31,7 +31,7 @@ export interface Labeling {
 }
 
 /**
- * Labels below the upper places and above the lower ones, each reaching up to the next place in its row.
+ * Labels for `wideMapLayout`, placed so that the labels of neighboring places do not overlap.
  */
 export const labelsAround: Labeling = {
     place(layout, point) {
@@ -42,7 +42,9 @@ export const labelsAround: Labeling = {
     },
 };
 
-/** Labels in one column right of the places. */
+/**
+ * Labels for `tallMapLayout`, right of the places.
+ */
 export const labelsBeside: Labeling = {
     place(layout, point) {
         return besidePlacement(layout, point);

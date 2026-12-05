@@ -6,9 +6,8 @@ const VIEWPORT = "/viewport";
 type Entry = Record<string, unknown>;
 
 /**
- * Returns the blueprint with its columns stacked from top to bottom, for a viewer too narrow to
- * show them side by side. The views of each column after the first are shown in tabs. Throws
- * when the blueprint does not lay out its views in columns.
+ * Returns the blueprint rearranged for a viewer too narrow to show its columns side by side.
+ * Throws when the blueprint does not lay out its views in columns.
  */
 export function stackedLayout(blueprint: BlueprintJson): BlueprintJson {
     const rootPath = rootContainerPathOf(blueprint);
