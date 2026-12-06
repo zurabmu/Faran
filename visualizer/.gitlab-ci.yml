@@ -2,6 +2,9 @@ stages:
   - verify
   - publish
 
+default:
+  interruptible: true
+
 variables:
   PIPELINE_ROOT: "visualizer"
   PYPI_PROJECT_NAME: "faran-visualizer"
