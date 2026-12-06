@@ -15,7 +15,7 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPySerialVelocities(SerialVelocities):
-    """Velocities of the mount or a link per time step and rollout, in the world
+    """Velocities of a point on a link per time step and rollout, in the world
     frame."""
 
     _x: Float[Array, "T M"]

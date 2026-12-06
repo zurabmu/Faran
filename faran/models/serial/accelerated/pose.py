@@ -17,7 +17,7 @@ import numpy as np
 @pytree
 @dataclass(frozen=True)
 class JaxSerialPoses(SerialPoses):
-    """Poses of the mount or a link per time step and rollout, in the world frame."""
+    """Poses of a point on a link per time step and rollout, in the world frame."""
 
     x_array: Float[JaxArray, "T M"]
     y_array: Float[JaxArray, "T M"]

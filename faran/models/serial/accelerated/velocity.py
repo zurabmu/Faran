@@ -17,7 +17,7 @@ import numpy as np
 @pytree
 @dataclass(frozen=True)
 class JaxSerialVelocities(SerialVelocities):
-    """Velocities of the mount or a link per time step and rollout, in the world
+    """Velocities of a point on a link per time step and rollout, in the world
     frame."""
 
     x_array: Float[JaxArray, "T M"]

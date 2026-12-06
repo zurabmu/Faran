@@ -7,8 +7,8 @@ from .common import (
     LagCost as LagCost,
     PoseReferenceProvider as PoseReferenceProvider,
     ExternalPoseReference as ExternalPoseReference,
-    PositionErrorWeights as PositionErrorWeights,
-    PoseComponentWeights as PoseComponentWeights,
+    PlanarPositionErrorWeights as PlanarPositionErrorWeights,
+    PlanarPoseComponentWeights as PlanarPoseComponentWeights,
 )
 from .basic import (
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,

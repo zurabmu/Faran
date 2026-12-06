@@ -1,4 +1,4 @@
-from typing import NamedTuple, Protocol, runtime_checkable
+from typing import Protocol, TypedDict, runtime_checkable
 
 from faran.types.array import Array, DataType
 
@@ -58,30 +58,18 @@ class ExternalPoseReference[PoseReferenceT](
         ...
 
 
-class PositionErrorWeights(NamedTuple):
-    """The weights of the position error along and across the x axis of the reference
-    pose."""
+class PlanarPositionErrorWeights(TypedDict, total=False):
+    """Weights of the squared position error along and across the x axis of a planar
+    reference pose. A weight left out is zero."""
 
     along: float
     across: float
 
-    @staticmethod
-    def of(*, along: float = 0.0, across: float = 0.0) -> "PositionErrorWeights":
-        """Creates the weights of the position error."""
-        return PositionErrorWeights(along=along, across=across)
 
-
-class PoseComponentWeights(NamedTuple):
-    """The weights of the x, y and angle components of a velocity or acceleration
-    error."""
+class PlanarPoseComponentWeights(TypedDict, total=False):
+    """Weights of the squared x, y and angle components of a planar velocity or
+    acceleration error. A weight left out is zero."""
 
     x: float
     y: float
     angle: float
-
-    @staticmethod
-    def of(
-        *, x: float = 0.0, y: float = 0.0, angle: float = 0.0
-    ) -> "PoseComponentWeights":
-        """Creates the weights of the x, y and angle components."""
-        return PoseComponentWeights(x=x, y=y, angle=angle)

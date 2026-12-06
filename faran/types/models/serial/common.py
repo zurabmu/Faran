@@ -274,9 +274,9 @@ class SerialModel[
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> SerialPoses:
-        """Returns the pose of a point on the mount or a link after each time step. Link
-        0 is the mount and link k is the k-th link from the mount. The point is given
-        in the frame of the link, in m."""
+        """Returns the pose of a point on a link after each time step. Link 0 is the
+        mount and link k is the k-th link from the mount. The point is given in the
+        frame of the link, in m."""
         ...
 
     def velocity(
@@ -286,9 +286,9 @@ class SerialModel[
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> SerialVelocities:
-        """Returns the velocity of a point on the mount or a link after each time step,
-        in the world frame. Link 0 is the mount and link k is the k-th link from the
-        mount. The point is given in the frame of the link, in m."""
+        """Returns the velocity of a point on a link after each time step, in the world
+        frame. Link 0 is the mount and link k is the k-th link from the mount. The
+        point is given in the frame of the link, in m."""
         ...
 
     def motion(

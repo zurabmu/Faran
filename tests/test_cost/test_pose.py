@@ -6,8 +6,6 @@ from faran import (
     Mppi,
     PlanarPoint,
     PlanarPose,
-    PoseComponentWeights,
-    PositionErrorWeights,
     ExternalPoseReference,
     costs,
     extract,
@@ -17,6 +15,7 @@ from faran import (
     trajectory,
     types,
 )
+from faran.types import PlanarPoseComponentWeights, PlanarPositionErrorWeights
 
 from numtypes import Array
 
@@ -26,7 +25,7 @@ from pytest import approx, mark
 from tests.dsl import mppi as data, costs as test_costs, backends, serial, stubs
 
 
-class test_that_pose_tracking_cost_is_zero_when_frame_follows_reference:
+class test_that_cost_is_zero_when_frame_follows_reference:
     @staticmethod
     def cases(data, costs, types, test_costs) -> Sequence[tuple]:
         return [
@@ -34,13 +33,16 @@ class test_that_pose_tracking_cost_is_zero_when_frame_follows_reference:
                 cost := costs.tracking.pose(
                     reference=costs.tracking.reference.external(
                         data.planar_pose_reference(
-                            poses=np.array(
-                                [[0.0, 1.0, 0.2], [0.5, 1.0, 0.3], [1.5, 1.0, 0.5]]
+                            poses=(
+                                poses := np.array(
+                                    [[0.0, 1.0, 0.2], [0.5, 1.0, 0.3], [1.5, 1.0, 0.5]]
+                                )
                             ),
-                            velocities=np.array(
-                                [[1.0, 0.0, 0.2], [2.0, 0.0, 0.4], [4.0, 0.0, 0.8]]
+                            velocities=(
+                                velocities := np.array(
+                                    [[1.0, 0.0, 0.2], [2.0, 0.0, 0.4], [4.0, 0.0, 0.8]]
+                                )
                             ),
-                            # The change of the velocities over each time step
                             accelerations=np.array(
                                 [[9.0, 9.0, 9.0], [2.0, 0.0, 0.4], [4.0, 0.0, 0.8]]
                             ),
@@ -48,22 +50,14 @@ class test_that_pose_tracking_cost_is_zero_when_frame_follows_reference:
                     ),
                     frame=test_costs.frame_of_states(),
                     time_step_size=0.5,
-                    position_weights=PositionErrorWeights.of(along=1.0, across=2.0),
+                    position_weights={"along": 1.0, "across": 2.0},
                     angle_weight=3.0,
-                    velocity_weights=PoseComponentWeights.of(x=4.0, y=5.0, angle=6.0),
-                    acceleration_weights=PoseComponentWeights.of(
-                        x=7.0, y=8.0, angle=9.0
-                    ),
+                    velocity_weights={"x": 4.0, "y": 5.0, "angle": 6.0},
+                    acceleration_weights={"x": 7.0, "y": 8.0, "angle": 9.0},
                 ),
                 inputs := data.control_input_batch(np.zeros((3, 1, 1))),
                 states := data.state_batch(
-                    np.array(
-                        [
-                            [0.0, 1.0, 0.2, 1.0, 0.0, 0.2],
-                            [0.5, 1.0, 0.3, 2.0, 0.0, 0.4],
-                            [1.5, 1.0, 0.5, 4.0, 0.0, 0.8],
-                        ]
-                    )[..., None]
+                    np.concatenate([poses, velocities], axis=1)[..., None]
                 ),
             ),
         ]
@@ -92,7 +86,7 @@ class test_that_pose_tracking_cost_is_zero_when_frame_follows_reference:
 class test_that_only_position_errors_in_weighted_directions_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, position_weights: PositionErrorWeights):
+        def cost(*, position_weights: PlanarPositionErrorWeights):
             return costs.tracking.pose(
                 reference=costs.tracking.reference.external(
                     # Facing along the y axis
@@ -107,7 +101,7 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
 
         return [
             (
-                cost(position_weights=PositionErrorWeights.of(along=1.0)),
+                cost(position_weights={"along": 1.0}),
                 inputs := data.control_input_batch(np.zeros((1, 1, 2))),
                 states := data.state_batch(
                     np.array(
@@ -120,7 +114,7 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
                 penalized := np.array([[False, True]]),
             ),
             (
-                cost(position_weights=PositionErrorWeights.of(across=1.0)),
+                cost(position_weights={"across": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[True, False]]),
@@ -154,7 +148,7 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
         assert np.array_equal(is_penalized, penalized)
 
 
-class test_that_angle_error_is_measured_across_half_turn:
+class test_that_angle_error_wraps_around_at_half_turn:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
         return [
@@ -214,7 +208,7 @@ class test_that_angle_error_is_measured_across_half_turn:
         assert across_half_turn == approx(within_half_turn, rel=1e-4)
 
 
-class test_that_only_distance_beyond_tolerance_is_penalized:
+class test_that_position_error_within_tolerance_is_not_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
         def cost(*, tolerance: float):
@@ -226,22 +220,80 @@ class test_that_only_distance_beyond_tolerance_is_penalized:
                 ),
                 frame=test_costs.frame_of_states(),
                 time_step_size=0.1,
-                position_weights=PositionErrorWeights.of(along=2.0, across=2.0),
+                position_weights={"along": 2.0, "across": 2.0},
                 tolerance=tolerance,
             )
 
         def states_at(*, y: list[float]):
-            return data.state_batch(np.array([[[1.0, 1.0], y, *[[0.0] * 2] * 4]]))
+            return data.state_batch(
+                np.array([[[1.0] * len(y), y, *[[0.0] * len(y)] * 4]])
+            )
+
+        return [
+            (
+                cost := cost(tolerance=0.1),
+                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
+                # 0.05 m and 0.3 m from the reference
+                states := states_at(y=[1.05, 1.3]),
+                penalized := np.array([[False, True]]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "inputs", "states", "penalized"],
+        numpy=cases(
+            data=data.numpy,
+            costs=costs.numpy,
+            trajectory=trajectory.numpy,
+            test_costs=test_costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            costs=costs.jax,
+            trajectory=trajectory.jax,
+            test_costs=test_costs.jax,
+        ),
+    )
+    def test[InputBatchT, StateBatchT, CostsT: Costs](
+        self,
+        cost: CostFunction[InputBatchT, StateBatchT, CostsT],
+        inputs: InputBatchT,
+        states: StateBatchT,
+        penalized: Array,
+    ) -> None:
+        is_penalized = ~np.isclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
+
+        assert np.array_equal(is_penalized, penalized)
+
+
+class test_that_tolerance_is_subtracted_from_distance_to_reference:
+    @staticmethod
+    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
+        def cost(*, tolerance: float):
+            return costs.tracking.pose(
+                reference=costs.tracking.reference.external(
+                    trajectory.planar.pose.constant(
+                        PlanarPose.of(x=1.0, y=1.0, angle=0.0)
+                    ).query(np.zeros(1))
+                ),
+                frame=test_costs.frame_of_states(),
+                time_step_size=0.1,
+                position_weights={"along": 2.0, "across": 2.0},
+                tolerance=tolerance,
+            )
+
+        def states_at(*, y: list[float]):
+            return data.state_batch(
+                np.array([[[1.0] * len(y), y, *[[0.0] * len(y)] * 4]])
+            )
 
         return [
             (
                 cost_with_tolerance := cost(tolerance=0.1),
                 cost_without_tolerance := cost(tolerance=0.0),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                # 0.05 m and 0.3 m from the reference
-                states := states_at(y=[1.05, 1.3]),
-                # The same distances less the tolerance
-                states_less_tolerance := states_at(y=[1.0, 1.2]),
+                inputs := data.control_input_batch(np.zeros((1, 1, 1))),
+                states := states_at(y=[1.3]),
+                states_closer_by_tolerance := states_at(y=[1.2]),
             ),
         ]
 
@@ -251,7 +303,7 @@ class test_that_only_distance_beyond_tolerance_is_penalized:
             "cost_without_tolerance",
             "inputs",
             "states",
-            "states_less_tolerance",
+            "states_closer_by_tolerance",
         ],
         numpy=cases(
             data=data.numpy,
@@ -272,12 +324,12 @@ class test_that_only_distance_beyond_tolerance_is_penalized:
         cost_without_tolerance: CostFunction[InputBatchT, StateBatchT, CostsT],
         inputs: InputBatchT,
         states: StateBatchT,
-        states_less_tolerance: StateBatchT,
+        states_closer_by_tolerance: StateBatchT,
     ) -> None:
         assert np.allclose(
             np.asarray(cost_with_tolerance(inputs=inputs, states=states)),
             np.asarray(
-                cost_without_tolerance(inputs=inputs, states=states_less_tolerance)
+                cost_without_tolerance(inputs=inputs, states=states_closer_by_tolerance)
             ),
         )
 
@@ -285,7 +337,7 @@ class test_that_only_distance_beyond_tolerance_is_penalized:
 class test_that_only_velocity_errors_in_weighted_components_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, velocity_weights: PoseComponentWeights):
+        def cost(*, velocity_weights: PlanarPoseComponentWeights):
             return costs.tracking.pose(
                 # At rest at the origin
                 reference=costs.tracking.reference.external(
@@ -306,19 +358,19 @@ class test_that_only_velocity_errors_in_weighted_components_are_penalized:
 
         return [
             (
-                cost(velocity_weights=PoseComponentWeights.of(x=1.0)),
+                cost(velocity_weights={"x": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[True, False, False]]),
             ),
             (
-                cost(velocity_weights=PoseComponentWeights.of(y=1.0)),
+                cost(velocity_weights={"y": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[False, True, False]]),
             ),
             (
-                cost(velocity_weights=PoseComponentWeights.of(angle=1.0)),
+                cost(velocity_weights={"angle": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[False, False, True]]),
@@ -355,7 +407,7 @@ class test_that_only_velocity_errors_in_weighted_components_are_penalized:
 class test_that_only_acceleration_errors_in_weighted_components_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, acceleration_weights: PoseComponentWeights):
+        def cost(*, acceleration_weights: PlanarPoseComponentWeights):
             return costs.tracking.pose(
                 # At rest at the origin
                 reference=costs.tracking.reference.external(
@@ -378,20 +430,20 @@ class test_that_only_acceleration_errors_in_weighted_components_are_penalized:
 
         return [
             (
-                cost(acceleration_weights=PoseComponentWeights.of(x=1.0)),
+                cost(acceleration_weights={"x": 1.0}),
                 inputs,
                 states,
                 # The acceleration of the first time step is not penalized
                 penalized := np.array([[False, False, False], [True, False, False]]),
             ),
             (
-                cost(acceleration_weights=PoseComponentWeights.of(y=1.0)),
+                cost(acceleration_weights={"y": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[False, False, False], [False, True, False]]),
             ),
             (
-                cost(acceleration_weights=PoseComponentWeights.of(angle=1.0)),
+                cost(acceleration_weights={"angle": 1.0}),
                 inputs,
                 states,
                 penalized := np.array([[False, False, False], [False, False, True]]),
@@ -453,7 +505,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
                         arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
                     ),
                     time_step_size=0.05,
-                    position_weights=PositionErrorWeights.of(along=1.0, across=1.0),
+                    position_weights={"along": 1.0, "across": 1.0},
                 ),
                 sampler=stubs.Sampler.returns(
                     samples, when_nominal_input_is=nominal_input
@@ -593,10 +645,8 @@ class test_that_planner_makes_tip_of_arm_follow_circle:
                             reference=reference,
                             frame=tip,
                             time_step_size=time_step_size,
-                            position_weights=PositionErrorWeights.of(
-                                along=2000.0, across=2000.0
-                            ),
-                            velocity_weights=PoseComponentWeights.of(x=20.0, y=20.0),
+                            position_weights={"along": 2000.0, "across": 2000.0},
+                            velocity_weights={"x": 20.0, "y": 20.0},
                         ),
                         costs.comfort.control_effort(weights=np.array([0.001, 0.001])),
                     ),

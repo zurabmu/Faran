@@ -9,8 +9,7 @@ from faran.models.serial.accelerated.states import JaxSerialStateBatch
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialFrameExtractor(JaxPlanarFrameExtractor[JaxSerialStateBatch]):
-    """Extracts the pose and velocity of a point on the mount or a link of a serial
-    chain."""
+    """Extracts the pose and velocity of a point on a link of a serial chain."""
 
     model: JaxSerialModel
     link: int
@@ -23,11 +22,12 @@ class JaxSerialFrameExtractor(JaxPlanarFrameExtractor[JaxSerialStateBatch]):
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> "JaxSerialFrameExtractor":
-        """Creates an extractor of a point on the mount or a link.
+        """Creates an extractor of a point on a link.
 
         Args:
             model: The chain the states belong to.
-            link: Link 0 is the mount and link k is the k-th link from the mount.
+            link: The link that the point is on. Link 0 is the mount and link k is
+                the k-th link from the mount.
             point: The point in the frame of the link, in m.
         """
         return JaxSerialFrameExtractor(model=model, link=link, point=point)

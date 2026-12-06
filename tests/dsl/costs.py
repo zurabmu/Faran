@@ -123,8 +123,6 @@ class JaxStateFrame:
 class numpy:
     @staticmethod
     def frame_of_states() -> NumPyStateFrame:
-        """Extractor that reads a planar frame from states laid out as
-        [x, y, angle, velocity x, velocity y, angular velocity]."""
         return NumPyStateFrame()
 
     @staticmethod
@@ -160,8 +158,6 @@ class numpy:
 class jax:
     @staticmethod
     def frame_of_states() -> JaxStateFrame:
-        """Extractor that reads a planar frame from states laid out as
-        [x, y, angle, velocity x, velocity y, angular velocity]."""
         return JaxStateFrame()
 
     @staticmethod

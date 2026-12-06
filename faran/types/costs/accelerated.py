@@ -75,11 +75,9 @@ class JaxPlanarFrameVelocities(Protocol):
 
 class JaxPlanarFrameExtractor[StateBatchT](Protocol):
     def poses(self, states: StateBatchT, /) -> JaxPlanarFramePoses:
-        """Extracts the poses of a planar frame from a batch of states. The poses must
-        be a pytree."""
+        """Extracts the poses of a planar frame from a batch of states."""
         ...
 
     def velocities(self, states: StateBatchT, /) -> JaxPlanarFrameVelocities:
-        """Extracts the velocities of a planar frame from a batch of states. The
-        velocities must be a pytree."""
+        """Extracts the velocities of a planar frame from a batch of states."""
         ...

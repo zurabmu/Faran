@@ -10,11 +10,12 @@ from faran.types import (
     NumPyPlanarFrameVelocities,
     NumPyPlanarPoseComponents,
     NumPyPlanarPoseReference,
-    PoseComponentWeights,
+    PlanarPoseComponentWeights,
     PoseReferenceProvider,
-    PositionErrorWeights,
+    PlanarPositionErrorWeights,
     ExternalPoseReference,
 )
+from faran.costs.pose.common import ComponentWeights, PositionWeights
 from faran.states import NumPySimpleCosts
 
 from jaxtyping import Float
@@ -49,10 +50,10 @@ class NumPyPoseTrackingCost[StateBatchT](
     reference: PoseReferenceProvider[NumPyPlanarPoseReference]
     frame: NumPyPlanarFrameExtractor[StateBatchT]
     time_step_size: float
-    position_weights: PositionErrorWeights
+    position_weights: PositionWeights
     angle_weight: float
-    velocity_weights: PoseComponentWeights
-    acceleration_weights: PoseComponentWeights
+    velocity_weights: ComponentWeights
+    acceleration_weights: ComponentWeights
     tolerance: float
 
     @staticmethod
@@ -61,10 +62,10 @@ class NumPyPoseTrackingCost[StateBatchT](
         reference: PoseReferenceProvider[NumPyPlanarPoseReference],
         frame: NumPyPlanarFrameExtractor[S],
         time_step_size: float,
-        position_weights: PositionErrorWeights = PositionErrorWeights.of(),
+        position_weights: PlanarPositionErrorWeights = {},
         angle_weight: float = 0.0,
-        velocity_weights: PoseComponentWeights = PoseComponentWeights.of(),
-        acceleration_weights: PoseComponentWeights = PoseComponentWeights.of(),
+        velocity_weights: PlanarPoseComponentWeights = {},
+        acceleration_weights: PlanarPoseComponentWeights = {},
         tolerance: float = 0.0,
     ) -> "NumPyPoseTrackingCost[S]":
         """Creates a pose tracking cost implemented with NumPy.
@@ -92,10 +93,10 @@ class NumPyPoseTrackingCost[StateBatchT](
             reference=reference,
             frame=frame,
             time_step_size=time_step_size,
-            position_weights=position_weights,
+            position_weights=PositionWeights.of(position_weights),
             angle_weight=angle_weight,
-            velocity_weights=velocity_weights,
-            acceleration_weights=acceleration_weights,
+            velocity_weights=ComponentWeights.of(velocity_weights),
+            acceleration_weights=ComponentWeights.of(acceleration_weights),
             tolerance=tolerance,
         )
 
@@ -190,6 +191,6 @@ def weighted_squares(
     x: Float[Array, "T M"],
     y: Float[Array, "T M"],
     angle: Float[Array, "T M"],
-    weights: PoseComponentWeights,
+    weights: ComponentWeights,
 ) -> Float[Array, "T M"]:
     return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2

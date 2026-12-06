@@ -92,8 +92,6 @@ from .types import (
     LagCost as LagCost,
     PoseReferenceProvider as PoseReferenceProvider,
     ExternalPoseReference as ExternalPoseReference,
-    PositionErrorWeights as PositionErrorWeights,
-    PoseComponentWeights as PoseComponentWeights,
     EstimatedObstacleStates as EstimatedObstacleStates,
     InputAssumptionProvider as InputAssumptionProvider,
     ObstacleModel as ObstacleModel,
