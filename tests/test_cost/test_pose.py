@@ -94,7 +94,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
         assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
 
 
-class test_that_only_position_errors_in_weighted_directions_are_penalized:
+class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
         def cost(*, position_weights: PlanarPositionErrorWeights, states):
@@ -362,7 +362,7 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
         assert at_tolerance < just_beyond < further[0] < further[1]
 
 
-class test_that_only_velocity_errors_in_weighted_components_are_penalized:
+class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
         def cost(*, velocity_weights: PlanarPoseComponentWeights, states):
@@ -446,7 +446,7 @@ class test_that_only_velocity_errors_in_weighted_components_are_penalized:
         assert np.array_equal(is_penalized, penalized)
 
 
-class test_that_only_acceleration_errors_in_weighted_components_are_penalized:
+class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
         def cost(*, acceleration_weights: PlanarPoseComponentWeights, states):
