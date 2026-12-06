@@ -1,3 +1,4 @@
+from . import arm as arm
 from .factory import (
     reference as reference,
     mpcc as mpcc,
