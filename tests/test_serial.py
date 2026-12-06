@@ -427,7 +427,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                             inertia=0.1,
                         )
                     ],
-                    mount_motion=create_serial.provider.stored_motion(
+                    mount_motion=create_serial.provider.external_motion(
                         serial_types.motion.create(
                             velocity=serial_types.velocity.of(x=(mount_speed := 1.0)),
                             accelerations=serial_types.acceleration_sequence.create(
@@ -789,7 +789,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         )
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.provider.stored_tip_wrench(
+                        create_serial.provider.external_tip_wrench(
                             serial_types.wrench_sequence.create(
                                 force_x=np.full(horizon := 50, force_x := 2.0),
                                 force_y=np.full(horizon, force_y := -3.0),
@@ -1111,7 +1111,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links()[2:],
-                    mount_motion=create_serial.provider.stored_motion(
+                    mount_motion=create_serial.provider.external_motion(
                         serial_types.motion.create(
                             pose=serial_types.pose.of(
                                 x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.5)
@@ -1633,7 +1633,7 @@ class test_that_split_chain_reproduces_full_chain:
                         links=links[: split_joint - 1],
                         cart_mass=cart_mass,
                         # The upper arm receives the reaction to the elbow wrench
-                        tip_wrench=create_serial.provider.stored_tip_wrench(
+                        tip_wrench=create_serial.provider.external_tip_wrench(
                             serial_types.wrench_sequence.create(
                                 force_x=-wrenches.force_x(),
                                 force_y=-wrenches.force_y(),
@@ -1652,7 +1652,9 @@ class test_that_split_chain_reproduces_full_chain:
                 upper_body_with_mount_motion := (
                     lambda mount_motion: serial.upper_body(
                         links=links[split_joint - 1 :],
-                        mount_motion=create_serial.provider.stored_motion(mount_motion),
+                        mount_motion=create_serial.provider.external_motion(
+                            mount_motion
+                        ),
                         gravity=gravity,
                         time_step_size=time_step_size,
                         substep_count=1,
@@ -1785,14 +1787,14 @@ class test_that_split_chain_reproduces_full_chain:
             )
 
 
-class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
+class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
     @staticmethod
     def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
 
         return [
             (
-                stored := create_serial.provider.stored_tip_wrench(
+                external := create_serial.provider.external_tip_wrench(
                     serial_types.wrench_sequence.create(
                         force_x=np.zeros(horizon := 10),
                         force_y=np.zeros(horizon),
@@ -1804,11 +1806,11 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                     force_y=np.full(horizon, -40.0),
                     moment=np.full(horizon, 2.0),
                 ),
-                planner_with_stored := serial.planner(
+                planner_with_external := serial.planner(
                     serial.lower_body(
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
-                        tip_wrench=stored,
+                        tip_wrench=external,
                         tip_point=serial_types.point.of(x=(tip_x := 0.6)),
                         gravity=9.81,
                         time_step_size=0.05,
@@ -1829,7 +1831,7 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
                     serial.lower_body(
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
-                        tip_wrench=create_serial.provider.stored_tip_wrench(
+                        tip_wrench=create_serial.provider.external_tip_wrench(
                             replacement
                         ),
                         tip_point=serial_types.point.of(x=tip_x),
@@ -1850,9 +1852,9 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
 
     @backends.parametrize(
         [
-            "stored",
+            "external",
             "replacement",
-            "planner_with_stored",
+            "planner_with_external",
             "planner_with_replacement",
             "nominal_input",
             "initial_state",
@@ -1873,22 +1875,22 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
     )
     def test[ProvidedT, StateT, InputSequenceT](
         self,
-        stored: types.serial.StoredTipWrench[ProvidedT],
+        external: types.serial.ExternalTipWrench[ProvidedT],
         replacement: ProvidedT,
-        planner_with_stored: Mppi[StateT, InputSequenceT],
+        planner_with_external: Mppi[StateT, InputSequenceT],
         planner_with_replacement: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         initial_state: StateT,
         optimal_input: serial.OptimalInput[StateT, InputSequenceT],
     ) -> None:
         before = optimal_input(
-            planner_with_stored,
+            planner_with_external,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
-        stored.replace(replacement)
+        external.replace(replacement)
         after = optimal_input(
-            planner_with_stored,
+            planner_with_external,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -1904,14 +1906,14 @@ class test_that_most_recently_stored_tip_wrench_is_used_in_planner_steps:
         )
 
 
-class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
+class test_that_latest_external_mount_motion_is_used_in_planner_steps:
     @staticmethod
     def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
 
         return [
             (
-                stored := create_serial.provider.stored_motion(
+                external := create_serial.provider.external_motion(
                     serial.resting_motion(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.motion.create(
@@ -1923,10 +1925,10 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                         angular=np.full(horizon, 3.0),
                     ),
                 ),
-                planner_with_stored := serial.planner(
+                planner_with_external := serial.planner(
                     serial.upper_body(
                         links=serial.triple_pendulum_links()[1:],
-                        mount_motion=stored,
+                        mount_motion=external,
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,
@@ -1945,7 +1947,9 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
                 planner_with_replacement := serial.planner(
                     serial.upper_body(
                         links=serial.triple_pendulum_links()[1:],
-                        mount_motion=create_serial.provider.stored_motion(replacement),
+                        mount_motion=create_serial.provider.external_motion(
+                            replacement
+                        ),
                         gravity=9.81,
                         time_step_size=0.05,
                         substep_count=5,
@@ -1963,9 +1967,9 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
 
     @backends.parametrize(
         [
-            "stored",
+            "external",
             "replacement",
-            "planner_with_stored",
+            "planner_with_external",
             "planner_with_replacement",
             "nominal_input",
             "initial_state",
@@ -1986,22 +1990,22 @@ class test_that_most_recently_stored_mount_motion_is_used_in_planner_steps:
     )
     def test[ProvidedT, StateT, InputSequenceT](
         self,
-        stored: types.serial.StoredMotion[ProvidedT],
+        external: types.serial.ExternalMotion[ProvidedT],
         replacement: ProvidedT,
-        planner_with_stored: Mppi[StateT, InputSequenceT],
+        planner_with_external: Mppi[StateT, InputSequenceT],
         planner_with_replacement: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         initial_state: StateT,
         optimal_input: serial.OptimalInput[StateT, InputSequenceT],
     ) -> None:
         before = optimal_input(
-            planner_with_stored,
+            planner_with_external,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
-        stored.replace(replacement)
+        external.replace(replacement)
         after = optimal_input(
-            planner_with_stored,
+            planner_with_external,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

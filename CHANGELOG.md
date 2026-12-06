@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** canvas visualizations are JSON lines: the visualization data without its frames, then one line per frame.
 - Canvas pages no longer paint a dark background behind the player. A page in a frame with a transparent theme background shows the website behind the page.
 - **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `decode.data` and `player.mount` instead of `animationFrom` and `mountAnimation`.
+- **Breaking:** The serial chain providers whose value is replaced between planner steps are named external instead of stored, like `costs.tracking.reference.external`. `model.serial.provider.stored_tip_wrench` and `stored_motion` are now `external_tip_wrench` and `external_motion`, and `types.serial.StoredTipWrench` and `StoredMotion` are now `ExternalTipWrench` and `ExternalMotion`.
 
 ### Fixed
 

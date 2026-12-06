@@ -147,17 +147,17 @@ class SerialMotionProvider[MotionT](Protocol):
         ...
 
 
-class SerialStoredTipWrench[WrenchSequenceT](
+class SerialExternalTipWrench[WrenchSequenceT](
     SerialTipWrenchProvider[WrenchSequenceT], Protocol
 ):
     def replace(self, sequence: WrenchSequenceT) -> None:
-        """Stores the wrench sequence that later calls provide."""
+        """Replaces the wrench sequence that later calls return."""
         ...
 
 
-class SerialStoredMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
+class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
     def replace(self, motion: MotionT) -> None:
-        """Stores the motion that later calls provide."""
+        """Replaces the motion that later calls return."""
         ...
 
 

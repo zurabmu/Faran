@@ -20,13 +20,13 @@ from .states import (
 from .mount import (
     JaxSerialMotion as JaxSerialMotion,
     JaxSerialAccelerationSequence as JaxSerialAccelerationSequence,
-    JaxSerialStoredMotion as JaxSerialStoredMotion,
+    JaxSerialExternalMotion as JaxSerialExternalMotion,
     JaxSerialFixedMount as JaxSerialFixedMount,
     JaxSerialMovingMount as JaxSerialMovingMount,
 )
 from .tip import (
     JaxSerialWrenchSequence as JaxSerialWrenchSequence,
-    JaxSerialStoredTipWrench as JaxSerialStoredTipWrench,
+    JaxSerialExternalTipWrench as JaxSerialExternalTipWrench,
     JaxSerialTipWrench as JaxSerialTipWrench,
     JaxSerialNoTipWrench as JaxSerialNoTipWrench,
     JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,

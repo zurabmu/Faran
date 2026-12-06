@@ -21,8 +21,8 @@ from faran.models.unicycle import (
     JaxKfUnicycleStateEstimator,
 )
 from faran.models.serial import (
-    JaxSerialStoredTipWrench,
-    JaxSerialStoredMotion,
+    JaxSerialExternalTipWrench,
+    JaxSerialExternalMotion,
     JaxSerialFixedMount,
     JaxSerialMovingMount,
     JaxSerialNoTipWrench,
@@ -75,8 +75,8 @@ class model:
             provided: Final = JaxSerialProvidedTipWrench.create
 
         class provider:
-            stored_tip_wrench: Final = JaxSerialStoredTipWrench.create
-            stored_motion: Final = JaxSerialStoredMotion.create
+            external_tip_wrench: Final = JaxSerialExternalTipWrench.create
+            external_motion: Final = JaxSerialExternalMotion.create
 
         class integration_scheme:
             semi_implicit_euler: Final = JaxSerialSemiImplicitEuler.create

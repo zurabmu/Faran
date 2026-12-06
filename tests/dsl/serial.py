@@ -8,8 +8,8 @@ from faran.models import (
     NumPySerialControlInputSequence,
     NumPySerialModel,
     NumPySerialState,
-    NumPySerialStoredMotion,
-    NumPySerialStoredTipWrench,
+    NumPySerialExternalMotion,
+    NumPySerialExternalTipWrench,
 )
 
 from jaxtyping import Float
@@ -26,8 +26,8 @@ type JaxSerialMotion = types.jax.serial.Motion
 type JaxSerialControlInputSequence = types.jax.serial.ControlInputSequence
 type JaxSerialState = types.jax.serial.State
 type JaxSerialModel = models.JaxSerialModel
-type JaxSerialStoredMotion = models.JaxSerialStoredMotion
-type JaxSerialStoredTipWrench = models.JaxSerialStoredTipWrench
+type JaxSerialExternalMotion = models.JaxSerialExternalMotion
+type JaxSerialExternalTipWrench = models.JaxSerialExternalTipWrench
 
 
 class Drift[ModelT, InputSequenceT, StateT](Protocol):
@@ -146,14 +146,14 @@ class numpy:
         *,
         links: Sequence[NumPySerialLink],
         cart_mass: float,
-        tip_wrench: NumPySerialStoredTipWrench,
+        tip_wrench: NumPySerialExternalTipWrench,
         tip_point: PlanarPoint,
         gravity: float,
         time_step_size: float,
         substep_count: int,
     ) -> NumPySerialModel:
-        """Returns the links on a cart that slides along x, with the stored wrench at a
-        point of the last link."""
+        """Returns the links on a cart that slides along x, with the wrench of
+        `tip_wrench` at a point of the last link."""
         serial = create_model.numpy.serial
 
         return serial.dynamical(
@@ -175,12 +175,13 @@ class numpy:
     def upper_body(
         *,
         links: Sequence[NumPySerialLink],
-        mount_motion: NumPySerialStoredMotion,
+        mount_motion: NumPySerialExternalMotion,
         gravity: float,
         time_step_size: float,
         substep_count: int,
     ) -> NumPySerialModel:
-        """Returns a chain on a mount that moves as stored, with no tip wrench."""
+        """Returns a chain on a mount that moves as `mount_motion` provides, with no tip
+        wrench."""
         serial = create_model.numpy.serial
 
         return serial.dynamical(
@@ -318,14 +319,14 @@ class jax:
         *,
         links: Sequence[JaxSerialLink],
         cart_mass: float,
-        tip_wrench: JaxSerialStoredTipWrench,
+        tip_wrench: JaxSerialExternalTipWrench,
         tip_point: PlanarPoint,
         gravity: float,
         time_step_size: float,
         substep_count: int,
     ) -> JaxSerialModel:
-        """Returns the links on a cart that slides along x, with the stored wrench at a
-        point of the last link."""
+        """Returns the links on a cart that slides along x, with the wrench of
+        `tip_wrench` at a point of the last link."""
         serial = create_model.jax.serial
 
         return serial.dynamical(
@@ -347,12 +348,13 @@ class jax:
     def upper_body(
         *,
         links: Sequence[JaxSerialLink],
-        mount_motion: JaxSerialStoredMotion,
+        mount_motion: JaxSerialExternalMotion,
         gravity: float,
         time_step_size: float,
         substep_count: int,
     ) -> JaxSerialModel:
-        """Returns a chain on a mount that moves as stored, with no tip wrench."""
+        """Returns a chain on a mount that moves as `mount_motion` provides, with no tip
+        wrench."""
         serial = create_model.jax.serial
 
         return serial.dynamical(

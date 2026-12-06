@@ -9,7 +9,7 @@ from faran.types import (
     Array,
     DataType,
     SerialTipWrenchProvider,
-    SerialStoredTipWrench,
+    SerialExternalTipWrench,
     SerialWrenchSequence,
 )
 from faran.models.serial.accelerated.spatial import Wrench
@@ -73,15 +73,15 @@ class JaxSerialWrenchSequence(SerialWrenchSequence):
 
 
 @dataclass(frozen=True)
-class JaxSerialStoredTipWrench(SerialStoredTipWrench[JaxSerialWrenchSequence]):
-    """Provides the wrench sequence stored last. Inside compiled planner steps, it
-    provides the sequence stored before the step."""
+class JaxSerialExternalTipWrench(SerialExternalTipWrench[JaxSerialWrenchSequence]):
+    """Provides the wrench sequence given last. Inside compiled planner steps, it
+    provides the sequence given before the step."""
 
     sequence: pytree.Variable[JaxSerialWrenchSequence]
 
     @staticmethod
-    def create(sequence: JaxSerialWrenchSequence) -> "JaxSerialStoredTipWrench":
-        return JaxSerialStoredTipWrench(pytree.variable(sequence))
+    def create(sequence: JaxSerialWrenchSequence) -> "JaxSerialExternalTipWrench":
+        return JaxSerialExternalTipWrench(pytree.variable(sequence))
 
     def __call__(self) -> JaxSerialWrenchSequence:
         return self.sequence.get()

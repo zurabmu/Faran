@@ -6,7 +6,7 @@ from faran.types import (
     jaxtyped,
     Array,
     SerialMotionProvider,
-    SerialStoredMotion,
+    SerialExternalMotion,
 )
 from faran.models.serial.basic.chain import NumPySerialMount
 from faran.models.serial.basic.frames import Frame, MountFrames, frame_of_components
@@ -101,14 +101,14 @@ class NumPySerialMotion:
 
 
 @dataclass
-class NumPySerialStoredMotion(SerialStoredMotion[NumPySerialMotion]):
-    """Provides the motion stored last."""
+class NumPySerialExternalMotion(SerialExternalMotion[NumPySerialMotion]):
+    """Provides the motion given last."""
 
     motion: NumPySerialMotion
 
     @staticmethod
-    def create(motion: NumPySerialMotion) -> "NumPySerialStoredMotion":
-        return NumPySerialStoredMotion(motion)
+    def create(motion: NumPySerialMotion) -> "NumPySerialExternalMotion":
+        return NumPySerialExternalMotion(motion)
 
     def __call__(self) -> NumPySerialMotion:
         return self.motion

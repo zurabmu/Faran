@@ -7,7 +7,7 @@ from faran.types import (
     pytree,
     Array,
     SerialMotionProvider,
-    SerialStoredMotion,
+    SerialExternalMotion,
 )
 from faran.models.serial.accelerated.chain import JaxSerialMount
 from faran.models.serial.accelerated.frames import (
@@ -113,15 +113,15 @@ class JaxSerialMotion:
 
 
 @dataclass(frozen=True)
-class JaxSerialStoredMotion(SerialStoredMotion[JaxSerialMotion]):
-    """Provides the motion stored last. Inside compiled planner steps, it provides
-    the motion stored before the step."""
+class JaxSerialExternalMotion(SerialExternalMotion[JaxSerialMotion]):
+    """Provides the motion given last. Inside compiled planner steps, it provides
+    the motion given before the step."""
 
     motion: pytree.Variable[JaxSerialMotion]
 
     @staticmethod
-    def create(motion: JaxSerialMotion) -> "JaxSerialStoredMotion":
-        return JaxSerialStoredMotion(pytree.variable(motion))
+    def create(motion: JaxSerialMotion) -> "JaxSerialExternalMotion":
+        return JaxSerialExternalMotion(pytree.variable(motion))
 
     def __call__(self) -> JaxSerialMotion:
         return self.motion.get()
