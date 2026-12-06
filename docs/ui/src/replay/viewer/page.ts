@@ -20,13 +20,10 @@ export function showUsage(parent: HTMLElement): void {
 }
 
 /**
- * Downloads the Rerun data at `visualization`, relative to the replay page. Throws when the
- * server does not return it.
+ * The address of `visualization`, a path relative to the replay page.
  */
-export async function fetchRerunData(visualization: string): Promise<Uint8Array> {
-    const response = await fetch(new URL(visualization, window.location.href));
-    if (!response.ok) throw new Error(`Expected the replay ${visualization} to load, but the server answered ${response.status}.`);
-    return new Uint8Array(await response.arrayBuffer());
+export function addressOf(visualization: string): URL {
+    return new URL(visualization, window.location.href);
 }
 
 /**

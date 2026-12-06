@@ -4,15 +4,15 @@ import { TIME_TIMELINE } from "@/replay/viewer/clock";
 const HIDDEN_PANELS = ["top", "blueprint", "selection", "time"] as const;
 
 /**
- * Starts a Rerun viewer in `parent` that shows only the views of the recording in `contents`.
+ * Starts a Rerun viewer in `parent` that shows only the views of the recording at `url`.
  */
-export async function showRecording({ parent, name, contents }: { parent: HTMLElement; name: string; contents: Uint8Array }): Promise<WebViewer> {
+export async function showRecording({ parent, url }: { parent: HTMLElement; url: URL }): Promise<WebViewer> {
     const viewer = new WebViewer();
     await viewer.start(null, parent, { width: "100%", height: "100%", hideWelcomeScreen: true, theme: "dark" });
     for (const panel of HIDDEN_PANELS) viewer.overridePanelState(panel, "hidden");
-    const channel = viewer.openChannel(name);
-    channel.sendRrd(contents);
-    channel.close();
+    // Rerun lists an opened URL in `loading` until the whole recording is in the store. Data sent
+    // through a channel is not listed, and `loadedState` would then return before the last step.
+    await viewer.open(url.href);
     return viewer;
 }
 
