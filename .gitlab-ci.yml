@@ -16,6 +16,24 @@ include:
 default:
   interruptible: true
 
+.changes:
+  python: &python-changes
+    - "**/*.py"
+    - pyproject.toml
+    - uv.lock
+    - .gitlab-ci.yml
+  tested: &tested-changes
+    - faran/**/*
+    - tests/**/*
+    - docs/**/*.py
+    - docs/extensions/**/*
+    - visualizer/faran_visualizer/**/*
+    - visualizer/pyproject.toml
+    - pyproject.toml
+    - uv.lock
+    - noxfile.py
+    - .gitlab-ci.yml
+
 variables:
   RUN_INTEGRATION_TESTS: "true"
   RUN_BENCHMARKS: "true"
@@ -23,16 +41,30 @@ variables:
   PYPI_PROJECT_NAME: "faran"
   COVERAGE_SOURCE: "faran"
 
+type-check:
+  rules:
+    - if: '$RUN_VERIFY == "true"'
+      changes: *python-changes
+
 test:
   variables:
     NEEDY_STRICT: "true"
+  rules:
+    - if: '$RUN_VERIFY == "true"'
+      changes: *tested-changes
 
 test-integration:
   variables:
     NEEDY_STRICT: "true"
+  rules:
+    - if: '$RUN_VERIFY == "true" && $RUN_INTEGRATION_TESTS == "true"'
+      changes: *tested-changes
 
 nox:test_without_jax:
   extends: .nox
+  rules:
+    - if: '$RUN_VERIFY == "true"'
+      changes: *tested-changes
   script:
     - uv run nox -s test_without_jax
 
@@ -44,6 +76,7 @@ benchmark:
     - if: '$CI_COMMIT_MESSAGE =~ /\[skip benchmark\]/'
       when: never
     - if: '$RUN_VERIFY == "true" && $RUN_BENCHMARKS == "true"'
+      changes: *tested-changes
   script:
     - curl --proto '=https' --tlsv1.2 -sSfL https://bencher.dev/download/install-cli.sh | bash
     - source $HOME/.cargo/env
@@ -68,6 +101,7 @@ coverage:
     - if: '$CI_COMMIT_MESSAGE =~ /\[skip coverage\]/'
       when: never
     - if: '$RUN_VERIFY == "true" && $COLLECT_COVERAGE == "true"'
+      changes: *tested-changes
   script:
     - |
       COVERAGE_FILES=""
