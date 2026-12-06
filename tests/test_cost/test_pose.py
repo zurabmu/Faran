@@ -104,8 +104,15 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
                 states := data.state_batch(
                     np.array(
                         [
-                            # Across and along the reference pose
-                            [[2.0, 0.0], [0.0, 3.0], [np.pi / 2] * 2, *[[0.0] * 2] * 3]
+                            [
+                                # Across and along the reference pose
+                                [2.0, 0.0],
+                                [0.0, 3.0],
+                                [np.pi / 2, np.pi / 2],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                            ]
                         ]
                     )
                 ),
@@ -113,8 +120,22 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
             ),
             (
                 cost(position_weights={"across": 1.0}),
-                inputs,
-                states,
+                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
+                states := data.state_batch(
+                    np.array(
+                        [
+                            [
+                                # Across and along the reference pose
+                                [2.0, 0.0],
+                                [0.0, 3.0],
+                                [np.pi / 2, np.pi / 2],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                            ]
+                        ]
+                    )
+                ),
                 penalized := np.array([[True, False]]),
             ),
         ]
@@ -170,7 +191,9 @@ class test_that_angle_error_wraps_around_at_half_turn:
                                 [0.0, 0.0],
                                 # Both angles are 0.2 rad from the reference
                                 [-np.pi + 0.1, np.pi - 0.3],
-                                *[[0.0] * 2] * 3,
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
                             ]
                         ]
                     )
@@ -222,17 +245,25 @@ class test_that_position_error_within_tolerance_is_not_penalized:
                 tolerance=tolerance,
             )
 
-        def states_at(*, y: list[float]):
-            return data.state_batch(
-                np.array([[[1.0] * len(y), y, *[[0.0] * len(y)] * 4]])
-            )
-
         return [
             (
                 cost := cost(tolerance=0.1),
                 inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                # 0.05 m and 0.3 m from the reference
-                states := states_at(y=[1.05, 1.3]),
+                states := data.state_batch(
+                    np.array(
+                        [
+                            [
+                                # 0.05 m and 0.3 m from the reference
+                                [1.0, 1.0],
+                                [1.05, 1.3],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                                [0.0, 0.0],
+                            ]
+                        ]
+                    )
+                ),
                 penalized := np.array([[False, True]]),
             ),
         ]
@@ -264,45 +295,43 @@ class test_that_position_error_within_tolerance_is_not_penalized:
         assert np.array_equal(is_penalized, penalized)
 
 
-class test_that_tolerance_is_subtracted_from_distance_to_reference:
+class test_that_position_penalty_increases_from_zero_beyond_tolerance:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, tolerance: float):
-            return costs.tracking.pose(
-                reference=costs.tracking.reference.external(
-                    trajectory.planar.pose.constant(
-                        PlanarPose.of(x=1.0, y=1.0, angle=0.0)
-                    ).query(np.zeros(1))
-                ),
-                frame=test_costs.frame_of_states(),
-                time_step_size=0.1,
-                position_weights={"along": 2.0, "across": 2.0},
-                tolerance=tolerance,
-            )
-
-        def states_at(*, y: list[float]):
-            return data.state_batch(
-                np.array([[[1.0] * len(y), y, *[[0.0] * len(y)] * 4]])
-            )
-
         return [
             (
-                cost_with_tolerance := cost(tolerance=0.1),
-                cost_without_tolerance := cost(tolerance=0.0),
-                inputs := data.control_input_batch(np.zeros((1, 1, 1))),
-                states := states_at(y=[1.3]),
-                states_closer_by_tolerance := states_at(y=[1.2]),
+                cost := costs.tracking.pose(
+                    reference=costs.tracking.reference.external(
+                        trajectory.planar.pose.constant(
+                            PlanarPose.of(x=1.0, y=1.0, angle=0.0)
+                        ).query(np.zeros(1))
+                    ),
+                    frame=test_costs.frame_of_states(),
+                    time_step_size=0.1,
+                    position_weights={"along": 2.0, "across": 2.0},
+                    tolerance=0.1,
+                ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 4))),
+                states := data.state_batch(
+                    np.array(
+                        [
+                            [
+                                # 0.1 m, 0.101 m, 0.2 m and 0.3 m from the reference
+                                [1.0, 1.0, 1.0, 1.0],
+                                [1.1, 1.101, 1.2, 1.3],
+                                [0.0, 0.0, 0.0, 0.0],
+                                [0.0, 0.0, 0.0, 0.0],
+                                [0.0, 0.0, 0.0, 0.0],
+                                [0.0, 0.0, 0.0, 0.0],
+                            ]
+                        ]
+                    )
+                ),
             ),
         ]
 
     @backends.parametrize(
-        [
-            "cost_with_tolerance",
-            "cost_without_tolerance",
-            "inputs",
-            "states",
-            "states_closer_by_tolerance",
-        ],
+        ["cost", "inputs", "states"],
         numpy=cases(
             data=data.numpy,
             costs=costs.numpy,
@@ -318,18 +347,17 @@ class test_that_tolerance_is_subtracted_from_distance_to_reference:
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
         self,
-        cost_with_tolerance: CostFunction[InputBatchT, StateBatchT, CostsT],
-        cost_without_tolerance: CostFunction[InputBatchT, StateBatchT, CostsT],
+        cost: CostFunction[InputBatchT, StateBatchT, CostsT],
         inputs: InputBatchT,
         states: StateBatchT,
-        states_closer_by_tolerance: StateBatchT,
     ) -> None:
-        assert np.allclose(
-            np.asarray(cost_with_tolerance(inputs=inputs, states=states)),
-            np.asarray(
-                cost_without_tolerance(inputs=inputs, states=states_closer_by_tolerance)
-            ),
-        )
+        at_tolerance, just_beyond, *further = np.asarray(
+            cost(inputs=inputs, states=states)
+        )[0]
+
+        assert at_tolerance == approx(0.0)
+        assert just_beyond == approx(0.0, abs=1e-4)
+        assert at_tolerance < just_beyond < further[0] < further[1]
 
 
 class test_that_only_velocity_errors_in_weighted_components_are_penalized:
