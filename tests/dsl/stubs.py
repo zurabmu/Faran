@@ -465,6 +465,37 @@ class BoundaryDistanceExtractor[StateT: StateBatch, DistanceT: BoundaryDistance]
 
 
 @dataclass(frozen=True)
+class PlanarFrameExtractor[StateT: StateBatch, PosesT, VelocitiesT]:
+    expected_states: StateT
+    result_poses: PosesT
+    result_velocities: VelocitiesT
+
+    @staticmethod
+    def returns[SB: StateBatch, P, V](
+        *, poses: P, velocities: V, when_states_are: SB
+    ) -> "PlanarFrameExtractor[SB, P, V]":
+        return PlanarFrameExtractor(
+            expected_states=when_states_are,
+            result_poses=poses,
+            result_velocities=velocities,
+        )
+
+    def poses(self, states: StateT, /) -> PosesT:
+        self._check(states)
+        return self.result_poses
+
+    def velocities(self, states: StateT, /) -> VelocitiesT:
+        self._check(states)
+        return self.result_velocities
+
+    def _check(self, states: StateT) -> None:
+        assert np.array_equal(self.expected_states, states), (
+            f"PlanarFrameExtractor received unexpected states. "
+            f"Expected: {self.expected_states}, Got: {states}"
+        )
+
+
+@dataclass(frozen=True)
 class RiskMetric[RiskT](RiskMetricLike[Any, Any, Any, Any, RiskT]):
     result: RiskT
 

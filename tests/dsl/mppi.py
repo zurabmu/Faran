@@ -1,6 +1,7 @@
 from typing import Final, Sequence
 
 from faran import types
+from faran.types import NumPyPlanarPoseComponents
 
 from jaxtyping import Float, Num
 from numtypes import Array
@@ -10,6 +11,7 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
+    from faran.types import JaxPlanarPoseComponents
     from jaxtyping import Array as JaxArray
     import jax.numpy as jnp
 
@@ -27,7 +29,6 @@ type NumPyPlanarObstaclePoses = types.numpy.PlanarObstaclePoses
 type NumPySimpleObstacleStates = types.numpy.simple.ObstacleStates
 type NumPyDistance = types.numpy.Distance
 type NumPyBoundaryDistance = types.numpy.BoundaryDistance
-type NumPyPlanarPoseReference = types.numpy.PlanarPoseReference
 
 type JaxState = types.jax.simple.State
 type JaxStateBatch = types.jax.simple.StateBatch
@@ -40,7 +41,6 @@ type JaxPlanarObstaclePoses = types.jax.PlanarObstaclePoses
 type JaxSimpleObstacleStates = types.jax.simple.ObstacleStates
 type JaxDistance = types.jax.Distance
 type JaxBoundaryDistance = types.jax.BoundaryDistance
-type JaxPlanarPoseReference = types.jax.PlanarPoseReference
 
 
 class numpy:
@@ -142,18 +142,10 @@ class numpy:
         return types.numpy.boundary_distance(array)
 
     @staticmethod
-    def planar_pose_reference(
-        *,
-        poses: Float[Array, "T 3"],
-        velocities: Float[Array, "T 3"],
-        accelerations: Float[Array, "T 3"],
-    ) -> NumPyPlanarPoseReference:
-        components = types.numpy.planar_pose_components
-        return types.numpy.planar_pose_reference(
-            poses=components(poses),
-            velocities=components(velocities),
-            accelerations=components(accelerations),
-        )
+    def planar_pose_components(
+        *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
+    ) -> NumPyPlanarPoseComponents:
+        return NumPyPlanarPoseComponents.create(x=x, y=y, angle=angle)
 
 
 class jax:
@@ -255,15 +247,9 @@ class jax:
         return types.jax.boundary_distance.create(array=array)
 
     @staticmethod
-    def planar_pose_reference(
-        *,
-        poses: Float[Array, "T 3"],
-        velocities: Float[Array, "T 3"],
-        accelerations: Float[Array, "T 3"],
-    ) -> JaxPlanarPoseReference:
-        components = types.jax.planar_pose_components
-        return types.jax.planar_pose_reference(
-            poses=components(jnp.asarray(poses)),
-            velocities=components(jnp.asarray(velocities)),
-            accelerations=components(jnp.asarray(accelerations)),
+    def planar_pose_components(
+        *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
+    ) -> "JaxPlanarPoseComponents":
+        return JaxPlanarPoseComponents.create(
+            x=jnp.asarray(x), y=jnp.asarray(y), angle=jnp.asarray(angle)
         )

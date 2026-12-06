@@ -30,23 +30,38 @@ class test_that_cost_is_zero_when_frame_follows_reference:
             (
                 cost := costs.tracking.pose(
                     reference=costs.tracking.reference.external(
-                        data.planar_pose_reference(
-                            poses=(
-                                poses := np.array(
-                                    [[0.0, 1.0, 0.2], [0.5, 1.0, 0.3], [1.5, 1.0, 0.5]]
-                                )
+                        types.planar_pose_reference(
+                            poses=data.planar_pose_components(
+                                x=(x := np.array([0.0, 0.5, 1.5])),
+                                y=(y := np.array([1.0, 1.0, 1.0])),
+                                angle=(angle := np.array([0.2, 0.3, 0.5])),
                             ),
-                            velocities=(
-                                velocities := np.array(
-                                    [[1.0, 0.0, 0.2], [2.0, 0.0, 0.4], [4.0, 0.0, 0.8]]
-                                )
+                            velocities=data.planar_pose_components(
+                                x=(velocity_x := np.array([1.0, 2.0, 4.0])),
+                                y=(velocity_y := np.array([0.0, 0.0, 0.0])),
+                                angle=(angular_velocity := np.array([0.2, 0.4, 0.8])),
                             ),
-                            accelerations=np.array(
-                                [[9.0, 9.0, 9.0], [2.0, 0.0, 0.4], [4.0, 0.0, 0.8]]
+                            # The acceleration of the first time step is not penalized
+                            accelerations=data.planar_pose_components(
+                                x=np.array([9.0, 2.0, 4.0]),
+                                y=np.array([9.0, 0.0, 0.0]),
+                                angle=np.array([9.0, 0.4, 0.8]),
                             ),
                         )
                     ),
-                    frame=test_costs.frame_of_states(),
+                    frame=stubs.PlanarFrameExtractor.returns(
+                        poses=test_costs.frame_poses(
+                            x=x[:, None], y=y[:, None], angle=angle[:, None]
+                        ),
+                        velocities=test_costs.frame_velocities(
+                            x=velocity_x[:, None],
+                            y=velocity_y[:, None],
+                            angular=angular_velocity[:, None],
+                        ),
+                        when_states_are=(
+                            states := data.state_batch(np.zeros((3, 2, 1)))
+                        ),
+                    ),
                     time_step_size=0.5,
                     position_weights={"along": 1.0, "across": 2.0},
                     angle_weight=3.0,
@@ -54,9 +69,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
                     acceleration_weights={"x": 7.0, "y": 8.0, "angle": 9.0},
                 ),
                 inputs := data.control_input_batch(np.zeros((3, 1, 1))),
-                states := data.state_batch(
-                    np.concatenate([poses, velocities], axis=1)[..., None]
-                ),
+                states,
             ),
         ]
 
@@ -84,7 +97,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
 class test_that_only_position_errors_in_weighted_directions_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, position_weights: PlanarPositionErrorWeights):
+        def cost(*, position_weights: PlanarPositionErrorWeights, states):
             return costs.tracking.pose(
                 reference=costs.tracking.reference.external(
                     # Facing along the y axis
@@ -92,50 +105,39 @@ class test_that_only_position_errors_in_weighted_directions_are_penalized:
                         PlanarPose.of(x=0.0, y=0.0, angle=np.pi / 2)
                     ).query(np.zeros(1))
                 ),
-                frame=test_costs.frame_of_states(),
+                frame=stubs.PlanarFrameExtractor.returns(
+                    # Across and along the reference pose
+                    poses=test_costs.frame_poses(
+                        x=np.array([[2.0, 0.0]]),
+                        y=np.array([[0.0, 3.0]]),
+                        angle=np.array([[np.pi / 2, np.pi / 2]]),
+                    ),
+                    velocities=test_costs.frame_velocities(
+                        x=np.zeros((1, 2)), y=np.zeros((1, 2)), angular=np.zeros((1, 2))
+                    ),
+                    when_states_are=states,
+                ),
                 time_step_size=0.1,
                 position_weights=position_weights,
             )
 
         return [
             (
-                cost(position_weights={"along": 1.0}),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states := data.state_batch(
-                    np.array(
-                        [
-                            [
-                                # Across and along the reference pose
-                                [2.0, 0.0],
-                                [0.0, 3.0],
-                                [np.pi / 2, np.pi / 2],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                            ]
-                        ]
-                    )
+                cost(
+                    position_weights={"along": 1.0},
+                    states=(states := data.state_batch(np.zeros((1, 2, 2)))),
                 ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
+                states,
                 penalized := np.array([[False, True]]),
             ),
             (
-                cost(position_weights={"across": 1.0}),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states := data.state_batch(
-                    np.array(
-                        [
-                            [
-                                # Across and along the reference pose
-                                [2.0, 0.0],
-                                [0.0, 3.0],
-                                [np.pi / 2, np.pi / 2],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                            ]
-                        ]
-                    )
+                cost(
+                    position_weights={"across": 1.0},
+                    states=(states := data.state_batch(np.zeros((1, 2, 2)))),
                 ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
+                states,
                 penalized := np.array([[True, False]]),
             ),
         ]
@@ -178,26 +180,27 @@ class test_that_angle_error_wraps_around_at_half_turn:
                             PlanarPose.of(x=0.0, y=0.0, angle=np.pi - 0.1)
                         ).query(np.zeros(1))
                     ),
-                    frame=test_costs.frame_of_states(),
+                    frame=stubs.PlanarFrameExtractor.returns(
+                        poses=test_costs.frame_poses(
+                            x=np.zeros((1, 2)),
+                            y=np.zeros((1, 2)),
+                            # Both angles are 0.2 rad from the reference
+                            angle=np.array([[-np.pi + 0.1, np.pi - 0.3]]),
+                        ),
+                        velocities=test_costs.frame_velocities(
+                            x=np.zeros((1, 2)),
+                            y=np.zeros((1, 2)),
+                            angular=np.zeros((1, 2)),
+                        ),
+                        when_states_are=(
+                            states := data.state_batch(np.zeros((1, 2, 2)))
+                        ),
+                    ),
                     time_step_size=0.1,
                     angle_weight=1.0,
                 ),
                 inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states := data.state_batch(
-                    np.array(
-                        [
-                            [
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                # Both angles are 0.2 rad from the reference
-                                [-np.pi + 0.1, np.pi - 0.3],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                            ]
-                        ]
-                    )
-                ),
+                states,
             ),
         ]
 
@@ -232,38 +235,36 @@ class test_that_angle_error_wraps_around_at_half_turn:
 class test_that_position_error_within_tolerance_is_not_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, tolerance: float):
-            return costs.tracking.pose(
-                reference=costs.tracking.reference.external(
-                    trajectory.planar.pose.constant(
-                        PlanarPose.of(x=1.0, y=1.0, angle=0.0)
-                    ).query(np.zeros(1))
-                ),
-                frame=test_costs.frame_of_states(),
-                time_step_size=0.1,
-                position_weights={"along": 2.0, "across": 2.0},
-                tolerance=tolerance,
-            )
-
         return [
             (
-                cost := cost(tolerance=0.1),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states := data.state_batch(
-                    np.array(
-                        [
-                            [
-                                # 0.05 m and 0.3 m from the reference
-                                [1.0, 1.0],
-                                [1.05, 1.3],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                                [0.0, 0.0],
-                            ]
-                        ]
-                    )
+                cost := costs.tracking.pose(
+                    reference=costs.tracking.reference.external(
+                        trajectory.planar.pose.constant(
+                            PlanarPose.of(x=1.0, y=1.0, angle=0.0)
+                        ).query(np.zeros(1))
+                    ),
+                    frame=stubs.PlanarFrameExtractor.returns(
+                        # 0.05 m and 0.3 m from the reference
+                        poses=test_costs.frame_poses(
+                            x=np.array([[1.0, 1.0]]),
+                            y=np.array([[1.05, 1.3]]),
+                            angle=np.zeros((1, 2)),
+                        ),
+                        velocities=test_costs.frame_velocities(
+                            x=np.zeros((1, 2)),
+                            y=np.zeros((1, 2)),
+                            angular=np.zeros((1, 2)),
+                        ),
+                        when_states_are=(
+                            states := data.state_batch(np.zeros((1, 2, 2)))
+                        ),
+                    ),
+                    time_step_size=0.1,
+                    position_weights={"along": 2.0, "across": 2.0},
+                    tolerance=0.1,
                 ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
+                states,
                 penalized := np.array([[False, True]]),
             ),
         ]
@@ -306,27 +307,28 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
                             PlanarPose.of(x=1.0, y=1.0, angle=0.0)
                         ).query(np.zeros(1))
                     ),
-                    frame=test_costs.frame_of_states(),
+                    frame=stubs.PlanarFrameExtractor.returns(
+                        # 0.1 m, 0.101 m, 0.2 m and 0.3 m from the reference
+                        poses=test_costs.frame_poses(
+                            x=np.array([[1.0, 1.0, 1.0, 1.0]]),
+                            y=np.array([[1.1, 1.101, 1.2, 1.3]]),
+                            angle=np.zeros((1, 4)),
+                        ),
+                        velocities=test_costs.frame_velocities(
+                            x=np.zeros((1, 4)),
+                            y=np.zeros((1, 4)),
+                            angular=np.zeros((1, 4)),
+                        ),
+                        when_states_are=(
+                            states := data.state_batch(np.zeros((1, 2, 4)))
+                        ),
+                    ),
                     time_step_size=0.1,
                     position_weights={"along": 2.0, "across": 2.0},
                     tolerance=0.1,
                 ),
                 inputs := data.control_input_batch(np.zeros((1, 1, 4))),
-                states := data.state_batch(
-                    np.array(
-                        [
-                            [
-                                # 0.1 m, 0.101 m, 0.2 m and 0.3 m from the reference
-                                [1.0, 1.0, 1.0, 1.0],
-                                [1.1, 1.101, 1.2, 1.3],
-                                [0.0, 0.0, 0.0, 0.0],
-                                [0.0, 0.0, 0.0, 0.0],
-                                [0.0, 0.0, 0.0, 0.0],
-                                [0.0, 0.0, 0.0, 0.0],
-                            ]
-                        ]
-                    )
-                ),
+                states,
             ),
         ]
 
@@ -363,7 +365,7 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
 class test_that_only_velocity_errors_in_weighted_components_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, velocity_weights: PlanarPoseComponentWeights):
+        def cost(*, velocity_weights: PlanarPoseComponentWeights, states):
             return costs.tracking.pose(
                 # At rest at the origin
                 reference=costs.tracking.reference.external(
@@ -371,33 +373,47 @@ class test_that_only_velocity_errors_in_weighted_components_are_penalized:
                         np.zeros(1)
                     )
                 ),
-                frame=test_costs.frame_of_states(),
+                frame=stubs.PlanarFrameExtractor.returns(
+                    poses=test_costs.frame_poses(
+                        x=np.zeros((1, 3)), y=np.zeros((1, 3)), angle=np.zeros((1, 3))
+                    ),
+                    # Each rollout moves in one component: x, y and angle
+                    velocities=test_costs.frame_velocities(
+                        x=np.array([[1.0, 0.0, 0.0]]),
+                        y=np.array([[0.0, 1.0, 0.0]]),
+                        angular=np.array([[0.0, 0.0, 1.0]]),
+                    ),
+                    when_states_are=states,
+                ),
                 time_step_size=0.5,
                 velocity_weights=velocity_weights,
             )
 
-        inputs = data.control_input_batch(np.zeros((1, 1, 3)))
-        # Each rollout moves in one component: x, y and angle
-        states = data.state_batch(
-            np.concatenate([np.zeros((1, 3, 3)), np.eye(3)[None]], axis=1)
-        )
-
         return [
             (
-                cost(velocity_weights={"x": 1.0}),
-                inputs,
+                cost(
+                    velocity_weights={"x": 1.0},
+                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
                 states,
                 penalized := np.array([[True, False, False]]),
             ),
             (
-                cost(velocity_weights={"y": 1.0}),
-                inputs,
+                cost(
+                    velocity_weights={"y": 1.0},
+                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
                 states,
                 penalized := np.array([[False, True, False]]),
             ),
             (
-                cost(velocity_weights={"angle": 1.0}),
-                inputs,
+                cost(
+                    velocity_weights={"angle": 1.0},
+                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
                 states,
                 penalized := np.array([[False, False, True]]),
             ),
@@ -433,7 +449,7 @@ class test_that_only_velocity_errors_in_weighted_components_are_penalized:
 class test_that_only_acceleration_errors_in_weighted_components_are_penalized:
     @staticmethod
     def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, acceleration_weights: PlanarPoseComponentWeights):
+        def cost(*, acceleration_weights: PlanarPoseComponentWeights, states):
             return costs.tracking.pose(
                 # At rest at the origin
                 reference=costs.tracking.reference.external(
@@ -441,36 +457,48 @@ class test_that_only_acceleration_errors_in_weighted_components_are_penalized:
                         np.zeros(2)
                     )
                 ),
-                frame=test_costs.frame_of_states(),
+                frame=stubs.PlanarFrameExtractor.returns(
+                    poses=test_costs.frame_poses(
+                        x=np.zeros((2, 3)), y=np.zeros((2, 3)), angle=np.zeros((2, 3))
+                    ),
+                    # Each rollout speeds up in one component: x, y and angle
+                    velocities=test_costs.frame_velocities(
+                        x=np.array([[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]),
+                        y=np.array([[0.0, 1.0, 0.0], [0.0, 2.0, 0.0]]),
+                        angular=np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 2.0]]),
+                    ),
+                    when_states_are=states,
+                ),
                 time_step_size=0.5,
                 acceleration_weights=acceleration_weights,
             )
 
-        inputs = data.control_input_batch(np.zeros((2, 1, 3)))
-        # Each rollout speeds up in one component: x, y and angle
-        states = data.state_batch(
-            np.concatenate(
-                [np.zeros((2, 3, 3)), np.stack([np.eye(3), 2.0 * np.eye(3)])], axis=1
-            )
-        )
-
         return [
             (
-                cost(acceleration_weights={"x": 1.0}),
-                inputs,
+                cost(
+                    acceleration_weights={"x": 1.0},
+                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
                 states,
                 # The acceleration of the first time step is not penalized
                 penalized := np.array([[False, False, False], [True, False, False]]),
             ),
             (
-                cost(acceleration_weights={"y": 1.0}),
-                inputs,
+                cost(
+                    acceleration_weights={"y": 1.0},
+                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
                 states,
                 penalized := np.array([[False, False, False], [False, True, False]]),
             ),
             (
-                cost(acceleration_weights={"angle": 1.0}),
-                inputs,
+                cost(
+                    acceleration_weights={"angle": 1.0},
+                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                ),
+                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
                 states,
                 penalized := np.array([[False, False, False], [False, False, True]]),
             ),

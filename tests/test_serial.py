@@ -11,6 +11,8 @@ from faran import (
     EnergyMetric,
     MomentumMetric,
     PlanarPoint,
+    PlanarPose,
+    PlanarVelocity,
 )
 from faran.types import EnergyModel, MomentumModel
 
@@ -2053,17 +2055,17 @@ class test_that_point_on_link_moves_with_link:
                 states := states_of(positions=[0.0], velocities=[2.0]),
                 link := 1,
                 point := PlanarPoint.of(x=0.6, y=0.0),
-                expected_pose := np.array([0.6, 0.0, 0.0]),
+                expected_pose := PlanarPose.of(x=0.6, y=0.0, angle=0.0),
                 # The point moves perpendicular to the link, at 0.6 m * 2 rad/s
-                expected_velocity := np.array([0.0, 1.2, 2.0]),
+                expected_velocity := PlanarVelocity.of(x=0.0, y=1.2, angular=2.0),
             ),
             (
                 model := pendulum,
                 states := states_of(positions=[np.pi / 2], velocities=[2.0]),
                 link := 1,
                 point := PlanarPoint.of(x=0.6, y=0.1),
-                expected_pose := np.array([-0.1, 0.6, np.pi / 2]),
-                expected_velocity := np.array([-1.2, -0.2, 2.0]),
+                expected_pose := PlanarPose.of(x=-0.1, y=0.6, angle=np.pi / 2),
+                expected_velocity := PlanarVelocity.of(x=-1.2, y=-0.2, angular=2.0),
             ),
             (
                 model := cart_pendulum,
@@ -2071,8 +2073,8 @@ class test_that_point_on_link_moves_with_link:
                 states := states_of(positions=[2.0, 0.0], velocities=[0.5, 2.0]),
                 link := 2,
                 point := PlanarPoint.of(x=0.6, y=0.0),
-                expected_pose := np.array([2.6, 0.0, 0.0]),
-                expected_velocity := np.array([0.5, 1.2, 2.0]),
+                expected_pose := PlanarPose.of(x=2.6, y=0.0, angle=0.0),
+                expected_velocity := PlanarVelocity.of(x=0.5, y=1.2, angular=2.0),
             ),
         ]
 
@@ -2110,11 +2112,15 @@ class test_that_point_on_link_moves_with_link:
         states: StateBatchT,
         link: int,
         point: PlanarPoint,
-        expected_pose: Array,
-        expected_velocity: Array,
+        expected_pose: PlanarPose,
+        expected_velocity: PlanarVelocity,
     ) -> None:
         pose = model.pose(states, link=link, point=point)
         velocity = model.velocity(states, link=link, point=point)
 
-        assert np.allclose(np.asarray(pose)[0, :, 0], expected_pose)
-        assert np.allclose(np.asarray(velocity)[0, :, 0], expected_velocity)
+        assert PlanarPose.of(
+            x=pose.x()[0, 0], y=pose.y()[0, 0], angle=pose.angle()[0, 0]
+        ) == approx(expected_pose)
+        assert PlanarVelocity.of(
+            x=velocity.x()[0, 0], y=velocity.y()[0, 0], angular=velocity.angular()[0, 0]
+        ) == approx(expected_velocity)
