@@ -140,28 +140,30 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
                 position_weights=position_weights,
             )
 
+        def rollouts_across_and_along_reference():
+            return data.state_batch(
+                array(
+                    [
+                        [
+                            [x_across := 2.0, x_along := 0.0],
+                            [y_across := 0.0, y_along := 3.0],
+                            [angle := np.pi / 2, angle],
+                            [vx := 0.0, vx],
+                            [vy := 0.0, vy],
+                            [omega := 0.0, omega],
+                        ]
+                    ],
+                    shape=(T := 1, D_x := 6, M := 2),
+                )
+            )
+
         return [
             (
                 cost(position_weights={"along": 1.0}),
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 2))
                 ),
-                # One rollout is across the reference pose, the other along it
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x_across := 2.0, x_along := 0.0],
-                                [y_across := 0.0, y_along := 3.0],
-                                [angle := np.pi / 2, angle],
-                                [vx := 0.0, vx],
-                                [vy := 0.0, vy],
-                                [omega := 0.0, omega],
-                            ]
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := rollouts_across_and_along_reference(),
                 penalized := np.array([[False, True]]),
             ),
             (
@@ -169,22 +171,7 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 2))
                 ),
-                # One rollout is across the reference pose, the other along it
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x_across := 2.0, x_along := 0.0],
-                                [y_across := 0.0, y_along := 3.0],
-                                [angle := np.pi / 2, angle],
-                                [vx := 0.0, vx],
-                                [vy := 0.0, vy],
-                                [omega := 0.0, omega],
-                            ]
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := rollouts_across_and_along_reference(),
                 penalized := np.array([[True, False]]),
             ),
         ]
@@ -491,28 +478,30 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 velocity_weights=velocity_weights,
             )
 
+        def unit_velocity_per_component():
+            return data.state_batch(
+                array(
+                    [
+                        [
+                            [x := 0.0, x, x],
+                            [y := 0.0, y, y],
+                            [angle := 0.0, angle, angle],
+                            [vx := 1.0, at_rest := 0.0, at_rest],
+                            [at_rest, vy := 1.0, at_rest],
+                            [at_rest, at_rest, omega := 1.0],
+                        ]
+                    ],
+                    shape=(T := 1, D_x := 6, M := 3),
+                )
+            )
+
         return [
             (
                 cost(velocity_weights={"x": 1.0}),
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                # Each rollout moves in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy := 1.0, at_rest],
-                                [at_rest, at_rest, omega := 1.0],
-                            ]
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_velocity_per_component(),
                 penalized := np.array([[True, False, False]]),
             ),
             (
@@ -520,22 +509,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                # Each rollout moves in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy := 1.0, at_rest],
-                                [at_rest, at_rest, omega := 1.0],
-                            ]
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_velocity_per_component(),
                 penalized := np.array([[False, True, False]]),
             ),
             (
@@ -543,22 +517,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                # Each rollout moves in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy := 1.0, at_rest],
-                                [at_rest, at_rest, omega := 1.0],
-                            ]
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_velocity_per_component(),
                 penalized := np.array([[False, False, True]]),
             ),
         ]
@@ -619,36 +578,38 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 acceleration_weights=acceleration_weights,
             )
 
+        def unit_acceleration_per_component():
+            return data.state_batch(
+                array(
+                    [
+                        [
+                            [x := 0.0, x, x],
+                            [y := 0.0, y, y],
+                            [angle := 0.0, angle, angle],
+                            [vx_0 := 1.0, at_rest := 0.0, at_rest],
+                            [at_rest, vy_0 := 1.0, at_rest],
+                            [at_rest, at_rest, omega_0 := 1.0],
+                        ],
+                        [
+                            [x, x, x],
+                            [y, y, y],
+                            [angle, angle, angle],
+                            [vx_1 := 2.0, at_rest, at_rest],
+                            [at_rest, vy_1 := 2.0, at_rest],
+                            [at_rest, at_rest, omega_1 := 2.0],
+                        ],
+                    ],
+                    shape=(T := 2, D_x := 6, M := 3),
+                )
+            )
+
         return [
             (
                 cost(acceleration_weights={"x": 1.0}),
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                # Each rollout speeds up in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx_0 := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy_0 := 1.0, at_rest],
-                                [at_rest, at_rest, omega_0 := 1.0],
-                            ],
-                            [
-                                [x, x, x],
-                                [y, y, y],
-                                [angle, angle, angle],
-                                [vx_1 := 2.0, at_rest, at_rest],
-                                [at_rest, vy_1 := 2.0, at_rest],
-                                [at_rest, at_rest, omega_1 := 2.0],
-                            ],
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_acceleration_per_component(),
                 # The acceleration of the first time step is not penalized
                 penalized := np.array([[False, False, False], [True, False, False]]),
             ),
@@ -657,30 +618,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                # Each rollout speeds up in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx_0 := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy_0 := 1.0, at_rest],
-                                [at_rest, at_rest, omega_0 := 1.0],
-                            ],
-                            [
-                                [x, x, x],
-                                [y, y, y],
-                                [angle, angle, angle],
-                                [vx_1 := 2.0, at_rest, at_rest],
-                                [at_rest, vy_1 := 2.0, at_rest],
-                                [at_rest, at_rest, omega_1 := 2.0],
-                            ],
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_acceleration_per_component(),
                 penalized := np.array([[False, False, False], [False, True, False]]),
             ),
             (
@@ -688,30 +626,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                # Each rollout speeds up in one component: x, y and angle
-                states := data.state_batch(
-                    array(
-                        [
-                            [
-                                [x := 0.0, x, x],
-                                [y := 0.0, y, y],
-                                [angle := 0.0, angle, angle],
-                                [vx_0 := 1.0, at_rest := 0.0, at_rest],
-                                [at_rest, vy_0 := 1.0, at_rest],
-                                [at_rest, at_rest, omega_0 := 1.0],
-                            ],
-                            [
-                                [x, x, x],
-                                [y, y, y],
-                                [angle, angle, angle],
-                                [vx_1 := 2.0, at_rest, at_rest],
-                                [at_rest, vy_1 := 2.0, at_rest],
-                                [at_rest, at_rest, omega_1 := 2.0],
-                            ],
-                        ],
-                        shape=(T, D_x := 6, M),
-                    )
-                ),
+                states := unit_acceleration_per_component(),
                 penalized := np.array([[False, False, False], [False, False, True]]),
             ),
         ]
