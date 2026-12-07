@@ -7,7 +7,7 @@ from faran import (
     PlanarPoint,
     PlanarPose,
     ExternalPoseReference,
-    costs,
+    costs as create_costs,
     extract,
     mppi as create_mppi,
     trajectory,
@@ -15,61 +15,89 @@ from faran import (
 )
 from faran.types import PlanarPoseComponentWeights, PlanarPositionErrorWeights
 
-from numtypes import Array
+from numtypes import Array, array
 
 import numpy as np
 from pytest import approx
 
-from tests.dsl import mppi as data, costs as test_costs, backends, serial, stubs
+from tests.dsl import mppi as data, costs, backends, serial, stubs
 
 
 class test_that_cost_is_zero_when_frame_follows_reference:
     @staticmethod
-    def cases(data, costs, types, test_costs) -> Sequence[tuple]:
+    def cases(data, create_costs, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := costs.tracking.pose(
-                    reference=costs.tracking.reference.external(
+                cost := create_costs.tracking.pose(
+                    reference=create_costs.tracking.reference.external(
                         types.planar_pose_reference(
                             poses=data.planar_pose_components(
-                                x=(x := np.array([0.0, 0.5, 1.5])),
-                                y=(y := np.array([1.0, 1.0, 1.0])),
-                                angle=(angle := np.array([0.2, 0.3, 0.5])),
+                                x=np.array([x_0 := 0.0, x_1 := 0.5, x_2 := 1.5]),
+                                y=np.array([y_0 := 1.0, y_1 := 1.0, y_2 := 1.0]),
+                                angle=np.array(
+                                    [angle_0 := 0.2, angle_1 := 0.3, angle_2 := 0.5]
+                                ),
                             ),
                             velocities=data.planar_pose_components(
-                                x=(velocity_x := np.array([1.0, 2.0, 4.0])),
-                                y=(velocity_y := np.array([0.0, 0.0, 0.0])),
-                                angle=(angular_velocity := np.array([0.2, 0.4, 0.8])),
+                                x=np.array([vx_0 := 1.0, vx_1 := 2.0, vx_2 := 4.0]),
+                                y=np.array([vy_0 := 0.0, vy_1 := 0.0, vy_2 := 0.0]),
+                                angle=np.array(
+                                    [omega_0 := 0.2, omega_1 := 0.4, omega_2 := 0.8]
+                                ),
                             ),
                             # The acceleration of the first time step is not penalized
                             accelerations=data.planar_pose_components(
-                                x=np.array([9.0, 2.0, 4.0]),
-                                y=np.array([9.0, 0.0, 0.0]),
-                                angle=np.array([9.0, 0.4, 0.8]),
+                                x=np.array(
+                                    [
+                                        9.0,
+                                        (vx_1 - vx_0) / (dt := 0.5),
+                                        (vx_2 - vx_1) / dt,
+                                    ]
+                                ),
+                                y=np.array(
+                                    [9.0, (vy_1 - vy_0) / dt, (vy_2 - vy_1) / dt]
+                                ),
+                                angle=np.array(
+                                    [
+                                        9.0,
+                                        (omega_1 - omega_0) / dt,
+                                        (omega_2 - omega_1) / dt,
+                                    ]
+                                ),
                             ),
                         )
                     ),
-                    frame=stubs.PlanarFrameExtractor.returns(
-                        poses=test_costs.frame_poses(
-                            x=x[:, None], y=y[:, None], angle=angle[:, None]
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
                         ),
-                        velocities=test_costs.frame_velocities(
-                            x=velocity_x[:, None],
-                            y=velocity_y[:, None],
-                            angular=angular_velocity[:, None],
-                        ),
-                        when_states_are=(
-                            states := data.state_batch(np.zeros((3, 2, 1)))
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
                         ),
                     ),
-                    time_step_size=0.5,
+                    time_step_size=dt,
                     position_weights={"along": 1.0, "across": 2.0},
                     angle_weight=3.0,
                     velocity_weights={"x": 4.0, "y": 5.0, "angle": 6.0},
                     acceleration_weights={"x": 7.0, "y": 8.0, "angle": 9.0},
                 ),
-                inputs := data.control_input_batch(np.zeros((3, 1, 1))),
-                states,
+                inputs := data.control_input_batch(
+                    np.zeros((T := 3, D_u := 1, M := 1))
+                ),
+                states := data.state_batch(
+                    array(
+                        [
+                            [[x_0], [y_0], [angle_0], [vx_0], [vy_0], [omega_0]],
+                            [[x_1], [y_1], [angle_1], [vx_1], [vy_1], [omega_1]],
+                            [[x_2], [y_2], [angle_2], [vx_2], [vy_2], [omega_2]],
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
             ),
         ]
 
@@ -77,12 +105,15 @@ class test_that_cost_is_zero_when_frame_follows_reference:
         ["cost", "inputs", "states"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             types=types.numpy,
-            test_costs=test_costs.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
-            data=data.jax, costs=costs.jax, types=types.jax, test_costs=test_costs.jax
+            data=data.jax,
+            create_costs=create_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -96,26 +127,26 @@ class test_that_cost_is_zero_when_frame_follows_reference:
 
 class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, position_weights: PlanarPositionErrorWeights, states):
-            return costs.tracking.pose(
-                reference=costs.tracking.reference.external(
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
+        def cost(*, position_weights: PlanarPositionErrorWeights):
+            return create_costs.tracking.pose(
+                reference=create_costs.tracking.reference.external(
                     # Facing along the y axis
                     trajectory.planar.pose.constant(
                         PlanarPose.of(x=0.0, y=0.0, angle=np.pi / 2)
                     ).query(np.zeros(1))
                 ),
-                frame=stubs.PlanarFrameExtractor.returns(
-                    # Across and along the reference pose
-                    poses=test_costs.frame_poses(
-                        x=np.array([[2.0, 0.0]]),
-                        y=np.array([[0.0, 3.0]]),
-                        angle=np.array([[np.pi / 2, np.pi / 2]]),
+                frame=costs.frame(
+                    poses=lambda states: types.serial.poses.create(
+                        x=states.array[:, 0],
+                        y=states.array[:, 1],
+                        angle=states.array[:, 2],
                     ),
-                    velocities=test_costs.frame_velocities(
-                        x=np.zeros((1, 2)), y=np.zeros((1, 2)), angular=np.zeros((1, 2))
+                    velocities=lambda states: types.serial.velocities.create(
+                        x=states.array[:, 3],
+                        y=states.array[:, 4],
+                        angular=states.array[:, 5],
                     ),
-                    when_states_are=states,
                 ),
                 time_step_size=0.1,
                 position_weights=position_weights,
@@ -123,21 +154,49 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
 
         return [
             (
-                cost(
-                    position_weights={"along": 1.0},
-                    states=(states := data.state_batch(np.zeros((1, 2, 2)))),
+                cost(position_weights={"along": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 2))
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states,
+                # One rollout is across the reference pose, the other along it
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x_across := 2.0, x_along := 0.0],
+                                [y_across := 0.0, y_along := 3.0],
+                                [angle := np.pi / 2, angle],
+                                [vx := 0.0, vx],
+                                [vy := 0.0, vy],
+                                [omega := 0.0, omega],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, True]]),
             ),
             (
-                cost(
-                    position_weights={"across": 1.0},
-                    states=(states := data.state_batch(np.zeros((1, 2, 2)))),
+                cost(position_weights={"across": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 2))
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states,
+                # One rollout is across the reference pose, the other along it
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x_across := 2.0, x_along := 0.0],
+                                [y_across := 0.0, y_along := 3.0],
+                                [angle := np.pi / 2, angle],
+                                [vx := 0.0, vx],
+                                [vy := 0.0, vy],
+                                [omega := 0.0, omega],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[True, False]]),
             ),
         ]
@@ -146,15 +205,17 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
         ["cost", "inputs", "states", "penalized"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -171,36 +232,52 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
 
 class test_that_angle_error_wraps_around_at_half_turn:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := costs.tracking.pose(
-                    reference=costs.tracking.reference.external(
+                cost := create_costs.tracking.pose(
+                    reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=0.0, y=0.0, angle=np.pi - 0.1)
                         ).query(np.zeros(1))
                     ),
-                    frame=stubs.PlanarFrameExtractor.returns(
-                        poses=test_costs.frame_poses(
-                            x=np.zeros((1, 2)),
-                            y=np.zeros((1, 2)),
-                            # Both angles are 0.2 rad from the reference
-                            angle=np.array([[-np.pi + 0.1, np.pi - 0.3]]),
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
                         ),
-                        velocities=test_costs.frame_velocities(
-                            x=np.zeros((1, 2)),
-                            y=np.zeros((1, 2)),
-                            angular=np.zeros((1, 2)),
-                        ),
-                        when_states_are=(
-                            states := data.state_batch(np.zeros((1, 2, 2)))
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
                         ),
                     ),
                     time_step_size=0.1,
                     angle_weight=1.0,
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states,
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 2))
+                ),
+                # Both angles are 0.2 rad from the reference
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x],
+                                [y := 0.0, y],
+                                [
+                                    angle_across_half_turn := -np.pi + 0.1,
+                                    angle_within_half_turn := np.pi - 0.3,
+                                ],
+                                [vx := 0.0, vx],
+                                [vy := 0.0, vy],
+                                [omega := 0.0, omega],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
             ),
         ]
 
@@ -208,15 +285,17 @@ class test_that_angle_error_wraps_around_at_half_turn:
         ["cost", "inputs", "states"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -234,37 +313,50 @@ class test_that_angle_error_wraps_around_at_half_turn:
 
 class test_that_position_error_within_tolerance_is_not_penalized:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := costs.tracking.pose(
-                    reference=costs.tracking.reference.external(
+                cost := create_costs.tracking.pose(
+                    reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=1.0, y=1.0, angle=0.0)
                         ).query(np.zeros(1))
                     ),
-                    frame=stubs.PlanarFrameExtractor.returns(
-                        # 0.05 m and 0.3 m from the reference
-                        poses=test_costs.frame_poses(
-                            x=np.array([[1.0, 1.0]]),
-                            y=np.array([[1.05, 1.3]]),
-                            angle=np.zeros((1, 2)),
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
                         ),
-                        velocities=test_costs.frame_velocities(
-                            x=np.zeros((1, 2)),
-                            y=np.zeros((1, 2)),
-                            angular=np.zeros((1, 2)),
-                        ),
-                        when_states_are=(
-                            states := data.state_batch(np.zeros((1, 2, 2)))
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
                         ),
                     ),
                     time_step_size=0.1,
                     position_weights={"along": 2.0, "across": 2.0},
                     tolerance=0.1,
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 2))),
-                states,
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 2))
+                ),
+                # 0.05 m and 0.3 m from the reference
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 1.0, x],
+                                [y_within := 1.05, y_beyond := 1.3],
+                                [angle := 0.0, angle],
+                                [vx := 0.0, vx],
+                                [vy := 0.0, vy],
+                                [omega := 0.0, omega],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, True]]),
             ),
         ]
@@ -273,15 +365,17 @@ class test_that_position_error_within_tolerance_is_not_penalized:
         ["cost", "inputs", "states", "penalized"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -298,37 +392,55 @@ class test_that_position_error_within_tolerance_is_not_penalized:
 
 class test_that_position_penalty_increases_from_zero_beyond_tolerance:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := costs.tracking.pose(
-                    reference=costs.tracking.reference.external(
+                cost := create_costs.tracking.pose(
+                    reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=1.0, y=1.0, angle=0.0)
                         ).query(np.zeros(1))
                     ),
-                    frame=stubs.PlanarFrameExtractor.returns(
-                        # 0.1 m, 0.101 m, 0.2 m and 0.3 m from the reference
-                        poses=test_costs.frame_poses(
-                            x=np.array([[1.0, 1.0, 1.0, 1.0]]),
-                            y=np.array([[1.1, 1.101, 1.2, 1.3]]),
-                            angle=np.zeros((1, 4)),
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
                         ),
-                        velocities=test_costs.frame_velocities(
-                            x=np.zeros((1, 4)),
-                            y=np.zeros((1, 4)),
-                            angular=np.zeros((1, 4)),
-                        ),
-                        when_states_are=(
-                            states := data.state_batch(np.zeros((1, 2, 4)))
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
                         ),
                     ),
                     time_step_size=0.1,
                     position_weights={"along": 2.0, "across": 2.0},
                     tolerance=0.1,
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 4))),
-                states,
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 4))
+                ),
+                # 0.1 m, 0.101 m, 0.2 m and 0.3 m from the reference
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 1.0, x, x, x],
+                                [
+                                    y_at_tolerance := 1.1,
+                                    y_just_beyond := 1.101,
+                                    y_further := 1.2,
+                                    y_furthest := 1.3,
+                                ],
+                                [angle := 0.0, angle, angle, angle],
+                                [vx := 0.0, vx, vx, vx],
+                                [vy := 0.0, vy, vy, vy],
+                                [omega := 0.0, omega, omega, omega],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
             ),
         ]
 
@@ -336,15 +448,17 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
         ["cost", "inputs", "states"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -364,26 +478,26 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
 
 class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, velocity_weights: PlanarPoseComponentWeights, states):
-            return costs.tracking.pose(
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
+        def cost(*, velocity_weights: PlanarPoseComponentWeights):
+            return create_costs.tracking.pose(
                 # At rest at the origin
-                reference=costs.tracking.reference.external(
+                reference=create_costs.tracking.reference.external(
                     trajectory.planar.pose.constant(PlanarPose.origin()).query(
                         np.zeros(1)
                     )
                 ),
-                frame=stubs.PlanarFrameExtractor.returns(
-                    poses=test_costs.frame_poses(
-                        x=np.zeros((1, 3)), y=np.zeros((1, 3)), angle=np.zeros((1, 3))
+                frame=costs.frame(
+                    poses=lambda states: types.serial.poses.create(
+                        x=states.array[:, 0],
+                        y=states.array[:, 1],
+                        angle=states.array[:, 2],
                     ),
-                    # Each rollout moves in one component: x, y and angle
-                    velocities=test_costs.frame_velocities(
-                        x=np.array([[1.0, 0.0, 0.0]]),
-                        y=np.array([[0.0, 1.0, 0.0]]),
-                        angular=np.array([[0.0, 0.0, 1.0]]),
+                    velocities=lambda states: types.serial.velocities.create(
+                        x=states.array[:, 3],
+                        y=states.array[:, 4],
+                        angular=states.array[:, 5],
                     ),
-                    when_states_are=states,
                 ),
                 time_step_size=0.5,
                 velocity_weights=velocity_weights,
@@ -391,30 +505,72 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
 
         return [
             (
-                cost(
-                    velocity_weights={"x": 1.0},
-                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                cost(velocity_weights={"x": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
-                states,
+                # Each rollout moves in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx := 1.0, 0.0, 0.0],
+                                [0.0, vy := 1.0, 0.0],
+                                [0.0, 0.0, omega := 1.0],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[True, False, False]]),
             ),
             (
-                cost(
-                    velocity_weights={"y": 1.0},
-                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                cost(velocity_weights={"y": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
-                states,
+                # Each rollout moves in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx := 1.0, 0.0, 0.0],
+                                [0.0, vy := 1.0, 0.0],
+                                [0.0, 0.0, omega := 1.0],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, True, False]]),
             ),
             (
-                cost(
-                    velocity_weights={"angle": 1.0},
-                    states=(states := data.state_batch(np.zeros((1, 2, 3)))),
+                cost(velocity_weights={"angle": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((1, 1, 3))),
-                states,
+                # Each rollout moves in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx := 1.0, 0.0, 0.0],
+                                [0.0, vy := 1.0, 0.0],
+                                [0.0, 0.0, omega := 1.0],
+                            ]
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, False, True]]),
             ),
         ]
@@ -423,15 +579,17 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
         ["cost", "inputs", "states", "penalized"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -448,26 +606,26 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
 
 class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
-    def cases(data, costs, trajectory, test_costs) -> Sequence[tuple]:
-        def cost(*, acceleration_weights: PlanarPoseComponentWeights, states):
-            return costs.tracking.pose(
+    def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
+        def cost(*, acceleration_weights: PlanarPoseComponentWeights):
+            return create_costs.tracking.pose(
                 # At rest at the origin
-                reference=costs.tracking.reference.external(
+                reference=create_costs.tracking.reference.external(
                     trajectory.planar.pose.constant(PlanarPose.origin()).query(
                         np.zeros(2)
                     )
                 ),
-                frame=stubs.PlanarFrameExtractor.returns(
-                    poses=test_costs.frame_poses(
-                        x=np.zeros((2, 3)), y=np.zeros((2, 3)), angle=np.zeros((2, 3))
+                frame=costs.frame(
+                    poses=lambda states: types.serial.poses.create(
+                        x=states.array[:, 0],
+                        y=states.array[:, 1],
+                        angle=states.array[:, 2],
                     ),
-                    # Each rollout speeds up in one component: x, y and angle
-                    velocities=test_costs.frame_velocities(
-                        x=np.array([[1.0, 0.0, 0.0], [2.0, 0.0, 0.0]]),
-                        y=np.array([[0.0, 1.0, 0.0], [0.0, 2.0, 0.0]]),
-                        angular=np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 2.0]]),
+                    velocities=lambda states: types.serial.velocities.create(
+                        x=states.array[:, 3],
+                        y=states.array[:, 4],
+                        angular=states.array[:, 5],
                     ),
-                    when_states_are=states,
                 ),
                 time_step_size=0.5,
                 acceleration_weights=acceleration_weights,
@@ -475,31 +633,97 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
 
         return [
             (
-                cost(
-                    acceleration_weights={"x": 1.0},
-                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                cost(acceleration_weights={"x": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
-                states,
+                # Each rollout speeds up in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx_0 := 1.0, 0.0, 0.0],
+                                [0.0, vy_0 := 1.0, 0.0],
+                                [0.0, 0.0, omega_0 := 1.0],
+                            ],
+                            [
+                                [x, x, x],
+                                [y, y, y],
+                                [angle, angle, angle],
+                                [vx_1 := 2.0, 0.0, 0.0],
+                                [0.0, vy_1 := 2.0, 0.0],
+                                [0.0, 0.0, omega_1 := 2.0],
+                            ],
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 # The acceleration of the first time step is not penalized
                 penalized := np.array([[False, False, False], [True, False, False]]),
             ),
             (
-                cost(
-                    acceleration_weights={"y": 1.0},
-                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                cost(acceleration_weights={"y": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
-                states,
+                # Each rollout speeds up in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx_0 := 1.0, 0.0, 0.0],
+                                [0.0, vy_0 := 1.0, 0.0],
+                                [0.0, 0.0, omega_0 := 1.0],
+                            ],
+                            [
+                                [x, x, x],
+                                [y, y, y],
+                                [angle, angle, angle],
+                                [vx_1 := 2.0, 0.0, 0.0],
+                                [0.0, vy_1 := 2.0, 0.0],
+                                [0.0, 0.0, omega_1 := 2.0],
+                            ],
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, False, False], [False, True, False]]),
             ),
             (
-                cost(
-                    acceleration_weights={"angle": 1.0},
-                    states=(states := data.state_batch(np.zeros((2, 2, 3)))),
+                cost(acceleration_weights={"angle": 1.0}),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                inputs := data.control_input_batch(np.zeros((2, 1, 3))),
-                states,
+                # Each rollout speeds up in one component: x, y and angle
+                states := data.state_batch(
+                    array(
+                        [
+                            [
+                                [x := 0.0, x, x],
+                                [y := 0.0, y, y],
+                                [angle := 0.0, angle, angle],
+                                [vx_0 := 1.0, 0.0, 0.0],
+                                [0.0, vy_0 := 1.0, 0.0],
+                                [0.0, 0.0, omega_0 := 1.0],
+                            ],
+                            [
+                                [x, x, x],
+                                [y, y, y],
+                                [angle, angle, angle],
+                                [vx_1 := 2.0, 0.0, 0.0],
+                                [0.0, vy_1 := 2.0, 0.0],
+                                [0.0, 0.0, omega_1 := 2.0],
+                            ],
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
                 penalized := np.array([[False, False, False], [False, False, True]]),
             ),
         ]
@@ -508,15 +732,17 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
         ["cost", "inputs", "states", "penalized"],
         numpy=cases(
             data=data.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             trajectory=trajectory.numpy,
-            test_costs=test_costs.numpy,
+            types=types.numpy,
+            costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             data=data.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             trajectory=trajectory.jax,
-            test_costs=test_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
         ),
     )
     def test[InputBatchT, StateBatchT, CostsT: Costs](
@@ -534,7 +760,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
 class test_that_latest_external_pose_reference_is_used_in_planner_steps:
     @staticmethod
     def cases(
-        create_mppi, costs, extract, trajectory, serial, serial_types, data
+        create_mppi, create_costs, extract, trajectory, serial, serial_types, data
     ) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
         arm = serial.chain_on_fixed_mount(
@@ -552,7 +778,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         def planner(reference):
             return create_mppi.base(
                 model=arm,
-                cost_function=costs.tracking.pose(
+                cost_function=create_costs.tracking.pose(
                     reference=reference,
                     # The tip of the second link
                     frame=extract.serial.frame(
@@ -568,7 +794,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
 
         return [
             (
-                external := costs.tracking.reference.external(
+                external := create_costs.tracking.reference.external(
                     trajectory.planar.pose.constant(
                         PlanarPose.of(x=0.8, y=0.0, angle=0.0)
                     ).query(times)
@@ -578,7 +804,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
                 ).query(times),
                 planner_with_external := planner(external),
                 planner_with_replacement := planner(
-                    costs.tracking.reference.external(replacement)
+                    create_costs.tracking.reference.external(replacement)
                 ),
                 nominal_input,
                 initial_state := serial_types.state.create(
@@ -600,7 +826,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         ],
         numpy=cases(
             create_mppi=create_mppi.numpy,
-            costs=costs.numpy,
+            create_costs=create_costs.numpy,
             extract=extract.numpy,
             trajectory=trajectory.numpy,
             serial=serial.numpy,
@@ -609,7 +835,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
-            costs=costs.jax,
+            create_costs=create_costs.jax,
             extract=extract.jax,
             trajectory=trajectory.jax,
             serial=serial.jax,
