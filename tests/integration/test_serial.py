@@ -9,7 +9,7 @@ from faran import (
     Mppi,
     PlanarPoseReference,
     PlanarPoseTrajectory,
-    PoseTrackingErrorMetric,
+    PlanarPoseTrackingErrorMetric,
     StateBatch,
     StateSequence,
     access,
@@ -80,7 +80,7 @@ class ArmPlannerConfiguration[
         ...
 
     @property
-    def error_metric(self) -> PoseTrackingErrorMetric[StateBatchT]:
+    def error_metric(self) -> PlanarPoseTrackingErrorMetric[StateBatchT]:
         """Returns the metric of the distance between the tip and the circle."""
         ...
 

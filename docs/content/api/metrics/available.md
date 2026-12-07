@@ -58,14 +58,14 @@ API reference for all metric implementations and their result dataclasses. For u
       heading_level: 3
       show_docstring_attributes: true
 
-## Pose Tracking Error
+## Planar Pose Tracking Error
 
-::: faran.metrics.error.PoseTrackingErrorMetric
+::: faran.metrics.error.PlanarPoseTrackingErrorMetric
     options:
       show_root_heading: true
       heading_level: 3
 
-::: faran.metrics.error.PoseTrackingErrorMetricResult
+::: faran.metrics.error.PlanarPoseTrackingErrorMetricResult
     options:
       show_root_heading: true
       heading_level: 3

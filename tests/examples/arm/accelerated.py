@@ -6,7 +6,7 @@ from faran import (
     MetricRegistry,
     PlanarPoint,
     PlanarPose,
-    PoseTrackingErrorMetric,
+    PlanarPoseTrackingErrorMetric,
     metrics,
 )
 from faran.jax import (
@@ -19,7 +19,7 @@ from faran.jax import (
     trajectory,
     types,
 )
-from faran.costs import JaxExternalPoseReference
+from faran.costs import JaxExternalPlanarPoseReference
 from faran.models import JaxSerialFrameExtractor, JaxSerialModel
 from faran.trajectories import JaxPlanarPoseTrajectory
 
@@ -35,11 +35,11 @@ class JaxArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: JaxSerialModel
     circle: JaxPlanarPoseTrajectory
-    reference: JaxExternalPoseReference
+    reference: JaxExternalPlanarPoseReference
     tip: JaxSerialFrameExtractor
     joints: Sequence[JaxSerialFrameExtractor]
     registry: MetricRegistry
-    error_metric: PoseTrackingErrorMetric[StateBatch]
+    error_metric: PlanarPoseTrackingErrorMetric[StateBatch]
     temperature: float
     initial_state: State
     nominal_input: InputSequence
@@ -86,7 +86,7 @@ class configure:
                     mppi.base(
                         model=arm,
                         cost_function=costs.combined(
-                            costs.tracking.pose(
+                            costs.tracking.planar_pose(
                                 reference=reference,
                                 frame=tip,
                                 time_step_size=time_step_size,
@@ -118,7 +118,7 @@ class configure:
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
             registry=metrics.registry(
-                error_metric := metrics.pose_tracking_error(
+                error_metric := metrics.planar_pose_tracking_error(
                     reference=circle, frame=tip, time_step_size=time_step_size
                 ),
                 collectors=collectors.registry(state_collector, trajectories_collector),

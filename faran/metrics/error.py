@@ -86,8 +86,8 @@ class MpccErrorMetric[StateBatchT](Metric[MpccErrorMetricResult]):
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class PoseTrackingErrorMetricResult:
-    """Results of the pose tracking error metric.
+class PlanarPoseTrackingErrorMetricResult:
+    """Results of the planar pose tracking error metric.
 
     Attributes:
         position: Distance between the tracked frame and the target at each time
@@ -100,7 +100,9 @@ class PoseTrackingErrorMetricResult:
 
 
 @dataclass(kw_only=True, frozen=True)
-class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]):
+class PlanarPoseTrackingErrorMetric[StateBatchT](
+    Metric[PlanarPoseTrackingErrorMetricResult]
+):
     """Metric evaluating how far a tracked frame is from a pose trajectory."""
 
     reference: PlanarPoseTrajectory[PlanarPoseReference]
@@ -113,7 +115,7 @@ class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]
         reference: PlanarPoseTrajectory[PlanarPoseReference],
         frame: PlanarFramePoseExtractor[S],
         time_step_size: float,
-    ) -> "PoseTrackingErrorMetric[S]":
+    ) -> "PlanarPoseTrackingErrorMetric[S]":
         """Creates a metric that reports the distance between a frame and the
         trajectory that the frame tracks.
 
@@ -126,18 +128,18 @@ class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]
                 `extract.serial.frame`.
             time_step_size: Time between consecutive states, in seconds.
         """
-        return PoseTrackingErrorMetric(
+        return PlanarPoseTrackingErrorMetric(
             reference=reference, frame=frame, time_step_size=time_step_size
         )
 
-    def compute(self, data: SimulationData) -> PoseTrackingErrorMetricResult:
+    def compute(self, data: SimulationData) -> PlanarPoseTrackingErrorMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         poses = self.frame.poses(states.batched())
         target = self.reference.query(
             self.time_step_size * np.arange(poses.horizon)
         ).poses()
 
-        return PoseTrackingErrorMetricResult(
+        return PlanarPoseTrackingErrorMetricResult(
             position=np.hypot(
                 poses.x()[:, 0] - target.x(), poses.y()[:, 0] - target.y()
             ),
@@ -146,4 +148,4 @@ class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]
 
     @property
     def name(self) -> str:
-        return "pose-tracking-error"
+        return "planar-pose-tracking-error"

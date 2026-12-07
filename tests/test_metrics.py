@@ -5,7 +5,7 @@ from faran import (
     CollisionMetric,
     ComfortMetric,
     ConstraintViolationMetric,
-    PoseTrackingErrorMetric,
+    PlanarPoseTrackingErrorMetric,
     TaskCompletionMetric,
     Mppi,
     ObstacleStateObserver,
@@ -1420,7 +1420,7 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
         return [
             (
                 registry := metrics.registry(
-                    metric := metrics.pose_tracking_error(
+                    metric := metrics.planar_pose_tracking_error(
                         reference=trajectory.planar.pose.circle(
                             center=PlanarPoint.origin(), radius=1.0, period=4.0
                         ),
@@ -1499,7 +1499,7 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
     def test[StateT, InputSequenceT](
         self,
         registry: MetricRegistry,
-        metric: PoseTrackingErrorMetric,
+        metric: PlanarPoseTrackingErrorMetric,
         mppi: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         states: Sequence[StateT],
@@ -1517,7 +1517,7 @@ class test_that_pose_tracking_target_is_trajectory_at_time_of_each_state:
         return [
             (
                 registry := metrics.registry(
-                    metric := metrics.pose_tracking_error(
+                    metric := metrics.planar_pose_tracking_error(
                         reference=trajectory.planar.pose.circle(
                             center=PlanarPoint.origin(),
                             radius=1.0,
@@ -1582,7 +1582,7 @@ class test_that_pose_tracking_target_is_trajectory_at_time_of_each_state:
     def test[StateT, InputSequenceT](
         self,
         registry: MetricRegistry,
-        metric: PoseTrackingErrorMetric,
+        metric: PlanarPoseTrackingErrorMetric,
         mppi: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         states: Sequence[StateT],

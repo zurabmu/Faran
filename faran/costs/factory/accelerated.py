@@ -16,7 +16,7 @@ from faran.costs.accelerated import (
     JaxGoalCost,
 )
 from faran.costs.combined import CombinedCost, JaxCostSumFunction
-from faran.costs.pose import JaxPoseTrackingCost, JaxExternalPoseReference
+from faran.costs.pose import JaxPlanarPoseTrackingCost, JaxExternalPlanarPoseReference
 from faran.costs.collision import JaxCollisionCost
 from faran.costs.distance import (
     JaxCircleDistanceExtractor,
@@ -45,10 +45,10 @@ class costs:
         contouring: Final = JaxContouringCost.create
         lag: Final = JaxLagCost.create
         progress: Final = JaxProgressCost.create
-        pose: Final = JaxPoseTrackingCost.create
+        planar_pose: Final = JaxPlanarPoseTrackingCost.create
 
         class reference:
-            external: Final = JaxExternalPoseReference.create
+            external: Final = JaxExternalPlanarPoseReference.create
 
     class comfort:
         control_smoothing: Final = JaxControlSmoothingCost.create

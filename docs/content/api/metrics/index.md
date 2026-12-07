@@ -13,7 +13,7 @@ Post-simulation evaluation metrics operating on data recorded by [collectors](..
 | [Collision](#collision) | `metrics.collision(...)` | `CollisionMetricResult` | Minimum distances and collision flags |
 | [Task Completion](#task-completion) | `metrics.task_completion(...)` | `TaskCompletionMetricResult` | Goal arrival, stretch ratio, progress |
 | [MPCC Error](#mpcc-error) | `metrics.mpcc_error(...)` | `MpccErrorMetricResult` | Contouring and lag tracking errors |
-| [Pose Tracking Error](#pose-tracking-error) | `metrics.pose_tracking_error(...)` | `PoseTrackingErrorMetricResult` | Distance of a frame to a pose trajectory |
+| [Planar Pose Tracking Error](#planar-pose-tracking-error) | `metrics.planar_pose_tracking_error(...)` | `PlanarPoseTrackingErrorMetricResult` | Distance of a frame to a pose trajectory |
 | [Constraint Violation](#constraint-violation) | `metrics.constraint_violation(...)` | `ConstraintViolationMetricResult` | Boundary distance and violations |
 | [Comfort](#comfort) | `metrics.comfort(...)` | `ComfortMetricResult` | Lateral acceleration and jerk |
 
@@ -50,9 +50,9 @@ Tracks progress along the reference path and goal arrival. [`TaskCompletionMetri
 
 Reports contouring and lag errors for [MPCC](../../guide/concepts/mpcc.md) controllers. Requires the cost objects returned by `mppi.mpcc(...)`. [`MpccErrorMetric`](available.md#faran.metrics.error.MpccErrorMetric) documents the parameters, and [`MpccErrorMetricResult`](available.md#faran.metrics.error.MpccErrorMetricResult) the result fields.
 
-## Pose Tracking Error
+## Planar Pose Tracking Error
 
-Reports the distance between a tracked frame, such as the tip of a serial chain, and the pose trajectory that the frame tracks. [`PoseTrackingErrorMetric`](available.md#faran.metrics.error.PoseTrackingErrorMetric) documents the parameters, and [`PoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PoseTrackingErrorMetricResult) the result fields.
+Reports the distance between a tracked frame, such as the tip of a serial chain, and the pose trajectory that the frame tracks. [`PlanarPoseTrackingErrorMetric`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetric) documents the parameters, and [`PlanarPoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetricResult) the result fields.
 
 ## Constraint Violation
 

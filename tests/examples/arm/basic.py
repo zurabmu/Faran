@@ -6,7 +6,7 @@ from faran import (
     MetricRegistry,
     PlanarPoint,
     PlanarPose,
-    PoseTrackingErrorMetric,
+    PlanarPoseTrackingErrorMetric,
     metrics,
 )
 from faran.numpy import (
@@ -19,7 +19,7 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran.costs import NumPyExternalPoseReference
+from faran.costs import NumPyExternalPlanarPoseReference
 from faran.models import NumPySerialFrameExtractor, NumPySerialModel
 from faran.trajectories import NumPyPlanarPoseTrajectory
 
@@ -35,11 +35,11 @@ class NumPyArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: NumPySerialModel
     circle: NumPyPlanarPoseTrajectory
-    reference: NumPyExternalPoseReference
+    reference: NumPyExternalPlanarPoseReference
     tip: NumPySerialFrameExtractor
     joints: Sequence[NumPySerialFrameExtractor]
     registry: MetricRegistry
-    error_metric: PoseTrackingErrorMetric[StateBatch]
+    error_metric: PlanarPoseTrackingErrorMetric[StateBatch]
     temperature: float
     initial_state: State
     nominal_input: InputSequence
@@ -86,7 +86,7 @@ class configure:
                     mppi.base(
                         model=arm,
                         cost_function=costs.combined(
-                            costs.tracking.pose(
+                            costs.tracking.planar_pose(
                                 reference=reference,
                                 frame=tip,
                                 time_step_size=time_step_size,
@@ -118,7 +118,7 @@ class configure:
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
             registry=metrics.registry(
-                error_metric := metrics.pose_tracking_error(
+                error_metric := metrics.planar_pose_tracking_error(
                     reference=circle, frame=tip, time_step_size=time_step_size
                 ),
                 collectors=collectors.registry(state_collector, trajectories_collector),

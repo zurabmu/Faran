@@ -26,15 +26,15 @@ import jax.numpy as jnp
 
 
 @dataclass(frozen=True)
-class JaxExternalPoseReference(ExternalPoseReference[JaxPlanarPoseReference]):
+class JaxExternalPlanarPoseReference(ExternalPoseReference[JaxPlanarPoseReference]):
     """Provides the reference given last. Inside compiled planner steps, it provides
     the reference given before the step."""
 
     reference: pytree.Variable[JaxPlanarPoseReference]
 
     @staticmethod
-    def create(reference: JaxPlanarPoseReference) -> "JaxExternalPoseReference":
-        return JaxExternalPoseReference(pytree.variable(reference))
+    def create(reference: JaxPlanarPoseReference) -> "JaxExternalPlanarPoseReference":
+        return JaxExternalPlanarPoseReference(pytree.variable(reference))
 
     def __call__(self) -> JaxPlanarPoseReference:
         return self.reference.get()
@@ -44,7 +44,7 @@ class JaxExternalPoseReference(ExternalPoseReference[JaxPlanarPoseReference]):
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxPoseTrackingCost[StateBatchT](
+class JaxPlanarPoseTrackingCost[StateBatchT](
     CostFunction[ControlInputBatch, StateBatchT, JaxCosts]
 ):
     """Penalizes the deviation of a planar frame from a reference pose, velocity and
@@ -70,8 +70,8 @@ class JaxPoseTrackingCost[StateBatchT](
         velocity_weights: PlanarPoseComponentWeights = {},
         acceleration_weights: PlanarPoseComponentWeights = {},
         tolerance: float = 0.0,
-    ) -> "JaxPoseTrackingCost[S]":
-        """Creates a pose tracking cost implemented with JAX.
+    ) -> "JaxPlanarPoseTrackingCost[S]":
+        """Creates a planar pose tracking cost implemented with JAX.
 
         Args:
             reference: Provides the reference for at least the planning horizon.
@@ -92,7 +92,7 @@ class JaxPoseTrackingCost[StateBatchT](
             f"The tolerance must not be negative, found {tolerance}."
         )
 
-        return JaxPoseTrackingCost(
+        return JaxPlanarPoseTrackingCost(
             reference=reference,
             frame=frame,
             time_step_size=time_step_size,

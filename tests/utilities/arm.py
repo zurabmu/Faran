@@ -1,6 +1,6 @@
 from typing import Sequence
 
-from faran import PoseTrackingErrorMetricResult, StateSequence
+from faran import PlanarPoseTrackingErrorMetricResult, StateSequence
 from faran.types import PlanarFramePoses, PlanarFramePoseExtractor, StateTrajectories
 
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render
@@ -17,7 +17,7 @@ def arm_visualization[StateBatchT](
     trajectories: Sequence[StateTrajectories[StateSequence[StateBatchT]]],
     joints: Sequence[PlanarFramePoseExtractor[StateBatchT]],
     tip: PlanarFramePoseExtractor[StateBatchT],
-    errors: PoseTrackingErrorMetricResult,
+    errors: PlanarPoseTrackingErrorMetricResult,
     time_step_size: float,
 ) -> VisualizationDescription:
     batch = states.batched()

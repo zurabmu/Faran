@@ -28,7 +28,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
     def cases(data, create_costs, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := create_costs.tracking.pose(
+                cost := create_costs.tracking.planar_pose(
                     reference=create_costs.tracking.reference.external(
                         types.planar_pose_reference(
                             poses=data.planar_pose_components(
@@ -117,7 +117,7 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         def cost(*, position_weights: PlanarPositionErrorWeights):
-            return create_costs.tracking.pose(
+            return create_costs.tracking.planar_pose(
                 reference=create_costs.tracking.reference.external(
                     # Facing along the y axis
                     trajectory.planar.pose.constant(
@@ -210,7 +210,7 @@ class test_that_angle_error_wraps_around_at_half_turn:
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := create_costs.tracking.pose(
+                cost := create_costs.tracking.planar_pose(
                     reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=0.0, y=0.0, angle=np.pi - 0.1)
@@ -291,7 +291,7 @@ class test_that_position_error_within_tolerance_is_not_penalized:
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := create_costs.tracking.pose(
+                cost := create_costs.tracking.planar_pose(
                     reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=1.0, y=1.0, angle=0.0)
@@ -370,7 +370,7 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         return [
             (
-                cost := create_costs.tracking.pose(
+                cost := create_costs.tracking.planar_pose(
                     reference=create_costs.tracking.reference.external(
                         trajectory.planar.pose.constant(
                             PlanarPose.of(x=1.0, y=1.0, angle=0.0)
@@ -455,7 +455,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         def cost(*, velocity_weights: PlanarPoseComponentWeights):
-            return create_costs.tracking.pose(
+            return create_costs.tracking.planar_pose(
                 # At rest at the origin
                 reference=create_costs.tracking.reference.external(
                     trajectory.planar.pose.constant(PlanarPose.origin()).query(
@@ -555,7 +555,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
     @staticmethod
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
         def cost(*, acceleration_weights: PlanarPoseComponentWeights):
-            return create_costs.tracking.pose(
+            return create_costs.tracking.planar_pose(
                 # At rest at the origin
                 reference=create_costs.tracking.reference.external(
                     trajectory.planar.pose.constant(PlanarPose.origin()).query(
@@ -681,7 +681,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         def planner(reference):
             return create_mppi.base(
                 model=arm,
-                cost_function=create_costs.tracking.pose(
+                cost_function=create_costs.tracking.planar_pose(
                     reference=reference,
                     # The tip of the second link
                     frame=extract.serial.frame(

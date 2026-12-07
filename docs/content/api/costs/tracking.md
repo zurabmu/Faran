@@ -6,7 +6,7 @@ status: draft
 
 MPCC path-following objectives[@Liniger2015]. Require extractors mapping augmented states to positions and path parameters — provided automatically by `mppi.mpcc(...)`.
 
-The [pose tracking cost](#pose-tracking-cost) makes a planar frame follow a pose trajectory over time.
+The [planar pose tracking cost](#planar-pose-tracking-cost) makes a planar frame follow a pose trajectory over time.
 
 ## Contouring Cost
 
@@ -117,7 +117,7 @@ $$
 
 ///
 
-## Pose Tracking Cost
+## Planar Pose Tracking Cost
 
 Deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md), as equation [](#equation-pose-tracking) defines it. The position error is split along and across the reference pose[@Bhardwaj2022], and the angle error is measured on the circle, so it has no jump at $\pm\pi$.
 
@@ -146,7 +146,7 @@ circle = trajectory.planar.pose.circle(
 )
 horizon_times = time_step_size * np.arange(1, horizon + 1)
 reference = costs.tracking.reference.external(circle.query(horizon_times))
-cost = costs.tracking.pose(
+cost = costs.tracking.planar_pose(
     reference=reference,
     frame=extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0)),
     time_step_size=time_step_size,
@@ -165,14 +165,14 @@ for step in range(step_count):
 
 /// backends
 
-::: faran.costs.pose.basic.NumPyPoseTrackingCost
+::: faran.costs.pose.basic.NumPyPlanarPoseTrackingCost
     options:
       show_root_heading: true
       heading_level: 3
       members:
         - create
 
-::: faran.costs.pose.accelerated.JaxPoseTrackingCost
+::: faran.costs.pose.accelerated.JaxPlanarPoseTrackingCost
     options:
       show_root_heading: true
       heading_level: 3

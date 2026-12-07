@@ -24,14 +24,16 @@ import numpy as np
 
 
 @dataclass
-class NumPyExternalPoseReference(ExternalPoseReference[NumPyPlanarPoseReference]):
+class NumPyExternalPlanarPoseReference(ExternalPoseReference[NumPyPlanarPoseReference]):
     """Provides the reference given last."""
 
     reference: NumPyPlanarPoseReference
 
     @staticmethod
-    def create(reference: NumPyPlanarPoseReference) -> "NumPyExternalPoseReference":
-        return NumPyExternalPoseReference(reference)
+    def create(
+        reference: NumPyPlanarPoseReference,
+    ) -> "NumPyExternalPlanarPoseReference":
+        return NumPyExternalPlanarPoseReference(reference)
 
     def __call__(self) -> NumPyPlanarPoseReference:
         return self.reference
@@ -41,7 +43,7 @@ class NumPyExternalPoseReference(ExternalPoseReference[NumPyPlanarPoseReference]
 
 
 @dataclass(kw_only=True, frozen=True)
-class NumPyPoseTrackingCost[StateBatchT](
+class NumPyPlanarPoseTrackingCost[StateBatchT](
     CostFunction[ControlInputBatch, StateBatchT, NumPyCosts]
 ):
     """Penalizes the deviation of a planar frame from a reference pose, velocity and
@@ -67,8 +69,8 @@ class NumPyPoseTrackingCost[StateBatchT](
         velocity_weights: PlanarPoseComponentWeights = {},
         acceleration_weights: PlanarPoseComponentWeights = {},
         tolerance: float = 0.0,
-    ) -> "NumPyPoseTrackingCost[S]":
-        """Creates a pose tracking cost implemented with NumPy.
+    ) -> "NumPyPlanarPoseTrackingCost[S]":
+        """Creates a planar pose tracking cost implemented with NumPy.
 
         Args:
             reference: Provides the reference for at least the planning horizon.
@@ -89,7 +91,7 @@ class NumPyPoseTrackingCost[StateBatchT](
             f"The tolerance must not be negative, found {tolerance}."
         )
 
-        return NumPyPoseTrackingCost(
+        return NumPyPlanarPoseTrackingCost(
             reference=reference,
             frame=frame,
             time_step_size=time_step_size,
