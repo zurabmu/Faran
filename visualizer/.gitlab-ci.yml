@@ -2,14 +2,16 @@ stages:
   - verify
   - publish
 
+default:
+  interruptible: true
+
 variables:
   PIPELINE_ROOT: "visualizer"
   PYPI_PROJECT_NAME: "faran-visualizer"
-  PYRIGHT_PYTHON_NODE_VERSION: "24.22.3"
 
 include:
   - project: "zurabm/ci-templates"
-    ref: v1.8.1
+    ref: v1.8.3
     file:
       - "/python/verify.yml"
       - "/python/publish.yml"
