@@ -34,7 +34,7 @@ type InputSequence = types.serial.ControlInputSequence
 class NumPyArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: NumPySerialModel
-    circle: NumPyPlanarPoseTrajectory
+    trajectory: NumPyPlanarPoseTrajectory
     reference: NumPyExternalPlanarPoseReference
     tip: NumPySerialFrameExtractor
     joints: Sequence[NumPySerialFrameExtractor]
@@ -113,7 +113,7 @@ class configure:
         return NumPyArmPlannerConfiguration(
             planner=planner,
             model=arm,
-            circle=circle,
+            trajectory=circle,
             reference=reference,
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],

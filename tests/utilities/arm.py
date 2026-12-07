@@ -90,8 +90,8 @@ def describe(
         ),
         background=[
             render.lines(
-                name="circle",
-                label="Circle",
+                name="tip/trajectory",
+                label="Tip trajectory",
                 strips=[references],
                 color="#a3a6ff99",
                 width=1.0,

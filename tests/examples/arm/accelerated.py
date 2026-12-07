@@ -34,7 +34,7 @@ type InputSequence = types.serial.ControlInputSequence
 class JaxArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: JaxSerialModel
-    circle: JaxPlanarPoseTrajectory
+    trajectory: JaxPlanarPoseTrajectory
     reference: JaxExternalPlanarPoseReference
     tip: JaxSerialFrameExtractor
     joints: Sequence[JaxSerialFrameExtractor]
@@ -113,7 +113,7 @@ class configure:
         return JaxArmPlannerConfiguration(
             planner=planner,
             model=arm,
-            circle=circle,
+            trajectory=circle,
             reference=reference,
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
