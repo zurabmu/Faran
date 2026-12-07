@@ -1509,3 +1509,86 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
             mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
 
         assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
+
+
+class test_that_pose_tracking_target_is_trajectory_at_time_of_each_state:
+    @staticmethod
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
+        return [
+            (
+                registry := metrics.registry(
+                    metric := metrics.pose_tracking_error(
+                        reference=trajectory.planar.pose.circle(
+                            center=PlanarPoint.origin(),
+                            radius=1.0,
+                            period=4.0,
+                            angle=(angle := 0.5),
+                        ),
+                        frame=costs.frame(
+                            poses=lambda states: types.serial.poses.create(
+                                x=states.array[:, 0],
+                                y=states.array[:, 1],
+                                angle=states.array[:, 2],
+                            ),
+                            velocities=lambda states: types.serial.velocities.create(
+                                x=states.array[:, 3],
+                                y=states.array[:, 4],
+                                angular=states.array[:, 5],
+                            ),
+                        ),
+                        time_step_size=1.0,
+                    ),
+                    collectors=collectors.registry(
+                        mppi := collectors.states.decorating(
+                            stubs.Mppi.create(),
+                            transformer=types.simple.state_sequence.of_states,
+                        ),
+                    ),
+                ),
+                metric,
+                mppi,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                states := [
+                    data.state(np.zeros(D_x := 6)),
+                    data.state(np.zeros(D_x)),
+                    data.state(np.zeros(D_x)),
+                ],
+                # The circle passes (1, 0), (0, 1) and (-1, 0) at 0 s, 1 s and 2 s.
+                expected := np.array(
+                    [[1.0, 0.0, angle], [0.0, 1.0, angle], [-1.0, 0.0, angle]]
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["registry", "metric", "mppi", "nominal_input", "states", "expected"],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        registry: MetricRegistry,
+        metric: PoseTrackingErrorMetric,
+        mppi: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        states: Sequence[StateT],
+        expected: Array,
+    ) -> None:
+        for state in states:
+            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+
+        assert np.allclose(np.asarray(registry.get(metric).target), expected, atol=1e-6)

@@ -152,7 +152,6 @@ def test_that_tracked_frame_of_serial_chain_stays_close_to_reference[
             trajectories=registry.data(access.trajectories.require()),
             joints=configuration.joints,
             tip=configuration.tip,
-            circle=circle,
             errors=errors,
             time_step_size=time_step_size,
         )

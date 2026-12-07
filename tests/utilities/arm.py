@@ -1,11 +1,6 @@
 from typing import Sequence
 
-from faran import (
-    PlanarPoseReference,
-    PlanarPoseTrajectory,
-    PoseTrackingErrorMetricResult,
-    StateSequence,
-)
+from faran import PoseTrackingErrorMetricResult, StateSequence
 from faran.types import PlanarFramePoses, PlanarFramePoseExtractor, StateTrajectories
 
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render
@@ -22,7 +17,6 @@ def arm_visualization[StateBatchT](
     trajectories: Sequence[StateTrajectories[StateSequence[StateBatchT]]],
     joints: Sequence[PlanarFramePoseExtractor[StateBatchT]],
     tip: PlanarFramePoseExtractor[StateBatchT],
-    circle: PlanarPoseTrajectory[PlanarPoseReference],
     errors: PoseTrackingErrorMetricResult,
     time_step_size: float,
 ) -> VisualizationDescription:
@@ -34,12 +28,11 @@ def arm_visualization[StateBatchT](
         positions_of(tip.poses(trajectory.optimal.batched()))
         for trajectory in trajectories
     ]
-    references = circle.query(time_step_size * np.arange(len(chain))).poses()
 
     return describe(
         chain=chain,
         plans=plans,
-        references=np.stack([references.x(), references.y()], axis=1),
+        references=np.stack([errors.target.x(), errors.target.y()], axis=1),
         errors=errors.position,
         time_step_size=time_step_size,
     )

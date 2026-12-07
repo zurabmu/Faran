@@ -11,6 +11,7 @@ from faran.types import (
     SimulationData,
     Metric,
     PlanarFramePoseExtractor,
+    PlanarPoseComponents,
     PlanarPoseReference,
     PlanarPoseTrajectory,
 )
@@ -89,11 +90,13 @@ class PoseTrackingErrorMetricResult:
     """Results of the pose tracking error metric.
 
     Attributes:
-        position: Distance between the tracked frame and the reference at each time
+        position: Distance between the tracked frame and the target at each time
             step, in m.
+        target: The pose of the trajectory at the time of each state.
     """
 
     position: Float[Array, " T"]
+    target: PlanarPoseComponents
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -130,14 +133,15 @@ class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]
     def compute(self, data: SimulationData) -> PoseTrackingErrorMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         poses = self.frame.poses(states.batched())
-        reference = self.reference.query(
+        target = self.reference.query(
             self.time_step_size * np.arange(poses.horizon)
         ).poses()
 
         return PoseTrackingErrorMetricResult(
             position=np.hypot(
-                poses.x()[:, 0] - reference.x(), poses.y()[:, 0] - reference.y()
-            )
+                poses.x()[:, 0] - target.x(), poses.y()[:, 0] - target.y()
+            ),
+            target=target,
         )
 
     @property
