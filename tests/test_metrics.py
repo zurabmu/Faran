@@ -1452,51 +1452,24 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
                 ),
                 # The circle passes (1, 0), (0, 1) and (-1, 0) at 0 s, 1 s and 2 s.
                 states := [
-                    data.state_batch(
-                        array(
+                    data.state(
+                        np.array(
                             [
-                                [
-                                    [x_0 := 1.0],
-                                    [y_0 := 0.0],
-                                    [angle := 0.0],
-                                    [vx := 0.0],
-                                    [vy := 0.0],
-                                    [omega := 0.0],
-                                ]
-                            ],
-                            shape=(single_step := 1, D_x := 6, M := 1),
+                                x_0 := 1.0,
+                                y_0 := 0.0,
+                                angle := 0.0,
+                                vx := 0.0,
+                                vy := 0.0,
+                                omega := 0.0,
+                            ]
                         )
-                    ).at(time_step=0, rollout=0),
-                    data.state_batch(
-                        array(
-                            [
-                                [
-                                    [x_1 := 0.0],
-                                    [y_1 := 1.5],
-                                    [angle],
-                                    [vx],
-                                    [vy],
-                                    [omega],
-                                ]
-                            ],
-                            shape=(single_step, D_x, M),
-                        )
-                    ).at(time_step=0, rollout=0),
-                    data.state_batch(
-                        array(
-                            [
-                                [
-                                    [x_2 := 2.0],
-                                    [y_2 := 0.0],
-                                    [angle],
-                                    [vx],
-                                    [vy],
-                                    [omega],
-                                ]
-                            ],
-                            shape=(single_step, D_x, M),
-                        )
-                    ).at(time_step=0, rollout=0),
+                    ),
+                    data.state(
+                        np.array([x_1 := 0.0, y_1 := 1.5, angle, vx, vy, omega])
+                    ),
+                    data.state(
+                        np.array([x_2 := 2.0, y_2 := 0.0, angle, vx, vy, omega])
+                    ),
                 ],
                 expected := [
                     on_circle := 0.0,
