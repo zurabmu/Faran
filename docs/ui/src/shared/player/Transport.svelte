@@ -1,15 +1,17 @@
 <script lang="ts">
+    import type { Snippet } from "svelte";
     import Clock from "@/shared/player/Clock.svelte";
     import type { PlayerControls } from "@/shared/player/controls";
     import Scrubber from "@/shared/player/Scrubber.svelte";
     import Speed from "@/shared/player/Speed.svelte";
     import StepButtons from "@/shared/player/StepButtons.svelte";
 
-    let { player }: { player: PlayerControls } = $props();
+    let { player, children }: { player: PlayerControls; children: Snippet } = $props();
 </script>
 
 <div class="transport">
     <div class="layout">
+        <span class="actions">{@render children()}</span>
         <span class="buttons"><StepButtons {player} /></span>
         <span class="scrubber"><Scrubber {player} /></span>
         <span class="readouts">
@@ -21,17 +23,22 @@
 
 <style>
     .transport {
-        flex: 1 1 18rem;
+        flex: 1;
         min-width: 0;
         container-type: inline-size;
     }
 
     .layout {
         display: grid;
-        grid-template-areas: "buttons scrubber readouts";
-        grid-template-columns: auto minmax(6rem, 1fr) auto;
+        grid-template-areas: "actions buttons scrubber readouts";
+        grid-template-columns: auto auto minmax(6rem, 1fr) auto;
         align-items: center;
         gap: 0.6rem 0.9rem;
+    }
+
+    .actions {
+        display: flex;
+        grid-area: actions;
     }
 
     .buttons {
@@ -57,23 +64,31 @@
     @container (max-width: 34rem) {
         .layout {
             grid-template-areas:
-                "scrubber scrubber"
-                "buttons readouts";
-            grid-template-columns: auto 1fr;
+                "scrubber scrubber scrubber"
+                "actions buttons readouts";
+            grid-template-columns: auto auto 1fr;
         }
     }
 
     @container (max-width: 24rem) {
         .layout {
             grid-template-areas:
-                "scrubber"
-                "buttons"
-                "readouts";
-            grid-template-columns: 1fr;
+                "scrubber scrubber"
+                "buttons actions"
+                "readouts readouts";
+            grid-template-columns: 1fr auto;
         }
 
         .readouts {
-            justify-content: flex-start;
+            flex-wrap: nowrap;
+        }
+
+        .readouts > :global(.clock) {
+            flex: 2 1 0;
+        }
+
+        .readouts > :global(.speed) {
+            flex: 1 1 0;
         }
     }
 </style>
