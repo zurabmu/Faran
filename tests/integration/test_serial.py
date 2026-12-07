@@ -81,7 +81,7 @@ class ArmPlannerConfiguration[
 
     @property
     def error_metric(self) -> PlanarPoseTrackingErrorMetric[StateBatchT]:
-        """Returns the metric of the distance between the tip and its trajectory."""
+        """Returns the metric of the distance between the tip and the trajectory of the tip."""
         ...
 
     @property
@@ -107,7 +107,6 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
             (
                 configuration := arm.tip_following_circle(),
                 step_count := 400,
-                # The tip settles in the first revolution of the circle
                 settling_step_count := 200,
                 max_mean_error := 0.04,
                 configuration_name := f"{backend}-tip-following-circle",
@@ -184,7 +183,7 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
         assert (
             mean_error := errors.position[settling_step_count:].mean()
         ) < max_mean_error, (
-            f"The tracked frame deviated too far from its reference after step "
+            f"The tracked frame deviated too far from the reference after step "
             f"{settling_step_count}. Mean error: {mean_error:.3f} m, "
             f"expected < {max_mean_error} m"
         )

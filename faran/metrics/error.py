@@ -103,8 +103,8 @@ class PlanarPoseTrackingErrorMetricResult:
 class PlanarPoseTrackingErrorMetric[StateBatchT](
     Metric[PlanarPoseTrackingErrorMetricResult]
 ):
-    """Metric evaluating how far a tracked planar frame is from its reference
-    trajectory."""
+    """Metric evaluating how far a tracked planar frame is from the trajectory that
+    the frame tracks."""
 
     reference: PlanarPoseTrajectory[PlanarPoseReference]
     frame: PlanarFramePoseExtractor[StateBatchT]
