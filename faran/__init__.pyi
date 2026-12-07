@@ -69,7 +69,7 @@ from .types import (
     PlanarPoint as PlanarPoint,
     PlanarVelocity as PlanarVelocity,
     PlanarAmplitude as PlanarAmplitude,
-    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseCoordinates as PlanarPoseCoordinates,
     PlanarPoseReference as PlanarPoseReference,
     PlanarPoseTrajectory as PlanarPoseTrajectory,
     AugmentedState as AugmentedState,

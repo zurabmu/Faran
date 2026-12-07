@@ -6,7 +6,7 @@ from numtypes import Array, array
 
 import numpy as np
 
-from tests.dsl import ComponentExtractor, ArrayConvertible, mppi as data
+from tests.dsl import CoordinateExtractor, ArrayConvertible, mppi as data
 from tests.dsl import backends
 
 
@@ -70,7 +70,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        velocity_of: Sequence[ComponentExtractor[StatesT, InputsT]],
+        velocity_of: Sequence[CoordinateExtractor[StatesT, InputsT]],
         tolerance: float,
     ) -> None:
         result = estimator.estimate_from(history)
@@ -119,7 +119,7 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        acceleration_of: ComponentExtractor[StatesT, InputsT],
+        acceleration_of: CoordinateExtractor[StatesT, InputsT],
         tolerance: float,
     ) -> None:
         result = estimator.estimate_from(history)

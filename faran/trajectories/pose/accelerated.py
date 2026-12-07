@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import (
     Array,
-    JaxPlanarPoseComponents,
+    JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference,
     PlanarPoseTrajectory,
     PlanarPose,
@@ -37,10 +37,10 @@ class JaxConstantPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
         return JaxConstantPlanarPoseTrajectory(jnp.array(pose))
 
     def query(self, times: Times) -> JaxPlanarPoseReference:
-        rest = JaxPlanarPoseComponents.wrap(jnp.zeros((len(times), 3)))
+        rest = JaxPlanarPoseCoordinates.wrap(jnp.zeros((len(times), 3)))
 
         return JaxPlanarPoseReference.create(
-            poses=JaxPlanarPoseComponents.wrap(jnp.tile(self.pose, (len(times), 1))),
+            poses=JaxPlanarPoseCoordinates.wrap(jnp.tile(self.pose, (len(times), 1))),
             velocities=rest,
             accelerations=rest,
         )
@@ -98,10 +98,10 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
     def _poses_at(
         self, position_angle: Float[JaxArray, " T"]
-    ) -> JaxPlanarPoseComponents:
+    ) -> JaxPlanarPoseCoordinates:
         center_x, center_y = self.center
 
-        return JaxPlanarPoseComponents.create(
+        return JaxPlanarPoseCoordinates.create(
             x=center_x + self.radius * jnp.cos(position_angle),
             y=center_y + self.radius * jnp.sin(position_angle),
             angle=jnp.full_like(position_angle, self.angle),
@@ -109,10 +109,10 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
     def _velocities_at(
         self, position_angle: Float[JaxArray, " T"]
-    ) -> JaxPlanarPoseComponents:
+    ) -> JaxPlanarPoseCoordinates:
         speed = self.radius * self.angular_frequency
 
-        return JaxPlanarPoseComponents.create(
+        return JaxPlanarPoseCoordinates.create(
             x=-speed * jnp.sin(position_angle),
             y=speed * jnp.cos(position_angle),
             angle=jnp.zeros_like(position_angle),
@@ -120,10 +120,10 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
     def _accelerations_at(
         self, position_angle: Float[JaxArray, " T"]
-    ) -> JaxPlanarPoseComponents:
+    ) -> JaxPlanarPoseCoordinates:
         centripetal = self.radius * self.angular_frequency**2
 
-        return JaxPlanarPoseComponents.create(
+        return JaxPlanarPoseCoordinates.create(
             x=-centripetal * jnp.cos(position_angle),
             y=-centripetal * jnp.sin(position_angle),
             angle=jnp.zeros_like(position_angle),
@@ -132,7 +132,7 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
-    """A trajectory in which each component of the pose changes from a start value to
+    """A trajectory in which each coordinate of the pose changes from a start value to
     an end value with a minimum-jerk profile, which starts and ends at rest."""
 
     start: Float[JaxArray, " 3"]
@@ -170,13 +170,13 @@ class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
         progress = self._progress_at(jnp.asarray(times))
 
         return JaxPlanarPoseReference.create(
-            poses=JaxPlanarPoseComponents.wrap(
+            poses=JaxPlanarPoseCoordinates.wrap(
                 self.start + self.change * minimum_jerk.profile(progress)
             ),
-            velocities=JaxPlanarPoseComponents.wrap(
+            velocities=JaxPlanarPoseCoordinates.wrap(
                 self.change * minimum_jerk.rate(progress) / self.duration
             ),
-            accelerations=JaxPlanarPoseComponents.wrap(
+            accelerations=JaxPlanarPoseCoordinates.wrap(
                 self.change * minimum_jerk.rate_change(progress) / self.duration**2
             ),
         )
@@ -187,7 +187,7 @@ class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
-    """A trajectory in which each component of the pose oscillates about a center
+    """A trajectory in which each coordinate of the pose oscillates about a center
     pose, as `center + amplitude * sin(2π t / period + phase)`."""
 
     center: Float[JaxArray, " 3"]
@@ -207,7 +207,7 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
         Args:
             center: The pose that the trajectory oscillates about.
-            amplitude: Amplitude of each component of the pose.
+            amplitude: Amplitude of each coordinate of the pose.
             period: Duration of one oscillation, in s.
             phase: Phase at time zero, in rad.
         """
@@ -227,11 +227,11 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
         sine, cosine = jnp.sin(oscillation_angle), jnp.cos(oscillation_angle)
 
         return JaxPlanarPoseReference.create(
-            poses=JaxPlanarPoseComponents.wrap(self.center + self.amplitude * sine),
-            velocities=JaxPlanarPoseComponents.wrap(
+            poses=JaxPlanarPoseCoordinates.wrap(self.center + self.amplitude * sine),
+            velocities=JaxPlanarPoseCoordinates.wrap(
                 self.amplitude * self.angular_frequency * cosine
             ),
-            accelerations=JaxPlanarPoseComponents.wrap(
+            accelerations=JaxPlanarPoseCoordinates.wrap(
                 -self.amplitude * self.angular_frequency**2 * sine
             ),
         )
@@ -240,7 +240,7 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 @dataclass(frozen=True)
 class JaxSummedPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """The sum of several trajectories. The poses, velocities and accelerations are
-    added component by component."""
+    added coordinate by coordinate."""
 
     trajectories: tuple[JaxPlanarPoseTrajectory, ...]
 
@@ -279,7 +279,7 @@ class minimum_jerk:
         return 60 * progress - 180 * progress**2 + 120 * progress**3
 
 
-def sum_of(components: Sequence[JaxPlanarPoseComponents]) -> JaxPlanarPoseComponents:
-    return JaxPlanarPoseComponents.wrap(
-        jnp.sum(jnp.stack([part.array for part in components]), axis=0)
+def sum_of(coordinates: Sequence[JaxPlanarPoseCoordinates]) -> JaxPlanarPoseCoordinates:
+    return JaxPlanarPoseCoordinates.wrap(
+        jnp.sum(jnp.stack([part.array for part in coordinates]), axis=0)
     )

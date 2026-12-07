@@ -89,7 +89,7 @@ class NumPyUnicycleState(UnicycleState, NumPyState):
 
     @staticmethod
     def create(*, x: float, y: float, heading: float) -> "NumPyUnicycleState":
-        """Creates a NumPy unicycle state from individual state components."""
+        """Creates a NumPy unicycle state from individual state coordinates."""
         return NumPyUnicycleState(array([x, y, heading], shape=(UNICYCLE_D_X,)))
 
     def __array__(self, dtype: DataType | None = None) -> StateArray:
@@ -482,7 +482,7 @@ class NumPyUnicycleObstacleInputs:
     def zeroed(
         self, *, linear_velocity: bool = False, angular_velocity: bool = False
     ) -> "NumPyUnicycleObstacleInputs":
-        """Returns a version of the inputs with the specified components zeroed out."""
+        """Returns a version of the inputs with the specified coordinates zeroed out."""
         return NumPyUnicycleObstacleInputs(
             _linear_velocities=np.zeros_like(self._linear_velocities)
             if linear_velocity

@@ -6,7 +6,7 @@ from jaxtyping import Float
 
 
 class PlanarAmplitude(NamedTuple):
-    """The amplitudes of the x, y and angle components of a planar pose, in m and
+    """The amplitudes of the x, y and angle coordinates of a planar pose, in m and
     rad."""
 
     x: float
@@ -20,35 +20,35 @@ class PlanarAmplitude(NamedTuple):
 
 
 @runtime_checkable
-class PlanarPoseComponents(Protocol):
+class PlanarPoseCoordinates(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
-        """Returns the x, y and angle components per time step as a NumPy array."""
+        """Returns the x, y and angle coordinates per time step as a NumPy array."""
         ...
 
     def x(self) -> Float[Array, " T"]:
-        """Returns the x component per time step."""
+        """Returns the x coordinate per time step."""
         ...
 
     def y(self) -> Float[Array, " T"]:
-        """Returns the y component per time step."""
+        """Returns the y coordinate per time step."""
         ...
 
     def angle(self) -> Float[Array, " T"]:
-        """Returns the angle component per time step."""
+        """Returns the angle coordinate per time step."""
         ...
 
 
 class PlanarPoseReference(Protocol):
-    def poses(self) -> PlanarPoseComponents:
+    def poses(self) -> PlanarPoseCoordinates:
         """Returns the poses per time step, in m and rad. Angles are counterclockwise
         from the x axis."""
         ...
 
-    def velocities(self) -> PlanarPoseComponents:
+    def velocities(self) -> PlanarPoseCoordinates:
         """Returns the velocities of the poses per time step, in m/s and rad/s."""
         ...
 
-    def accelerations(self) -> PlanarPoseComponents:
+    def accelerations(self) -> PlanarPoseCoordinates:
         """Returns the accelerations of the poses per time step, in m/s² and rad/s²."""
         ...
 

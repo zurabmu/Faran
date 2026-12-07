@@ -8,7 +8,7 @@ import numpy as np
 
 from tests.dsl import (
     HasObstacleCount,
-    ComponentExtractor,
+    CoordinateExtractor,
     ArrayConvertible,
     mppi as data,
     model as model_data,
@@ -278,9 +278,9 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        x_of: ComponentExtractor[StatesT, InputsT],
-        y_of: ComponentExtractor[StatesT, InputsT],
-        heading_of: ComponentExtractor[StatesT, InputsT],
+        x_of: CoordinateExtractor[StatesT, InputsT],
+        y_of: CoordinateExtractor[StatesT, InputsT],
+        heading_of: CoordinateExtractor[StatesT, InputsT],
         expected_x: Array,
         expected_y: Array,
         expected_heading: Array,
@@ -423,7 +423,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        velocity_of: ComponentExtractor[StatesT, InputsT],
+        velocity_of: CoordinateExtractor[StatesT, InputsT],
         tolerance: float,
     ) -> None:
         result = estimator.estimate_from(history)
@@ -618,7 +618,7 @@ class test_that_velocity_direction_matches_motion_direction:
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        velocity_of: ComponentExtractor[StatesT, InputsT],
+        velocity_of: CoordinateExtractor[StatesT, InputsT],
         expected_direction: Literal["forward", "backward"],
     ) -> None:
         result = estimator.estimate_from(history)
@@ -760,7 +760,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        velocity_of: ComponentExtractor[StatesT, InputsT],
+        velocity_of: CoordinateExtractor[StatesT, InputsT],
         expected_velocity: float,
         tolerance: float,
     ) -> None:
@@ -998,8 +998,8 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        acceleration_of: ComponentExtractor[StatesT, InputsT],
-        steering_angle_of: ComponentExtractor[StatesT, InputsT],
+        acceleration_of: CoordinateExtractor[StatesT, InputsT],
+        steering_angle_of: CoordinateExtractor[StatesT, InputsT],
         expected_acceleration: float,
         expected_steering: float,
         tolerance: float,
@@ -1113,8 +1113,8 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
         self,
         estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT],
         history: HistoryT,
-        linear_velocity_of: ComponentExtractor[StatesT, InputsT],
-        angular_velocity_of: ComponentExtractor[StatesT, InputsT],
+        linear_velocity_of: CoordinateExtractor[StatesT, InputsT],
+        angular_velocity_of: CoordinateExtractor[StatesT, InputsT],
         expected_linear: float,
         expected_angular: float,
         tolerance: float,

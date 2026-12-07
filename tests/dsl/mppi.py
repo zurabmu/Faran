@@ -1,7 +1,7 @@
 from typing import Final, Sequence
 
 from faran import types
-from faran.types import NumPyPlanarPoseComponents
+from faran.types import NumPyPlanarPoseCoordinates
 
 from jaxtyping import Float, Num
 from numtypes import Array
@@ -11,7 +11,7 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
-    from faran.types import JaxPlanarPoseComponents
+    from faran.types import JaxPlanarPoseCoordinates
     from jaxtyping import Array as JaxArray
     import jax.numpy as jnp
 
@@ -142,10 +142,10 @@ class numpy:
         return types.numpy.boundary_distance(array)
 
     @staticmethod
-    def planar_pose_components(
+    def planar_pose_coordinates(
         *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
-    ) -> NumPyPlanarPoseComponents:
-        return NumPyPlanarPoseComponents.create(x=x, y=y, angle=angle)
+    ) -> NumPyPlanarPoseCoordinates:
+        return NumPyPlanarPoseCoordinates.create(x=x, y=y, angle=angle)
 
 
 class jax:
@@ -247,9 +247,9 @@ class jax:
         return types.jax.boundary_distance.create(array=array)
 
     @staticmethod
-    def planar_pose_components(
+    def planar_pose_coordinates(
         *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
-    ) -> "JaxPlanarPoseComponents":
-        return JaxPlanarPoseComponents.create(
+    ) -> "JaxPlanarPoseCoordinates":
+        return JaxPlanarPoseCoordinates.create(
             x=jnp.asarray(x), y=jnp.asarray(y), angle=jnp.asarray(angle)
         )

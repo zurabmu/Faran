@@ -13,7 +13,7 @@ from faran import (
     trajectory,
     types,
 )
-from faran.types import PlanarPoseComponentWeights, PlanarPositionErrorWeights
+from faran.types import PlanarPoseCoordinateWeights, PlanarPositionErrorWeights
 
 from numtypes import Array, array
 
@@ -31,14 +31,14 @@ class test_that_cost_is_zero_when_frame_follows_reference:
                 cost := create_costs.tracking.planar_pose(
                     reference=create_costs.tracking.reference.external(
                         types.planar_pose_reference(
-                            poses=data.planar_pose_components(
+                            poses=data.planar_pose_coordinates(
                                 x=np.array([x_0 := 0.0, x_1 := 0.5, x_2 := 1.5]),
                                 y=np.array([y_0 := 1.0, y_1 := 1.0, y_2 := 1.0]),
                                 angle=np.array(
                                     [angle_0 := 0.2, angle_1 := 0.3, angle_2 := 0.5]
                                 ),
                             ),
-                            velocities=data.planar_pose_components(
+                            velocities=data.planar_pose_coordinates(
                                 x=np.array([vx_0 := 1.0, vx_1 := 2.0, vx_2 := 4.0]),
                                 y=np.array([vy_0 := 0.0, vy_1 := 0.0, vy_2 := 0.0]),
                                 angle=np.array(
@@ -46,7 +46,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
                                 ),
                             ),
                             # The acceleration of the first time step is not penalized
-                            accelerations=data.planar_pose_components(
+                            accelerations=data.planar_pose_coordinates(
                                 x=np.array([ax_0 := 9.0, ax_1 := 2.0, ax_2 := 4.0]),
                                 y=np.array([ay_0 := 9.0, ay_1 := 0.0, ay_2 := 0.0]),
                                 angle=np.array(
@@ -478,7 +478,7 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
 class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
-        def cost(*, velocity_weights: PlanarPoseComponentWeights):
+        def cost(*, velocity_weights: PlanarPoseCoordinateWeights):
             return create_costs.tracking.planar_pose(
                 # At rest at the origin
                 reference=create_costs.tracking.reference.external(
@@ -502,7 +502,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 velocity_weights=velocity_weights,
             )
 
-        def unit_velocity_per_component():
+        def unit_velocity_per_coordinate():
             return data.state_batch(
                 array(
                     [
@@ -525,7 +525,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                states := unit_velocity_per_component(),
+                states := unit_velocity_per_coordinate(),
                 penalized := np.array([[True, False, False]]),
             ),
             (
@@ -533,7 +533,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                states := unit_velocity_per_component(),
+                states := unit_velocity_per_coordinate(),
                 penalized := np.array([[False, True, False]]),
             ),
             (
@@ -541,7 +541,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                 inputs := data.control_input_batch(
                     np.zeros((T := 1, D_u := 1, M := 3))
                 ),
-                states := unit_velocity_per_component(),
+                states := unit_velocity_per_coordinate(),
                 penalized := np.array([[False, False, True]]),
             ),
         ]
@@ -578,7 +578,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
 class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight:
     @staticmethod
     def cases(data, create_costs, trajectory, types, costs) -> Sequence[tuple]:
-        def cost(*, acceleration_weights: PlanarPoseComponentWeights):
+        def cost(*, acceleration_weights: PlanarPoseCoordinateWeights):
             return create_costs.tracking.planar_pose(
                 # At rest at the origin
                 reference=create_costs.tracking.reference.external(
@@ -602,7 +602,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 acceleration_weights=acceleration_weights,
             )
 
-        def unit_acceleration_per_component():
+        def unit_acceleration_per_coordinate():
             return data.state_batch(
                 array(
                     [
@@ -633,7 +633,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                states := unit_acceleration_per_component(),
+                states := unit_acceleration_per_coordinate(),
                 # The acceleration of the first time step is not penalized
                 penalized := np.array([[False, False, False], [True, False, False]]),
             ),
@@ -642,7 +642,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                states := unit_acceleration_per_component(),
+                states := unit_acceleration_per_coordinate(),
                 penalized := np.array([[False, False, False], [False, True, False]]),
             ),
             (
@@ -650,7 +650,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                 inputs := data.control_input_batch(
                     np.zeros((T := 2, D_u := 1, M := 3))
                 ),
-                states := unit_acceleration_per_component(),
+                states := unit_acceleration_per_coordinate(),
                 penalized := np.array([[False, False, False], [False, False, True]]),
             ),
         ]

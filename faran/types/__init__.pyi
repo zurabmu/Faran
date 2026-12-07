@@ -153,12 +153,12 @@ from .paths import (
 )
 from .trajectories import (
     PlanarAmplitude as PlanarAmplitude,
-    PlanarPoseComponents as PlanarPoseComponents,
+    PlanarPoseCoordinates as PlanarPoseCoordinates,
     PlanarPoseReference as PlanarPoseReference,
     PlanarPoseTrajectory as PlanarPoseTrajectory,
-    NumPyPlanarPoseComponents as NumPyPlanarPoseComponents,
+    NumPyPlanarPoseCoordinates as NumPyPlanarPoseCoordinates,
     NumPyPlanarPoseReference as NumPyPlanarPoseReference,
-    JaxPlanarPoseComponents as JaxPlanarPoseComponents,
+    JaxPlanarPoseCoordinates as JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference as JaxPlanarPoseReference,
 )
 from .samplers import (
@@ -190,7 +190,7 @@ from .costs import (
     PlanarFramePoses as PlanarFramePoses,
     PlanarFramePoseExtractor as PlanarFramePoseExtractor,
     PlanarPositionErrorWeights as PlanarPositionErrorWeights,
-    PlanarPoseComponentWeights as PlanarPoseComponentWeights,
+    PlanarPoseCoordinateWeights as PlanarPoseCoordinateWeights,
     CostSumFunction as CostSumFunction,
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,
     NumPyPathVelocityExtractor as NumPyPathVelocityExtractor,

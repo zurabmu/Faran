@@ -9,14 +9,14 @@ from faran.types import (
     JaxPlanarFrameExtractor,
     JaxPlanarFramePoses,
     JaxPlanarFrameVelocities,
-    JaxPlanarPoseComponents,
+    JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference,
-    PlanarPoseComponentWeights,
+    PlanarPoseCoordinateWeights,
     PoseReferenceProvider,
     PlanarPositionErrorWeights,
     ExternalPoseReference,
 )
-from faran.costs.pose.common import ComponentWeights, PositionWeights
+from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import JaxSimpleCosts
 
 from jaxtyping import Array as JaxArray, Float, Scalar
@@ -55,8 +55,8 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
     time_step_size: float
     position_weights: PositionWeights
     angle_weight: float
-    velocity_weights: ComponentWeights
-    acceleration_weights: ComponentWeights
+    velocity_weights: CoordinateWeights
+    acceleration_weights: CoordinateWeights
     tolerance: float
 
     @staticmethod
@@ -67,8 +67,8 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
         time_step_size: float,
         position_weights: PlanarPositionErrorWeights = {},
         angle_weight: float = 0.0,
-        velocity_weights: PlanarPoseComponentWeights = {},
-        acceleration_weights: PlanarPoseComponentWeights = {},
+        velocity_weights: PlanarPoseCoordinateWeights = {},
+        acceleration_weights: PlanarPoseCoordinateWeights = {},
         tolerance: float = 0.0,
     ) -> "JaxPlanarPoseTrackingCost[S]":
         """Creates a planar pose tracking cost implemented with JAX.
@@ -98,8 +98,8 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
             time_step_size=time_step_size,
             position_weights=PositionWeights.of(position_weights),
             angle_weight=angle_weight,
-            velocity_weights=ComponentWeights.of(velocity_weights),
-            acceleration_weights=ComponentWeights.of(acceleration_weights),
+            velocity_weights=CoordinateWeights.of(velocity_weights),
+            acceleration_weights=CoordinateWeights.of(acceleration_weights),
             tolerance=tolerance,
         )
 
@@ -133,8 +133,8 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
 class Weights(NamedTuple):
     position: PositionWeights
     angle: float
-    velocity: ComponentWeights
-    acceleration: ComponentWeights
+    velocity: CoordinateWeights
+    acceleration: CoordinateWeights
 
 
 @jax.jit
@@ -174,14 +174,14 @@ def pose_tracking_cost(
 
 
 def within(
-    components: JaxPlanarPoseComponents, *, horizon: int
-) -> JaxPlanarPoseComponents:
-    return JaxPlanarPoseComponents.wrap(components.array[:horizon])
+    coordinates: JaxPlanarPoseCoordinates, *, horizon: int
+) -> JaxPlanarPoseCoordinates:
+    return JaxPlanarPoseCoordinates.wrap(coordinates.array[:horizon])
 
 
 def position_cost(
     poses: JaxPlanarFramePoses,
-    reference: JaxPlanarPoseComponents,
+    reference: JaxPlanarPoseCoordinates,
     *,
     weights: PositionWeights,
     tolerance: Scalar | float,
@@ -208,7 +208,7 @@ def share_beyond_tolerance(
 
 def angle_cost(
     poses: JaxPlanarFramePoses,
-    reference: JaxPlanarPoseComponents,
+    reference: JaxPlanarPoseCoordinates,
     *,
     weight: Scalar | float,
 ) -> Float[JaxArray, "T M"]:
@@ -219,9 +219,9 @@ def angle_cost(
 
 def velocity_cost(
     velocities: JaxPlanarFrameVelocities,
-    reference: JaxPlanarPoseComponents,
+    reference: JaxPlanarPoseCoordinates,
     *,
-    weights: ComponentWeights,
+    weights: CoordinateWeights,
 ) -> Float[JaxArray, "T M"]:
     return weighted_squares(
         x=velocities.x_array - reference.x_array[:, None],
@@ -233,9 +233,9 @@ def velocity_cost(
 
 def acceleration_cost(
     velocities: JaxPlanarFrameVelocities,
-    reference: JaxPlanarPoseComponents,
+    reference: JaxPlanarPoseCoordinates,
     *,
-    weights: ComponentWeights,
+    weights: CoordinateWeights,
     time_step_size: Scalar | float,
 ) -> Float[JaxArray, "T M"]:
     def change_of(velocity: Float[JaxArray, "T M"]) -> Float[JaxArray, "T-1 M"]:
@@ -256,6 +256,6 @@ def weighted_squares(
     x: Float[JaxArray, "T M"],
     y: Float[JaxArray, "T M"],
     angle: Float[JaxArray, "T M"],
-    weights: ComponentWeights,
+    weights: CoordinateWeights,
 ) -> Float[JaxArray, "T M"]:
     return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2

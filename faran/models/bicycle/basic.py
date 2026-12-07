@@ -508,7 +508,7 @@ class NumPyBicycleObstacleInputs:
     def zeroed(
         self, *, acceleration: bool = False, steering_angle: bool = False
     ) -> "NumPyBicycleObstacleInputs":
-        """Returns a version of the inputs with the specified components zeroed out."""
+        """Returns a version of the inputs with the specified coordinates zeroed out."""
         return NumPyBicycleObstacleInputs(
             _accelerations=np.zeros_like(self._accelerations)
             if acceleration

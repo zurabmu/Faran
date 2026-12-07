@@ -91,8 +91,8 @@ class PlanarPositionErrorWeights(TypedDict, total=False):
     across: float
 
 
-class PlanarPoseComponentWeights(TypedDict, total=False):
-    """Weights of the squared x, y and angle components of a planar velocity or
+class PlanarPoseCoordinateWeights(TypedDict, total=False):
+    """Weights of the squared x, y and angle coordinates of a planar velocity or
     acceleration error. A weight left out is zero."""
 
     x: float

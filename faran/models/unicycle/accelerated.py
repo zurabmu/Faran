@@ -587,7 +587,7 @@ class JaxUnicycleObstacleInputs:
     def zeroed(
         self, *, linear_velocity: bool = False, angular_velocity: bool = False
     ) -> "JaxUnicycleObstacleInputs":
-        """Returns a version of the inputs with the specified components zeroed out."""
+        """Returns a version of the inputs with the specified coordinates zeroed out."""
         return JaxUnicycleObstacleInputs(
             _linear_velocities=jnp.zeros_like(self.linear_velocities())
             if linear_velocity

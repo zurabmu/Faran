@@ -8,14 +8,14 @@ from faran.types import (
     NumPyPlanarFrameExtractor,
     NumPyPlanarFramePoses,
     NumPyPlanarFrameVelocities,
-    NumPyPlanarPoseComponents,
+    NumPyPlanarPoseCoordinates,
     NumPyPlanarPoseReference,
-    PlanarPoseComponentWeights,
+    PlanarPoseCoordinateWeights,
     PoseReferenceProvider,
     PlanarPositionErrorWeights,
     ExternalPoseReference,
 )
-from faran.costs.pose.common import ComponentWeights, PositionWeights
+from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import NumPySimpleCosts
 
 from jaxtyping import Float
@@ -54,8 +54,8 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
     time_step_size: float
     position_weights: PositionWeights
     angle_weight: float
-    velocity_weights: ComponentWeights
-    acceleration_weights: ComponentWeights
+    velocity_weights: CoordinateWeights
+    acceleration_weights: CoordinateWeights
     tolerance: float
 
     @staticmethod
@@ -66,8 +66,8 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         time_step_size: float,
         position_weights: PlanarPositionErrorWeights = {},
         angle_weight: float = 0.0,
-        velocity_weights: PlanarPoseComponentWeights = {},
-        acceleration_weights: PlanarPoseComponentWeights = {},
+        velocity_weights: PlanarPoseCoordinateWeights = {},
+        acceleration_weights: PlanarPoseCoordinateWeights = {},
         tolerance: float = 0.0,
     ) -> "NumPyPlanarPoseTrackingCost[S]":
         """Creates a planar pose tracking cost implemented with NumPy.
@@ -97,8 +97,8 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
             time_step_size=time_step_size,
             position_weights=PositionWeights.of(position_weights),
             angle_weight=angle_weight,
-            velocity_weights=ComponentWeights.of(velocity_weights),
-            acceleration_weights=ComponentWeights.of(acceleration_weights),
+            velocity_weights=CoordinateWeights.of(velocity_weights),
+            acceleration_weights=CoordinateWeights.of(acceleration_weights),
             tolerance=tolerance,
         )
 
@@ -116,7 +116,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         )
 
     def _position_cost(
-        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseComponents
+        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseCoordinates
     ) -> Float[Array, "T M"]:
         horizon = poses.horizon
         error_x = poses.x() - reference.x()[:horizon, None]
@@ -139,7 +139,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         return (beyond / safe_distance) ** 2
 
     def _angle_cost(
-        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseComponents
+        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseCoordinates
     ) -> Float[Array, "T M"]:
         error = poses.angle() - reference.angle()[: poses.horizon, None]
 
@@ -148,7 +148,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
     def _velocity_cost(
         self,
         velocities: NumPyPlanarFrameVelocities,
-        reference: NumPyPlanarPoseComponents,
+        reference: NumPyPlanarPoseCoordinates,
     ) -> Float[Array, "T M"]:
         horizon = velocities.horizon
 
@@ -162,7 +162,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
     def _acceleration_cost(
         self,
         velocities: NumPyPlanarFrameVelocities,
-        reference: NumPyPlanarPoseComponents,
+        reference: NumPyPlanarPoseCoordinates,
     ) -> Float[Array, "T M"]:
         horizon = velocities.horizon
         costs = weighted_squares(
@@ -193,6 +193,6 @@ def weighted_squares(
     x: Float[Array, "T M"],
     y: Float[Array, "T M"],
     angle: Float[Array, "T M"],
-    weights: ComponentWeights,
+    weights: CoordinateWeights,
 ) -> Float[Array, "T M"]:
     return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2

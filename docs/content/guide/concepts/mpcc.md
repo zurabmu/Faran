@@ -29,7 +29,7 @@ A progress cost pushes $\phi$ forward while contouring and lag costs pull the ve
 
 ## Augmented State
 
-MPCC augments the physical state with a virtual component:
+MPCC augments the physical state with a virtual state:
 
 |                   | Variables         | Meaning                                 |
 |-------------------|-------------------|-----------------------------------------|

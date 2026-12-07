@@ -9,7 +9,7 @@ from faran.types import (
     SerialExternalMotion,
 )
 from faran.models.serial.basic.chain import NumPySerialMount
-from faran.models.serial.basic.frames import Frame, MountFrames, frame_of_components
+from faran.models.serial.basic.frames import Frame, MountFrames, frame_of_coordinates
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
     Integration,
@@ -215,7 +215,7 @@ def integrated_motion(
 
 
 def evaluation_frames(integration: Integration) -> Frame:
-    return frame_of_components(
+    return frame_of_coordinates(
         np.concatenate(
             [integration.positions, integration.velocities, integration.accelerations],
             axis=2,
@@ -224,7 +224,7 @@ def evaluation_frames(integration: Integration) -> Frame:
 
 
 def step_end_frames(integration: Integration) -> Frame:
-    return frame_of_components(
+    return frame_of_coordinates(
         np.concatenate(
             [
                 integration.step_positions,
