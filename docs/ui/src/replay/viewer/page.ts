@@ -2,15 +2,16 @@ const VISUALIZATION_PARAMETER = "visualization";
 const NARROW_PAGE = window.matchMedia("(max-width: 560px)");
 
 /**
- * The path of the `.rrd` file that the address of the replay page asks for, relative to the
- * page, or an empty string when it asks for none.
+ * Returns the path of the `.rrd` file that is given in the address of the page that shows the
+ * Rerun viewer, or an empty string when the address contains no such path.
  */
 export function requestedVisualization(): string {
     return new URLSearchParams(window.location.search).get(VISUALIZATION_PARAMETER) ?? "";
 }
 
 /**
- * Tells the reader in `parent` how to ask the replay page for a visualization.
+ * Shows a message in `parent` on how to add the path of a `.rrd` file to the address of the page
+ * that shows the Rerun viewer.
  */
 export function showUsage(parent: HTMLElement): void {
     const message = document.createElement("p");
@@ -20,17 +21,16 @@ export function showUsage(parent: HTMLElement): void {
 }
 
 /**
- * Downloads the Rerun data at `visualization`, relative to the replay page. Throws when the
- * server does not return it.
+ * Returns the URL of the `.rrd` file at `visualization`, which is a path relative to the address
+ * of the page that shows the Rerun viewer.
  */
-export async function fetchRerunData(visualization: string): Promise<Uint8Array> {
-    const response = await fetch(new URL(visualization, window.location.href));
-    if (!response.ok) throw new Error(`Expected the replay ${visualization} to load, but the server answered ${response.status}.`);
-    return new Uint8Array(await response.arrayBuffer());
+export function addressOf(visualization: string): URL {
+    return new URL(visualization, window.location.href);
 }
 
 /**
- * Whether the replay page is too narrow to show the views of a replay side by side.
+ * Tells whether the page that shows the Rerun viewer is too narrow to show the views of a replay
+ * side by side.
  */
 export const pageWidth = {
     isNarrow(): boolean {
