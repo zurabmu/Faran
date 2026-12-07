@@ -1,4 +1,4 @@
-from typing import NamedTuple, Protocol
+from typing import NamedTuple, Protocol, runtime_checkable
 
 from faran.types.array import Array, DataType
 
@@ -19,6 +19,7 @@ class PlanarAmplitude(NamedTuple):
         return PlanarAmplitude(x=x, y=y, angle=angle)
 
 
+@runtime_checkable
 class PlanarPoseComponents(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         """Returns the x, y and angle components per time step as a NumPy array."""

@@ -18,6 +18,12 @@ from .accelerated import (
     JaxPreferenceCost as JaxPreferenceCost,
     JaxGoalCost as JaxGoalCost,
 )
+from .pose import (
+    NumPyExternalPlanarPoseReference as NumPyExternalPlanarPoseReference,
+    NumPyPlanarPoseTrackingCost as NumPyPlanarPoseTrackingCost,
+    JaxExternalPlanarPoseReference as JaxExternalPlanarPoseReference,
+    JaxPlanarPoseTrackingCost as JaxPlanarPoseTrackingCost,
+)
 from .combined import (
     CombinedCost as CombinedCost,
     NumPyCostSumFunction as NumPyCostSumFunction,

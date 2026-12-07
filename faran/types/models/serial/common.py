@@ -2,6 +2,7 @@ from typing import Protocol
 
 from faran.types.array import Array, DataType
 from faran.types.mppi import DynamicalModel
+from faran.types.planar import PlanarPoint
 
 from jaxtyping import Float
 
@@ -146,17 +147,17 @@ class SerialMotionProvider[MotionT](Protocol):
         ...
 
 
-class SerialStoredTipWrench[WrenchSequenceT](
+class SerialExternalTipWrench[WrenchSequenceT](
     SerialTipWrenchProvider[WrenchSequenceT], Protocol
 ):
     def replace(self, sequence: WrenchSequenceT) -> None:
-        """Stores the wrench sequence that later calls provide."""
+        """Replaces the wrench sequence that later calls return."""
         ...
 
 
-class SerialStoredMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
+class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
     def replace(self, motion: MotionT) -> None:
-        """Stores the motion that later calls provide."""
+        """Replaces the motion that later calls return."""
         ...
 
 
@@ -185,6 +186,34 @@ class SerialPoses(Protocol):
     @property
     def rollout_count(self) -> int:
         """Number of rollouts of the poses."""
+        ...
+
+
+class SerialVelocities(Protocol):
+    def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
+        """Returns the velocities [x, y, angular] as a NumPy array."""
+        ...
+
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x velocities, in m/s."""
+        ...
+
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y velocities, in m/s."""
+        ...
+
+    def angular(self) -> Float[Array, "T M"]:
+        """Returns the angular velocities, counterclockwise, in rad/s."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the velocities."""
+        ...
+
+    @property
+    def rollout_count(self) -> int:
+        """Number of rollouts of the velocities."""
         ...
 
 
@@ -238,9 +267,28 @@ class SerialModel[
     MomentumModel[StateBatchT],
     Protocol,
 ):
-    def pose(self, states: StateBatchT, *, link: int) -> SerialPoses:
-        """Returns the pose of the mount or a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount."""
+    def pose(
+        self,
+        states: StateBatchT,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> SerialPoses:
+        """Returns the pose of a point on a link after each time step. Link 0 is the
+        mount and link k is the k-th link from the mount. The point is given in the
+        frame of the link, in m."""
+        ...
+
+    def velocity(
+        self,
+        states: StateBatchT,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> SerialVelocities:
+        """Returns the velocity of a point on a link after each time step, in the world
+        frame. Link 0 is the mount and link k is the k-th link from the mount. The
+        point is given in the frame of the link, in m."""
         ...
 
     def motion(

@@ -16,6 +16,10 @@ from faran.costs.basic import (
     NumPyGoalCost,
 )
 from faran.costs.combined import CombinedCost, NumPyCostSumFunction
+from faran.costs.pose import (
+    NumPyPlanarPoseTrackingCost,
+    NumPyExternalPlanarPoseReference,
+)
 from faran.costs.collision import NumPyCollisionCost
 from faran.costs.distance import (
     NumPyCircleDistanceExtractor,
@@ -44,6 +48,10 @@ class costs:
         contouring: Final = NumPyContouringCost.create
         lag: Final = NumPyLagCost.create
         progress: Final = NumPyProgressCost.create
+        planar_pose: Final = NumPyPlanarPoseTrackingCost.create
+
+        class reference:
+            external: Final = NumPyExternalPlanarPoseReference.create
 
     class comfort:
         control_smoothing: Final = NumPyControlSmoothingCost.create

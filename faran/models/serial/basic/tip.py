@@ -8,7 +8,7 @@ from faran.types import (
     Array,
     DataType,
     SerialTipWrenchProvider,
-    SerialStoredTipWrench,
+    SerialExternalTipWrench,
     SerialWrenchSequence,
 )
 from faran.models.serial.basic.spatial import Wrench
@@ -64,14 +64,14 @@ class NumPySerialWrenchSequence(SerialWrenchSequence):
 
 
 @dataclass
-class NumPySerialStoredTipWrench(SerialStoredTipWrench[NumPySerialWrenchSequence]):
-    """Provides the wrench sequence stored last."""
+class NumPySerialExternalTipWrench(SerialExternalTipWrench[NumPySerialWrenchSequence]):
+    """Provides the wrench sequence given last."""
 
     sequence: NumPySerialWrenchSequence
 
     @staticmethod
-    def create(sequence: NumPySerialWrenchSequence) -> "NumPySerialStoredTipWrench":
-        return NumPySerialStoredTipWrench(sequence)
+    def create(sequence: NumPySerialWrenchSequence) -> "NumPySerialExternalTipWrench":
+        return NumPySerialExternalTipWrench(sequence)
 
     def __call__(self) -> NumPySerialWrenchSequence:
         return self.sequence

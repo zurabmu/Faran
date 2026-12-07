@@ -21,8 +21,8 @@ from faran.models.unicycle import (
     NumPyKfUnicycleStateEstimator,
 )
 from faran.models.serial import (
-    NumPySerialStoredTipWrench,
-    NumPySerialStoredMotion,
+    NumPySerialExternalTipWrench,
+    NumPySerialExternalMotion,
     NumPySerialFixedMount,
     NumPySerialMovingMount,
     NumPySerialNoTipWrench,
@@ -77,8 +77,8 @@ class model:
             provided: Final = NumPySerialProvidedTipWrench.create
 
         class provider:
-            stored_tip_wrench: Final = NumPySerialStoredTipWrench.create
-            stored_motion: Final = NumPySerialStoredMotion.create
+            external_tip_wrench: Final = NumPySerialExternalTipWrench.create
+            external_motion: Final = NumPySerialExternalMotion.create
 
         class integration_scheme:
             semi_implicit_euler: Final = NumPySerialSemiImplicitEuler.create

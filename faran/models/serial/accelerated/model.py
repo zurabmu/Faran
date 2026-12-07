@@ -1,7 +1,7 @@
 from typing import Sequence
 from dataclasses import dataclass
 
-from faran.types import JaxControlInputBatch, SerialModel
+from faran.types import JaxControlInputBatch, SerialModel, PlanarPoint
 from faran.states import JaxSimpleControlInputBatch
 from faran.models.serial.accelerated.chain import (
     JaxSerialChain,
@@ -20,6 +20,10 @@ from faran.models.serial.accelerated.kinematics import mount_and_link_frames
 from faran.models.serial.accelerated.momentum import JaxSerialMomentum, momentum_of
 from faran.models.serial.accelerated.mount import JaxSerialMotion
 from faran.models.serial.accelerated.pose import JaxSerialPoses, poses_of
+from faran.models.serial.accelerated.velocity import (
+    JaxSerialVelocities,
+    velocities_of,
+)
 from faran.models.serial.accelerated.spatial import Wrench
 from faran.models.serial.accelerated.states import (
     JaxSerialState,
@@ -113,9 +117,16 @@ class JaxSerialModel(
     ) -> JaxSerialStateSequence:
         return self.simulate(JaxSimpleControlInputBatch.of(inputs), state).rollout(0)
 
-    def pose(self, states: JaxSerialStateBatch, *, link: int) -> JaxSerialPoses:
-        """Returns the pose of the mount or a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount."""
+    def pose(
+        self,
+        states: JaxSerialStateBatch,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> JaxSerialPoses:
+        """Returns the pose of a point on a link after each time step. Link 0 is the
+        mount and link k is the k-th link from the mount. The point is given in the
+        frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -124,6 +135,29 @@ class JaxSerialModel(
             self._mount_frames(horizon=states.horizon).step_ends,
             chain=self._chain,
             link=link,
+            point=point,
+        )
+
+    def velocity(
+        self,
+        states: JaxSerialStateBatch,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> JaxSerialVelocities:
+        """Returns the velocity of a point on a link after each time step, in the world
+        frame. Link 0 is the mount and link k is the k-th link from the mount. The
+        point is given in the frame of the link, in m."""
+        self._assert_is_link(link)
+        self._assert_matches(states)
+
+        return velocities_of(
+            states.positions_array,
+            states.velocities_array,
+            self._mount_frames(horizon=states.horizon).step_ends,
+            chain=self._chain,
+            link=link,
+            point=point,
         )
 
     def energy(self, states: JaxSerialStateBatch) -> JaxSerialEnergy:

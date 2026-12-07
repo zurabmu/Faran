@@ -5,18 +5,30 @@ from .common import (
     TrajectoryPreferenceProvider as TrajectoryPreferenceProvider,
     ContouringCost as ContouringCost,
     LagCost as LagCost,
+    PoseReferenceProvider as PoseReferenceProvider,
+    ExternalPoseReference as ExternalPoseReference,
+    PlanarFramePoses as PlanarFramePoses,
+    PlanarFramePoseExtractor as PlanarFramePoseExtractor,
+    PlanarPositionErrorWeights as PlanarPositionErrorWeights,
+    PlanarPoseComponentWeights as PlanarPoseComponentWeights,
 )
 from .basic import (
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,
     NumPyPathVelocityExtractor as NumPyPathVelocityExtractor,
     NumPyPositionExtractor as NumPyPositionExtractor,
     NumPyHeadingExtractor as NumPyHeadingExtractor,
+    NumPyPlanarFrameExtractor as NumPyPlanarFrameExtractor,
+    NumPyPlanarFramePoses as NumPyPlanarFramePoses,
+    NumPyPlanarFrameVelocities as NumPyPlanarFrameVelocities,
 )
 from .accelerated import (
     JaxPathParameterExtractor as JaxPathParameterExtractor,
     JaxPathVelocityExtractor as JaxPathVelocityExtractor,
     JaxPositionExtractor as JaxPositionExtractor,
     JaxHeadingExtractor as JaxHeadingExtractor,
+    JaxPlanarFrameExtractor as JaxPlanarFrameExtractor,
+    JaxPlanarFramePoses as JaxPlanarFramePoses,
+    JaxPlanarFrameVelocities as JaxPlanarFrameVelocities,
 )
 from .combined import (
     CostSumFunction as CostSumFunction,

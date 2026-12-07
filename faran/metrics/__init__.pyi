@@ -7,6 +7,8 @@ from .collision import (
 from .error import (
     MpccErrorMetricResult as MpccErrorMetricResult,
     MpccErrorMetric as MpccErrorMetric,
+    PlanarPoseTrackingErrorMetricResult as PlanarPoseTrackingErrorMetricResult,
+    PlanarPoseTrackingErrorMetric as PlanarPoseTrackingErrorMetric,
 )
 from .task import (
     TaskCompletionMetricResult as TaskCompletionMetricResult,

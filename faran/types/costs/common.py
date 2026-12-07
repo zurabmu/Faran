@@ -1,4 +1,4 @@
-from typing import Protocol, runtime_checkable
+from typing import Protocol, TypedDict, runtime_checkable
 
 from faran.types.array import Array, DataType
 
@@ -41,3 +41,60 @@ class LagCost[InputBatchT, StateBatchT, ErrorT = Error](Protocol):
     def error(self, *, states: StateBatchT) -> ErrorT:
         """Computes the lag error for the given states."""
         ...
+
+
+class PoseReferenceProvider[PoseReferenceT](Protocol):
+    def __call__(self) -> PoseReferenceT:
+        """Returns the poses, velocities and accelerations that the tracked frame should
+        have after each time step of the planning horizon."""
+        ...
+
+
+class ExternalPoseReference[PoseReferenceT](
+    PoseReferenceProvider[PoseReferenceT], Protocol
+):
+    def replace(self, reference: PoseReferenceT) -> None:
+        """Replaces the reference that later calls return."""
+        ...
+
+
+class PlanarFramePoses(Protocol):
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x positions, in m."""
+        ...
+
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y positions, in m."""
+        ...
+
+    def angle(self) -> Float[Array, "T M"]:
+        """Returns the angles, counterclockwise from the x axis, in rad."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the poses."""
+        ...
+
+
+class PlanarFramePoseExtractor[StateBatchT](Protocol):
+    def poses(self, states: StateBatchT, /) -> PlanarFramePoses:
+        """Extracts the poses of a planar frame from a batch of states."""
+        ...
+
+
+class PlanarPositionErrorWeights(TypedDict, total=False):
+    """Weights of the squared position error along and across the x axis of a planar
+    reference pose. A weight left out is zero."""
+
+    along: float
+    across: float
+
+
+class PlanarPoseComponentWeights(TypedDict, total=False):
+    """Weights of the squared x, y and angle components of a planar velocity or
+    acceleration error. A weight left out is zero."""
+
+    x: float
+    y: float
+    angle: float

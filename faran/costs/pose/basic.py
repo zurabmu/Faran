@@ -1,0 +1,198 @@
+from dataclasses import dataclass
+
+from faran.types import (
+    Array,
+    ControlInputBatch,
+    CostFunction,
+    NumPyCosts,
+    NumPyPlanarFrameExtractor,
+    NumPyPlanarFramePoses,
+    NumPyPlanarFrameVelocities,
+    NumPyPlanarPoseComponents,
+    NumPyPlanarPoseReference,
+    PlanarPoseComponentWeights,
+    PoseReferenceProvider,
+    PlanarPositionErrorWeights,
+    ExternalPoseReference,
+)
+from faran.costs.pose.common import ComponentWeights, PositionWeights
+from faran.states import NumPySimpleCosts
+
+from jaxtyping import Float
+
+import numpy as np
+
+
+@dataclass
+class NumPyExternalPlanarPoseReference(ExternalPoseReference[NumPyPlanarPoseReference]):
+    """Provides the reference given last."""
+
+    reference: NumPyPlanarPoseReference
+
+    @staticmethod
+    def create(
+        reference: NumPyPlanarPoseReference,
+    ) -> "NumPyExternalPlanarPoseReference":
+        return NumPyExternalPlanarPoseReference(reference)
+
+    def __call__(self) -> NumPyPlanarPoseReference:
+        return self.reference
+
+    def replace(self, reference: NumPyPlanarPoseReference) -> None:
+        self.reference = reference
+
+
+@dataclass(kw_only=True, frozen=True)
+class NumPyPlanarPoseTrackingCost[StateBatchT](
+    CostFunction[ControlInputBatch, StateBatchT, NumPyCosts]
+):
+    """Penalizes the deviation of a planar frame from a reference pose, velocity and
+    acceleration."""
+
+    reference: PoseReferenceProvider[NumPyPlanarPoseReference]
+    frame: NumPyPlanarFrameExtractor[StateBatchT]
+    time_step_size: float
+    position_weights: PositionWeights
+    angle_weight: float
+    velocity_weights: ComponentWeights
+    acceleration_weights: ComponentWeights
+    tolerance: float
+
+    @staticmethod
+    def create[S](
+        *,
+        reference: PoseReferenceProvider[NumPyPlanarPoseReference],
+        frame: NumPyPlanarFrameExtractor[S],
+        time_step_size: float,
+        position_weights: PlanarPositionErrorWeights = {},
+        angle_weight: float = 0.0,
+        velocity_weights: PlanarPoseComponentWeights = {},
+        acceleration_weights: PlanarPoseComponentWeights = {},
+        tolerance: float = 0.0,
+    ) -> "NumPyPlanarPoseTrackingCost[S]":
+        """Creates a planar pose tracking cost implemented with NumPy.
+
+        Args:
+            reference: Provides the reference for at least the planning horizon.
+            frame: Extracts the tracked frame from the states.
+            time_step_size: Duration of a time step, in s.
+            position_weights: Weights of the squared position error.
+            angle_weight: Weight of the angle error.
+            velocity_weights: Weights of the squared velocity error.
+            acceleration_weights: Weights of the squared acceleration error.
+            tolerance: Distance from the reference position, in m, within which the
+                position error is not penalized. Beyond it, only the distance past the
+                tolerance is.
+        """
+        assert time_step_size > 0.0, (
+            f"The time step size must be positive, found {time_step_size}."
+        )
+        assert tolerance >= 0.0, (
+            f"The tolerance must not be negative, found {tolerance}."
+        )
+
+        return NumPyPlanarPoseTrackingCost(
+            reference=reference,
+            frame=frame,
+            time_step_size=time_step_size,
+            position_weights=PositionWeights.of(position_weights),
+            angle_weight=angle_weight,
+            velocity_weights=ComponentWeights.of(velocity_weights),
+            acceleration_weights=ComponentWeights.of(acceleration_weights),
+            tolerance=tolerance,
+        )
+
+    def __call__(self, *, inputs: ControlInputBatch, states: StateBatchT) -> NumPyCosts:
+        poses = self.frame.poses(states)
+        velocities = self.frame.velocities(states)
+        reference = self.reference()
+        assert_covers(reference, horizon=poses.horizon)
+
+        return NumPySimpleCosts(
+            self._position_cost(poses, reference.poses())
+            + self._angle_cost(poses, reference.poses())
+            + self._velocity_cost(velocities, reference.velocities())
+            + self._acceleration_cost(velocities, reference.accelerations())
+        )
+
+    def _position_cost(
+        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseComponents
+    ) -> Float[Array, "T M"]:
+        horizon = poses.horizon
+        error_x = poses.x() - reference.x()[:horizon, None]
+        error_y = poses.y() - reference.y()[:horizon, None]
+        angle = reference.angle()[:horizon, None]
+        along = np.cos(angle) * error_x + np.sin(angle) * error_y
+        across = -np.sin(angle) * error_x + np.cos(angle) * error_y
+        weights = self.position_weights
+
+        return (weights.along * along**2 + weights.across * across**2) * (
+            self._share_beyond_tolerance(np.hypot(error_x, error_y))
+        )
+
+    def _share_beyond_tolerance(
+        self, distance: Float[Array, "T M"]
+    ) -> Float[Array, "T M"]:
+        beyond = np.maximum(distance - self.tolerance, 0.0)
+        safe_distance = np.where(distance > 0.0, distance, 1.0)
+
+        return (beyond / safe_distance) ** 2
+
+    def _angle_cost(
+        self, poses: NumPyPlanarFramePoses, reference: NumPyPlanarPoseComponents
+    ) -> Float[Array, "T M"]:
+        error = poses.angle() - reference.angle()[: poses.horizon, None]
+
+        return self.angle_weight * 2.0 * (1.0 - np.cos(error))
+
+    def _velocity_cost(
+        self,
+        velocities: NumPyPlanarFrameVelocities,
+        reference: NumPyPlanarPoseComponents,
+    ) -> Float[Array, "T M"]:
+        horizon = velocities.horizon
+
+        return weighted_squares(
+            x=velocities.x() - reference.x()[:horizon, None],
+            y=velocities.y() - reference.y()[:horizon, None],
+            angle=velocities.angular() - reference.angle()[:horizon, None],
+            weights=self.velocity_weights,
+        )
+
+    def _acceleration_cost(
+        self,
+        velocities: NumPyPlanarFrameVelocities,
+        reference: NumPyPlanarPoseComponents,
+    ) -> Float[Array, "T M"]:
+        horizon = velocities.horizon
+        costs = weighted_squares(
+            x=self._change_of(velocities.x()) - reference.x()[1:horizon, None],
+            y=self._change_of(velocities.y()) - reference.y()[1:horizon, None],
+            angle=self._change_of(velocities.angular())
+            - reference.angle()[1:horizon, None],
+            weights=self.acceleration_weights,
+        )
+
+        return np.concatenate([np.zeros((1, costs.shape[1])), costs], axis=0)
+
+    def _change_of(self, velocity: Float[Array, "T M"]) -> Float[Array, "T-1 M"]:
+        return np.diff(velocity, axis=0) / self.time_step_size
+
+
+def assert_covers(reference: NumPyPlanarPoseReference, *, horizon: int) -> None:
+    reference_horizon = reference.poses().array.shape[0]
+
+    assert reference_horizon >= horizon, (
+        f"The pose reference must cover the planning horizon. Expected at least "
+        f"{horizon} time steps, found {reference_horizon}."
+    )
+
+
+def weighted_squares(
+    *,
+    x: Float[Array, "T M"],
+    y: Float[Array, "T M"],
+    angle: Float[Array, "T M"],
+    weights: ComponentWeights,
+) -> Float[Array, "T M"]:
+    return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2

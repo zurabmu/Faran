@@ -20,19 +20,22 @@ from .states import (
 from .mount import (
     NumPySerialMotion as NumPySerialMotion,
     NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
-    NumPySerialStoredMotion as NumPySerialStoredMotion,
+    NumPySerialExternalMotion as NumPySerialExternalMotion,
     NumPySerialFixedMount as NumPySerialFixedMount,
     NumPySerialMovingMount as NumPySerialMovingMount,
 )
 from .tip import (
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
-    NumPySerialStoredTipWrench as NumPySerialStoredTipWrench,
+    NumPySerialExternalTipWrench as NumPySerialExternalTipWrench,
     NumPySerialTipWrench as NumPySerialTipWrench,
     NumPySerialNoTipWrench as NumPySerialNoTipWrench,
     NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
 )
 from .pose import (
     NumPySerialPoses as NumPySerialPoses,
+)
+from .velocity import (
+    NumPySerialVelocities as NumPySerialVelocities,
 )
 from .energy import (
     NumPySerialEnergy as NumPySerialEnergy,
@@ -42,4 +45,7 @@ from .momentum import (
 )
 from .model import (
     NumPySerialModel as NumPySerialModel,
+)
+from .extractor import (
+    NumPySerialFrameExtractor as NumPySerialFrameExtractor,
 )

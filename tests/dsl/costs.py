@@ -1,12 +1,21 @@
-from faran import types
+from typing import Callable
+from dataclasses import dataclass
 
-from numtypes import shape_of
+from faran import types
+from faran.types import NumPyPlanarFramePoses, NumPyPlanarFrameVelocities
+
+from numtypes import Array, shape_of
+from jaxtyping import Bool
+
+from tests.dsl.numeric import ArrayConvertible
 
 import numpy as np
 from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
+    from faran.types import JaxPlanarFramePoses, JaxPlanarFrameVelocities
+
     import jax.numpy as jnp
 
 
@@ -21,7 +30,31 @@ type JaxCosts = types.jax.Costs
 type JaxCostFunction = types.jax.CostFunction
 
 
+def is_penalized(costs: ArrayConvertible) -> Bool[Array, "T M"]:
+    return ~np.isclose(costs, 0.0)
+
+
+@dataclass(frozen=True)
+class Frame[StateBatchT, PosesT, VelocitiesT]:
+    poses_of: Callable[[StateBatchT], PosesT]
+    velocities_of: Callable[[StateBatchT], VelocitiesT]
+
+    def poses(self, states: StateBatchT, /) -> PosesT:
+        return self.poses_of(states)
+
+    def velocities(self, states: StateBatchT, /) -> VelocitiesT:
+        return self.velocities_of(states)
+
+
 class numpy:
+    @staticmethod
+    def frame[StateBatchT](
+        *,
+        poses: Callable[[StateBatchT], NumPyPlanarFramePoses],
+        velocities: Callable[[StateBatchT], NumPyPlanarFrameVelocities],
+    ) -> Frame[StateBatchT, NumPyPlanarFramePoses, NumPyPlanarFrameVelocities]:
+        return Frame(poses_of=poses, velocities_of=velocities)
+
     @staticmethod
     def energy() -> NumPyCostFunction:
         """Cost function that penalizes control energy: cost = sum(u^2)."""
@@ -53,6 +86,14 @@ class numpy:
 
 
 class jax:
+    @staticmethod
+    def frame[StateBatchT](
+        *,
+        poses: Callable[[StateBatchT], "JaxPlanarFramePoses"],
+        velocities: Callable[[StateBatchT], "JaxPlanarFrameVelocities"],
+    ) -> "Frame[StateBatchT, JaxPlanarFramePoses, JaxPlanarFrameVelocities]":
+        return Frame(poses_of=poses, velocities_of=velocities)
+
     @staticmethod
     def energy() -> JaxCostFunction:
         """Cost function that penalizes control energy: cost = sum(u^2)."""

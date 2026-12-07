@@ -20,6 +20,8 @@ from faran.types import (
     CostFunction as CostFunction,
     JaxPathParameters,
     JaxReferencePoints,
+    JaxPlanarPoseReference,
+    JaxPlanarPoseComponents,
     JaxPositions,
     JaxSimplePositions,
     JaxHeadings,
@@ -77,6 +79,7 @@ from faran.models import (
     JaxSerialMotion,
     JaxSerialAccelerationSequence,
     JaxSerialPoses,
+    JaxSerialVelocities,
     JaxSerialLink,
     JaxSerialJoint,
     JaxSerialRevoluteJoint,
@@ -158,6 +161,7 @@ class types:
     ]
     type SampledPlanarObstaclePoses = JaxSampledPlanarObstaclePoses
     type PlanarObstaclePoses = JaxPlanarObstaclePoses
+    type PlanarPoseReference = JaxPlanarPoseReference
     type PlanarObstaclePosesForTimeStep = JaxPlanarObstaclePosesForTimeStep
     type PlanarObstaclePositions = JaxPlanarObstaclePositions
     type PlanarObstaclePositionsForTimeStep = JaxPlanarObstaclePositionsForTimeStep
@@ -193,6 +197,8 @@ class types:
 
     path_parameters: Final = JaxPathParameters.create
     reference_points: Final = JaxReferencePoints.create
+    planar_pose_reference: Final = JaxPlanarPoseReference.create
+    planar_pose_components: Final = JaxPlanarPoseComponents.wrap
     positions: Final = JaxSimplePositions.create
     headings: Final = JaxHeadings.create
     lateral_positions: Final = JaxLateralPositions.create
@@ -280,6 +286,7 @@ class types:
         type Motion = JaxSerialMotion
         type AccelerationSequence = JaxSerialAccelerationSequence
         type Poses = JaxSerialPoses
+        type Velocities = JaxSerialVelocities
         type Link = JaxSerialLink
         type Joint = JaxSerialJoint
         type Pose = PlanarPose
@@ -293,6 +300,8 @@ class types:
         wrench_sequence: Final = JaxSerialWrenchSequence
         motion: Final = JaxSerialMotion
         acceleration_sequence: Final = JaxSerialAccelerationSequence
+        poses: Final = JaxSerialPoses
+        velocities: Final = JaxSerialVelocities
         link: Final = JaxSerialLink
         pose: Final = PlanarPose
         point: Final = PlanarPoint

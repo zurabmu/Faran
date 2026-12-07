@@ -2,9 +2,9 @@ from typing import Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
-from faran.types import jaxtyped, Array, DataType, SerialPoses
+from faran.types import jaxtyped, Array, DataType, SerialPoses, PlanarPoint
 from faran.models.serial.basic.chain import NumPySerialChain
-from faran.models.serial.basic.frames import RolloutValues, Frame
+from faran.models.serial.basic.frames import RolloutValues, Frame, offset_by
 from faran.models.serial.basic.kinematics import mount_and_link_frames
 
 from jaxtyping import Float
@@ -15,7 +15,7 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPySerialPoses(SerialPoses):
-    """Poses of the mount or a link per time step and rollout, in the world frame."""
+    """Poses of a point on a link per time step and rollout, in the world frame."""
 
     _x: Float[Array, "T M"]
     _y: Float[Array, "T M"]
@@ -58,15 +58,17 @@ def poses_of(
     positions: Sequence[RolloutValues],
     mount: Frame,
     link: int,
+    point: PlanarPoint,
 ) -> NumPySerialPoses:
     zeros = [np.zeros_like(position) for position in positions]
-    pose = mount_and_link_frames(
+    frame = mount_and_link_frames(
         chain=chain,
         mount=mount,
         positions=positions,
         velocities=zeros,
         accelerations=zeros,
     )[link]
+    pose = offset_by(frame, offset=point)
     rollout_shape = np.shape(positions[0])
 
     return NumPySerialPoses.create(

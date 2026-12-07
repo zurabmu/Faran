@@ -20,6 +20,8 @@ from faran.types import (
     CostFunction as CostFunction,
     NumPyPathParameters,
     NumPyReferencePoints,
+    NumPyPlanarPoseReference,
+    NumPyPlanarPoseComponents,
     NumPyPositions,
     NumPySimplePositions,
     NumPyHeadings,
@@ -77,6 +79,7 @@ from faran.models import (
     NumPySerialMotion,
     NumPySerialAccelerationSequence,
     NumPySerialPoses,
+    NumPySerialVelocities,
     NumPySerialLink,
     NumPySerialJoint,
     NumPySerialRevoluteJoint,
@@ -158,6 +161,7 @@ class types:
     ]
     type SampledPlanarObstaclePoses = NumPySampledPlanarObstaclePoses
     type PlanarObstaclePoses = NumPyPlanarObstaclePoses
+    type PlanarPoseReference = NumPyPlanarPoseReference
     type PlanarObstaclePosesForTimeStep = NumPyPlanarObstaclePosesForTimeStep
     type PlanarObstaclePositions = NumPyPlanarObstaclePositions
     type PlanarObstaclePositionsForTimeStep = NumPyPlanarObstaclePositionsForTimeStep
@@ -193,6 +197,8 @@ class types:
 
     path_parameters: Final = NumPyPathParameters
     reference_points: Final = NumPyReferencePoints.create
+    planar_pose_reference: Final = NumPyPlanarPoseReference.create
+    planar_pose_components: Final = NumPyPlanarPoseComponents.wrap
     positions: Final = NumPySimplePositions.create
     headings: Final = NumPyHeadings.create
     lateral_positions: Final = NumPyLateralPositions.create
@@ -280,6 +286,7 @@ class types:
         type Motion = NumPySerialMotion
         type AccelerationSequence = NumPySerialAccelerationSequence
         type Poses = NumPySerialPoses
+        type Velocities = NumPySerialVelocities
         type Link = NumPySerialLink
         type Joint = NumPySerialJoint
         type Pose = PlanarPose
@@ -293,6 +300,8 @@ class types:
         wrench_sequence: Final = NumPySerialWrenchSequence
         motion: Final = NumPySerialMotion
         acceleration_sequence: Final = NumPySerialAccelerationSequence
+        poses: Final = NumPySerialPoses
+        velocities: Final = NumPySerialVelocities
         link: Final = NumPySerialLink
         pose: Final = PlanarPose
         point: Final = PlanarPoint
