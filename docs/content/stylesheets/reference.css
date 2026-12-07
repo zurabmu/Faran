@@ -141,3 +141,18 @@
   margin: 0;
   border-top-left-radius: 0;
 }
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .doc-object.doc-class,
+  .md-typeset .doc-object.doc-function:not(.doc-children .doc-function) {
+    margin-inline: calc(50% - 50vw);
+    border-inline: none;
+    border-radius: 0;
+  }
+
+  .md-typeset .doc .doc-contents:not(.first) {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+  }
+}

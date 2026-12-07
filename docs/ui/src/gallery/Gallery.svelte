@@ -95,6 +95,20 @@
         visibility: visible;
     }
 
+    @media screen and (max-width: 44.984375em) {
+        .tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 1rem;
+            border-bottom: none;
+        }
+
+        button {
+            border-bottom: 1px solid var(--faran-rule, #2b2636);
+            text-align: left;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
         button {
             transition: none;

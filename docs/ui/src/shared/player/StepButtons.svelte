@@ -79,9 +79,9 @@
     }
 
     @media (pointer: coarse) {
-        .buttons :global(:is(.step, .play)) {
-            width: 2.75rem;
-            height: 2.75rem;
+        .buttons :global(.step) {
+            width: 2.2rem;
+            height: 2.2rem;
         }
     }
 </style>

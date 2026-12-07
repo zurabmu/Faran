@@ -15,4 +15,5 @@ export const icons = {
     expand: "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10",
     collapse: "M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5",
     reset: "M2.8 2.8v3.4h3.4M3.2 6.2A5.2 5.2 0 1 1 2.9 9.4",
+    launch: "M7 3.5H3.5v9h9V9M9.5 2.5h4v4M13.5 2.5l-6 6",
 } as const;

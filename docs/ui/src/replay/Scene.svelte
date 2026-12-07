@@ -28,7 +28,7 @@
 
     @media screen and (max-width: 44.984375em) {
         .scene {
-            height: 75vh;
+            height: 60svh;
         }
     }
 </style>

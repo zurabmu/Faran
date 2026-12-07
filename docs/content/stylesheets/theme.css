@@ -402,6 +402,21 @@
   line-height: 1.75;
 }
 
+@media screen and (max-width: 44.984375em) {
+  .md-typeset .highlight:not(:is(li, blockquote, .admonition, details, faran-replay, faran-live) .highlight) {
+    margin-inline: calc(50% - 50vw);
+  }
+
+  .md-typeset .highlight :is(pre, pre > code) {
+    border-inline: none;
+    border-radius: 0;
+  }
+
+  .md-typeset pre:has(> .md-code__nav) > code {
+    padding-top: 2.8em;
+  }
+}
+
 .md-typeset .highlight:not(.faran-imports-shown) .faran-import {
   opacity: 0.5;
   transition: opacity 0.2s;
@@ -638,6 +653,14 @@ html {
 
 .md-typeset table:not([class]) code {
   white-space: nowrap;
+}
+
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) code {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
 }
 
 .md-footer-meta__inner {

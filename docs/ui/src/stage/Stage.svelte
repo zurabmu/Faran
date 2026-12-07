@@ -47,4 +47,10 @@
         font-size: 0.62rem;
         opacity: 0.6;
     }
+
+    @media screen and (max-width: 44.984375em) {
+        .label {
+            display: none;
+        }
+    }
 </style>

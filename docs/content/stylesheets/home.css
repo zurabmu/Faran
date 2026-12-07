@@ -139,6 +139,22 @@
 }
 
 @media screen and (max-width: 44.984375em) {
+  .md-typeset .faran-hero {
+    min-height: 0;
+    padding: 2rem 0;
+  }
+
+  .md-typeset .faran-hero p:last-child {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    width: 100%;
+  }
+
+  .md-typeset .faran-hero .faran-button {
+    padding-inline: 0.5em;
+  }
+
   .md-typeset .faran-docs-map > p {
     display: none;
   }

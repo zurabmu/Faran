@@ -30,4 +30,12 @@
         border-radius: 2px;
         background: var(--faran-surface, #17141f);
     }
+
+    @media screen and (max-width: 44.984375em) {
+        .variants {
+            margin-inline: calc(50% - 50vw);
+            border-inline: none;
+            border-radius: 0;
+        }
+    }
 </style>

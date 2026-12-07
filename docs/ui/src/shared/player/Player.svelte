@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { Snippet } from "svelte";
     import type { Attachment } from "svelte/attachments";
-    import Actions from "@/shared/Actions.svelte";
+    import { Actions } from "@/shared/actions";
     import { Bar, Frame, Title, View } from "@/shared/frame";
     import IconButton from "@/shared/IconButton.svelte";
     import { icons } from "@/shared/icons";
@@ -34,6 +34,12 @@
     const isPlayable = $derived(hasPlayback && hasSteps(player));
 </script>
 
+{#snippet sourceButton()}
+    <Actions>
+        <IconButton label="Show code" icon={icons.code} aria-pressed={panel.open} onclick={() => panel.toggle()} {@attach attachSourceButton} />
+    </Actions>
+{/snippet}
+
 <svelte:window onkeydown={(event) => expansion.shrinkOnEscape(event)} />
 
 <div class="place" style:height={expansion.reservedHeight}>
@@ -62,11 +68,10 @@
                 <div class="stage">{@render children()}</div>
             </View>
             <Bar edge="bottom">
-                <Actions>
-                    <IconButton label="Show code" icon={icons.code} aria-pressed={panel.open} onclick={() => panel.toggle()} {@attach attachSourceButton} />
-                </Actions>
                 {#if isPlayable}
-                    <Transport {player} />
+                    <Transport {player}>{@render sourceButton()}</Transport>
+                {:else}
+                    {@render sourceButton()}
                 {/if}
             </Bar>
             <SourceRegion {panel}>{@render source()}</SourceRegion>
