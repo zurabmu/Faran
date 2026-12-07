@@ -3,8 +3,10 @@
 />
 
 <script lang="ts">
+    import { ActionButton } from "@/shared/actions";
     import Failure from "@/shared/Failure.svelte";
     import { Hint, HintTour } from "@/shared/hint";
+    import { icons } from "@/shared/icons";
     import Loader from "@/shared/Loader.svelte";
     import { VisualizationPlayer, Player } from "@/shared/player";
     import Visualization from "@/live/Visualization.svelte";
@@ -22,9 +24,9 @@
 <div class="anchor" {@attach (element) => tour.connect(element)}>
     <Player title={caption} {player} hasPlayback={!still} attachSourceButton={tour.target(0)}>
         {#snippet actions(sourceOpen)}
-            <button type="button" disabled={session.running} onclick={() => session.run()} {@attach tour.target(1)}>Run code</button>
+            <ActionButton label="Run code" icon={icons.play} disabled={session.running} onclick={() => session.run()} {@attach tour.target(1)} />
             {#if sourceOpen}
-                <button type="button" disabled={!session.editable} onclick={() => session.reset()}>Reset code</button>
+                <ActionButton label="Reset code" icon={icons.reset} disabled={!session.editable} onclick={() => session.reset()} />
             {/if}
         {/snippet}
         <div class="live">

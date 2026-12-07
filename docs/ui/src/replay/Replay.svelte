@@ -6,6 +6,8 @@
 />
 
 <script lang="ts">
+    import { ActionButton, ActionLink } from "@/shared/actions";
+    import { icons } from "@/shared/icons";
     import { Player } from "@/shared/player";
     import { binderUrl } from "@/replay/addresses";
     import { ReplayPlayer } from "@/replay/player.svelte";
@@ -18,8 +20,8 @@
 
 <Player title={caption} {player} hasPlayback={true} attachSourceButton={() => {}}>
     {#snippet actions()}
-        <button type="button" disabled={!player.ready} onclick={() => player.resetLayout()}>Reset layout</button>
-        <a href={binderUrl(notebook)}>Run on Binder</a>
+        <ActionButton label="Reset layout" icon={icons.reset} disabled={!player.ready} onclick={() => player.resetLayout()} />
+        <ActionLink label="Run on Binder" icon={icons.launch} href={binderUrl(notebook)} />
     {/snippet}
     <Scene {caption} {recording} {player} />
     {#snippet source()}
