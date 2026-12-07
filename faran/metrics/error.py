@@ -92,7 +92,7 @@ class PlanarPoseTrackingErrorMetricResult:
     Attributes:
         position: Distance between the tracked frame and the target at each time
             step, in m.
-        target: The pose of the trajectory at the time of each state.
+        target: The pose of the reference trajectory at each time step.
     """
 
     position: Float[Array, " T"]
@@ -103,7 +103,8 @@ class PlanarPoseTrackingErrorMetricResult:
 class PlanarPoseTrackingErrorMetric[StateBatchT](
     Metric[PlanarPoseTrackingErrorMetricResult]
 ):
-    """Metric evaluating how far a tracked frame is from a pose trajectory."""
+    """Metric evaluating how far a tracked planar frame is from its reference
+    trajectory."""
 
     reference: PlanarPoseTrajectory[PlanarPoseReference]
     frame: PlanarFramePoseExtractor[StateBatchT]
@@ -118,9 +119,6 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
     ) -> "PlanarPoseTrackingErrorMetric[S]":
         """Creates a metric that reports the distance between a frame and the
         trajectory that the frame tracks.
-
-        The state collected at step k is compared with the trajectory at time
-        k * `time_step_size`.
 
         Args:
             reference: The trajectory that the frame tracks.

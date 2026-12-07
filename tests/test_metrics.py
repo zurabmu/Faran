@@ -1414,7 +1414,7 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
         )
 
 
-class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_state:
+class test_that_planar_pose_tracking_error_is_distance_to_reference_at_each_time_step:
     @staticmethod
     def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
         return [
@@ -1511,7 +1511,7 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
         assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
 
 
-class test_that_pose_tracking_target_is_trajectory_at_time_of_each_state:
+class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
     @staticmethod
     def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
         return [
@@ -1591,4 +1591,4 @@ class test_that_pose_tracking_target_is_trajectory_at_time_of_each_state:
         for state in states:
             mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
 
-        assert np.allclose(np.asarray(registry.get(metric).target), expected, atol=1e-6)
+        assert np.allclose(registry.get(metric).target, expected, atol=1e-6)
