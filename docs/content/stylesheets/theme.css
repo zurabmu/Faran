@@ -655,6 +655,14 @@ html {
   white-space: nowrap;
 }
 
+@media screen and (max-width: 44.984375em) {
+  .md-typeset table:not([class]) code {
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+}
+
 .md-footer-meta__inner {
   justify-content: center;
 }
