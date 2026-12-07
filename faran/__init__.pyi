@@ -156,6 +156,8 @@ from .metrics import (
     CollisionMetric as CollisionMetric,
     MpccErrorMetricResult as MpccErrorMetricResult,
     MpccErrorMetric as MpccErrorMetric,
+    PoseTrackingErrorMetricResult as PoseTrackingErrorMetricResult,
+    PoseTrackingErrorMetric as PoseTrackingErrorMetric,
     TaskCompletionMetricResult as TaskCompletionMetricResult,
     TaskCompletionMetric as TaskCompletionMetric,
     ConstraintViolationMetricResult as ConstraintViolationMetricResult,

@@ -2,7 +2,11 @@ from typing import Protocol
 
 from faran.types.array import Array
 from faran.types.paths import NumPyPathParameters, NumPyPositions, NumPyHeadings
-from faran.types.costs.common import PositionExtractor
+from faran.types.costs.common import (
+    PositionExtractor,
+    PlanarFramePoses,
+    PlanarFramePoseExtractor,
+)
 
 from jaxtyping import Float
 
@@ -30,23 +34,7 @@ class NumPyHeadingExtractor[StateBatchT](Protocol):
         ...
 
 
-class NumPyPlanarFramePoses(Protocol):
-    def x(self) -> Float[Array, "T M"]:
-        """Returns the x positions, in m."""
-        ...
-
-    def y(self) -> Float[Array, "T M"]:
-        """Returns the y positions, in m."""
-        ...
-
-    def angle(self) -> Float[Array, "T M"]:
-        """Returns the angles, counterclockwise from the x axis, in rad."""
-        ...
-
-    @property
-    def horizon(self) -> int:
-        """Time horizon of the poses."""
-        ...
+class NumPyPlanarFramePoses(PlanarFramePoses, Protocol): ...
 
 
 class NumPyPlanarFrameVelocities(Protocol):
@@ -68,7 +56,9 @@ class NumPyPlanarFrameVelocities(Protocol):
         ...
 
 
-class NumPyPlanarFrameExtractor[StateBatchT](Protocol):
+class NumPyPlanarFrameExtractor[StateBatchT](
+    PlanarFramePoseExtractor[StateBatchT], Protocol
+):
     def poses(self, states: StateBatchT, /) -> NumPyPlanarFramePoses:
         """Extracts the poses of a planar frame from a batch of states."""
         ...

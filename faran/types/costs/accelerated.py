@@ -1,7 +1,11 @@
 from typing import Protocol
 
 from faran.types.paths import JaxPathParameters, JaxPositions, JaxHeadings
-from faran.types.costs.common import PositionExtractor
+from faran.types.costs.common import (
+    PositionExtractor,
+    PlanarFramePoses,
+    PlanarFramePoseExtractor,
+)
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -29,7 +33,7 @@ class JaxHeadingExtractor[StateBatchT](Protocol):
         ...
 
 
-class JaxPlanarFramePoses(Protocol):
+class JaxPlanarFramePoses(PlanarFramePoses, Protocol):
     @property
     def x_array(self) -> Float[JaxArray, "T M"]:
         """The x positions, in m."""
@@ -43,11 +47,6 @@ class JaxPlanarFramePoses(Protocol):
     @property
     def angle_array(self) -> Float[JaxArray, "T M"]:
         """The angles, counterclockwise from the x axis, in rad."""
-        ...
-
-    @property
-    def horizon(self) -> int:
-        """Time horizon of the poses."""
         ...
 
 
@@ -73,7 +72,9 @@ class JaxPlanarFrameVelocities(Protocol):
         ...
 
 
-class JaxPlanarFrameExtractor[StateBatchT](Protocol):
+class JaxPlanarFrameExtractor[StateBatchT](
+    PlanarFramePoseExtractor[StateBatchT], Protocol
+):
     def poses(self, states: StateBatchT, /) -> JaxPlanarFramePoses:
         """Extracts the poses of a planar frame from a batch of states."""
         ...

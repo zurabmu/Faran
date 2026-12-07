@@ -5,6 +5,7 @@ from faran import (
     CollisionMetric,
     ComfortMetric,
     ConstraintViolationMetric,
+    PoseTrackingErrorMetric,
     TaskCompletionMetric,
     Mppi,
     ObstacleStateObserver,
@@ -13,6 +14,8 @@ from faran import (
     metrics,
     types,
     path,
+    trajectory,
+    PlanarPoint,
 )
 
 from numtypes import Array, array
@@ -20,7 +23,7 @@ from jaxtyping import Bool
 
 import numpy as np
 
-from tests.dsl import stubs, mppi as data
+from tests.dsl import stubs, costs, mppi as data
 from pytest_subtests import SubTests
 from tests.dsl import backends
 
@@ -1409,3 +1412,96 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
         assert np.isclose(  # The middle step should be the most accurate
             results.lateral_jerk[horizon // 2], expected_jerk, rtol=0.1
         )
+
+
+class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_state:
+    @staticmethod
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
+        return [
+            (
+                registry := metrics.registry(
+                    metric := metrics.pose_tracking_error(
+                        reference=trajectory.planar.pose.circle(
+                            center=PlanarPoint.origin(), radius=1.0, period=4.0
+                        ),
+                        frame=costs.frame(
+                            poses=lambda states: types.serial.poses.create(
+                                x=states.array[:, 0],
+                                y=states.array[:, 1],
+                                angle=states.array[:, 2],
+                            ),
+                            velocities=lambda states: types.serial.velocities.create(
+                                x=states.array[:, 3],
+                                y=states.array[:, 4],
+                                angular=states.array[:, 5],
+                            ),
+                        ),
+                        time_step_size=1.0,
+                    ),
+                    collectors=collectors.registry(
+                        mppi := collectors.states.decorating(
+                            stubs.Mppi.create(),
+                            transformer=types.simple.state_sequence.of_states,
+                        ),
+                    ),
+                ),
+                metric,
+                mppi,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                # The circle passes (1, 0), (0, 1) and (-1, 0) at 0 s, 1 s and 2 s.
+                states := [
+                    data.state_batch(
+                        array(
+                            [[[x_0 := 1.0], [y_0 := 0.0], [0.0], [0.0], [0.0], [0.0]]],
+                            shape=(1, D_x := 6, M := 1),
+                        )
+                    ).at(time_step=0, rollout=0),
+                    data.state_batch(
+                        array(
+                            [[[x_1 := 0.0], [y_1 := 1.5], [0.0], [0.0], [0.0], [0.0]]],
+                            shape=(1, D_x, M),
+                        )
+                    ).at(time_step=0, rollout=0),
+                    data.state_batch(
+                        array(
+                            [[[x_2 := 2.0], [y_2 := 0.0], [0.0], [0.0], [0.0], [0.0]]],
+                            shape=(1, D_x, M),
+                        )
+                    ).at(time_step=0, rollout=0),
+                ],
+                expected := [0.0, 0.5, 3.0],
+            ),
+        ]
+
+    @backends.parametrize(
+        ["registry", "metric", "mppi", "nominal_input", "states", "expected"],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        registry: MetricRegistry,
+        metric: PoseTrackingErrorMetric,
+        mppi: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        states: Sequence[StateT],
+        expected: Sequence[float],
+    ) -> None:
+        for state in states:
+            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+
+        assert np.allclose(registry.get(metric).position, expected, atol=1e-6)

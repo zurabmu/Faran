@@ -7,6 +7,8 @@ from .common import (
     LagCost as LagCost,
     PoseReferenceProvider as PoseReferenceProvider,
     ExternalPoseReference as ExternalPoseReference,
+    PlanarFramePoses as PlanarFramePoses,
+    PlanarFramePoseExtractor as PlanarFramePoseExtractor,
     PlanarPositionErrorWeights as PlanarPositionErrorWeights,
     PlanarPoseComponentWeights as PlanarPoseComponentWeights,
 )

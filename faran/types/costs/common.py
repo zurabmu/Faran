@@ -58,6 +58,31 @@ class ExternalPoseReference[PoseReferenceT](
         ...
 
 
+class PlanarFramePoses(Protocol):
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x positions, in m."""
+        ...
+
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y positions, in m."""
+        ...
+
+    def angle(self) -> Float[Array, "T M"]:
+        """Returns the angles, counterclockwise from the x axis, in rad."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Time horizon of the poses."""
+        ...
+
+
+class PlanarFramePoseExtractor[StateBatchT](Protocol):
+    def poses(self, states: StateBatchT, /) -> PlanarFramePoses:
+        """Extracts the poses of a planar frame from a batch of states."""
+        ...
+
+
 class PlanarPositionErrorWeights(TypedDict, total=False):
     """Weights of the squared position error along and across the x axis of a planar
     reference pose. A weight left out is zero."""

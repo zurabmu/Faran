@@ -10,6 +10,9 @@ from faran.types import (
     LagCost,
     SimulationData,
     Metric,
+    PlanarFramePoseExtractor,
+    PlanarPoseReference,
+    PlanarPoseTrajectory,
 )
 from faran.collectors import access
 
@@ -78,3 +81,65 @@ class MpccErrorMetric[StateBatchT](Metric[MpccErrorMetricResult]):
     @property
     def name(self) -> str:
         return "mpcc-error"
+
+
+@jaxtyped
+@dataclass(kw_only=True, frozen=True)
+class PoseTrackingErrorMetricResult:
+    """Results of the pose tracking error metric.
+
+    Attributes:
+        position: Distance between the tracked frame and the reference at each time
+            step, in m.
+    """
+
+    position: Float[Array, " T"]
+
+
+@dataclass(kw_only=True, frozen=True)
+class PoseTrackingErrorMetric[StateBatchT](Metric[PoseTrackingErrorMetricResult]):
+    """Metric evaluating how far a tracked frame is from a pose trajectory."""
+
+    reference: PlanarPoseTrajectory[PlanarPoseReference]
+    frame: PlanarFramePoseExtractor[StateBatchT]
+    time_step_size: float
+
+    @staticmethod
+    def create[S](
+        *,
+        reference: PlanarPoseTrajectory[PlanarPoseReference],
+        frame: PlanarFramePoseExtractor[S],
+        time_step_size: float,
+    ) -> "PoseTrackingErrorMetric[S]":
+        """Creates a metric that reports the distance between a frame and the
+        trajectory that the frame tracks.
+
+        The state collected at step k is compared with the trajectory at time
+        k * `time_step_size`.
+
+        Args:
+            reference: The trajectory that the frame tracks.
+            frame: Extracts the tracked frame from the collected states, such as
+                `extract.serial.frame`.
+            time_step_size: Time between consecutive states, in seconds.
+        """
+        return PoseTrackingErrorMetric(
+            reference=reference, frame=frame, time_step_size=time_step_size
+        )
+
+    def compute(self, data: SimulationData) -> PoseTrackingErrorMetricResult:
+        states = data(access.states.assume(StateSequence[StateBatchT]).require())
+        poses = self.frame.poses(states.batched())
+        reference = self.reference.query(
+            self.time_step_size * np.arange(poses.horizon)
+        ).poses()
+
+        return PoseTrackingErrorMetricResult(
+            position=np.hypot(
+                poses.x()[:, 0] - reference.x(), poses.y()[:, 0] - reference.y()
+            )
+        )
+
+    @property
+    def name(self) -> str:
+        return "pose-tracking-error"
