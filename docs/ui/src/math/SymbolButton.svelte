@@ -58,8 +58,8 @@
 
     @media (pointer: coarse) {
         button {
-            min-width: 2.75rem;
-            min-height: 2.75rem;
+            min-width: 2.2rem;
+            min-height: 2.2rem;
         }
     }
 
