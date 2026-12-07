@@ -4,7 +4,10 @@ from dataclasses import dataclass
 from faran import types
 from faran.types import NumPyPlanarFramePoses, NumPyPlanarFrameVelocities
 
-from numtypes import shape_of
+from numtypes import Array, shape_of
+from jaxtyping import Bool
+
+from tests.dsl.numeric import ArrayConvertible
 
 import numpy as np
 from needy import needs
@@ -25,6 +28,10 @@ type JaxControlInputBatch = types.jax.ControlInputBatch
 type JaxStateBatch = types.jax.StateBatch
 type JaxCosts = types.jax.Costs
 type JaxCostFunction = types.jax.CostFunction
+
+
+def is_penalized(costs: ArrayConvertible) -> Bool[Array, "T M"]:
+    return ~np.isclose(costs, 0.0)
 
 
 @dataclass(frozen=True)

@@ -110,7 +110,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
         inputs: InputBatchT,
         states: StateBatchT,
     ) -> None:
-        assert np.allclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
+        assert np.allclose(cost(inputs=inputs, states=states), 0.0)
 
 
 class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
@@ -200,9 +200,9 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
         states: StateBatchT,
         penalized: Array,
     ) -> None:
-        is_penalized = ~np.isclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
-
-        assert np.array_equal(is_penalized, penalized)
+        assert np.array_equal(
+            costs.is_penalized(cost(inputs=inputs, states=states)), penalized
+        )
 
 
 class test_that_angle_error_wraps_around_at_half_turn:
@@ -360,9 +360,9 @@ class test_that_position_error_within_tolerance_is_not_penalized:
         states: StateBatchT,
         penalized: Array,
     ) -> None:
-        is_penalized = ~np.isclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
-
-        assert np.array_equal(is_penalized, penalized)
+        assert np.array_equal(
+            costs.is_penalized(cost(inputs=inputs, states=states)), penalized
+        )
 
 
 class test_that_position_penalty_increases_from_zero_beyond_tolerance:
@@ -416,11 +416,21 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
                         shape=(T, D_x := 6, M),
                     )
                 ),
+                zero_cost_indices := [(0, 0)],
+                nearly_zero_cost_indices := [(0, 1)],
+                increasing_cost_indices := [(0, 0), (0, 1), (0, 2), (0, 3)],
             ),
         ]
 
     @backends.parametrize(
-        ["cost", "inputs", "states"],
+        [
+            "cost",
+            "inputs",
+            "states",
+            "zero_cost_indices",
+            "nearly_zero_cost_indices",
+            "increasing_cost_indices",
+        ],
         numpy=cases(
             data=data.numpy,
             create_costs=create_costs.numpy,
@@ -441,14 +451,28 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
         cost: CostFunction[InputBatchT, StateBatchT, CostsT],
         inputs: InputBatchT,
         states: StateBatchT,
+        zero_cost_indices: list[tuple[int, int]],
+        nearly_zero_cost_indices: list[tuple[int, int]],
+        increasing_cost_indices: list[tuple[int, int]],
     ) -> None:
-        at_tolerance, just_beyond, *further = np.asarray(
-            cost(inputs=inputs, states=states)
-        )[0]
+        J = np.asarray(cost(inputs=inputs, states=states))
 
-        assert at_tolerance == approx(0.0)
-        assert just_beyond == approx(0.0, abs=1e-4)
-        assert at_tolerance < just_beyond < further[0] < further[1]
+        assert all([J[t, m] == approx(0.0) for t, m in zero_cost_indices]), (
+            f"Cost should be zero at the tolerance. Got costs: {J}"
+        )
+        assert all(
+            [J[t, m] == approx(0.0, abs=1e-4) for t, m in nearly_zero_cost_indices]
+        ), f"Cost should start from zero beyond the tolerance. Got costs: {J}"
+        assert all(
+            [
+                J[t, m] < J[next_t, next_m]
+                for (t, m), (next_t, next_m) in zip(
+                    increasing_cost_indices, increasing_cost_indices[1:]
+                )
+            ]
+        ), (
+            f"Cost should increase with the distance beyond the tolerance. Got costs: {J}"
+        )
 
 
 class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
@@ -546,9 +570,9 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
         states: StateBatchT,
         penalized: Array,
     ) -> None:
-        is_penalized = ~np.isclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
-
-        assert np.array_equal(is_penalized, penalized)
+        assert np.array_equal(
+            costs.is_penalized(cost(inputs=inputs, states=states)), penalized
+        )
 
 
 class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight:
@@ -655,9 +679,9 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
         states: StateBatchT,
         penalized: Array,
     ) -> None:
-        is_penalized = ~np.isclose(np.asarray(cost(inputs=inputs, states=states)), 0.0)
-
-        assert np.array_equal(is_penalized, penalized)
+        assert np.array_equal(
+            costs.is_penalized(cost(inputs=inputs, states=states)), penalized
+        )
 
 
 class test_that_latest_external_pose_reference_is_used_in_planner_steps:
