@@ -10,8 +10,6 @@ export async function showRecording({ parent, url }: { parent: HTMLElement; url:
     const viewer = new WebViewer();
     await viewer.start(null, parent, { width: "100%", height: "100%", hideWelcomeScreen: true, theme: "dark" });
     for (const panel of HIDDEN_PANELS) viewer.overridePanelState(panel, "hidden");
-    // Rerun lists an opened URL in `loading` until the whole recording is in the store. Data sent
-    // through a channel is not listed, and `loadedState` would then return before the last step.
     await viewer.open(url.href);
     return viewer;
 }
@@ -28,7 +26,7 @@ export async function loadedState(viewer: WebViewer): Promise<ViewerState> {
 }
 
 /**
- * The recording the viewer shows. Throws when it shows none.
+ * Returns the recording that the viewer shows. Throws when the viewer shows no recording.
  */
 export function activeRecording(state: ViewerState): ViewerRecording {
     const recording = state.recordings.find((candidate) => candidate.storeId === state.activeStoreId) ?? state.recordings[0];
