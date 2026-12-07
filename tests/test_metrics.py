@@ -1454,24 +1454,55 @@ class test_that_pose_tracking_error_is_distance_to_trajectory_at_time_of_each_st
                 states := [
                     data.state_batch(
                         array(
-                            [[[x_0 := 1.0], [y_0 := 0.0], [0.0], [0.0], [0.0], [0.0]]],
-                            shape=(1, D_x := 6, M := 1),
+                            [
+                                [
+                                    [x_0 := 1.0],
+                                    [y_0 := 0.0],
+                                    [angle := 0.0],
+                                    [vx := 0.0],
+                                    [vy := 0.0],
+                                    [omega := 0.0],
+                                ]
+                            ],
+                            shape=(single_step := 1, D_x := 6, M := 1),
                         )
                     ).at(time_step=0, rollout=0),
                     data.state_batch(
                         array(
-                            [[[x_1 := 0.0], [y_1 := 1.5], [0.0], [0.0], [0.0], [0.0]]],
-                            shape=(1, D_x, M),
+                            [
+                                [
+                                    [x_1 := 0.0],
+                                    [y_1 := 1.5],
+                                    [angle],
+                                    [vx],
+                                    [vy],
+                                    [omega],
+                                ]
+                            ],
+                            shape=(single_step, D_x, M),
                         )
                     ).at(time_step=0, rollout=0),
                     data.state_batch(
                         array(
-                            [[[x_2 := 2.0], [y_2 := 0.0], [0.0], [0.0], [0.0], [0.0]]],
-                            shape=(1, D_x, M),
+                            [
+                                [
+                                    [x_2 := 2.0],
+                                    [y_2 := 0.0],
+                                    [angle],
+                                    [vx],
+                                    [vy],
+                                    [omega],
+                                ]
+                            ],
+                            shape=(single_step, D_x, M),
                         )
                     ).at(time_step=0, rollout=0),
                 ],
-                expected := [0.0, 0.5, 3.0],
+                expected := [
+                    on_circle := 0.0,
+                    beside_circle := 0.5,
+                    across_circle := 3.0,
+                ],
             ),
         ]
 
