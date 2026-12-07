@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from faran.types.array import Array, DataType, jaxtyped
-from faran.types.trajectories.common import PlanarPoseComponents, PlanarPoseReference
+from faran.types.trajectories.common import PlanarPoseCoordinates, PlanarPoseReference
 
 from jaxtyping import Float
 
@@ -10,23 +10,23 @@ import numpy as np
 
 @jaxtyped
 @dataclass(frozen=True)
-class NumPyPlanarPoseComponents(PlanarPoseComponents):
-    """The x, y and angle components of poses, or of their derivatives, per time step."""
+class NumPyPlanarPoseCoordinates(PlanarPoseCoordinates):
+    """The x, y and angle coordinates of poses, or of their derivatives, per time step."""
 
     array: Float[Array, "T 3"]
 
     @staticmethod
     def create(
         *, x: Float[Array, " T"], y: Float[Array, " T"], angle: Float[Array, " T"]
-    ) -> "NumPyPlanarPoseComponents":
-        """Creates the components from one array per component."""
-        return NumPyPlanarPoseComponents(np.stack([x, y, angle], axis=1))
+    ) -> "NumPyPlanarPoseCoordinates":
+        """Creates the coordinates from one array per coordinate."""
+        return NumPyPlanarPoseCoordinates(np.stack([x, y, angle], axis=1))
 
     @staticmethod
-    def wrap(array: Float[Array, "T 3"]) -> "NumPyPlanarPoseComponents":
-        """Creates the components from an array with the x, y and angle components in
+    def wrap(array: Float[Array, "T 3"]) -> "NumPyPlanarPoseCoordinates":
+        """Creates the coordinates from an array with the x, y and angle coordinates in
         its columns."""
-        return NumPyPlanarPoseComponents(array)
+        return NumPyPlanarPoseCoordinates(array)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         return self.array
@@ -45,27 +45,27 @@ class NumPyPlanarPoseComponents(PlanarPoseComponents):
 class NumPyPlanarPoseReference(PlanarPoseReference):
     """Poses, velocities and accelerations of a planar frame per time step."""
 
-    _poses: NumPyPlanarPoseComponents
-    _velocities: NumPyPlanarPoseComponents
-    _accelerations: NumPyPlanarPoseComponents
+    _poses: NumPyPlanarPoseCoordinates
+    _velocities: NumPyPlanarPoseCoordinates
+    _accelerations: NumPyPlanarPoseCoordinates
 
     @staticmethod
     def create(
         *,
-        poses: NumPyPlanarPoseComponents,
-        velocities: NumPyPlanarPoseComponents,
-        accelerations: NumPyPlanarPoseComponents,
+        poses: NumPyPlanarPoseCoordinates,
+        velocities: NumPyPlanarPoseCoordinates,
+        accelerations: NumPyPlanarPoseCoordinates,
     ) -> "NumPyPlanarPoseReference":
         """Creates a reference from the poses and their derivatives per time step."""
         return NumPyPlanarPoseReference(
             _poses=poses, _velocities=velocities, _accelerations=accelerations
         )
 
-    def poses(self) -> NumPyPlanarPoseComponents:
+    def poses(self) -> NumPyPlanarPoseCoordinates:
         return self._poses
 
-    def velocities(self) -> NumPyPlanarPoseComponents:
+    def velocities(self) -> NumPyPlanarPoseCoordinates:
         return self._velocities
 
-    def accelerations(self) -> NumPyPlanarPoseComponents:
+    def accelerations(self) -> NumPyPlanarPoseCoordinates:
         return self._accelerations

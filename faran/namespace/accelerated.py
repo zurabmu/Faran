@@ -21,7 +21,7 @@ from faran.types import (
     JaxPathParameters,
     JaxReferencePoints,
     JaxPlanarPoseReference,
-    JaxPlanarPoseComponents,
+    JaxPlanarPoseCoordinates,
     JaxPositions,
     JaxSimplePositions,
     JaxHeadings,
@@ -198,7 +198,7 @@ class types:
     path_parameters: Final = JaxPathParameters.create
     reference_points: Final = JaxReferencePoints.create
     planar_pose_reference: Final = JaxPlanarPoseReference.create
-    planar_pose_components: Final = JaxPlanarPoseComponents.wrap
+    planar_pose_coordinates: Final = JaxPlanarPoseCoordinates.wrap
     positions: Final = JaxSimplePositions.create
     headings: Final = JaxHeadings.create
     lateral_positions: Final = JaxLateralPositions.create

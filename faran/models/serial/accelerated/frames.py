@@ -114,8 +114,8 @@ def slid_along(
     )
 
 
-def frame_of_components(
-    components: Float[JaxArray, " T 9 1"] | Float[JaxArray, " T S 9 1"],
+def frame_of_coordinates(
+    coordinates: Float[JaxArray, " T 9 1"] | Float[JaxArray, " T S 9 1"],
 ) -> Frame:
     (
         x,
@@ -127,7 +127,7 @@ def frame_of_components(
         acceleration_x,
         acceleration_y,
         angular_acceleration,
-    ) = (components[..., index, :] for index in range(components.shape[-2]))
+    ) = (coordinates[..., index, :] for index in range(coordinates.shape[-2]))
     cos, sin = cos_and_sin(angle)
 
     return Frame(

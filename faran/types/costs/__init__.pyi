@@ -10,7 +10,7 @@ from .common import (
     PlanarFramePoses as PlanarFramePoses,
     PlanarFramePoseExtractor as PlanarFramePoseExtractor,
     PlanarPositionErrorWeights as PlanarPositionErrorWeights,
-    PlanarPoseComponentWeights as PlanarPoseComponentWeights,
+    PlanarPoseCoordinateWeights as PlanarPoseCoordinateWeights,
 )
 from .basic import (
     NumPyPathParameterExtractor as NumPyPathParameterExtractor,

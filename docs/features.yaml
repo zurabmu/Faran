@@ -44,7 +44,7 @@ areas:
   features:
   - name: MPCC
     status: available
-    description: Model Predictive Contouring Control splits the tracking error into contouring (lateral) and lag (longitudinal) components, and a virtual path parameter tracks the progress along the path. The path parameter can wrap around at the end of a closed path.
+    description: Model Predictive Contouring Control splits the tracking error into contouring (lateral) and lag (longitudinal) elements, and a virtual path parameter tracks the progress along the path. The path parameter can wrap around at the end of a closed path.
     links:
     - text: Concepts
       href: concepts/mpcc.md

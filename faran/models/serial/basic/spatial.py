@@ -4,7 +4,7 @@ from faran.types import Array
 
 from jaxtyping import Float
 
-type WrenchComponents = (
+type WrenchElements = (
     Float[Array, " T"]
     | Float[Array, " T 1 1"]
     | Float[Array, " M"]
@@ -13,9 +13,9 @@ type WrenchComponents = (
 
 
 class Wrench(NamedTuple):
-    force_x: WrenchComponents
-    force_y: WrenchComponents
-    moment: WrenchComponents
+    force_x: WrenchElements
+    force_y: WrenchElements
+    moment: WrenchElements
 
 
 class MotionSubspace(NamedTuple):
@@ -39,8 +39,8 @@ class CoordinateBody(NamedTuple):
 def summed_inertia(first: SpatialInertia, second: SpatialInertia) -> SpatialInertia:
     return SpatialInertia(
         *(
-            first_component + second_component
-            for first_component, second_component in zip(first, second, strict=True)
+            first_element + second_element
+            for first_element, second_element in zip(first, second, strict=True)
         )
     )
 

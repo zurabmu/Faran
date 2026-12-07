@@ -1,6 +1,6 @@
 from typing import NamedTuple
 
-from faran.types import PlanarPoseComponentWeights, PlanarPositionErrorWeights
+from faran.types import PlanarPoseCoordinateWeights, PlanarPositionErrorWeights
 
 
 class PositionWeights(NamedTuple):
@@ -14,14 +14,14 @@ class PositionWeights(NamedTuple):
         )
 
 
-class ComponentWeights(NamedTuple):
+class CoordinateWeights(NamedTuple):
     x: float
     y: float
     angle: float
 
     @staticmethod
-    def of(weights: PlanarPoseComponentWeights) -> "ComponentWeights":
-        return ComponentWeights(
+    def of(weights: PlanarPoseCoordinateWeights) -> "CoordinateWeights":
+        return CoordinateWeights(
             x=weights.get("x", 0.0),
             y=weights.get("y", 0.0),
             angle=weights.get("angle", 0.0),

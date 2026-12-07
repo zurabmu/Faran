@@ -209,7 +209,7 @@ class NumPyNormals(Normals):
 
     @staticmethod
     def create(*, x: Float[Array, "T M"], y: Float[Array, "T M"]) -> "NumPyNormals":
-        """Creates a NumPy normals instance from x and y coordinate arrays."""
+        """Creates a NumPy normals instance from x and y element arrays."""
         return NumPyNormals(np.stack([x, y], axis=1))
 
     def __array__(self) -> Float[Array, "T 2 M"]:

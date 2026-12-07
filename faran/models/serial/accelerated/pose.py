@@ -84,7 +84,7 @@ def poses_of(
 
     return JaxSerialPoses(
         *(
-            jnp.broadcast_to(component, rollout_shape)
-            for component in (pose.x, pose.y, pose.angle)
+            jnp.broadcast_to(coordinate, rollout_shape)
+            for coordinate in (pose.x, pose.y, pose.angle)
         )
     )

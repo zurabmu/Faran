@@ -11,10 +11,10 @@ A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Qu
 | Constant | The same pose at all times | `trajectory.planar.pose.constant(...)` |
 | Circle | Counterclockwise motion around a circle at constant speed | `trajectory.planar.pose.circle(...)` |
 | Minimum jerk | Motion from one pose to another that starts and ends at rest | `trajectory.planar.pose.minimum_jerk(...)` |
-| Sinusoid | Oscillation of each component of the pose about a center pose | `trajectory.planar.pose.sinusoid(...)` |
-| Sum | The sum of several trajectories, component by component | `trajectory.planar.pose.sum(...)` |
+| Sinusoid | Oscillation of each coordinate of the pose about a center pose | `trajectory.planar.pose.sinusoid(...)` |
+| Sum | The sum of several trajectories, coordinate by coordinate | `trajectory.planar.pose.sum(...)` |
 
-Each component of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk), which minimizes the integral of the squared jerk over the motion[@Flash1985].
+Each coordinate of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk), which minimizes the integral of the squared jerk over the motion[@Flash1985].
 
 /// equation | equation-minimum-jerk
 
@@ -79,7 +79,7 @@ np.asarray(reference.accelerations())  # shape: (T, 3)
       show_root_heading: true
       heading_level: 3
 
-::: faran.types.PlanarPoseComponents
+::: faran.types.PlanarPoseCoordinates
     options:
       show_root_heading: true
       heading_level: 3

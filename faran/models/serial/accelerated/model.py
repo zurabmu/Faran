@@ -365,7 +365,7 @@ def joint_wrench_sequence(
         positions=per_coordinate(integration.positions),
         velocities=per_coordinate(integration.velocities),
         accelerations=per_coordinate(integration.accelerations),
-        tip=Wrench(*(component[:, None, None] for component in tips)),
+        tip=Wrench(*(element[:, None, None] for element in tips)),
     )[joint]
 
     return JaxSerialWrenchSequence(

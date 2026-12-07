@@ -595,7 +595,7 @@ class JaxBicycleObstacleInputs:
     def zeroed(
         self, *, acceleration: bool = False, steering_angle: bool = False
     ) -> "JaxBicycleObstacleInputs":
-        """Returns a version of the inputs with the specified components zeroed out."""
+        """Returns a version of the inputs with the specified elements zeroed out."""
         return JaxBicycleObstacleInputs(
             _accelerations=jnp.zeros_like(self._accelerations)
             if acceleration

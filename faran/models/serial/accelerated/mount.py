@@ -13,7 +13,7 @@ from faran.models.serial.accelerated.chain import JaxSerialMount
 from faran.models.serial.accelerated.frames import (
     Frame,
     MountFrames,
-    frame_of_components,
+    frame_of_coordinates,
 )
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
@@ -228,7 +228,7 @@ def integrated_motion(
 
 
 def evaluation_frames(integration: Integration) -> Frame:
-    return frame_of_components(
+    return frame_of_coordinates(
         jnp.concatenate(
             [integration.positions, integration.velocities, integration.accelerations],
             axis=2,
@@ -237,7 +237,7 @@ def evaluation_frames(integration: Integration) -> Frame:
 
 
 def step_end_frames(integration: Integration) -> Frame:
-    return frame_of_components(
+    return frame_of_coordinates(
         jnp.concatenate(
             [
                 integration.step_positions,

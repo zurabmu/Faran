@@ -86,8 +86,8 @@ def velocities_of(
 
     return JaxSerialVelocities(
         *(
-            jnp.broadcast_to(component, rollout_shape)
-            for component in (
+            jnp.broadcast_to(coordinate, rollout_shape)
+            for coordinate in (
                 frame.velocity_x,
                 frame.velocity_y,
                 frame.angular_velocity,

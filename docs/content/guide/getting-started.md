@@ -118,7 +118,7 @@ Voilà! This produces a visualization for your viewing pleasure. You can open it
 
 MPCC augments the system state with a virtual path parameter $\phi$ that tracks progress along a [reference path](../api/path/index.md):
 
-| Component | State               | Controls       |
+| Part      | State               | Controls       |
 |-----------|---------------------|----------------|
 | Physical  | $[x, y, \theta, v]$ | $[a, \delta]$  |
 | Virtual   | $[\phi]$            | $[\dot{\phi}]$ |

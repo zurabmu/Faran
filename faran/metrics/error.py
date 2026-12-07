@@ -11,7 +11,7 @@ from faran.types import (
     SimulationData,
     Metric,
     PlanarFramePoseExtractor,
-    PlanarPoseComponents,
+    PlanarPoseCoordinates,
     PlanarPoseReference,
     PlanarPoseTrajectory,
 )
@@ -96,7 +96,7 @@ class PlanarPoseTrackingErrorMetricResult:
     """
 
     position: Float[Array, " T"]
-    target: PlanarPoseComponents
+    target: PlanarPoseCoordinates
 
 
 @dataclass(kw_only=True, frozen=True)

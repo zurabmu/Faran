@@ -113,7 +113,7 @@ class test_that_vehicle_follows_straight_line_when_velocity_is_constant:
                 initial_state := data.state(
                     x=(x_0 := 1.0),
                     y=(y_0 := 2.0),
-                    # Choose theta, v, such that velocity components are (v_x, v_y)
+                    # Choose theta, v, such that velocity coordinates are (v_x, v_y)
                     heading=(theta_0 := np.arctan2(v_y := 4, v_x := 2)),
                     speed=(v_0 := (v_x**2 + v_y**2) ** 0.5),
                 ),

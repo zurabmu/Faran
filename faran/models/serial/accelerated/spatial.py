@@ -2,7 +2,7 @@ from typing import NamedTuple
 
 from jaxtyping import Array as JaxArray, Float
 
-type WrenchComponents = (
+type WrenchElements = (
     Float[JaxArray, ""]
     | Float[JaxArray, " T"]
     | Float[JaxArray, " T 1 1"]
@@ -12,9 +12,9 @@ type WrenchComponents = (
 
 
 class Wrench(NamedTuple):
-    force_x: WrenchComponents
-    force_y: WrenchComponents
-    moment: WrenchComponents
+    force_x: WrenchElements
+    force_y: WrenchElements
+    moment: WrenchElements
 
 
 class MotionSubspace(NamedTuple):
@@ -38,8 +38,8 @@ class CoordinateBody(NamedTuple):
 def summed_inertia(first: SpatialInertia, second: SpatialInertia) -> SpatialInertia:
     return SpatialInertia(
         *(
-            first_component + second_component
-            for first_component, second_component in zip(first, second, strict=True)
+            first_element + second_element
+            for first_element, second_element in zip(first, second, strict=True)
         )
     )
 

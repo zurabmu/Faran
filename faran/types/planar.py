@@ -14,7 +14,7 @@ class PlanarPose(NamedTuple):
 
     @staticmethod
     def of(*, x: float = 0.0, y: float = 0.0, angle: float = 0.0) -> "PlanarPose":
-        """Creates a planar pose. Components that are not given are zero."""
+        """Creates a planar pose. Coordinates that are not given are zero."""
         return PlanarPose(x=x, y=y, angle=angle)
 
     @staticmethod
@@ -63,7 +63,7 @@ class PlanarVelocity(NamedTuple):
 
     @staticmethod
     def of(*, x: float = 0.0, y: float = 0.0, angular: float = 0.0) -> "PlanarVelocity":
-        """Creates a planar velocity. Components that are not given are zero."""
+        """Creates a planar velocity. Coordinates that are not given are zero."""
         return PlanarVelocity(x=x, y=y, angular=angular)
 
     @staticmethod

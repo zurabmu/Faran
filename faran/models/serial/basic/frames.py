@@ -99,7 +99,7 @@ def frame_at(frames: Frame, *, time_step: int, evaluation: int) -> Frame:
     return Frame(*(values[time_step, evaluation] for values in frames))
 
 
-def frame_of_components(
-    components: Float[Array, " T 9 1"] | Float[Array, " T S 9 1"],
+def frame_of_coordinates(
+    coordinates: Float[Array, " T 9 1"] | Float[Array, " T S 9 1"],
 ) -> Frame:
-    return Frame(*(components[..., index, :] for index in range(len(Frame._fields))))
+    return Frame(*(coordinates[..., index, :] for index in range(len(Frame._fields))))

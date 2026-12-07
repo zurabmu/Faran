@@ -21,7 +21,7 @@ from faran.types import (
     NumPyPathParameters,
     NumPyReferencePoints,
     NumPyPlanarPoseReference,
-    NumPyPlanarPoseComponents,
+    NumPyPlanarPoseCoordinates,
     NumPyPositions,
     NumPySimplePositions,
     NumPyHeadings,
@@ -198,7 +198,7 @@ class types:
     path_parameters: Final = NumPyPathParameters
     reference_points: Final = NumPyReferencePoints.create
     planar_pose_reference: Final = NumPyPlanarPoseReference.create
-    planar_pose_components: Final = NumPyPlanarPoseComponents.wrap
+    planar_pose_coordinates: Final = NumPyPlanarPoseCoordinates.wrap
     positions: Final = NumPySimplePositions.create
     headings: Final = NumPyHeadings.create
     lateral_positions: Final = NumPyLateralPositions.create
