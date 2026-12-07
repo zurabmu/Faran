@@ -1,6 +1,12 @@
 from typing import Sequence
 
-from faran.types import SerialPoses
+from faran import (
+    PlanarPoseReference,
+    PlanarPoseTrajectory,
+    PoseTrackingErrorMetricResult,
+    StateSequence,
+)
+from faran.types import PlanarFramePoses, PlanarFramePoseExtractor, StateTrajectories
 
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render
 
@@ -10,11 +16,40 @@ from numtypes import Array
 import numpy as np
 
 
-def positions_of(poses: SerialPoses) -> Float[Array, "T 2"]:
+def arm_visualization[StateBatchT](
+    *,
+    states: StateSequence[StateBatchT],
+    trajectories: Sequence[StateTrajectories[StateSequence[StateBatchT]]],
+    joints: Sequence[PlanarFramePoseExtractor[StateBatchT]],
+    tip: PlanarFramePoseExtractor[StateBatchT],
+    circle: PlanarPoseTrajectory[PlanarPoseReference],
+    errors: PoseTrackingErrorMetricResult,
+    time_step_size: float,
+) -> VisualizationDescription:
+    batch = states.batched()
+    chain = np.stack(
+        [positions_of(frame.poses(batch)) for frame in [*joints, tip]], axis=1
+    )
+    plans = [
+        positions_of(tip.poses(trajectory.optimal.batched()))
+        for trajectory in trajectories
+    ]
+    references = circle.query(time_step_size * np.arange(len(chain))).poses()
+
+    return describe(
+        chain=chain,
+        plans=plans,
+        references=np.stack([references.x(), references.y()], axis=1),
+        errors=errors.position,
+        time_step_size=time_step_size,
+    )
+
+
+def positions_of(poses: PlanarFramePoses) -> Float[Array, "T 2"]:
     return np.stack([poses.x()[:, 0], poses.y()[:, 0]], axis=1)
 
 
-def arm_visualization(
+def describe(
     *,
     chain: Float[Array, "T F 2"],
     plans: Sequence[Float[Array, "H 2"]],

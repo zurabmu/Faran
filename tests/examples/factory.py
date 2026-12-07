@@ -1,6 +1,10 @@
 from typing import Final
 
 from tests.examples.mppc import basic, accelerated
+from tests.examples.arm import (
+    basic as arm_basic,
+    accelerated as arm_accelerated,
+)
 
 
 class reference:
@@ -26,3 +30,8 @@ class weights:
 class mpcc:
     numpy: Final = basic.configure
     jax: Final = accelerated.configure
+
+
+class arm:
+    numpy: Final = arm_basic.configure
+    jax: Final = arm_accelerated.configure

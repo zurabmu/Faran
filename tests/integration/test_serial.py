@@ -1,4 +1,20 @@
-from faran import access
+from typing import Protocol, Sequence
+
+from faran import (
+    ControlInputBatch,
+    ControlInputSequence,
+    DynamicalModel,
+    ExternalPoseReference,
+    MetricRegistry,
+    Mppi,
+    PlanarPoseReference,
+    PlanarPoseTrajectory,
+    PoseTrackingErrorMetric,
+    StateBatch,
+    StateSequence,
+    access,
+)
+from faran.types import PlanarFramePoseExtractor
 from faran_visualizer import (
     VisualizationDescription,
     visualizer,
@@ -10,17 +26,78 @@ from pytest import fixture, mark
 
 from tests.dsl import backends
 from tests.examples import arm
-from tests.utilities import (
-    VisualizationData,
-    arm_visualization,
-    positions_of,
-    project_root,
-)
+from tests.utilities import VisualizationData, arm_visualization, project_root
 
 
 @fixture(scope="session", autouse=True)
 def configure_visualizer_output_directory() -> None:
     configure_visualizer(output_directory=project_root() / "tests" / "visualizations")
+
+
+class ArmPlannerConfiguration[
+    StateT,
+    StateBatchT: StateBatch,
+    InputSequenceT: ControlInputSequence,
+    InputBatchT: ControlInputBatch,
+](Protocol):
+    @property
+    def planner(self) -> Mppi[StateT, InputSequenceT]:
+        """Returns the planner of the arm."""
+        ...
+
+    @property
+    def model(
+        self,
+    ) -> DynamicalModel[
+        StateT, StateSequence, StateBatchT, InputSequenceT, InputBatchT
+    ]:
+        """Returns the model of the arm."""
+        ...
+
+    @property
+    def circle(self) -> PlanarPoseTrajectory[PlanarPoseReference]:
+        """Returns the trajectory that the tip of the arm tracks."""
+        ...
+
+    @property
+    def reference(self) -> ExternalPoseReference[PlanarPoseReference]:
+        """Returns the reference of the planner, which is replaced in each step."""
+        ...
+
+    @property
+    def tip(self) -> PlanarFramePoseExtractor[StateBatchT]:
+        """Returns the tracked frame at the tip of the arm."""
+        ...
+
+    @property
+    def joints(self) -> Sequence[PlanarFramePoseExtractor[StateBatchT]]:
+        """Returns the frames of the joints of the arm, from the mount to the tip."""
+        ...
+
+    @property
+    def registry(self) -> MetricRegistry:
+        """Returns the metric registry used by the planner."""
+        ...
+
+    @property
+    def error_metric(self) -> PoseTrackingErrorMetric[StateBatchT]:
+        """Returns the metric of the distance between the tip and the circle."""
+        ...
+
+    @property
+    def temperature(self) -> float:
+        """Returns the temperature parameter to be used by the MPPI planner."""
+        ...
+
+    @property
+    def initial_state(self) -> StateT:
+        """Returns the initial state of the arm."""
+        ...
+
+    @property
+    def nominal_input(self) -> InputSequenceT:
+        """Returns the nominal control input sequence."""
+        ...
 
 
 @backends.parametrize(
@@ -31,9 +108,16 @@ def configure_visualizer_output_directory() -> None:
 @mark.visualize.with_args(visualizer.simulation, lambda seed: f"arm-{seed}")
 @mark.filterwarnings("error")
 @mark.integration
-def test_that_planner_makes_tip_of_arm_follow_circle(
+def test_that_tracked_frame_of_serial_chain_stays_close_to_reference[
+    StateT,
+    StateBatchT: StateBatch,
+    InputSequenceT: ControlInputSequence,
+    InputBatchT: ControlInputBatch,
+](
     visualization: VisualizationData[VisualizationDescription],
-    configuration: arm.ArmPlannerConfiguration,
+    configuration: ArmPlannerConfiguration[
+        StateT, StateBatchT, InputSequenceT, InputBatchT
+    ],
     configuration_name: str,
 ) -> None:
     planner = configuration.planner
@@ -46,7 +130,7 @@ def test_that_planner_makes_tip_of_arm_follow_circle(
     nominal_input = configuration.nominal_input
     horizon_times = time_step_size * np.arange(1, nominal_input.horizon + 1)
 
-    for step in range(step_count := 400):
+    for step in range(400):
         configuration.reference.replace(
             circle.query(step * time_step_size + horizon_times)
         )
@@ -58,33 +142,24 @@ def test_that_planner_makes_tip_of_arm_follow_circle(
         nominal_input = control.nominal
         current_state = model.step(inputs=control.optimal, state=current_state)
 
-    states = registry.data(access.states.require()).batched()
-    chain = np.stack(
-        [
-            positions_of(frame.poses(states))
-            for frame in [*configuration.joints, configuration.tip]
-        ],
-        axis=1,
-    )
-    targets = circle.query(time_step_size * np.arange(step_count)).poses()
-    references = np.stack([targets.x(), targets.y()], axis=1)
-    errors = np.linalg.norm(chain[:, -1] - references, axis=1)
+    errors = registry.get(configuration.error_metric)
 
     visualization.data_is(
         arm_visualization(
-            chain=chain,
-            plans=[
-                positions_of(configuration.tip.poses(trajectory.optimal.batched()))
-                for trajectory in registry.data(access.trajectories.require())
-            ],
-            references=references,
+            states=registry.data(
+                access.states.assume(StateSequence[StateBatchT]).require()
+            ),
+            trajectories=registry.data(access.trajectories.require()),
+            joints=configuration.joints,
+            tip=configuration.tip,
+            circle=circle,
             errors=errors,
             time_step_size=time_step_size,
         )
     ).seed_is(configuration_name)
 
     # The second revolution, on a circle with a radius of 0.15 m
-    assert (mean_error := errors[200:].mean()) < (max_mean_error := 0.04), (
+    assert (mean_error := errors.position[200:].mean()) < (max_mean_error := 0.04), (
         f"The tip of the arm deviated too far from the circle in the second "
         f"revolution. Mean error: {mean_error:.3f} m, expected < {max_mean_error} m"
     )
