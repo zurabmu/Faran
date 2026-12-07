@@ -20,4 +20,12 @@
         flex-wrap: wrap;
         gap: 0.4rem;
     }
+
+    @media screen and (max-width: 44.984375em) {
+        .choice {
+            display: grid;
+            grid-auto-columns: minmax(0, 1fr);
+            grid-auto-flow: column;
+        }
+    }
 </style>
