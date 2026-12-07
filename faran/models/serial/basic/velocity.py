@@ -22,6 +22,12 @@ class NumPySerialVelocities(SerialVelocities):
     _y: Float[Array, "T M"]
     _angular: Float[Array, "T M"]
 
+    @staticmethod
+    def create(
+        *, x: Float[Array, "T M"], y: Float[Array, "T M"], angular: Float[Array, "T M"]
+    ) -> "NumPySerialVelocities":
+        return NumPySerialVelocities(_x=x, _y=y, _angular=angular)
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self.array
 

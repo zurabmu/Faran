@@ -79,6 +79,7 @@ from faran.models import (
     JaxSerialMotion,
     JaxSerialAccelerationSequence,
     JaxSerialPoses,
+    JaxSerialVelocities,
     JaxSerialLink,
     JaxSerialJoint,
     JaxSerialRevoluteJoint,
@@ -285,6 +286,7 @@ class types:
         type Motion = JaxSerialMotion
         type AccelerationSequence = JaxSerialAccelerationSequence
         type Poses = JaxSerialPoses
+        type Velocities = JaxSerialVelocities
         type Link = JaxSerialLink
         type Joint = JaxSerialJoint
         type Pose = PlanarPose
@@ -298,6 +300,8 @@ class types:
         wrench_sequence: Final = JaxSerialWrenchSequence
         motion: Final = JaxSerialMotion
         acceleration_sequence: Final = JaxSerialAccelerationSequence
+        poses: Final = JaxSerialPoses
+        velocities: Final = JaxSerialVelocities
         link: Final = JaxSerialLink
         pose: Final = PlanarPose
         point: Final = PlanarPoint
@@ -414,6 +418,7 @@ class classes:
         Motion: Final = JaxSerialMotion
         AccelerationSequence: Final = JaxSerialAccelerationSequence
         Poses: Final = JaxSerialPoses
+        Velocities: Final = JaxSerialVelocities
         Link: Final = JaxSerialLink
         Joint: Final = JaxSerialJoint
         RevoluteJoint: Final = JaxSerialRevoluteJoint

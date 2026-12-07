@@ -24,6 +24,15 @@ class JaxSerialVelocities(SerialVelocities):
     y_array: Float[JaxArray, "T M"]
     angular_array: Float[JaxArray, "T M"]
 
+    @staticmethod
+    def create(
+        *,
+        x: Float[JaxArray, "T M"],
+        y: Float[JaxArray, "T M"],
+        angular: Float[JaxArray, "T M"],
+    ) -> "JaxSerialVelocities":
+        return JaxSerialVelocities(x_array=x, y_array=y, angular_array=angular)
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self._numpy_array
 

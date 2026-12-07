@@ -79,6 +79,7 @@ from faran.models import (
     NumPySerialMotion,
     NumPySerialAccelerationSequence,
     NumPySerialPoses,
+    NumPySerialVelocities,
     NumPySerialLink,
     NumPySerialJoint,
     NumPySerialRevoluteJoint,
@@ -285,6 +286,7 @@ class types:
         type Motion = NumPySerialMotion
         type AccelerationSequence = NumPySerialAccelerationSequence
         type Poses = NumPySerialPoses
+        type Velocities = NumPySerialVelocities
         type Link = NumPySerialLink
         type Joint = NumPySerialJoint
         type Pose = PlanarPose
@@ -298,6 +300,8 @@ class types:
         wrench_sequence: Final = NumPySerialWrenchSequence
         motion: Final = NumPySerialMotion
         acceleration_sequence: Final = NumPySerialAccelerationSequence
+        poses: Final = NumPySerialPoses
+        velocities: Final = NumPySerialVelocities
         link: Final = NumPySerialLink
         pose: Final = PlanarPose
         point: Final = PlanarPoint
@@ -415,6 +419,7 @@ class classes:
         Motion: Final = NumPySerialMotion
         AccelerationSequence: Final = NumPySerialAccelerationSequence
         Poses: Final = NumPySerialPoses
+        Velocities: Final = NumPySerialVelocities
         Link: Final = NumPySerialLink
         Joint: Final = NumPySerialJoint
         RevoluteJoint: Final = NumPySerialRevoluteJoint

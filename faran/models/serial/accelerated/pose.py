@@ -23,6 +23,15 @@ class JaxSerialPoses(SerialPoses):
     y_array: Float[JaxArray, "T M"]
     angle_array: Float[JaxArray, "T M"]
 
+    @staticmethod
+    def create(
+        *,
+        x: Float[JaxArray, "T M"],
+        y: Float[JaxArray, "T M"],
+        angle: Float[JaxArray, "T M"],
+    ) -> "JaxSerialPoses":
+        return JaxSerialPoses(x_array=x, y_array=y, angle_array=angle)
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         return self._numpy_array
 
