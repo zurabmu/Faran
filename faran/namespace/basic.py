@@ -419,7 +419,6 @@ class classes:
         Motion: Final = NumPySerialMotion
         AccelerationSequence: Final = NumPySerialAccelerationSequence
         Poses: Final = NumPySerialPoses
-        Velocities: Final = NumPySerialVelocities
         Link: Final = NumPySerialLink
         Joint: Final = NumPySerialJoint
         RevoluteJoint: Final = NumPySerialRevoluteJoint

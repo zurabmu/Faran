@@ -418,7 +418,6 @@ class classes:
         Motion: Final = JaxSerialMotion
         AccelerationSequence: Final = JaxSerialAccelerationSequence
         Poses: Final = JaxSerialPoses
-        Velocities: Final = JaxSerialVelocities
         Link: Final = JaxSerialLink
         Joint: Final = JaxSerialJoint
         RevoluteJoint: Final = JaxSerialRevoluteJoint
