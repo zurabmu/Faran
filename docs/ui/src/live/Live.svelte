@@ -78,7 +78,7 @@
 
     @media screen and (max-width: 44.984375em) {
         .player {
-            min-height: 32rem;
+            min-height: 60svh;
         }
     }
 </style>
