@@ -2,16 +2,16 @@ const VISUALIZATION_PARAMETER = "visualization";
 const NARROW_PAGE = window.matchMedia("(max-width: 560px)");
 
 /**
- * Returns the path of the `.rrd` file that the address of the page that shows the Rerun viewer
- * asks for, or an empty string when the address asks for no file.
+ * Returns the path of the `.rrd` file that is given in the address of the page that shows the
+ * Rerun viewer, or an empty string when the address contains no such path.
  */
 export function requestedVisualization(): string {
     return new URLSearchParams(window.location.search).get(VISUALIZATION_PARAMETER) ?? "";
 }
 
 /**
- * Shows a message in `parent` that tells the reader how to add a `.rrd` file to the address of
- * the page that shows the Rerun viewer.
+ * Shows a message in `parent` on how to add the path of a `.rrd` file to the address of the page
+ * that shows the Rerun viewer.
  */
 export function showUsage(parent: HTMLElement): void {
     const message = document.createElement("p");
