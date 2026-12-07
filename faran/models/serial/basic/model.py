@@ -11,6 +11,10 @@ from faran.types import (
     PlanarPose,
 )
 from faran.states import NumPySimpleControlInputBatch
+from faran.models.serial.common import (
+    assert_are_split_joints,
+    joint_ranges_split_at,
+)
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
 from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.basic.energy import NumPySerialEnergy, energy_of
@@ -251,55 +255,53 @@ class NumPySerialModel(
     def split(
         self,
         *,
-        joint: int,
-        joint_wrench: SerialTipWrenchProvider[NumPySerialWrenchSequence],
-        mount_motion: SerialMotionProvider[NumPySerialMotion],
+        joints: Sequence[int],
+        joint_wrenches: Sequence[SerialTipWrenchProvider[NumPySerialWrenchSequence]],
+        mount_motions: Sequence[SerialMotionProvider[NumPySerialMotion]],
     ) -> NumPySerialSplit:
-        """Splits the chain at a joint into a lower and an upper part, which are
-        simulated separately. The mount of the upper part is at the joint, with the
-        angle of the link before the joint.
+        """Splits the chain at joints into parts, which are simulated separately. The
+        mount of each part after the first is at the joint where the part begins, with
+        the angle of the link before the joint.
 
         Args:
-            joint: The first joint of the upper part. Joint 0 attaches the first link to
-                the mount, so the joint is between 1 and the last joint.
-            joint_wrench: Provides the wrench that the lower part exerts on the upper
-                part at the joint, as `joint_wrenches(joint=joint)` returns it. Its
-                reaction acts on the lower part.
-            mount_motion: Provides the motion of the mount of the upper part, as
-                `motion(link=joint, point=split.mount_point)` returns it.
+            joints: The first joint of each part after the first, in increasing order.
+                Joint 0 attaches the first link to the mount, so each joint is between 1
+                and the last joint.
+            joint_wrenches: Provide, for each joint, the wrench that the part before the
+                joint exerts on the part after the joint, in the form of the wrench that
+                `joint_wrenches(joint=joint)` returns. The reaction acts on the part
+                before the joint.
+            mount_motions: Provide, for each joint, the motion of the mount of the part
+                after the joint, in the form of the motion that
+                `motion(link=joint, point=point)` returns for the matching point in
+                `split.mount_points`.
         """
-        assert 0 < joint < len(self.links), (
-            f"The split joint must have a joint before it. Expected 1 to "
-            f"{len(self.links) - 1}, found {joint}."
+        assert_are_split_joints(joints, link_count=len(self.links))
+        assert len(joint_wrenches) == len(joints) == len(mount_motions), (
+            f"Each split joint needs one joint wrench and one mount motion. Expected "
+            f"{len(joints)} of each, found {len(joint_wrenches)} joint wrenches and "
+            f"{len(mount_motions)} mount motions."
         )
 
-        origin = self.links[joint].joint.origin
-        mount_point = PlanarPoint.of(x=origin.x, y=origin.y)
-        first_upper_link = self.links[joint]
+        mount_points = tuple(self._mount_point_at(joint) for joint in joints)
+        mounts = self._part_mounts(mount_motions)
+        tip_wrenches = self._part_tip_wrenches(joint_wrenches, mount_points)
 
         return NumPySerialSplit(
-            lower=replace(
-                self,
-                links=self.links[:joint],
-                tip_wrench=NumPySerialProvidedTipWrench.create(
-                    NumPySerialReactionWrench(joint_wrench),
-                    point=mount_point,
-                ),
+            parts=tuple(
+                replace(
+                    self,
+                    mount=mount,
+                    links=self._part_links(start=start, end=end),
+                    tip_wrench=tip_wrench,
+                )
+                for (start, end), mount, tip_wrench in zip(
+                    joint_ranges_split_at(joints, link_count=len(self.links)),
+                    mounts,
+                    tip_wrenches,
+                )
             ),
-            upper=replace(
-                self,
-                mount=NumPySerialMovingMount.create(motion=mount_motion),
-                links=(
-                    replace(
-                        first_upper_link,
-                        joint=first_upper_link.joint.relocated(
-                            PlanarPose.of(angle=origin.angle)
-                        ),
-                    ),
-                    *self.links[joint + 1 :],
-                ),
-            ),
-            mount_point=mount_point,
+            mount_points=mount_points,
         )
 
     @property
@@ -340,6 +342,46 @@ class NumPySerialModel(
         return self.mount.mount_frames(
             horizon=horizon, integration_scheme=self.integration_scheme
         )
+
+    def _mount_point_at(self, joint: int) -> PlanarPoint:
+        origin = self.links[joint].joint.origin
+
+        return PlanarPoint.of(x=origin.x, y=origin.y)
+
+    def _part_mounts(
+        self, mount_motions: Sequence[SerialMotionProvider[NumPySerialMotion]]
+    ) -> tuple[NumPySerialMount, ...]:
+        return (
+            self.mount,
+            *(NumPySerialMovingMount.create(motion=motion) for motion in mount_motions),
+        )
+
+    def _part_tip_wrenches(
+        self,
+        joint_wrenches: Sequence[SerialTipWrenchProvider[NumPySerialWrenchSequence]],
+        mount_points: Sequence[PlanarPoint],
+    ) -> tuple[NumPySerialTipWrench, ...]:
+        return (
+            *(
+                NumPySerialProvidedTipWrench.create(
+                    NumPySerialReactionWrench(wrench), point=point
+                )
+                for wrench, point in zip(joint_wrenches, mount_points)
+            ),
+            self.tip_wrench,
+        )
+
+    def _part_links(self, *, start: int, end: int) -> tuple[NumPySerialLink, ...]:
+        if start == 0:
+            return self.links[:end]
+
+        first = self.links[start]
+        mounted_first = replace(
+            first,
+            joint=first.joint.relocated(PlanarPose.of(angle=first.joint.origin.angle)),
+        )
+
+        return (mounted_first, *self.links[start + 1 : end])
 
     def _assert_is_link(self, link: int) -> None:
         assert 0 <= link <= len(self.links), (

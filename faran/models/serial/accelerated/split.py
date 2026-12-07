@@ -1,7 +1,8 @@
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Sequence
 from dataclasses import dataclass
 
 from faran.types import PlanarPoint
+from faran.models.serial.common import joint_ranges_of
 from faran.models.serial.accelerated.states import (
     JaxSerialState,
     JaxSerialControlInputSequence,
@@ -15,58 +16,46 @@ if TYPE_CHECKING:
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialSplit:
-    """A serial chain split at a joint into a lower and an upper part, which are
-    simulated separately.
+    """A serial chain split at joints into parts, which are simulated separately.
 
     Attributes:
-        lower: The joints before the split joint, with the reaction to the joint wrench
-            on the last link.
-        upper: The split joint and the joints after it, on a mount that moves as the
-            mount motion prescribes.
-        mount_point: Where the mount of the upper part is, in the frame of the last
-            link of the lower part, in m.
+        parts: The parts in order from the mount of the chain. Each part after the
+            first is on a mount that moves as the mount motion of the part prescribes.
+            Each part before the last receives the reaction to the joint wrench on the
+            last link of the part.
+        mount_points: Where the mount of each part after the first is, in the frame of
+            the last link of the previous part, in m.
     """
 
-    lower: "JaxSerialModel"
-    upper: "JaxSerialModel"
-    mount_point: PlanarPoint
+    parts: tuple["JaxSerialModel", ...]
+    mount_points: tuple[PlanarPoint, ...]
 
-    def lower_state(self, state: JaxSerialState) -> JaxSerialState:
-        """Returns the state of the lower part in a state of the whole chain."""
-        joint = len(self.lower.links)
+    def states(self, state: JaxSerialState) -> tuple[JaxSerialState, ...]:
+        """Returns the state of each part in a state of the whole chain."""
         coordinate_count = state.coordinate_count
 
-        return JaxSerialState(
-            jnp.concatenate(
-                [
-                    state.array[:joint],
-                    state.array[coordinate_count : coordinate_count + joint],
-                ]
+        return tuple(
+            JaxSerialState(
+                jnp.concatenate(
+                    [
+                        state.array[start:end],
+                        state.array[coordinate_count + start : coordinate_count + end],
+                    ]
+                )
             )
-        )
-
-    def upper_state(self, state: JaxSerialState) -> JaxSerialState:
-        """Returns the state of the upper part in a state of the whole chain."""
-        joint = len(self.lower.links)
-        coordinate_count = state.coordinate_count
-
-        return JaxSerialState(
-            jnp.concatenate(
-                [
-                    state.array[joint:coordinate_count],
-                    state.array[coordinate_count + joint :],
-                ]
-            )
+            for start, end in joint_ranges_of(len(part.links) for part in self.parts)
         )
 
     def inputs(
-        self,
-        *,
-        lower: JaxSerialControlInputSequence,
-        upper: JaxSerialControlInputSequence,
+        self, *, parts: Sequence[JaxSerialControlInputSequence]
     ) -> JaxSerialControlInputSequence:
-        """Returns the inputs of the whole chain, which apply the inputs of both
-        parts."""
+        """Returns the inputs of the whole chain, which apply the inputs of each part.
+        The inputs of the parts are given in the order of the parts."""
+        assert len(parts) == len(self.parts), (
+            f"Each part needs inputs. Expected inputs for {len(self.parts)} parts, "
+            f"found inputs for {len(parts)}."
+        )
+
         return JaxSerialControlInputSequence(
-            jnp.concatenate([lower.array, upper.array], axis=1)
+            jnp.concatenate([inputs.array for inputs in parts], axis=1)
         )

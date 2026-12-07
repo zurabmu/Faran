@@ -1627,44 +1627,54 @@ class test_that_split_chain_reproduces_full_chain:
                     time_step_size=0.01,
                     substep_count=1,
                 ),
-                # Joint 0 moves the cart, so joint 2 is the elbow
-                split_joint := 2,
+                # Joint 0 moves the cart, so the parts are the cart with the first
+                # link, the second link and the third link
+                split_joints := (2, 3),
                 inputs := serial_types.control_input_sequence.create(
                     efforts=(
                         efforts := rng.normal(scale=[5.0, 3.0, 2.0, 1.0], size=(50, 4))
                     ),
                 ),
-                lower_inputs := serial_types.control_input_sequence.create(
-                    efforts=efforts[:, :split_joint]
-                ),
-                upper_inputs := serial_types.control_input_sequence.create(
-                    efforts=efforts[:, split_joint:]
-                ),
+                part_joints := [slice(0, 2), slice(2, 3), slice(3, 4)],
+                part_inputs := [
+                    serial_types.control_input_sequence.create(
+                        efforts=efforts[:, joints]
+                    )
+                    for joints in part_joints
+                ],
                 initial_state := serial_types.state.create(
                     positions=np.array([0.2, 0.9, -0.4, 0.6]),
                     velocities=np.array([0.1, -0.3, 0.8, 0.0]),
                 ),
-                external_wrench := create_serial.provider.external_tip_wrench(
-                    serial_types.wrench_sequence.create(
-                        force_x=np.zeros(50), force_y=np.zeros(50), moment=np.zeros(50)
+                external_wrenches := [
+                    create_serial.provider.external_tip_wrench(
+                        serial_types.wrench_sequence.create(
+                            force_x=np.zeros(50),
+                            force_y=np.zeros(50),
+                            moment=np.zeros(50),
+                        )
                     )
-                ),
-                external_motion := create_serial.provider.external_motion(
-                    serial_types.motion.at_rest(horizon=50)
-                ),
+                    for _ in split_joints
+                ],
+                external_motions := [
+                    create_serial.provider.external_motion(
+                        serial_types.motion.at_rest(horizon=50)
+                    )
+                    for _ in split_joints
+                ],
             ),
         ]
 
     @backends.parametrize(
         [
             "full",
-            "split_joint",
+            "split_joints",
             "inputs",
-            "lower_inputs",
-            "upper_inputs",
+            "part_joints",
+            "part_inputs",
             "initial_state",
-            "external_wrench",
-            "external_motion",
+            "external_wrenches",
+            "external_motions",
         ],
         numpy=cases(
             create_serial=create_model.numpy.serial,
@@ -1696,61 +1706,49 @@ class test_that_split_chain_reproduces_full_chain:
             MotionT,
             WrenchSequenceT,
         ],
-        split_joint: int,
+        split_joints: tuple[int, ...],
         inputs: InputSequenceT,
-        lower_inputs: InputSequenceT,
-        upper_inputs: InputSequenceT,
+        part_joints: Sequence[slice],
+        part_inputs: Sequence[InputSequenceT],
         initial_state: StateT,
-        external_wrench: types.serial.ExternalTipWrench[WrenchSequenceT],
-        external_motion: types.serial.ExternalMotion[MotionT],
+        external_wrenches: Sequence[types.serial.ExternalTipWrench[WrenchSequenceT]],
+        external_motions: Sequence[types.serial.ExternalMotion[MotionT]],
         subtests: SubTests,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
         split = full.split(
-            joint=split_joint,
-            joint_wrench=external_wrench,
-            mount_motion=external_motion,
-        )
-        external_wrench.replace(
-            full.joint_wrenches(inputs, initial_state, joint=split_joint)
-        )
-        # Link 0 is the mount, so joint k is mounted on link k
-        external_motion.replace(
-            full.motion(
-                inputs, initial_state, link=split_joint, point=split.mount_point
-            )
+            joints=split_joints,
+            joint_wrenches=external_wrenches,
+            mount_motions=external_motions,
         )
 
-        lower_states = split.lower.forward(
-            lower_inputs, split.lower_state(initial_state)
-        )
-        upper_states = split.upper.forward(
-            upper_inputs, split.upper_state(initial_state)
-        )
+        for joint, wrench, motion, point in zip(
+            split_joints, external_wrenches, external_motions, split.mount_points
+        ):
+            wrench.replace(full.joint_wrenches(inputs, initial_state, joint=joint))
+            # Link 0 is the mount, so joint k is mounted on link k
+            motion.replace(full.motion(inputs, initial_state, link=joint, point=point))
 
-        with subtests.test("lower body positions"):
-            assert np.allclose(
-                lower_states.positions(),
-                full_states.positions()[:, :split_joint],
-                atol=1e-4,
-                rtol=1e-4,
-            )
+        for index, (part, inputs_of_part, state_of_part, joints) in enumerate(
+            zip(split.parts, part_inputs, split.states(initial_state), part_joints)
+        ):
+            part_states = part.forward(inputs_of_part, state_of_part)
 
-        with subtests.test("upper body positions"):
-            assert np.allclose(
-                upper_states.positions(),
-                full_states.positions()[:, split_joint:],
-                atol=1e-4,
-                rtol=1e-4,
-            )
+            with subtests.test(f"positions of part {index}"):
+                assert np.allclose(
+                    part_states.positions(),
+                    full_states.positions()[:, joints],
+                    atol=1e-4,
+                    rtol=1e-4,
+                )
 
-        with subtests.test("upper body velocities"):
-            # JAX computes in single precision, which loses about 1e-4 rad/s here
-            assert np.allclose(
-                upper_states.velocities(),
-                full_states.velocities()[:, split_joint:],
-                atol=1e-3,
-            )
+            with subtests.test(f"velocities of part {index}"):
+                # JAX computes in single precision, which loses about 1e-4 rad/s here
+                assert np.allclose(
+                    part_states.velocities(),
+                    full_states.velocities()[:, joints],
+                    atol=1e-3,
+                )
 
 
 class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
@@ -1765,42 +1763,50 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                     time_step_size=0.01,
                     substep_count=1,
                 ).split(
-                    joint=2,
-                    joint_wrench=create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.create(
-                            force_x=np.zeros(1), force_y=np.zeros(1), moment=np.zeros(1)
+                    joints=(split_joints := (2, 3)),
+                    joint_wrenches=[
+                        create_serial.provider.external_tip_wrench(
+                            serial_types.wrench_sequence.create(
+                                force_x=np.zeros(1),
+                                force_y=np.zeros(1),
+                                moment=np.zeros(1),
+                            )
                         )
-                    ),
-                    mount_motion=create_serial.provider.external_motion(
-                        serial_types.motion.at_rest(horizon=1)
-                    ),
+                        for _ in split_joints
+                    ],
+                    mount_motions=[
+                        create_serial.provider.external_motion(
+                            serial_types.motion.at_rest(horizon=1)
+                        )
+                        for _ in split_joints
+                    ],
                 ),
                 state := serial_types.state.create(
                     positions=np.array([0.2, 0.9, -0.4, 0.6]),
                     velocities=np.array([0.1, -0.3, 0.8, 0.0]),
                 ),
-                lower_inputs := serial_types.control_input_sequence.create(
-                    efforts=np.array([[5.0, 3.0]])
-                ),
-                upper_inputs := serial_types.control_input_sequence.create(
-                    efforts=np.array([[2.0, 1.0]])
-                ),
-                expected_lower_state := np.array([0.2, 0.9, 0.1, -0.3]),
-                expected_upper_state := np.array([-0.4, 0.6, 0.8, 0.0]),
+                part_inputs := [
+                    serial_types.control_input_sequence.create(
+                        efforts=np.array([[5.0, 3.0]])
+                    ),
+                    serial_types.control_input_sequence.create(
+                        efforts=np.array([[2.0]])
+                    ),
+                    serial_types.control_input_sequence.create(
+                        efforts=np.array([[1.0]])
+                    ),
+                ],
+                expected_states := [
+                    np.array([0.2, 0.9, 0.1, -0.3]),
+                    np.array([-0.4, 0.8]),
+                    np.array([0.6, 0.0]),
+                ],
                 expected_inputs := np.array([[5.0, 3.0, 2.0, 1.0]]),
             ),
         ]
 
     @backends.parametrize(
-        [
-            "split",
-            "state",
-            "lower_inputs",
-            "upper_inputs",
-            "expected_lower_state",
-            "expected_upper_state",
-            "expected_inputs",
-        ],
+        ["split", "state", "part_inputs", "expected_states", "expected_inputs"],
         numpy=cases(
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
@@ -1816,17 +1822,21 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
         self,
         split,
         state: State,
-        lower_inputs: ControlInputSequence,
-        upper_inputs: ControlInputSequence,
-        expected_lower_state: Array,
-        expected_upper_state: Array,
+        part_inputs: Sequence[ControlInputSequence],
+        expected_states: Sequence[Array],
         expected_inputs: Array,
+        subtests: SubTests,
     ) -> None:
-        assert np.allclose(split.lower_state(state), expected_lower_state)
-        assert np.allclose(split.upper_state(state), expected_upper_state)
-        assert np.allclose(
-            split.inputs(lower=lower_inputs, upper=upper_inputs), expected_inputs
-        )
+        states = split.states(state)
+
+        assert len(states) == len(expected_states)
+
+        for index, (actual, expected) in enumerate(zip(states, expected_states)):
+            with subtests.test(f"state of part {index}"):
+                assert np.allclose(actual, expected)
+
+        with subtests.test("inputs"):
+            assert np.allclose(split.inputs(parts=part_inputs), expected_inputs)
 
 
 class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
