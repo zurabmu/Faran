@@ -116,11 +116,11 @@ class SerialWrenchSequence(Protocol):
         ...
 
     def force_x(self) -> Float[Array, " T"]:
-        """Returns the x coordinates of the force, in N."""
+        """Returns the x elements of the force, in N."""
         ...
 
     def force_y(self) -> Float[Array, " T"]:
-        """Returns the y coordinates of the force, in N."""
+        """Returns the y elements of the force, in N."""
         ...
 
     def moment(self) -> Float[Array, " T"]:

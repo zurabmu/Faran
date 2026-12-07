@@ -313,7 +313,7 @@ class JaxNormals(Normals):
         x: Float[JaxArray, "T M"] | Float[Array, "T M"],
         y: Float[JaxArray, "T M"] | Float[Array, "T M"],
     ) -> "JaxNormals":
-        """Creates a JAX normals instance from x and y coordinate arrays."""
+        """Creates a JAX normals instance from x and y element arrays."""
         return JaxNormals(_array=jnp.stack([x, y], axis=1))
 
     def __array__(self) -> Float[Array, "T 2 M"]:

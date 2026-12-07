@@ -17,7 +17,7 @@ v_t = \operatorname{sign}\!\bigl(\Delta x_t \cos\theta_t + \Delta y_t \sin\theta
 $$
 
 - $v_t$ is the speed at time step $t$.
-- $\Delta \mathbf{p}_t$ is the displacement between the last two observed positions, with coordinates $\Delta x_t$ and $\Delta y_t$.
+- $\Delta \mathbf{p}_t$ is the displacement between the last two observed positions, with elements $\Delta x_t$ and $\Delta y_t$.
 - $\theta_t$ is the observed heading.
 - $\Delta t$ is the time step size.
 

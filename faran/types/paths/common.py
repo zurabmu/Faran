@@ -117,11 +117,11 @@ class Normals(Protocol):
         ...
 
     def x(self) -> Float[Array, "T M"]:
-        """Returns the x coordinates of the normal vectors."""
+        """Returns the x elements of the normal vectors."""
         ...
 
     def y(self) -> Float[Array, "T M"]:
-        """Returns the y coordinates of the normal vectors."""
+        """Returns the y elements of the normal vectors."""
         ...
 
     @property

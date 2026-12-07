@@ -482,7 +482,7 @@ class NumPyUnicycleObstacleInputs:
     def zeroed(
         self, *, linear_velocity: bool = False, angular_velocity: bool = False
     ) -> "NumPyUnicycleObstacleInputs":
-        """Returns a version of the inputs with the specified coordinates zeroed out."""
+        """Returns a version of the inputs with the specified elements zeroed out."""
         return NumPyUnicycleObstacleInputs(
             _linear_velocities=np.zeros_like(self._linear_velocities)
             if linear_velocity

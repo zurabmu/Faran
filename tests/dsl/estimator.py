@@ -5,9 +5,9 @@ from faran import EstimatedObstacleStates
 from numtypes import Array
 
 
-class CoordinateExtractor[StateT, InputT, CovarianceT = Any](Protocol):
+class ElementExtractor[StateT, InputT, CovarianceT = Any](Protocol):
     def __call__(
         self, result: EstimatedObstacleStates[StateT, InputT, CovarianceT]
     ) -> Array:
-        """Extracts a specific coordinate from the estimated states or inputs."""
+        """Extracts a specific element from the estimated states or inputs."""
         ...

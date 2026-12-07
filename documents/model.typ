@@ -85,7 +85,7 @@ The weighted average of sampled control trajectories in MPPI can produce noisy c
 The SG filter smooths a discrete sequence by fitting a low-degree polynomial to successive windows of adjacent data points using least squares, then taking the fitted polynomial's value at the center of each window as the smoothed output.
 
 #definition(title: [Savitzky-Golay Filter @Savitzky1964 @Williams2018])[
-  Let $y = {y_0, y_1, ..., y_(#horizon -1)}$ be a discrete sequence (e.g. one coordinate of the optimal control sequence). Given a half-window size $w$ and a polynomial degree $p$ (with $p < 2w + 1$), the smoothed value at time step $t$ is:
+  Let $y = {y_0, y_1, ..., y_(#horizon -1)}$ be a discrete sequence (e.g. one element of the optimal control inputs over the horizon). Given a half-window size $w$ and a polynomial degree $p$ (with $p < 2w + 1$), the smoothed value at time step $t$ is:
 
   $
     hat(y)_t = sum_(j=-w)^(w) c_j y_(t+j)
