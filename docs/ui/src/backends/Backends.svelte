@@ -33,6 +33,16 @@
         display: flex;
     }
 
+    @media screen and (max-width: 44.984375em) {
+        :host {
+            margin-inline: calc(50% - 50vw);
+        }
+
+        .tabs {
+            padding-inline: 0.8rem;
+        }
+    }
+
     button {
         margin-bottom: -1px;
         padding: 0.35rem 0.9rem;
