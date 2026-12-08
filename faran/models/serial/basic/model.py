@@ -1,4 +1,5 @@
 from typing import Sequence
+from itertools import pairwise
 from dataclasses import dataclass, replace
 
 from faran.types import (
@@ -10,7 +11,6 @@ from faran.types import (
 )
 from faran.states import NumPySimpleControlInputBatch
 from faran.models.serial.common import (
-    assert_are_split_joints,
     joint_ranges_split_at,
 )
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
@@ -211,12 +211,12 @@ class NumPySerialModel(
         initial_state: NumPySerialState,
         *,
         link: int,
-        point: tuple[float, float] = (0.0, 0.0),
+        point: PlanarPoint = PlanarPoint.origin(),
     ) -> NumPySerialMotion:
-        """Returns the motion of a point on the mount or a link over the simulated
-        inputs. Link 0 is the mount and link k is the k-th link from the mount. The
-        point is given in the frame of the link, in m. The acceleration of each time
-        step is the integration scheme's mean over the time step."""
+        """Returns the motion of a point on a link over the simulated inputs. Link 0 is the
+        mount and link k is the k-th link from the mount. The point is given in the
+        frame of the link, in m. The acceleration of each time step is the integration
+        scheme's mean over the time step."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -255,11 +255,11 @@ class NumPySerialModel(
         )
 
     def split(self, *descriptions: NumPySerialSplitDescription) -> NumPySerialSplit:
-        """Splits the chain at the joints of the descriptions into subchains, which are
-        simulated separately. Each joint can be split once."""
+        """Splits the chain at the joints of the descriptions into subchains. Each joint
+        can be split once."""
         ordered = sorted(descriptions, key=lambda description: description.joint)
         joints = [description.joint for description in ordered]
-        assert_are_split_joints(joints, link_count=len(self.links))
+        self._assert_are_split_joints(joints)
 
         subchains = tuple(
             replace(
@@ -361,6 +361,16 @@ class NumPySerialModel(
 
         return (mounted_first, *self.links[start + 1 : end])
 
+    def _assert_are_split_joints(self, ordered_joints: Sequence[int]) -> None:
+        distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
+        inside_chain = all(0 < joint < len(self.links) for joint in ordered_joints)
+
+        assert distinct and inside_chain, (
+            f"Each joint can be split once, and joint 0 cannot be split. Expected "
+            f"distinct joints from 1 to {len(self.links) - 1}, found "
+            f"{list(ordered_joints)}."
+        )
+
     def _assert_is_link(self, link: int) -> None:
         assert 0 <= link <= len(self.links), (
             f"The link must be the mount or one of the chain's links. Expected 0 to "
@@ -415,7 +425,7 @@ def motion_of(
     mount: Frame,
     integration_scheme: NumPySerialIntegrationScheme,
     link: int,
-    point: tuple[float, float],
+    point: PlanarPoint,
 ) -> NumPySerialMotion:
     link_frame = mount_and_link_frames(
         chain=chain,

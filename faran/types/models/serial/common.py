@@ -142,8 +142,8 @@ class SerialTipWrenchProvider[WrenchSequenceT](Protocol):
 
 class SerialMotionProvider[MotionT](Protocol):
     def __call__(self) -> MotionT:
-        """Returns the motion of the mount or a link over the planning horizon, starting
-        from its current pose and velocity."""
+        """Returns the motion of a point on a link over the planning horizon, starting
+        from the current pose and velocity of the point."""
         ...
 
 
@@ -297,11 +297,11 @@ class SerialModel[
         initial_state: StateT,
         *,
         link: int,
-        point: tuple[float, float] = (0.0, 0.0),
+        point: PlanarPoint = PlanarPoint.origin(),
     ) -> MotionT:
-        """Returns the motion of a point on the mount or a link over the simulated
-        inputs. Link 0 is the mount and link k is the k-th link from the mount. The
-        point is given in the frame of the link, in m."""
+        """Returns the motion of a point on a link over the simulated inputs. Link 0 is the
+        mount and link k is the k-th link from the mount. The point is given in the
+        frame of the link, in m."""
         ...
 
     def joint_wrenches(

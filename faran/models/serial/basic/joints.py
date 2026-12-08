@@ -18,7 +18,8 @@ class NumPySerialJoint(Protocol):
         ...
 
     def relocated(self, origin: PlanarPose) -> "NumPySerialJoint":
-        """Returns the same joint with another origin."""
+        """Returns a copy of the joint at the given origin. Every other property of the
+        joint is unchanged."""
         ...
 
     @property

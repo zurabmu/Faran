@@ -18,19 +18,13 @@ if TYPE_CHECKING:
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialSplitDescription:
-    """Describes where a serial chain is split, and what each of the two neighboring
-    subchains receives at the split.
+    """Describes a split of a serial chain at a joint.
 
     Attributes:
-        joint: The first joint of the subchain after the split. Joint 0 attaches the
-            first link to the mount, so the joint is between 1 and the last joint.
-        tip_wrench: Provides the tip wrench of the subchain before the joint, which
-            acts on the last link of that subchain at the origin of the joint, with the
-            moment about that point.
-        mount_motion: Provides the motion of the mount of the subchain after the joint.
-            The mount is at the origin of the joint and turns with the link before the
-            joint, so the motion is what `motion(link=joint, point=point)` returns with
-            the position of the origin of the joint as the point.
+        joint: The joint at which the chain is split, from 1 to the last joint.
+        tip_wrench: Provides the tip wrench of the subchain that ends at the joint.
+        mount_motion: Provides the motion of the mount of the subchain that starts at
+            the joint.
     """
 
     joint: int
@@ -51,8 +45,7 @@ class NumPySerialSplitDescription:
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialSplitter:
-    """Holds the subchains of a split serial chain, which are simulated separately,
-    and splits states of the whole chain into states of the subchains.
+    """Holds the subchains of a split serial chain.
 
     Attributes:
         subchains: The subchains in order from the mount of the chain.
@@ -61,7 +54,7 @@ class NumPySerialSplitter:
     subchains: tuple["NumPySerialModel", ...]
 
     def states(self, state: NumPySerialState) -> tuple[NumPySerialState, ...]:
-        """Returns the state of each subchain in a state of the whole chain."""
+        """Splits a state of the whole chain into the states of the subchains."""
         return tuple(
             NumPySerialState.create(
                 positions=state.positions()[start:end],
@@ -75,16 +68,16 @@ class NumPySerialSplitter:
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialCombiner:
-    """Combines inputs of the subchains of a split serial chain into inputs of the
-    whole chain."""
+    """Combines quantities of the subchains of a split serial chain into quantities of
+    the whole chain."""
 
     subchain_count: int
 
     def inputs(
         self, subchains: Sequence[NumPySerialControlInputSequence]
     ) -> NumPySerialControlInputSequence:
-        """Returns the inputs of the whole chain, which apply the inputs of each
-        subchain, given in the order of the subchains."""
+        """Combines the inputs of the subchains into inputs of the whole chain. The
+        inputs are given in the order of the subchains."""
         assert len(subchains) == self.subchain_count, (
             f"Each subchain needs inputs. Expected inputs for {self.subchain_count} "
             f"subchains, found inputs for {len(subchains)}."
