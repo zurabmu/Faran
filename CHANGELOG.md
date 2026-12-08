@@ -29,7 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `velocity(states, link=...)` on serial chain models, and a `point` on the link, as a `PlanarPoint`, for `pose` and `velocity`.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 - `extract.mpcc.path_parameters` in `faran.numpy` and `faran.jax`, which extracts the path parameters of the states of a planner created with `mppi.mpcc`. `of_sequence(states)` returns the path parameter of each state of a state sequence as a `PathParameterSequence`, which `types.path_parameter_sequence` also creates.
-- `position_covariance()` on planar obstacle poses, which returns the covariances of the x and y coordinates of the obstacles.
+- `extract.planar.obstacle_position_covariances` in `faran.numpy` and `faran.jax`, which extracts the covariances of the x and y coordinates of planar obstacle poses.
 
 ### Changed
 
@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Canvas pages no longer paint a dark background behind the player. A page in a frame with a transparent theme background shows the website behind the page.
 - **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `decode.data` and `player.mount` instead of `animationFrom` and `mountAnimation`.
 - **Breaking:** The serial chain providers whose value is replaced between planner steps are named external instead of stored, like `costs.tracking.reference.external`. `model.serial.provider.stored_tip_wrench` and `stored_motion` are now `external_tip_wrench` and `external_motion`, and `types.serial.StoredTipWrench` and `StoredMotion` are now `ExternalTipWrench` and `ExternalMotion`.
-- **Breaking:** `MpccVisualizationDescription.Frame` takes the `path_parameter` of the ego, instead of reading the path parameter from the first virtual state. The `forecast` of a frame is a `PlanarObstaclePoses` instead of an `ObstacleStates` of the visualizer, and the uncertainty ellipses show its `position_covariance()`. `ObstacleStates`, `ObstacleStateValues` and `ObstacleCovariances` are removed from `faran_visualizer`, and `ObstacleForecast` names the type of a forecast.
+- **Breaking:** `MpccVisualizationDescription.Frame` takes the `path_parameter` of the ego, instead of reading the path parameter from the first virtual state. The `forecast` of a frame is a `PlanarObstaclePoses` instead of an `ObstacleStates` of the visualizer, and the uncertainty ellipses show the covariances that `extract.planar.obstacle_position_covariances` extracts from the forecast. `ObstacleStates`, `ObstacleStateValues` and `ObstacleCovariances` are removed from `faran_visualizer`, and `ObstacleForecast` names the type of a forecast.
 
 ### Fixed
 

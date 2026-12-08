@@ -9,6 +9,7 @@ from faran.states.planar import (
     JaxPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstacleHeadingExtractor,
+    JaxPlanarObstaclePositionCovarianceExtractor,
 )
 
 
@@ -24,11 +25,12 @@ class extract:
         obstacle_positions: Final = JaxPlanarObstaclePositionExtractor
         sampled_obstacle_positions: Final = JaxSampledPlanarObstaclePositionExtractor
         sampled_obstacle_headings: Final = JaxSampledPlanarObstacleHeadingExtractor
+        obstacle_position_covariances: Final = (
+            JaxPlanarObstaclePositionCovarianceExtractor
+        )
 
     class serial:
         frame: Final = JaxSerialFrameExtractor.create
 
     class mpcc:
-        """Extractors for the augmented states of planners created with `mppi.mpcc`."""
-
         path_parameters: Final = JaxMpccPathParameterExtractor

@@ -30,6 +30,13 @@ class NumPyPlanarStateBatch(Protocol):
         ...
 
 
+class NumPyPlanarObstacleStates(Protocol):
+    def covariance(self) -> Float[Array, "T D_o D_o K"] | None:
+        """Returns the covariances of the x, y and heading of the obstacles, if the
+        states have covariances."""
+        ...
+
+
 @dataclass(frozen=True)
 class NumPyPlanarPositionExtractor:
     """Extracts the positions of a batch of planar states."""
@@ -79,3 +86,16 @@ class NumPySampledPlanarObstacleHeadingExtractor:
         self, states: NumPySampledPlanarObstaclePoses, /
     ) -> NumPySampledObstacleHeadings:
         return states.headings()
+
+
+@dataclass(frozen=True)
+class NumPyPlanarObstaclePositionCovarianceExtractor:
+    """Extracts the covariances of the positions of planar obstacle poses."""
+
+    def __call__(
+        self, states: NumPyPlanarObstacleStates, /
+    ) -> Float[Array, "T 2 2 K"] | None:
+        if (covariance := states.covariance()) is None:
+            return None
+
+        return covariance[:, :2, :2, :]

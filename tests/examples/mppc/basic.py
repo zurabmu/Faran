@@ -15,7 +15,6 @@ from faran import (
     MetricRegistry,
     MpccErrorMetric,
     CollisionMetric,
-    access,
     metrics,
 )
 from faran.numpy import (
@@ -35,8 +34,7 @@ from faran.numpy import (
     risk,
     noise,
 )
-from faran.states import NumPyMpccStateSequence
-from faran.types import NumPyPathParameterSequence
+from faran.states import NumPyMpccPathParameterExtractor
 
 from numtypes import array, Array
 from jaxtyping import Float
@@ -152,10 +150,9 @@ class NumPyMpccBicyclePlannerConfiguration:
             ),
         )
 
-    def path_parameters(self) -> NumPyPathParameterSequence:
-        return extract.mpcc.path_parameters().of_sequence(
-            self.registry.data(access.states.assume(NumPyMpccStateSequence).require())
-        )
+    @property
+    def path_parameter_extractor(self) -> NumPyMpccPathParameterExtractor:
+        return extract.mpcc.path_parameters()
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -191,10 +188,9 @@ class NumPyMpccUnicyclePlannerConfiguration:
             ),
         )
 
-    def path_parameters(self) -> NumPyPathParameterSequence:
-        return extract.mpcc.path_parameters().of_sequence(
-            self.registry.data(access.states.assume(NumPyMpccStateSequence).require())
-        )
+    @property
+    def path_parameter_extractor(self) -> NumPyMpccPathParameterExtractor:
+        return extract.mpcc.path_parameters()
 
 
 @dataclass(frozen=True)

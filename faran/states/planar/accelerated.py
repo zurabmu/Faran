@@ -79,3 +79,16 @@ class JaxSampledPlanarObstacleHeadingExtractor:
         self, states: JaxSampledPlanarObstaclePoses, /
     ) -> JaxSampledObstacleHeadings:
         return states.headings()
+
+
+@dataclass(frozen=True)
+class JaxPlanarObstaclePositionCovarianceExtractor:
+    """Extracts the covariances of the positions of planar obstacle poses."""
+
+    def __call__(
+        self, states: JaxPlanarObstaclePoses, /
+    ) -> Float[JaxArray, "T 2 2 K"] | None:
+        if (covariance := states.covariance_array) is None:
+            return None
+
+        return covariance[:, :2, :2, :]

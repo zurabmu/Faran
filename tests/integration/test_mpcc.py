@@ -40,6 +40,12 @@ from pytest import mark, fixture
 from tests.dsl import backends
 
 
+class MpccPathParameterExtractor(Protocol):
+    def of_sequence(self, states: MpccStates, /) -> PathParameterSequence:
+        """Returns the path parameter at each time step of a state sequence."""
+        ...
+
+
 @fixture(scope="session", autouse=True)
 def configure_visualizer_output_directory() -> None:
     configure_visualizer(output_directory=project_root() / "tests" / "visualizations")
@@ -125,8 +131,9 @@ class MpccBicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
-    def path_parameters(self) -> PathParameterSequence:
-        """Returns the path parameter of each collected state."""
+    @property
+    def path_parameter_extractor(self) -> MpccPathParameterExtractor:
+        """Returns the extractor of the path parameters of the collected states."""
         ...
 
 
@@ -210,8 +217,9 @@ class MpccUnicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
-    def path_parameters(self) -> PathParameterSequence:
-        """Returns the path parameter of each collected state."""
+    @property
+    def path_parameter_extractor(self) -> MpccPathParameterExtractor:
+        """Returns the extractor of the path parameters of the collected states."""
         ...
 
 
@@ -284,6 +292,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
+    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
 
@@ -292,8 +301,10 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=registry.data(access.states.assume(MpccStates).require()),
-                path_parameters=configuration.path_parameters(),
+                states=states,
+                path_parameters=configuration.path_parameter_extractor.of_sequence(
+                    states
+                ),
                 errors=errors,
                 trajectories=trajectories,
             ),
@@ -492,6 +503,7 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
+    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -501,8 +513,10 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=registry.data(access.states.assume(MpccStates).require()),
-                path_parameters=configuration.path_parameters(),
+                states=states,
+                path_parameters=configuration.path_parameter_extractor.of_sequence(
+                    states
+                ),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
@@ -632,6 +646,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
         if completed_laps >= target_laps:
             break
 
+    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -641,8 +656,10 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=registry.data(access.states.assume(MpccStates).require()),
-                path_parameters=configuration.path_parameters(),
+                states=states,
+                path_parameters=configuration.path_parameter_extractor.of_sequence(
+                    states
+                ),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
@@ -764,6 +781,7 @@ def test_that_planner_avoids_pedestrians[
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
+    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -773,8 +791,10 @@ def test_that_planner_avoids_pedestrians[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=registry.data(access.states.assume(MpccStates).require()),
-                path_parameters=configuration.path_parameters(),
+                states=states,
+                path_parameters=configuration.path_parameter_extractor.of_sequence(
+                    states
+                ),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),

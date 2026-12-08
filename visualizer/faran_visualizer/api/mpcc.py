@@ -10,6 +10,7 @@ from faran import (
     Weights,
     Control,
     Risk,
+    extract,
     types,
 )
 
@@ -538,7 +539,9 @@ class MpccVisualizer:
         )
 
     def _ellipses_of(self, forecast: ObstacleForecast) -> Strips:
-        if (covariance := forecast.position_covariance()) is None:
+        covariance = extract.numpy.planar.obstacle_position_covariances()(forecast)
+
+        if covariance is None:
             return np.empty((0, 0, 2))
 
         return self.geometry.uncertainty_ellipses(

@@ -37,11 +37,13 @@ from .augmented import (
 )
 from .planar import (
     NumPyPlanarStateBatch as NumPyPlanarStateBatch,
+    NumPyPlanarObstacleStates as NumPyPlanarObstacleStates,
     NumPyPlanarPositionExtractor as NumPyPlanarPositionExtractor,
     NumPyPlanarHeadingExtractor as NumPyPlanarHeadingExtractor,
     NumPyPlanarObstaclePositionExtractor as NumPyPlanarObstaclePositionExtractor,
     NumPySampledPlanarObstaclePositionExtractor as NumPySampledPlanarObstaclePositionExtractor,
     NumPySampledPlanarObstacleHeadingExtractor as NumPySampledPlanarObstacleHeadingExtractor,
+    NumPyPlanarObstaclePositionCovarianceExtractor as NumPyPlanarObstaclePositionCovarianceExtractor,
 )
 from .planar import (
     JaxPlanarStateBatch as JaxPlanarStateBatch,
@@ -50,6 +52,7 @@ from .planar import (
     JaxPlanarObstaclePositionExtractor as JaxPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstaclePositionExtractor as JaxSampledPlanarObstaclePositionExtractor,
     JaxSampledPlanarObstacleHeadingExtractor as JaxSampledPlanarObstacleHeadingExtractor,
+    JaxPlanarObstaclePositionCovarianceExtractor as JaxPlanarObstaclePositionCovarianceExtractor,
 )
 from .mpcc import (
     NumPyMpccStateBatch as NumPyMpccStateBatch,

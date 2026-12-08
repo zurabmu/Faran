@@ -9,6 +9,7 @@ from faran.states.planar import (
     NumPyPlanarObstaclePositionExtractor,
     NumPySampledPlanarObstaclePositionExtractor,
     NumPySampledPlanarObstacleHeadingExtractor,
+    NumPyPlanarObstaclePositionCovarianceExtractor,
 )
 
 
@@ -24,11 +25,12 @@ class extract:
         obstacle_positions: Final = NumPyPlanarObstaclePositionExtractor
         sampled_obstacle_positions: Final = NumPySampledPlanarObstaclePositionExtractor
         sampled_obstacle_headings: Final = NumPySampledPlanarObstacleHeadingExtractor
+        obstacle_position_covariances: Final = (
+            NumPyPlanarObstaclePositionCovarianceExtractor
+        )
 
     class serial:
         frame: Final = NumPySerialFrameExtractor.create
 
     class mpcc:
-        """Extractors for the augmented states of planners created with `mppi.mpcc`."""
-
         path_parameters: Final = NumPyMpccPathParameterExtractor

@@ -383,14 +383,6 @@ class JaxPlanarObstaclePoses(
     def covariance(self) -> Float[Array, "T D_o D_o K"] | None:
         return np.asarray(self._covariance) if self._covariance is not None else None
 
-    def position_covariance(self) -> Float[Array, "T 2 2 K"] | None:
-        """Returns the covariances of the x and y coordinates of the obstacles, or None
-        if the poses have no covariance."""
-        if self._covariance is None:
-            return None
-
-        return np.asarray(self._covariance[:, :2, :2, :])
-
     def positions(self) -> JaxPlanarObstaclePositions:
         return JaxPlanarObstaclePositions.create(x=self._x, y=self._y)
 
