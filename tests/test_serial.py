@@ -1,4 +1,4 @@
-from typing import Callable, Sequence
+from typing import Sequence
 
 from faran import (
     model as create_model,
@@ -901,8 +901,8 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
                     velocities=np.array([0.0, 0.0]),
                 ),
                 expected_force_x := 0.0,
-                # The total weight (m₁ + m₂) g, pointing up
-                expected_force_y := (inner_mass + outer_mass) * gravity,
+                # The total weight (m₁ + m₂) g, pointing down
+                expected_force_y := -(inner_mass + outer_mass) * gravity,
                 expected_moment := 0.0,
             ),
         ]
@@ -952,7 +952,7 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
         assert np.allclose(wrenches.moment(), expected_moment, atol=1e-5)
 
 
-class test_that_moment_of_rail_wrench_on_resting_cart_is_taken_about_rail_origin:
+class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_origin:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
         return [
@@ -974,9 +974,10 @@ class test_that_moment_of_rail_wrench_on_resting_cart_is_taken_about_rail_origin
                     positions=np.array([distance := 2.0]), velocities=np.array([0.0])
                 ),
                 expected_force_x := 0.0,
-                # The rail carries the weight m g at a distance d from its origin
-                expected_force_y := mass * gravity,
-                expected_moment := distance * mass * gravity,
+                # The cart presses on the rail with its weight m g, at a distance d from
+                # the origin of the rail
+                expected_force_y := -mass * gravity,
+                expected_moment := -distance * mass * gravity,
             ),
         ]
 
@@ -1674,7 +1675,6 @@ class test_that_split_chain_reproduces_full_chain:
                         split_joints, tip_wrenches, mount_motions
                     )
                 ],
-                reaction_to := serial.reaction_to,
             ),
         ]
 
@@ -1689,7 +1689,6 @@ class test_that_split_chain_reproduces_full_chain:
             "tip_wrenches",
             "mount_motions",
             "descriptions",
-            "reaction_to",
         ],
         numpy=cases(
             create_serial=create_model.numpy.serial,
@@ -1729,7 +1728,6 @@ class test_that_split_chain_reproduces_full_chain:
         tip_wrenches: Sequence[types.serial.ExternalTipWrench[WrenchSequenceT]],
         mount_motions: Sequence[types.serial.ExternalMotion[MotionT]],
         descriptions: Sequence[SplitDescription],
-        reaction_to: Callable[[WrenchSequenceT], WrenchSequenceT],
         subtests: SubTests,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
@@ -1739,9 +1737,7 @@ class test_that_split_chain_reproduces_full_chain:
             split_joints, tip_wrenches, mount_motions
         ):
             origin = full.links[joint].joint.origin
-            tip_wrench.replace(
-                reaction_to(full.joint_wrenches(inputs, initial_state, joint=joint))
-            )
+            tip_wrench.replace(full.joint_wrenches(inputs, initial_state, joint=joint))
             # Link 0 is the mount, so joint k is mounted on link k
             mount_motion.replace(
                 full.motion(

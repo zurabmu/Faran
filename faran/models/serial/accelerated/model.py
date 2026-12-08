@@ -237,10 +237,9 @@ class JaxSerialModel(
         *,
         joint: int,
     ) -> JaxSerialWrenchSequence:
-        """Returns the wrench that the parent exerts on the child link at a joint, over
-        the simulated inputs. The moment is about the child link's origin at joint
-        position zero, which is fixed relative to the parent. Joint 0 attaches the first
-        link to the mount. The wrench of each time step is the integration scheme's mean
+        """Returns the wrench that link k + 1 exerts on link k at joint k, over the
+        simulated inputs. Link 0 is the mount. The moment is about the origin of link
+        k + 1 at joint position zero, which is fixed relative to link k. The wrench of each time step is the integration scheme's mean
         over the time step."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
@@ -465,7 +464,7 @@ def joint_wrench_sequence(
     integration_scheme: JaxSerialIntegrationScheme,
     joint: int,
 ) -> JaxSerialWrenchSequence:
-    wrench = joint_wrenches(
+    wrench_on_child = joint_wrenches(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
@@ -473,6 +472,7 @@ def joint_wrench_sequence(
         accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(element[:, None, None] for element in tips)),
     )[joint]
+    wrench = Wrench(*(-element for element in wrench_on_child))
 
     return JaxSerialWrenchSequence(
         force_x_array=integration_scheme.step_mean(wrench.force_x)[:, 0],

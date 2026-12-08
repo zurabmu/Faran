@@ -10,7 +10,6 @@ from faran.models import (
     NumPySerialState,
     NumPySerialExternalMotion,
     NumPySerialExternalTipWrench,
-    NumPySerialWrenchSequence,
 )
 
 from jaxtyping import Float
@@ -26,7 +25,6 @@ type JaxSerialLink = types.jax.serial.Link
 type JaxSerialMotion = types.jax.serial.Motion
 type JaxSerialControlInputSequence = types.jax.serial.ControlInputSequence
 type JaxSerialState = types.jax.serial.State
-type JaxSerialWrenchSequence = types.jax.serial.WrenchSequence
 type JaxSerialModel = models.JaxSerialModel
 type JaxSerialExternalMotion = models.JaxSerialExternalMotion
 type JaxSerialExternalTipWrench = models.JaxSerialExternalTipWrench
@@ -82,14 +80,6 @@ def largest_change(values: Float[Array, " T"]) -> float:
 
 
 class numpy:
-    @staticmethod
-    def reaction_to(wrenches: NumPySerialWrenchSequence) -> NumPySerialWrenchSequence:
-        return types.numpy.serial.wrench_sequence.create(
-            force_x=-wrenches.force_x(),
-            force_y=-wrenches.force_y(),
-            moment=-wrenches.moment(),
-        )
-
     @staticmethod
     def triple_pendulum_links() -> list[NumPySerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""
@@ -263,14 +253,6 @@ class numpy:
 
 
 class jax:
-    @staticmethod
-    def reaction_to(wrenches: JaxSerialWrenchSequence) -> JaxSerialWrenchSequence:
-        return types.jax.serial.wrench_sequence.create(
-            force_x=-wrenches.force_x(),
-            force_y=-wrenches.force_y(),
-            moment=-wrenches.moment(),
-        )
-
     @staticmethod
     def triple_pendulum_links() -> list[JaxSerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""
