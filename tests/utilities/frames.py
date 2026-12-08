@@ -1,13 +1,13 @@
 from typing import Any, Protocol, Sequence
 
-from faran import Control, MpccErrorMetricResult, Risk
+from faran import Control, MpccErrorMetricResult, PathParameterSequence, Risk
 from faran.types import StateTrajectories
 from faran_visualizer import (
     AugmentedState,
     FrameProvider,
     MpccVisualizationDescription,
+    ObstacleForecast,
     ObstaclePoses,
-    ObstacleStates,
     PlotSelection,
     frames,
 )
@@ -33,11 +33,12 @@ class ObstacleHistory(Protocol):
 def mpcc_frames(
     *,
     states: MpccStates,
+    path_parameters: PathParameterSequence,
     errors: MpccErrorMetricResult,
     trajectories: Sequence[StateTrajectories[Any]],
     obstacles: ObstacleHistory | None = None,
     obstacle_observations: ObstacleHistory | None = None,
-    obstacle_forecasts: Sequence[ObstacleStates] | None = None,
+    obstacle_forecasts: Sequence[ObstacleForecast] | None = None,
     controls: Sequence[Control[Any, Any]] | None = None,
     risks: Sequence[Risk] | None = None,
 ) -> FrameProvider[MpccVisualizationDescription.Frame]:
@@ -47,6 +48,7 @@ def mpcc_frames(
     return frames.of(
         MpccVisualizationDescription.Frame(
             state=state,
+            path_parameter=path_parameters.step(step),
             traveled=collected[: step + 1],
             contouring_error=float(errors.contouring[step]),
             lag_error=float(errors.lag[step]),

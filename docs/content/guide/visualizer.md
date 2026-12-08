@@ -115,7 +115,7 @@ The viewer keeps the latest 10,000 frames, always shows the newest frame, and ac
 
 ## MPCC Visualization
 
-For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.
+For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes. The path parameters of all steps come from `extract.mpcc.path_parameters().of_sequence(states)`, where `states` is the collected state sequence.
 
 ```python
 import asyncio
@@ -127,6 +127,7 @@ description = MpccVisualizationDescription(
     frames=frames.of(
         MpccVisualizationDescription.Frame(
             state=state,
+            path_parameter=path_parameters.step(step),
             traveled=states[: step + 1],
             contouring_error=float(errors.contouring[step]),
             lag_error=float(errors.lag[step]),

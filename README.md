@@ -133,6 +133,7 @@ from faran_visualizer import MpccVisualizationDescription, configure, frames, vi
 
 collected = registry.data(access.states.require())
 states = [collected.step(it) for it in range(collected.horizon)]
+path_parameters = extract.mpcc.path_parameters().of_sequence(collected)
 errors = registry.get(error_metric)
 
 description = MpccVisualizationDescription(
@@ -141,6 +142,7 @@ description = MpccVisualizationDescription(
     frames=frames.of(
         MpccVisualizationDescription.Frame(
             state=state,
+            path_parameter=path_parameters.step(step),
             traveled=states[: step + 1],
             contouring_error=float(errors.contouring[step]),
             lag_error=float(errors.lag[step]),

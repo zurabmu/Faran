@@ -6,6 +6,7 @@ from faran.types.array import Array, jaxtyped
 from faran.types.paths.common import (
     D_R,
     PathParameters,
+    PathParameterSequence,
     ReferencePoints,
     Positions,
     LateralPositions,
@@ -33,6 +34,27 @@ class NumPyPathParameters(PathParameters):
     @property
     def rollout_count(self) -> int:
         return self.array.shape[1]
+
+
+@jaxtyped
+@dataclass(frozen=True)
+class NumPyPathParameterSequence(PathParameterSequence):
+    array: Float[Array, " T"]
+
+    @staticmethod
+    def create(array: Float[Array, " T"]) -> "NumPyPathParameterSequence":
+        """Creates a sequence with one path parameter for each time step."""
+        return NumPyPathParameterSequence(array)
+
+    def __array__(self) -> Float[Array, " T"]:
+        return self.array
+
+    def step(self, index: int) -> float:
+        return float(self.array[index])
+
+    @property
+    def horizon(self) -> int:
+        return self.array.shape[0]
 
 
 class NumPyPositions(Positions, Protocol):

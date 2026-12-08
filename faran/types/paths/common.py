@@ -83,6 +83,21 @@ class PathParameters(Protocol):
         ...
 
 
+class PathParameterSequence(Protocol):
+    def __array__(self) -> Float[Array, " T"]:
+        """Returns the path parameters as a NumPy array."""
+        ...
+
+    def step(self, index: int) -> float:
+        """Returns the path parameter at the given time step."""
+        ...
+
+    @property
+    def horizon(self) -> int:
+        """Returns the number of time steps of the path parameter sequence."""
+        ...
+
+
 class ReferencePoints(Protocol):
     def __array__(self) -> Float[Array, f"T {D_R} M"]:
         """Returns the reference points as a NumPy array."""

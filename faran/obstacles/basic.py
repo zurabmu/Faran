@@ -331,6 +331,14 @@ class NumPyPlanarObstaclePoses(
     def covariance(self) -> ObstacleCovarianceArray | None:
         return self._covariance
 
+    def position_covariance(self) -> Float[Array, "T 2 2 K"] | None:
+        """Returns the covariances of the x and y coordinates of the obstacles, or None
+        if the poses have no covariance."""
+        if self._covariance is None:
+            return None
+
+        return self._covariance[:, :2, :2, :]
+
     def single(self) -> NumPySampledPlanarObstaclePoses:
         return NumPySampledPlanarObstaclePoses.create(
             x=self._x[..., np.newaxis],

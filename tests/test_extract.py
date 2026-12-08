@@ -276,3 +276,81 @@ class test_that_unicycle_obstacle_prediction_is_empty_when_no_obstacle_was_obser
 
         assert prediction.horizon == horizon
         assert prediction.count == 0
+
+
+class test_that_path_parameters_of_mpcc_states_are_extracted:
+    @staticmethod
+    def cases(extract, types) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.mpcc.path_parameters(),
+                states := types.augmented.state_batch.of(
+                    physical=types.bicycle.state_batch.of_states(
+                        [
+                            types.bicycle.state.create(
+                                x=1.0, y=2.0, heading=0.5, speed=3.0
+                            ),
+                            types.bicycle.state.create(
+                                x=4.0, y=5.0, heading=0.6, speed=3.0
+                            ),
+                        ]
+                    ),
+                    virtual=types.simple.state_batch.of_states(
+                        [
+                            types.simple.state.create(np.array([s_1 := 0.5])),
+                            types.simple.state.create(np.array([s_2 := 1.5])),
+                        ]
+                    ),
+                ),
+                expected := array([[s_1], [s_2]], shape=(T := 2, M := 1)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "expected"],
+        numpy=cases(extract=extract.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
+    )
+    def test(self, extractor, states, expected) -> None:
+        assert np.allclose(extractor(states), expected)
+
+
+class test_that_path_parameters_of_an_mpcc_state_sequence_are_extracted_for_each_step:
+    @staticmethod
+    def cases(extract, types) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.mpcc.path_parameters(),
+                states := types.augmented.state_sequence.of(
+                    physical=types.bicycle.state_sequence.of_states(
+                        [
+                            types.bicycle.state.create(
+                                x=1.0, y=2.0, heading=0.5, speed=3.0
+                            ),
+                            types.bicycle.state.create(
+                                x=4.0, y=5.0, heading=0.6, speed=3.0
+                            ),
+                        ]
+                    ),
+                    virtual=types.simple.state_sequence.of_states(
+                        [
+                            types.simple.state.create(np.array([s_1 := 0.5])),
+                            types.simple.state.create(np.array([s_2 := 1.5])),
+                        ]
+                    ),
+                ),
+                expected := [s_1, s_2],
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "expected"],
+        numpy=cases(extract=extract.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
+    )
+    def test(self, extractor, states, expected) -> None:
+        path_parameters = extractor.of_sequence(states)
+
+        assert [
+            path_parameters.step(index) for index in range(path_parameters.horizon)
+        ] == expected

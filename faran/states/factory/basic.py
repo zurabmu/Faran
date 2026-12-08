@@ -2,6 +2,7 @@ from typing import Final
 
 from faran.states.augmented import extract as augmented_extract
 from faran.models import NumPySerialFrameExtractor
+from faran.states.mpcc import NumPyMpccPathParameterExtractor
 from faran.states.planar import (
     NumPyPlanarPositionExtractor,
     NumPyPlanarHeadingExtractor,
@@ -26,3 +27,8 @@ class extract:
 
     class serial:
         frame: Final = NumPySerialFrameExtractor.create
+
+    class mpcc:
+        """Extractors for the augmented states of planners created with `mppi.mpcc`."""
+
+        path_parameters: Final = NumPyMpccPathParameterExtractor

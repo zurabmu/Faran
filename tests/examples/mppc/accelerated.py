@@ -15,6 +15,7 @@ from faran import (
     MetricRegistry,
     MpccErrorMetric,
     CollisionMetric,
+    access,
     metrics,
 )
 from faran.jax import (
@@ -34,6 +35,8 @@ from faran.jax import (
     risk,
     noise,
 )
+from faran.states import JaxMpccStateSequence
+from faran.types import JaxPathParameterSequence
 
 from numtypes import array, Array
 from jaxtyping import Array as JaxArray, Float
@@ -148,6 +151,11 @@ class JaxMpccBicyclePlannerConfiguration:
             ),
         )
 
+    def path_parameters(self) -> JaxPathParameterSequence:
+        return extract.mpcc.path_parameters().of_sequence(
+            self.registry.data(access.states.assume(JaxMpccStateSequence).require())
+        )
+
 
 @dataclass(kw_only=True, frozen=True)
 class JaxMpccUnicyclePlannerConfiguration:
@@ -180,6 +188,11 @@ class JaxMpccUnicyclePlannerConfiguration:
             virtual=types.simple.control_input_sequence.zeroes(
                 horizon=self.horizon, dimension=1
             ),
+        )
+
+    def path_parameters(self) -> JaxPathParameterSequence:
+        return extract.mpcc.path_parameters().of_sequence(
+            self.registry.data(access.states.assume(JaxMpccStateSequence).require())
         )
 
 

@@ -69,8 +69,7 @@ type AugmentedStateSequence = types.augmented.State[
 ]
 type PathParameters = types.numpy.PathParameters
 type ObstaclePoseValues = Float[Array, " K"] | Float[JaxArray, " K"]
-type ObstacleStateValues = Float[Array, "H K"] | Float[JaxArray, "H K"]
-type ObstacleCovariances = Float[Array, "H D_x D_x K"] | Float[JaxArray, "H D_x D_x K"]
+type ObstacleForecast = types.numpy.PlanarObstaclePoses | types.jax.PlanarObstaclePoses
 
 MINIMUM_PLOTTED_RISK = 1e-10
 
@@ -88,28 +87,6 @@ class ObstaclePoses(Protocol):
 
     def heading(self) -> ObstaclePoseValues:
         """Returns the headings of the obstacles."""
-        ...
-
-
-class ObstacleStates(Protocol):
-    """The states of the obstacles over a horizon."""
-
-    def x(self) -> ObstacleStateValues:
-        """Returns the x-coordinates of the obstacles."""
-        ...
-
-    def y(self) -> ObstacleStateValues:
-        """Returns the y-coordinates of the obstacles."""
-        ...
-
-    def heading(self) -> ObstacleStateValues:
-        """Returns the headings of the obstacles."""
-        ...
-
-    def covariance(
-        self,
-    ) -> ObstacleCovariances | None:
-        """Returns the covariances of the obstacle states, or None if not available."""
         ...
 
 
@@ -218,7 +195,8 @@ class MpccVisualizationDescription:
         frame, so it cannot disappear midway.
 
         Attributes:
-            state: The ego state. The first virtual state must be the path parameter.
+            state: The ego state.
+            path_parameter: The path parameter of the ego.
             traveled: The ego states up to and including this step.
             contouring_error: The contouring error of the ego, in meters.
             lag_error: The lag error of the ego, in meters.
@@ -228,9 +206,8 @@ class MpccVisualizationDescription:
             obstacles: The obstacle poses at the step.
             observations: The observed obstacle poses at the step. Rendered only
                 together with `obstacles`.
-            forecast: The forecast of the obstacle states over the horizon. Rendered
-                only together with `obstacles`. The first two state dimensions of a
-                covariance must be x and y.
+            forecast: The forecast of the obstacle poses over the horizon. Rendered
+                only together with `obstacles`.
             control: The control of the step. Its rollout weights are used for the
                 risk plot.
             risk: The risk of each rollout over the horizon, for the risk plot.
@@ -240,6 +217,7 @@ class MpccVisualizationDescription:
         """
 
         state: AugmentedState
+        path_parameter: float
         traveled: Sequence[AugmentedState]
         contouring_error: float
         lag_error: float
@@ -247,7 +225,7 @@ class MpccVisualizationDescription:
         nominal: AugmentedStateSequence | None = None
         obstacles: ObstaclePoses | None = None
         observations: ObstaclePoses | None = None
-        forecast: ObstacleStates | None = None
+        forecast: ObstacleForecast | None = None
         control: Control[ControlInputSequence, Weights] | None = None
         risk: Risk | None = None
         lines: Mapping[Plot.Line, float] = field(default_factory=dict)
@@ -439,7 +417,7 @@ class MpccVisualizer:
         return ghost(
             self.geometry.positions_on(
                 description.reference,
-                path_parameters=np.array([path_parameter_of(frame.state)]),
+                path_parameters=np.array([frame.path_parameter]),
             ),
             styles=self.styles,
         )
@@ -559,8 +537,8 @@ class MpccVisualizer:
             heading=np.asarray(obstacles.heading()),
         )
 
-    def _ellipses_of(self, forecast: ObstacleStates) -> Strips:
-        if (covariance := forecast.covariance()) is None:
+    def _ellipses_of(self, forecast: ObstacleForecast) -> Strips:
+        if (covariance := forecast.position_covariance()) is None:
             return np.empty((0, 0, 2))
 
         return self.geometry.uncertainty_ellipses(
@@ -622,7 +600,7 @@ def tracking_samples(
     frame: MpccVisualizationDescription.Frame, *, parts: PlotParts
 ) -> dict[Plot.Line, float]:
     return {
-        parts.progress: path_parameter_of(frame.state),
+        parts.progress: frame.path_parameter,
         parts.contouring_error: frame.contouring_error,
         parts.lag_error: frame.lag_error,
     }
@@ -649,14 +627,10 @@ def info_samples(
         x=x,
         y=y,
         heading=heading,
-        path_parameter=path_parameter_of(frame.state),
+        path_parameter=frame.path_parameter,
         path_length=description.reference.path_length,
         time=step * description.time_step_size,
     )
-
-
-def path_parameter_of(state: AugmentedState) -> float:
-    return float(np.asarray(state.virtual)[0])
 
 
 def positions_traveled(frame: MpccVisualizationDescription.Frame) -> Points:
@@ -664,9 +638,7 @@ def positions_traveled(frame: MpccVisualizationDescription.Frame) -> Points:
 
 
 def pose_of(state: AugmentedState) -> tuple[float, float, float]:
-    # NOTE: The bicycle state array starts with the x, y and heading of the ego.
-    x, y, heading = np.asarray(state.physical)[:3]
-    return float(x), float(y), float(heading)
+    return state.physical.x, state.physical.y, state.physical.heading
 
 
 def symmetric_bounds(maximum: float | None) -> dict[Plot.Bound, float]:

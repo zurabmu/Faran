@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Protocol, Sequence
 
 from faran import (
     AugmentedState,
@@ -10,6 +10,7 @@ from faran import (
     Path,
     ExplicitBoundary,
     ObstacleStates,
+    PathParameterSequence,
     ObstacleStateObserver,
     ObstacleSimulator,
     Weights,
@@ -22,6 +23,7 @@ from faran import (
 )
 from faran_visualizer import (
     MpccVisualizationDescription,
+    ObstacleForecast,
     visualizer,
     configure as configure_visualizer,
 )
@@ -123,6 +125,10 @@ class MpccBicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
+    def path_parameters(self) -> PathParameterSequence:
+        """Returns the path parameter of each collected state."""
+        ...
+
 
 class MpccUnicyclePlannerConfiguration[
     StateT: AugmentedState,
@@ -204,6 +210,10 @@ class MpccUnicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
+    def path_parameters(self) -> PathParameterSequence:
+        """Returns the path parameter of each collected state."""
+        ...
+
 
 @backends.parametrize(
     ["configuration", "configuration_name"],
@@ -283,6 +293,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
+                path_parameters=configuration.path_parameters(),
                 errors=errors,
                 trajectories=trajectories,
             ),
@@ -491,11 +502,16 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
+                path_parameters=configuration.path_parameters(),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
                 obstacle_observations=registry.data(access.obstacle_observations),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(
+                        Sequence[ObstacleForecast]
+                    ).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
             ),
@@ -626,10 +642,15 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
+                path_parameters=configuration.path_parameters(),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(
+                        Sequence[ObstacleForecast]
+                    ).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
             ),
@@ -753,10 +774,15 @@ def test_that_planner_avoids_pedestrians[
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
+                path_parameters=configuration.path_parameters(),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(
+                        Sequence[ObstacleForecast]
+                    ).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
             ),

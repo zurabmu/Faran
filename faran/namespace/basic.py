@@ -19,6 +19,7 @@ from faran.types import (
     Costs as Costs,
     CostFunction as CostFunction,
     NumPyPathParameters,
+    NumPyPathParameterSequence,
     NumPyReferencePoints,
     NumPyPlanarPoseReference,
     NumPyPlanarPoseCoordinates,
@@ -127,6 +128,7 @@ class types:
     type ControlInputBatch = NumPyControlInputBatch
     type Costs = NumPyCosts
     type PathParameters = NumPyPathParameters
+    type PathParameterSequence = NumPyPathParameterSequence
     type ReferencePoints = NumPyReferencePoints
     type Positions = NumPyPositions
     type Headings = NumPyHeadings
@@ -196,6 +198,7 @@ class types:
     ]
 
     path_parameters: Final = NumPyPathParameters
+    path_parameter_sequence: Final = NumPyPathParameterSequence.create
     reference_points: Final = NumPyReferencePoints.create
     planar_pose_reference: Final = NumPyPlanarPoseReference.create
     planar_pose_coordinates: Final = NumPyPlanarPoseCoordinates.wrap
@@ -343,6 +346,7 @@ class classes:
     ControlInputBatch: Final = NumPyControlInputBatch
     Costs: Final = NumPyCosts
     PathParameters: Final = NumPyPathParameters
+    PathParameterSequence: Final = NumPyPathParameterSequence
     ReferencePoints: Final = NumPyReferencePoints
     Positions: Final = NumPyPositions
     Headings: Final = NumPyHeadings

@@ -116,13 +116,13 @@ class DrivingGeometry:
         *,
         x: Float[Array, "H K"],
         y: Float[Array, "H K"],
-        covariance: Float[Array, "H D D K"],
+        covariance: Float[Array, "H 2 2 K"],
     ) -> Strips:
         """Returns the confidence ellipse of each forecast position with a finite
-        position and covariance. The first two state dimensions of the covariance
-        are the position."""
+        position and covariance. `covariance` holds the covariances of the x and y
+        coordinates."""
         centers = np.stack([x, y], axis=-1).reshape(-1, 2)
-        covariances = np.moveaxis(covariance[:, :2, :2, :], -1, 1).reshape(-1, 2, 2)
+        covariances = np.moveaxis(covariance, -1, 1).reshape(-1, 2, 2)
         is_present = finite(centers[:, 0], centers[:, 1]) & np.isfinite(
             covariances
         ).all(axis=(1, 2))

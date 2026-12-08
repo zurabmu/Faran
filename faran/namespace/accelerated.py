@@ -19,6 +19,7 @@ from faran.types import (
     Costs as Costs,
     CostFunction as CostFunction,
     JaxPathParameters,
+    JaxPathParameterSequence,
     JaxReferencePoints,
     JaxPlanarPoseReference,
     JaxPlanarPoseCoordinates,
@@ -127,6 +128,7 @@ class types:
     type ControlInputBatch = JaxControlInputBatch
     type Costs = JaxCosts
     type PathParameters = JaxPathParameters
+    type PathParameterSequence = JaxPathParameterSequence
     type ReferencePoints = JaxReferencePoints
     type Positions = JaxPositions
     type Headings = JaxHeadings
@@ -196,6 +198,7 @@ class types:
     ]
 
     path_parameters: Final = JaxPathParameters.create
+    path_parameter_sequence: Final = JaxPathParameterSequence.create
     reference_points: Final = JaxReferencePoints.create
     planar_pose_reference: Final = JaxPlanarPoseReference.create
     planar_pose_coordinates: Final = JaxPlanarPoseCoordinates.wrap
@@ -342,6 +345,7 @@ class classes:
     ControlInputBatch: Final = JaxControlInputBatch
     Costs: Final = JaxCosts
     PathParameters: Final = JaxPathParameters
+    PathParameterSequence: Final = JaxPathParameterSequence
     ReferencePoints: Final = JaxReferencePoints
     Positions: Final = JaxPositions
     Headings: Final = JaxHeadings

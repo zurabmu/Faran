@@ -71,6 +71,7 @@ class MpccData:
         state = self.backend.state(x=x, y=y, path_parameter=path_parameter)
         return MpccVisualizationDescription.Frame(
             state=state,
+            path_parameter=path_parameter,
             traveled=[state],
             contouring_error=contouring_error,
             lag_error=lag_error,

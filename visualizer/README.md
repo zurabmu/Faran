@@ -29,8 +29,15 @@ description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
     frames=frames.of(
-        MpccVisualizationDescription.Frame(state=state, optimal=plan.optimal)
-        for state, plan in zip(states, plans)
+        MpccVisualizationDescription.Frame(
+            state=state,
+            path_parameter=path_parameters.step(step),
+            traveled=states[: step + 1],
+            contouring_error=float(errors.contouring[step]),
+            lag_error=float(errors.lag[step]),
+            optimal=plan.optimal,
+        )
+        for step, (state, plan) in enumerate(zip(states, plans))
     ),
     wheelbase=wheelbase,
     max_contouring_error=max_contouring_error,

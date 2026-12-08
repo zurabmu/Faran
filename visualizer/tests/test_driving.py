@@ -189,18 +189,6 @@ def test_that_uncertainty_ellipses_turn_with_correlated_covariances(
     assert measure.extent_along(ellipse, direction=(1.0, -1.0)) == approx(4.0, abs=0.05)
 
 
-def test_that_uncertainty_ellipses_use_the_first_two_state_dimensions_as_the_position(
-    geometry: DrivingGeometry,
-) -> None:
-    (ellipse,) = geometry.uncertainty_ellipses(
-        x=np.array([[3.0]]),
-        y=np.array([[3.0]]),
-        covariance=np.diag([4.0, 1.0, 9.0])[None, :, :, None],
-    )
-
-    assert measure.extent(ellipse) == approx((8.0, 4.0))
-
-
 def test_that_covariances_that_are_not_finite_are_left_out(
     geometry: DrivingGeometry,
 ) -> None:
