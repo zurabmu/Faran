@@ -299,9 +299,9 @@ class SerialModel[
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> MotionT:
-        """Returns the motion of a point on a link over the simulated inputs. Link 0 is the
-        mount and link k is the k-th link from the mount. The point is given in the
-        frame of the link, in m."""
+        """Returns the motion of a point on a link over the simulated inputs. Link 0
+        is the mount and link k is the k-th link from the mount. The point is given
+        in the frame of the link, in m."""
         ...
 
     def joint_wrenches(

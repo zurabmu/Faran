@@ -213,10 +213,10 @@ class NumPySerialModel(
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> NumPySerialMotion:
-        """Returns the motion of a point on a link over the simulated inputs. Link 0 is the
-        mount and link k is the k-th link from the mount. The point is given in the
-        frame of the link, in m. The acceleration of each time step is the integration
-        scheme's mean over the time step."""
+        """Returns the motion of a point on a link over the simulated inputs. Link 0
+        is the mount and link k is the k-th link from the mount. The point is given
+        in the frame of the link, in m. The acceleration of each time step is the
+        integration scheme's mean over the time step."""
         self._assert_is_link(link)
 
         return motion_of(
