@@ -24,6 +24,12 @@ class MpccStates(Protocol):
         ...
 
 
+class MpccPathParameterExtractor[StatesT](Protocol):
+    def of_sequence(self, states: StatesT, /) -> PathParameterSequence:
+        """Returns the path parameter at each time step of a state sequence."""
+        ...
+
+
 class ObstacleHistory(Protocol):
     def at(self, *, time_step: int) -> ObstaclePoses:
         """Returns the obstacle poses at the step."""

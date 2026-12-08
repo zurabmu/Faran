@@ -1,10 +1,9 @@
-from typing import Any, Callable, Sequence
+from typing import Callable, Sequence
 
 from faran import (
     ObstacleStates,
     ObstacleStatesForTimeStep,
     PathParameters,
-    PathParameterSequence,
     Positions,
     PositionExtractor,
     PredictionCreator,
@@ -32,6 +31,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from tests.dsl import mppi as data, backends, probe
+from tests.utilities import MpccPathParameterExtractor
 from needy import needs
 
 with needs.modules(probe.jax):
@@ -241,7 +241,10 @@ class test_that_position_covariances_of_planar_obstacles_are_extracted:
         states: ObstacleStates,
         expected: Array,
     ) -> None:
-        assert np.allclose(extractor(states), expected)
+        covariances = extractor(states)
+
+        assert covariances is not None
+        assert np.allclose(covariances, expected)
 
 
 class test_that_position_covariances_of_planar_obstacles_are_absent_when_the_obstacles_have_no_covariance:
@@ -310,10 +313,10 @@ class test_that_poses_of_predicted_bicycle_obstacles_are_extracted:
             belief=JaxGaussianBelief,
         ),
     )
-    def test(
+    def test[StateSequencesT](
         self,
-        creator: PredictionCreator[Any, ObstacleStates],
-        states: Any,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        states: StateSequencesT,
         expected: Array,
     ) -> None:
         assert np.allclose(creator(states=states), expected)
@@ -334,8 +337,10 @@ class test_that_bicycle_obstacle_prediction_is_empty_when_no_obstacle_was_observ
         numpy=cases(create_model=create_model.numpy),
         jax=lambda cases=cases: cases(create_model=create_model.jax),
     )
-    def test(
-        self, creator: PredictionCreator[Any, ObstacleStates], horizon: int
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        horizon: int,
     ) -> None:
         prediction = creator.empty(horizon=horizon)
 
@@ -383,10 +388,10 @@ class test_that_poses_of_predicted_unicycle_obstacles_are_extracted:
             belief=JaxGaussianBelief,
         ),
     )
-    def test(
+    def test[StateSequencesT](
         self,
-        creator: PredictionCreator[Any, ObstacleStates],
-        states: Any,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        states: StateSequencesT,
         expected: Array,
     ) -> None:
         assert np.allclose(creator(states=states), expected)
@@ -407,8 +412,10 @@ class test_that_unicycle_obstacle_prediction_is_empty_when_no_obstacle_was_obser
         numpy=cases(create_model=create_model.numpy),
         jax=lambda cases=cases: cases(create_model=create_model.jax),
     )
-    def test(
-        self, creator: PredictionCreator[Any, ObstacleStates], horizon: int
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        horizon: int,
     ) -> None:
         prediction = creator.empty(horizon=horizon)
 
@@ -463,7 +470,7 @@ class test_that_path_parameters_of_an_mpcc_state_sequence_are_extracted_for_each
     def cases(extract, types) -> Sequence[tuple]:
         return [
             (
-                extractor := extract.mpcc.path_parameters().of_sequence,
+                extractor := extract.mpcc.path_parameters(),
                 states := types.augmented.state_sequence.of(
                     physical=types.bicycle.state_sequence.of_states(
                         [
@@ -493,11 +500,11 @@ class test_that_path_parameters_of_an_mpcc_state_sequence_are_extracted_for_each
     )
     def test(
         self,
-        extractor: Callable[[AugmentedStateSequence], PathParameterSequence],
+        extractor: MpccPathParameterExtractor[AugmentedStateSequence],
         states: AugmentedStateSequence,
         expected: list[float],
     ) -> None:
-        path_parameters = extractor(states)
+        path_parameters = extractor.of_sequence(states)
 
         assert [
             path_parameters.step(index) for index in range(path_parameters.horizon)

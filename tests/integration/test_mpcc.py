@@ -10,7 +10,6 @@ from faran import (
     Path,
     ExplicitBoundary,
     ObstacleStates,
-    PathParameterSequence,
     ObstacleStateObserver,
     ObstacleSimulator,
     Weights,
@@ -30,6 +29,7 @@ from faran_visualizer import (
 
 from tests.utilities import (
     MpccStates,
+    MpccPathParameterExtractor,
     VisualizationData,
     mpcc_frames,
     mpcc_plots,
@@ -38,12 +38,6 @@ from tests.utilities import (
 from tests.examples import mpcc, reference, obstacles, sampling, weights
 from pytest import mark, fixture
 from tests.dsl import backends
-
-
-class MpccPathParameterExtractor(Protocol):
-    def of_sequence(self, states: MpccStates, /) -> PathParameterSequence:
-        """Returns the path parameter at each time step of a state sequence."""
-        ...
 
 
 @fixture(scope="session", autouse=True)
@@ -132,7 +126,7 @@ class MpccBicyclePlannerConfiguration[
         ...
 
     @property
-    def path_parameter_extractor(self) -> MpccPathParameterExtractor:
+    def path_parameter_extractor(self) -> MpccPathParameterExtractor[MpccStates]:
         """Returns the extractor of the path parameters of the collected states."""
         ...
 
@@ -218,7 +212,7 @@ class MpccUnicyclePlannerConfiguration[
         ...
 
     @property
-    def path_parameter_extractor(self) -> MpccPathParameterExtractor:
+    def path_parameter_extractor(self) -> MpccPathParameterExtractor[MpccStates]:
         """Returns the extractor of the path parameters of the collected states."""
         ...
 
