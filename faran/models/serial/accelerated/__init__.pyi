@@ -48,6 +48,9 @@ from .model import (
 )
 from .split import (
     JaxSerialSplit as JaxSerialSplit,
+    JaxSerialSplitDescription as JaxSerialSplitDescription,
+    JaxSerialSplitter as JaxSerialSplitter,
+    JaxSerialCombiner as JaxSerialCombiner,
 )
 from .extractor import (
     JaxSerialFrameExtractor as JaxSerialFrameExtractor,

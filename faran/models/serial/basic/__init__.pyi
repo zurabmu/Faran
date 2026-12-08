@@ -48,6 +48,9 @@ from .model import (
 )
 from .split import (
     NumPySerialSplit as NumPySerialSplit,
+    NumPySerialSplitDescription as NumPySerialSplitDescription,
+    NumPySerialSplitter as NumPySerialSplitter,
+    NumPySerialCombiner as NumPySerialCombiner,
 )
 from .extractor import (
     NumPySerialFrameExtractor as NumPySerialFrameExtractor,

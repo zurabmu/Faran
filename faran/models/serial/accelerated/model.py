@@ -2,8 +2,6 @@ from typing import Sequence
 from dataclasses import dataclass, replace
 
 from faran.types import (
-    SerialMotionProvider,
-    SerialTipWrenchProvider,
     JaxControlInputBatch,
     SerialModel,
     PlanarPoint,
@@ -38,7 +36,12 @@ from faran.models.serial.accelerated.mount import (
     JaxSerialMotion,
     JaxSerialMovingMount,
 )
-from faran.models.serial.accelerated.split import JaxSerialSplit
+from faran.models.serial.accelerated.split import (
+    JaxSerialSplit,
+    JaxSerialSplitDescription,
+    JaxSerialSplitter,
+    JaxSerialCombiner,
+)
 from faran.models.serial.accelerated.pose import JaxSerialPoses, poses_of
 from faran.models.serial.accelerated.velocity import (
     JaxSerialVelocities,
@@ -55,7 +58,6 @@ from faran.models.serial.accelerated.tip import (
     JaxSerialWrenchSequence,
     JaxSerialTipWrench,
     JaxSerialProvidedTipWrench,
-    JaxSerialReactionWrench,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -255,56 +257,30 @@ class JaxSerialModel(
             joint=joint,
         )
 
-    def split(
-        self,
-        *,
-        joints: Sequence[int],
-        joint_wrenches: Sequence[SerialTipWrenchProvider[JaxSerialWrenchSequence]],
-        mount_motions: Sequence[SerialMotionProvider[JaxSerialMotion]],
-    ) -> JaxSerialSplit:
-        """Splits the chain at joints into parts, which are simulated separately. The
-        mount of each part after the first is at the joint where the part begins, with
-        the angle of the link before the joint.
-
-        Args:
-            joints: The first joint of each part after the first, in increasing order.
-                Joint 0 attaches the first link to the mount, so each joint is between 1
-                and the last joint.
-            joint_wrenches: Provide, for each joint, the wrench that the part before the
-                joint exerts on the part after the joint, in the form of the wrench that
-                `joint_wrenches(joint=joint)` returns. The reaction acts on the part
-                before the joint.
-            mount_motions: Provide, for each joint, the motion of the mount of the part
-                after the joint, in the form of the motion that
-                `motion(link=joint, point=point)` returns for the matching point in
-                `split.mount_points`.
-        """
+    def split(self, *descriptions: JaxSerialSplitDescription) -> JaxSerialSplit:
+        """Splits the chain at the joints of the descriptions into subchains, which are
+        simulated separately. Each joint can be split once."""
+        ordered = sorted(descriptions, key=lambda description: description.joint)
+        joints = [description.joint for description in ordered]
         assert_are_split_joints(joints, link_count=len(self.links))
-        assert len(joint_wrenches) == len(joints) == len(mount_motions), (
-            f"Each split joint needs one joint wrench and one mount motion. Expected "
-            f"{len(joints)} of each, found {len(joint_wrenches)} joint wrenches and "
-            f"{len(mount_motions)} mount motions."
+
+        subchains = tuple(
+            replace(
+                self,
+                mount=mount,
+                links=self._subchain_links(start=start, end=end),
+                tip_wrench=tip_wrench,
+            )
+            for (start, end), mount, tip_wrench in zip(
+                joint_ranges_split_at(joints, link_count=len(self.links)),
+                self._subchain_mounts(ordered),
+                self._subchain_tip_wrenches(ordered),
+            )
         )
 
-        mount_points = tuple(self._mount_point_at(joint) for joint in joints)
-        mounts = self._part_mounts(mount_motions)
-        tip_wrenches = self._part_tip_wrenches(joint_wrenches, mount_points)
-
         return JaxSerialSplit(
-            parts=tuple(
-                replace(
-                    self,
-                    mount=mount,
-                    links=self._part_links(start=start, end=end),
-                    tip_wrench=tip_wrench,
-                )
-                for (start, end), mount, tip_wrench in zip(
-                    joint_ranges_split_at(joints, link_count=len(self.links)),
-                    mounts,
-                    tip_wrenches,
-                )
-            ),
-            mount_points=mount_points,
+            splitter=JaxSerialSplitter(subchains=subchains),
+            combiner=JaxSerialCombiner(subchain_count=len(subchains)),
         )
 
     @property
@@ -347,35 +323,37 @@ class JaxSerialModel(
             horizon=horizon, integration_scheme=self.integration_scheme
         )
 
-    def _mount_point_at(self, joint: int) -> PlanarPoint:
-        origin = self.links[joint].joint.origin
-
-        return PlanarPoint.of(x=origin.x, y=origin.y)
-
-    def _part_mounts(
-        self, mount_motions: Sequence[SerialMotionProvider[JaxSerialMotion]]
+    def _subchain_mounts(
+        self, descriptions: Sequence[JaxSerialSplitDescription]
     ) -> tuple[JaxSerialMount, ...]:
         return (
             self.mount,
-            *(JaxSerialMovingMount.create(motion=motion) for motion in mount_motions),
+            *(
+                JaxSerialMovingMount.create(motion=description.mount_motion)
+                for description in descriptions
+            ),
         )
 
-    def _part_tip_wrenches(
-        self,
-        joint_wrenches: Sequence[SerialTipWrenchProvider[JaxSerialWrenchSequence]],
-        mount_points: Sequence[PlanarPoint],
+    def _subchain_tip_wrenches(
+        self, descriptions: Sequence[JaxSerialSplitDescription]
     ) -> tuple[JaxSerialTipWrench, ...]:
         return (
             *(
                 JaxSerialProvidedTipWrench.create(
-                    JaxSerialReactionWrench(wrench), point=point
+                    description.tip_wrench,
+                    point=self._origin_point_of(description.joint),
                 )
-                for wrench, point in zip(joint_wrenches, mount_points)
+                for description in descriptions
             ),
             self.tip_wrench,
         )
 
-    def _part_links(self, *, start: int, end: int) -> tuple[JaxSerialLink, ...]:
+    def _origin_point_of(self, joint: int) -> PlanarPoint:
+        origin = self.links[joint].joint.origin
+
+        return PlanarPoint.of(x=origin.x, y=origin.y)
+
+    def _subchain_links(self, *, start: int, end: int) -> tuple[JaxSerialLink, ...]:
         if start == 0:
             return self.links[:end]
 

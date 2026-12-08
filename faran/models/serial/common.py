@@ -2,13 +2,13 @@ from typing import Iterable, Sequence
 from itertools import accumulate, pairwise
 
 
-def assert_are_split_joints(joints: Sequence[int], *, link_count: int) -> None:
-    increasing = all(earlier < later for earlier, later in pairwise(joints))
-    inside_chain = all(0 < joint < link_count for joint in joints)
+def assert_are_split_joints(ordered_joints: Sequence[int], *, link_count: int) -> None:
+    distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
+    inside_chain = all(0 < joint < link_count for joint in ordered_joints)
 
-    assert increasing and inside_chain, (
-        f"The split joints must increase, and joint 0 cannot be a split joint. "
-        f"Expected joints from 1 to {link_count - 1}, found {list(joints)}."
+    assert distinct and inside_chain, (
+        f"Each joint can be split once, and joint 0 cannot be split. Expected distinct "
+        f"joints from 1 to {link_count - 1}, found {list(ordered_joints)}."
     )
 
 

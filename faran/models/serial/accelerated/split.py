@@ -1,12 +1,14 @@
-from typing import TYPE_CHECKING, Sequence
+from typing import TYPE_CHECKING, NamedTuple, Sequence
 from dataclasses import dataclass
 
-from faran.types import PlanarPoint
+from faran.types import SerialMotionProvider, SerialTipWrenchProvider
 from faran.models.serial.common import joint_ranges_of
+from faran.models.serial.accelerated.mount import JaxSerialMotion
 from faran.models.serial.accelerated.states import (
     JaxSerialState,
     JaxSerialControlInputSequence,
 )
+from faran.models.serial.accelerated.tip import JaxSerialWrenchSequence
 
 import jax.numpy as jnp
 
@@ -15,47 +17,96 @@ if TYPE_CHECKING:
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxSerialSplit:
-    """A serial chain split at joints into parts, which are simulated separately.
+class JaxSerialSplitDescription:
+    """Describes where a serial chain is split, and what each of the two neighboring
+    subchains receives at the split.
 
     Attributes:
-        parts: The parts in order from the mount of the chain. Each part after the
-            first is on a mount that moves as the mount motion of the part prescribes.
-            Each part before the last receives the reaction to the joint wrench on the
-            last link of the part.
-        mount_points: Where the mount of each part after the first is, in the frame of
-            the last link of the previous part, in m.
+        joint: The first joint of the subchain after the split. Joint 0 attaches the
+            first link to the mount, so the joint is between 1 and the last joint.
+        tip_wrench: Provides the tip wrench of the subchain before the joint, which
+            acts on the last link of that subchain at the origin of the joint, with the
+            moment about that point.
+        mount_motion: Provides the motion of the mount of the subchain after the joint.
+            The mount is at the origin of the joint and turns with the link before the
+            joint, so the motion is what `motion(link=joint, point=point)` returns with
+            the position of the origin of the joint as the point.
     """
 
-    parts: tuple["JaxSerialModel", ...]
-    mount_points: tuple[PlanarPoint, ...]
+    joint: int
+    tip_wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence]
+    mount_motion: SerialMotionProvider[JaxSerialMotion]
 
-    def states(self, state: JaxSerialState) -> tuple[JaxSerialState, ...]:
-        """Returns the state of each part in a state of the whole chain."""
-        coordinate_count = state.coordinate_count
-
-        return tuple(
-            JaxSerialState(
-                jnp.concatenate(
-                    [
-                        state.array[start:end],
-                        state.array[coordinate_count + start : coordinate_count + end],
-                    ]
-                )
-            )
-            for start, end in joint_ranges_of(len(part.links) for part in self.parts)
+    @staticmethod
+    def create(
+        *,
+        joint: int,
+        tip_wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence],
+        mount_motion: SerialMotionProvider[JaxSerialMotion],
+    ) -> "JaxSerialSplitDescription":
+        return JaxSerialSplitDescription(
+            joint=joint, tip_wrench=tip_wrench, mount_motion=mount_motion
         )
 
+
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialSplitter:
+    """Holds the subchains of a split serial chain, which are simulated separately,
+    and splits states of the whole chain into states of the subchains.
+
+    Attributes:
+        subchains: The subchains in order from the mount of the chain.
+    """
+
+    subchains: tuple["JaxSerialModel", ...]
+
+    def states(self, state: JaxSerialState) -> tuple[JaxSerialState, ...]:
+        """Returns the state of each subchain in a state of the whole chain."""
+        return tuple(
+            state_of_joints(state, start=start, end=end)
+            for start, end in joint_ranges_of(
+                len(subchain.links) for subchain in self.subchains
+            )
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialCombiner:
+    """Combines inputs of the subchains of a split serial chain into inputs of the
+    whole chain."""
+
+    subchain_count: int
+
     def inputs(
-        self, *, parts: Sequence[JaxSerialControlInputSequence]
+        self, subchains: Sequence[JaxSerialControlInputSequence]
     ) -> JaxSerialControlInputSequence:
-        """Returns the inputs of the whole chain, which apply the inputs of each part.
-        The inputs of the parts are given in the order of the parts."""
-        assert len(parts) == len(self.parts), (
-            f"Each part needs inputs. Expected inputs for {len(self.parts)} parts, "
-            f"found inputs for {len(parts)}."
+        """Returns the inputs of the whole chain, which apply the inputs of each
+        subchain, given in the order of the subchains."""
+        assert len(subchains) == self.subchain_count, (
+            f"Each subchain needs inputs. Expected inputs for {self.subchain_count} "
+            f"subchains, found inputs for {len(subchains)}."
         )
 
         return JaxSerialControlInputSequence(
-            jnp.concatenate([inputs.array for inputs in parts], axis=1)
+            jnp.concatenate([inputs.array for inputs in subchains], axis=1)
         )
+
+
+class JaxSerialSplit(NamedTuple):
+    """A serial chain split into subchains."""
+
+    splitter: JaxSerialSplitter
+    combiner: JaxSerialCombiner
+
+
+def state_of_joints(state: JaxSerialState, *, start: int, end: int) -> JaxSerialState:
+    first_velocity = state.coordinate_count
+
+    return JaxSerialState(
+        jnp.concatenate(
+            [
+                state.array[start:end],
+                state.array[first_velocity + start : first_velocity + end],
+            ]
+        )
+    )
