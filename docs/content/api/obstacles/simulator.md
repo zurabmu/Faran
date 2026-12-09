@@ -4,7 +4,7 @@ status: draft
 
 # Obstacle Simulators
 
-Obstacle simulators provide the known-correct obstacle states in tests and simulations. On a real vehicle, the observations come from a perception system instead.
+Obstacle simulators provide the true obstacle states in tests and simulations. On a real vehicle, the observations come from a perception system instead.
 
 ## Static Obstacle Simulator
 
