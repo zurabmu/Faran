@@ -29,7 +29,7 @@ class render:
     ) -> Rendering:
         """Returns a rendering of a polyline through the points of each strip. `width`
         is in screen points. `label` is the text of the legend entry, and renderings
-        with the same label share one legend entry.
+        with the same label appear in one legend entry.
 
         Raises:
             InvalidColorError: If the color is not supported.
@@ -47,7 +47,7 @@ class render:
     ) -> Rendering:
         """Returns a rendering of a dot at each position. `size` is the diameter of
         each dot, in screen points. `label` is the text of the legend entry, and
-        renderings with the same label share one legend entry.
+        renderings with the same label appear in one legend entry.
 
         Raises:
             InvalidColorError: If the color is not supported.
@@ -86,7 +86,7 @@ class VisualizationDescription:
         plots: The plots shown next to the scene.
         info: The rows of the info table.
         region: The region of the x-y plane that is shown.
-        retention: Decides which frames are kept.
+        retention: Determines which frames are kept.
     """
 
     time_step_size: float

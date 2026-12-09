@@ -187,7 +187,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
         network: The lanes to render.
         boundary: The corridor boundary to render.
         plots: Chooses the plots to show.
-        retention: Decides which frames are kept.
+        retention: Determines which frames are kept.
     """
 
     reference: Path[PathParameters, ReferencePoints]

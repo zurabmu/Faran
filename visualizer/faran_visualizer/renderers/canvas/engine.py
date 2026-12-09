@@ -42,7 +42,7 @@ class engine:
     @staticmethod
     def linked(*, url: str) -> Engine:
         """Returns an engine that the page loads from `url`. Several pages can then
-        share one copy of the engine, which `CanvasRenderer.save_engine` saves."""
+        load the same copy of the engine, which `CanvasRenderer.save_engine` saves."""
         return LinkedEngine(url=url)
 
 

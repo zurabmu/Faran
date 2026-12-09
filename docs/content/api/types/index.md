@@ -4,7 +4,7 @@ status: draft
 
 # types
 
-The `types` module defines the protocols and types that the components of Faran share. [Conventions](../../guide/concepts/conventions.md) shows the dimension symbols and array shapes.
+The `types` module defines the protocols and types that are not specific to one component of Faran. [Conventions](../../guide/concepts/conventions.md) shows the dimension symbols and array shapes.
 
 ## Namespace Access
 

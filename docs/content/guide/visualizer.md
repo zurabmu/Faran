@@ -57,7 +57,7 @@ The canvas renderer needs no packages beyond the dependencies of `faran-visualiz
 faran-visualizer export run.frn -o site
 ```
 
-A page includes the canvas engine and works without other files. When a site has several pages, the pages can load one shared copy of the engine instead. Save the engine once, and give the URL of the saved engine when you export the pages:
+A page includes the canvas engine and works without other files. When a site has several pages, every page can load the same copy of the engine instead. Save the engine once, and give the URL of the saved engine when you export the pages:
 
 ```bash
 faran-visualizer engine site/assets

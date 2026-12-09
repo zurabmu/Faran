@@ -83,7 +83,7 @@ def load(path: Path, *, renderers: Sequence[Renderer]) -> Loaded:
 
 def replace_contents(path: Path, *, contents: bytes) -> None:
     # NOTE: The contents are written to a temporary file that then replaces the old
-    # file, so that a reader never sees a partly written file.
+    # file, so that a partly written file is never read.
     temporary = path.with_name(f"{path.name}.partial")
     _ = temporary.write_bytes(contents)
     os.replace(temporary, path)

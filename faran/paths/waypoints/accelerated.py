@@ -190,7 +190,7 @@ def report_invalid_parameters(valid: bool, parameters: Float[JaxArray, "T M"]) -
 
 def coefficients_from(spline: CubicSpline) -> Float[JaxArray, "S 4"]:
     # NOTE: SciPy stores the coefficients of each segment in descending powers, and
-    # `evaluate` expects the coefficients in ascending powers.
+    # `evaluate` takes the coefficients in ascending powers.
     return jnp.asarray(spline.c.T[:, ::-1])
 
 

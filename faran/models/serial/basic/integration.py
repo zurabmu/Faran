@@ -34,7 +34,7 @@ class NumPySerialIntegrationScheme(Protocol):
     """Integrates positions and velocities over the time steps of the horizon.
 
     Within each time step, the scheme calls the acceleration function one or more times,
-    and each call is an evaluation of the time step. The scheme decides how many
+    and each call is an evaluation of the time step. The scheme determines how many
     evaluations a time step has, and at which positions and velocities the acceleration
     function is called.
     """

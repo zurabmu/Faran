@@ -60,7 +60,7 @@ class Plot:
         Attributes:
             name: The heading shown above the plots of the group.
             plots: The plots of the group. Each `Plot` is rendered in a separate
-                chart, and the plots of a `Plot.Chart` share one chart.
+                chart, and the plots of a `Plot.Chart` are drawn in one chart.
         """
 
         name: str

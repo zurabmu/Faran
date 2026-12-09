@@ -14,7 +14,7 @@ class LiveFrames(Protocol):
         ...
 
     def close(self) -> None:
-        """Tells the viewer that no more frames follow."""
+        """Sends the viewer the message that no more frames follow."""
         ...
 
 
