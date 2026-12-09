@@ -12,7 +12,7 @@ definition: true
 
 # Composable Trajectory Planning for Python
 
-Build trajectory planners from modular components. Set up a working planner with one factory call, then replace the components that your problem needs.
+Build trajectory planners from modular components. Set up a working pipeline in minutes, then customize as needed.
 
 [Get Started](guide/getting-started.md){ .faran-button .faran-button--primary }
 [Examples](guide/examples/index.md){ .faran-button }
@@ -28,7 +28,7 @@ Build trajectory planners from modular components. Set up a working planner with
 
 ### Composable
 
-Replace a cost function, sampler or dynamics model without changing the rest of the planner. Any two components can be combined whenever the combination makes sense.
+Swap a cost function, sampler, or dynamics model without touching the rest of your pipeline. If two components can logically work together, they will.
 
 ```python
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
@@ -44,7 +44,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 
 ### Comprehensive
 
-Faran includes every part of a working planner: dynamics models, samplers, state estimation with Kalman filters, cost functions, obstacle tracking, risk metrics and motion prediction.
+Includes everything for a working planner: dynamics models, samplers, state estimation (KF/EKF/UKF), cost functions, obstacle tracking, risk metrics, and motion prediction.
 
 ```python { .faran-imports-shown }
 from faran.numpy import (
@@ -60,7 +60,7 @@ from faran.numpy import (
 
 ### Backend-Agnostic
 
-Set up your planner with NumPy, then switch to JAX by changing one import line.
+Set up your planner with NumPy, then switch to JAX by changing one import line. Same API, no code changes. The shared interface makes it possible to add new backends in the future.
 
 ```diff
 -from faran.numpy import mppi, model, sampler, path, types, extract
@@ -69,7 +69,7 @@ Set up your planner with NumPy, then switch to JAX by changing one import line.
 
 ### Tested
 
-An extensive test suite covers every backend. The whole code is statically type checked, and `jaxtyping` with `beartype` checks the shapes of arrays at runtime. A planner that is configured wrongly fails early, with an error message that says what is wrong.
+Extensive test suite for every backend. Full static type checking + runtime shape checking with `jaxtyping` + `beartype`. Misconfigured pipelines fail fast with clear messages.
 
 ```python
 type StateBatchArray = Float[Array, "T UnicycleD_x M"]
@@ -80,7 +80,7 @@ type ControlInputBatchArray = Float[Array, "T UnicycleD_u M"]
 
 ## Quick Start
 
-The code sets up an [MPCC](guide/concepts/mpcc.md) planner that tracks a reference path with a [kinematic bicycle model](api/model/bicycle.md):
+An [MPCC](guide/concepts/mpcc.md) planner tracking a reference path with a [kinematic bicycle model](api/model/bicycle.md):
 
 ```python { .faran-imports-shown }
 from faran.numpy import mppi, model, sampler, path, types, extract
@@ -109,6 +109,8 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 )
 ```
 
+To use JAX, change `from faran.numpy` to `from faran.jax`. Everything else can stay the same.
+
 [Full walkthrough](guide/getting-started.md){ .md-button }
 
 ## Explore the Docs
@@ -116,12 +118,12 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 /// docs-map
 
 - [Getting Started](guide/getting-started.md): Install Faran, build your first planner, and run a simulation loop.
-- [User Guide](guide/concepts/index.md): Read the math of the algorithms and learn how the components work together.
-- [Examples](guide/examples/index.md): Complete scenarios with interactive visualizations of path following, boundaries and obstacle avoidance.
+- [User Guide](guide/concepts/index.md): See the math behind the algorithms and understand how the components work together.
+- [Examples](guide/examples/index.md): End-to-end scenarios with interactive visualizations of path following, boundaries and obstacle avoidance.
 - [API Reference](api/index.md): Detailed usage instructions for every component.
-- [Gotchas & FAQ](guide/concepts/gotchas.md): Known limitations, common mistakes and workarounds.
+- [Gotchas & FAQ](guide/concepts/gotchas.md): Known limitations, common pitfalls, and workarounds.
 
-Point at a section, and Faran's MPPI planner finds a path to the section. The planner runs in your browser with Pyodide.
+Point at a section, and Faran's MPPI planner, running in your browser with Pyodide, finds a path to it.
 
 ///
 
@@ -129,14 +131,14 @@ Point at a section, and Faran's MPPI planner finds a path to the section. The pl
 
 /// columns
 
-Faran is designed so that you can focus on your research rather than on performance optimizations. All current and future backends have the same API, so you can prototype with any backend and switch to a faster backend later. [Backend Architecture](guide/backends.md) has the details. These backends are available:
+Faran is designed to let you focus on your research and worry less about performance optimizations. All current and future backends are guaranteed to have the same API, so you can prototype with any backend now and switch to a faster one later (see [Backend Architecture](guide/backends.md) for details). Currently the following backends are available:
 
 | Backend   | Import                        | Best for                                                |
 |-----------|-------------------------------|---------------------------------------------------------|
 | **NumPy** | `from faran.numpy import ...` | Prototyping, debugging, parameter sweeps                |
 | **JAX**   | `from faran.jax import ...`   | Performance, GPU acceleration, large-scale computations |
 
-Components that you implement yourself may work with only one backend.
+Of course, if you implement your own custom components, they might be tied to a specific backend, so there's unfortunately no magic there.
 
 ---
 
@@ -186,13 +188,13 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 
 ////
 
-Only the highlighted import line differs. The rest of the code is the same for every backend.
+Only the highlighted import line changes. The planner, its components and their arguments stay the same.
 
 ///
 
 !!! info "Under Active Development"
 
-    Some features are still missing, [some gotchas](guide/concepts/gotchas.md) are known, and parts of the API may change. The [feature overview](guide/features.md) shows the available and the planned features.
+    Faran is being actively developed. That means some features may be missing, there are [some gotchas](guide/concepts/gotchas.md), and some of the API might change. See the [feature overview](guide/features.md) for what's available and what's coming.
 
 <div class="acknowledgements" markdown>
 
