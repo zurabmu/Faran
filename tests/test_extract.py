@@ -1,6 +1,8 @@
 from typing import Callable, Protocol, Sequence
 
 from faran import (
+    ObstaclePositionExtractor,
+    AugmentedState,
     ObstacleStates,
     ObstacleStatesForTimeStep,
     PathParameters,
@@ -13,8 +15,6 @@ from faran import (
 from faran.types import (
     Array,
     AugmentedStateBatch,
-    AugmentedState,
-    ObstaclePositionExtractor,
     ObstaclePositions,
     ObstaclePositionsForTimeStep,
     SampledObstacleHeadingExtractor,
@@ -31,8 +31,6 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from tests.dsl import mppi as data, backends, probe
-
-
 from needy import needs
 
 with needs.modules(probe.jax):

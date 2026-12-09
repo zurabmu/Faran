@@ -164,7 +164,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
             frames hold forecasts.
         forecast_position_covariances: Extracts the covariances of the positions of
             a forecast, such as `extract.planar.obstacle_position_covariances()`.
-            Without it, no uncertainty ellipses are rendered.
+            Uncertainty ellipses are rendered only when this extractor is given.
         wheelbase: The length of the boxes rendered for the ego and obstacles, in
             meters. Required when either is rendered as a box.
         vehicle_width: The width of the boxes rendered for the ego and obstacles, in
@@ -545,7 +545,7 @@ class MpccVisualizer:
 
         assert description.forecast_positions is not None, (
             "The frame holds a forecast, but the description has no "
-            "`forecast_positions` to extract its positions with."
+            "`forecast_positions` to extract the positions of the forecast."
         )
         positions = np.asarray(description.forecast_positions(forecast))
         covariances = description.forecast_position_covariances(forecast)
