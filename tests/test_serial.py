@@ -86,6 +86,37 @@ class test_that_joint_order_is_retained_in_control_inputs:
         assert np.allclose(inputs.efforts(), expected_efforts)
 
 
+class test_that_constant_wrench_sequence_has_the_given_wrench_at_every_time_step:
+    @staticmethod
+    def cases(serial_types) -> Sequence[tuple]:
+        return [
+            (
+                sequence := serial_types.wrench_sequence.constant(
+                    horizon=3, force_x=2.0, force_y=-3.0, moment=0.5
+                ),
+                expected_force_x := np.array([2.0, 2.0, 2.0]),
+                expected_force_y := np.array([-3.0, -3.0, -3.0]),
+                expected_moment := np.array([0.5, 0.5, 0.5]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["sequence", "expected_force_x", "expected_force_y", "expected_moment"],
+        numpy=cases(serial_types=types.numpy.serial),
+        jax=lambda cases=cases: cases(serial_types=types.jax.serial),
+    )
+    def test(
+        self,
+        sequence: WrenchSequence,
+        expected_force_x: Array,
+        expected_force_y: Array,
+        expected_moment: Array,
+    ) -> None:
+        assert np.array_equal(sequence.force_x(), expected_force_x)
+        assert np.array_equal(sequence.force_y(), expected_force_y)
+        assert np.array_equal(sequence.moment(), expected_moment)
+
+
 class test_that_revolute_joint_turns_link_about_its_origin:
     @staticmethod
     def cases(serial_types, serial) -> Sequence[tuple]:
@@ -796,10 +827,11 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
                         create_serial.provider.external_tip_wrench(
-                            serial_types.wrench_sequence.create(
-                                force_x=np.full(horizon := 50, force_x := 2.0),
-                                force_y=np.full(horizon, force_y := -3.0),
-                                moment=np.zeros(horizon),
+                            serial_types.wrench_sequence.constant(
+                                horizon=(horizon := 50),
+                                force_x=(force_x := 2.0),
+                                force_y=(force_y := -3.0),
+                                moment=0.0,
                             )
                         ),
                         # Relative to the last link's frame
@@ -1653,11 +1685,7 @@ class test_that_split_chain_reproduces_full_chain:
                 ),
                 tip_wrenches := [
                     create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.create(
-                            force_x=np.zeros(50),
-                            force_y=np.zeros(50),
-                            moment=np.zeros(50),
-                        )
+                        serial_types.wrench_sequence.constant(horizon=50)
                     )
                     for _ in split_joints
                 ],
@@ -1775,9 +1803,7 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                 create_serial.split.at(
                     joint=joint,
                     tip_wrench=create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.create(
-                            force_x=np.zeros(1), force_y=np.zeros(1), moment=np.zeros(1)
-                        )
+                        serial_types.wrench_sequence.constant(horizon=1)
                     ),
                     mount_motion=create_serial.provider.external_motion(
                         serial_types.motion.at_rest(horizon=1)
@@ -1895,16 +1921,10 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
         return [
             (
                 external := create_serial.provider.external_tip_wrench(
-                    serial_types.wrench_sequence.create(
-                        force_x=np.zeros(horizon := 10),
-                        force_y=np.zeros(horizon),
-                        moment=np.zeros(horizon),
-                    )
+                    serial_types.wrench_sequence.constant(horizon=(horizon := 10))
                 ),
-                replacement := serial_types.wrench_sequence.create(
-                    force_x=np.full(horizon, 5.0),
-                    force_y=np.full(horizon, -40.0),
-                    moment=np.full(horizon, 2.0),
+                replacement := serial_types.wrench_sequence.constant(
+                    horizon=horizon, force_x=5.0, force_y=-40.0, moment=2.0
                 ),
                 planner_with_external := serial.planner(
                     serial.lower_body(
