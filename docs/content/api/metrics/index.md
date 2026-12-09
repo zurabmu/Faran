@@ -8,7 +8,7 @@ A metric evaluates a simulation from the data that [collectors](../collectors/in
 
 ## Available Metrics
 
-The [Available Metrics](available.md) page describes the parameters of each metric and the fields of each result.
+The [Metric & Result Classes](available.md) page describes the parameters of each metric and the fields of each result.
 
 | Metric | Factory | Result | Description |
 |--------|---------|--------|-------------|
