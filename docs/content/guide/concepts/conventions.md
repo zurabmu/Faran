@@ -4,7 +4,7 @@ status: draft
 
 # Conventions
 
-This page lists the dimension symbols and array shapes that the API uses.
+This page shows the dimension symbols and array shapes that the API uses.
 
 ## Index Dimensions
 

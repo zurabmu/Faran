@@ -53,4 +53,4 @@ states = registry.data(access.states.require())
 controls = registry.data(access.controls)
 ```
 
-An accessor returns `None` when the data was not collected. Call `.require()` on the accessor to raise an error instead. The [`access`](registry.md#faran.collectors.access) namespace lists every accessor and the data that the accessor returns.
+An accessor returns `None` when the data was not collected. Call `.require()` on the accessor to raise an error instead. The [`access`](registry.md#faran.collectors.access) namespace has an accessor for each kind of collected data, and the API reference of `access` describes the data that each accessor returns.

@@ -72,7 +72,7 @@ distance_extractor = distance.sat(
 
 ## Collision Cost
 
-The collision cost penalizes rollouts in which the signed distance falls below a threshold, as [Safety Costs](../costs/safety.md) describes. The metrics for uncertain obstacle positions are listed in [Risk Metrics](../costs/risk.md).
+The collision cost penalizes rollouts in which the signed distance falls below a threshold, as [Safety Costs](../costs/safety.md) describes. The metrics for uncertain obstacle positions are described in [Risk Metrics](../costs/risk.md).
 
 ```python
 from faran.numpy import costs, obstacles

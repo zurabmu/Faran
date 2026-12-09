@@ -192,7 +192,7 @@ Only the highlighted import line differs. The rest of the code is the same for b
 
 !!! info "Under Active Development"
 
-    Some features are still missing, [some gotchas](guide/concepts/gotchas.md) are known, and parts of the API may change. The [feature overview](guide/features.md) lists the available and the planned features.
+    Some features are still missing, [some gotchas](guide/concepts/gotchas.md) are known, and parts of the API may change. The [feature overview](guide/features.md) shows the available and the planned features.
 
 <div class="acknowledgements" markdown>
 

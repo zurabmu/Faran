@@ -4,7 +4,7 @@ status: draft
 
 # API Reference
 
-Each module page documents the factory functions, protocols and types of one part of Faran.
+Each module page describes the factory functions, protocols and types of one part of Faran.
 
 ## Modules
 
@@ -44,4 +44,4 @@ Both namespaces offer the same API. See [Backends](../guide/backends.md).
 | Zero | On boundary |
 | Negative | Violation |
 
-The [Conventions](../guide/concepts/conventions.md) page lists the dimension symbols and array shapes of the API.
+The [Conventions](../guide/concepts/conventions.md) page shows the dimension symbols and array shapes of the API.

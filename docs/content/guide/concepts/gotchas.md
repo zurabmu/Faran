@@ -4,7 +4,7 @@ status: draft
 
 # Gotchas
 
-This page lists known limitations and behaviors that are easy to miss. If you find a problem that is not listed here, please [open an issue](https://gitlab.com/risk-metrics/faran/-/issues).
+This page describes known limitations and behaviors that are easy to miss. If you find a problem that is not described here, please [open an issue](https://gitlab.com/risk-metrics/faran/-/issues).
 
 ## JAX Is Not Installed by Default
 

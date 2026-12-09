@@ -55,7 +55,7 @@ collision = costs.safety.collision(
 
 ## Boundary Cost
 
-The boundary cost applies the hinge loss of equation [](#equation-collision) to the signed distance from the corridor boundary, with the threshold $d_0$ and the weight $k_{\text{boundary}}$. [Boundary](../boundary/index.md) lists the available boundary types.
+The boundary cost applies the hinge loss of equation [](#equation-collision) to the signed distance from the corridor boundary, with the threshold $d_0$ and the weight $k_{\text{boundary}}$. [Boundary](../boundary/index.md) describes the available boundary types.
 
 /// backends
 

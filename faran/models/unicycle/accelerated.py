@@ -93,8 +93,7 @@ type KalmanFilter = JaxExtendedKalmanFilter | JaxUnscentedKalmanFilter
 class JaxUnicycleState(UnicycleState, JaxState):
     """The state of a kinematic unicycle.
 
-    The array of the state consists of the x position, the y position and the heading, in the
-    order listed.
+    The array of the state consists of, in order, the x position, the y position and the heading.
     """
 
     _array: StateArray
@@ -299,8 +298,7 @@ class JaxUnicycleControlInputSequence(
 ):
     """A sequence of control inputs of a kinematic unicycle.
 
-    Each control input consists of the linear velocity and the angular velocity, in the order
-    listed.
+    Each control input consists of, in order, the linear velocity and the angular velocity.
     """
 
     _array: ControlInputSequenceArray

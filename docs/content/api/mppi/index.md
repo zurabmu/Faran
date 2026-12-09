@@ -52,7 +52,7 @@ Three factory functions provide increasing levels of abstraction.
 
 ### `mppi.base`
 
-`mppi.base` creates a planner from a [model](../model/index.md), a [cost function](../costs/index.md) and a [sampler](../sampler/index.md). [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create) documents the parameters.
+`mppi.base` creates a planner from a [model](../model/index.md), a [cost function](../costs/index.md) and a [sampler](../sampler/index.md). For the parameters, see [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create).
 
 ```python
 from faran.numpy import mppi, model, sampler, costs, types
@@ -72,7 +72,7 @@ planner = mppi.base(
 
 ### `mppi.augmented`
 
-`mppi.augmented` creates a planner whose state joins the states of a physical and a virtual model. The virtual model extends the state, for example with the path parameter of [MPCC](../../guide/concepts/mpcc.md). The parameters are listed under [`NumPyAugmentedMppi.create`](planner.md#faran.states.augmented.mppi.basic.NumPyAugmentedMppi.create).
+`mppi.augmented` creates a planner whose state joins the states of a physical and a virtual model. The virtual model extends the state, for example with the path parameter of [MPCC](../../guide/concepts/mpcc.md). For the parameters, see [`NumPyAugmentedMppi.create`](planner.md#faran.states.augmented.mppi.basic.NumPyAugmentedMppi.create).
 
 ```python
 from faran.numpy import mppi, model, sampler, costs, types

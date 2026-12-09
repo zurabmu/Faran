@@ -447,7 +447,7 @@ $$
 
 ///
 
-The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#momentum) metrics report the energy and the momentum over a simulation.
+The [energy](../metrics/available.md#faran.metrics.energy.EnergyMetric) and [momentum](../metrics/available.md#faran.metrics.momentum.MomentumMetric) metrics report the energy and the momentum over a simulation.
 
 For the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-cost), `extract.serial.frame` creates an extractor of the pose and the velocity of a point on a link.
 

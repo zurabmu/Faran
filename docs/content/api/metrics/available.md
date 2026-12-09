@@ -4,7 +4,7 @@ status: draft
 
 # Metric & Result Classes
 
-This page documents each metric and the result of each metric. [Metrics](index.md) shows how to set up the metrics and read the results.
+This page describes each metric and the result of each metric. [Metrics](index.md) shows how to set up the metrics and read the results.
 
 ## Collision
 

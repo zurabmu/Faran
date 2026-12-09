@@ -50,6 +50,6 @@ The weights of the three [tracking costs](../../api/costs/tracking.md) set how c
 
 ## API Reference
 
-The [MPPI API reference](../../api/mppi/index.md) documents the signature and the options of the `mppi.mpcc` factory.
+The [MPPI API reference](../../api/mppi/index.md) describes the signature and the options of the `mppi.mpcc` factory.
 
 \bibliography

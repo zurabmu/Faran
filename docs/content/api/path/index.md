@@ -15,7 +15,7 @@ A reference path is parameterized by the arc length $\phi \in [0, L]$, where $L$
 
 ## Properties
 
-The [Path Protocol](#path-protocol) lists the properties of every path.
+The [Path Protocol](#path-protocol) section describes the properties of every path.
 
 ## Querying
 

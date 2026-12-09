@@ -56,7 +56,7 @@ class Dots:
 
 type Rendering = Lines | Dots
 """Something rendered in the x-y plane. A rendering is named `name` in the viewer and
-is listed in the legend as `label`."""
+appears in the legend as `label`."""
 
 
 @dataclass(kw_only=True, frozen=True)
