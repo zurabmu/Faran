@@ -42,6 +42,22 @@ class NumPySerialWrenchSequence(SerialWrenchSequence):
             _moment=moment,
         )
 
+    @staticmethod
+    def constant(
+        *,
+        horizon: int,
+        force_x: float = 0.0,
+        force_y: float = 0.0,
+        moment: float = 0.0,
+    ) -> "NumPySerialWrenchSequence":
+        """Creates a wrench sequence whose force in N and counterclockwise moment in N m
+        are the same at every time step."""
+        return NumPySerialWrenchSequence.create(
+            force_x=np.full(horizon, force_x),
+            force_y=np.full(horizon, force_y),
+            moment=np.full(horizon, moment),
+        )
+
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
         return self.array
 

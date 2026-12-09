@@ -85,14 +85,17 @@ class NumPySerialMotion:
         )
 
     @staticmethod
-    def at_rest(*, horizon: int) -> "NumPySerialMotion":
-        """Returns a motion that stays at the origin for the given horizon."""
+    def at_rest(
+        *, horizon: int, pose: PlanarPose = PlanarPose.origin()
+    ) -> "NumPySerialMotion":
+        """Returns the motion of a link at rest at the pose."""
         zeros = np.zeros(horizon)
 
         return NumPySerialMotion.create(
+            pose=pose,
             accelerations=NumPySerialAccelerationSequence.create(
                 x=zeros, y=zeros, angular=zeros
-            )
+            ),
         )
 
     @property
