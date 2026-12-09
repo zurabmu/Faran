@@ -36,10 +36,6 @@ def compiled[OwnerT, **P, R](
         key = id(owner)
 
         if key not in compilations_by_owner:
-            # The graph of an owner holds the static fields of every component of the
-            # owner, such as the values that a collector collected. A compilation keeps
-            # the graphs of all owners that it was called with, so each owner gets a
-            # compilation that is removed when the owner is garbage collected.
             compilations_by_owner[key] = compilation_of(method)
             weakref.finalize(owner, compilations_by_owner.pop, key)
 
