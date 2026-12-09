@@ -75,8 +75,8 @@ class NumPySerialModel(
 ):
     """Planar serial chain of links on a mount, with gravity along -y.
 
-    Each link is attached to its parent by a revolute or prismatic joint. The inputs
-    hold one effort per joint, as `NumPySerialControlInputSequence` does, and are
+    Each link is attached to the previous link by a revolute or prismatic joint. The
+    inputs hold one effort per joint, as `NumPySerialControlInputSequence` does, and are
     clipped to their limits.
     """
 
@@ -230,9 +230,8 @@ class NumPySerialModel(
         joint: int,
     ) -> NumPySerialWrenchSequence:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
-        simulated inputs. Link 0 is the mount. The moment is about the origin of link
-        k + 1 at joint position zero, which is fixed relative to link k. The wrench of
-        each time step is the integration scheme's mean over the time step."""
+        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
+        k."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -247,7 +246,9 @@ class NumPySerialModel(
             joint=joint,
         )
 
-    def split(self, *descriptions: NumPySerialSplitDescription) -> NumPySerialSplit:
+    def split(
+        self, *descriptions: NumPySerialSplitDescription
+    ) -> NumPySerialSplit["NumPySerialModel"]:
         """Splits the chain at the joints of the descriptions into subchains. Each joint
         can be split once."""
         ordered = sorted(descriptions, key=lambda description: description.joint)
@@ -439,7 +440,7 @@ def joint_wrench_sequence(
     integration_scheme: NumPySerialIntegrationScheme,
     joint: int,
 ) -> NumPySerialWrenchSequence:
-    wrench_on_child = joint_wrenches(
+    wrench_on_next_link = joint_wrenches(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
@@ -447,7 +448,7 @@ def joint_wrench_sequence(
         accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(element[:, None, None] for element in tips)),
     )[joint]
-    wrench = Wrench(*(-element for element in wrench_on_child))
+    wrench = Wrench(*(-element for element in wrench_on_next_link))
 
     return NumPySerialWrenchSequence.create(
         force_x=integration_scheme.step_mean(wrench.force_x)[:, 0],

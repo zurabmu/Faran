@@ -302,6 +302,6 @@ class SerialModel[
         self, inputs: InputSequenceT, initial_state: StateT, *, joint: int
     ) -> WrenchSequenceT:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
-        simulated inputs. Link 0 is the mount. The moment is about the origin of link
-        k + 1 at joint position zero, which is fixed relative to link k."""
+        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
+        k."""
         ...

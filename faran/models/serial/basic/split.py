@@ -1,8 +1,9 @@
-from typing import TYPE_CHECKING, NamedTuple, Sequence
+from typing import NamedTuple, Protocol, Sequence
 from dataclasses import dataclass
 
 from faran.types import SerialMotionProvider, SerialTipWrenchProvider
 from faran.models.serial.common import joint_ranges_of
+from faran.models.serial.basic.joints import NumPySerialLink
 from faran.models.serial.basic.mount import NumPySerialMotion
 from faran.models.serial.basic.states import (
     NumPySerialState,
@@ -11,9 +12,6 @@ from faran.models.serial.basic.states import (
 from faran.models.serial.basic.tip import NumPySerialWrenchSequence
 
 import numpy as np
-
-if TYPE_CHECKING:
-    from faran.models.serial.basic.model import NumPySerialModel
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -43,15 +41,22 @@ class NumPySerialSplitDescription:
         )
 
 
+class Subchain(Protocol):
+    @property
+    def links(self) -> tuple[NumPySerialLink, ...]:
+        """The links of the subchain, in order from the mount of the subchain."""
+        ...
+
+
 @dataclass(kw_only=True, frozen=True)
-class NumPySerialSplitter:
+class NumPySerialSplitter[SubchainT: Subchain]:
     """Holds the subchains of a split serial chain.
 
     Attributes:
         subchains: The subchains in order from the mount of the chain.
     """
 
-    subchains: tuple["NumPySerialModel", ...]
+    subchains: tuple[SubchainT, ...]
 
     def states(self, state: NumPySerialState) -> tuple[NumPySerialState, ...]:
         """Splits a state of the whole chain into the states of the subchains."""
@@ -88,8 +93,8 @@ class NumPySerialCombiner:
         )
 
 
-class NumPySerialSplit(NamedTuple):
+class NumPySerialSplit[SubchainT: Subchain](NamedTuple):
     """A serial chain split into subchains."""
 
-    splitter: NumPySerialSplitter
+    splitter: NumPySerialSplitter[SubchainT]
     combiner: NumPySerialCombiner

@@ -18,8 +18,7 @@ NO_LIMITS: Final = (float("-inf"), float("inf"))
 class JaxSerialJoint(Protocol):
     @property
     def origin(self) -> PlanarPose:
-        """Pose of the link relative to its parent's link frame when the joint position
-        is zero."""
+        """Pose of the joint in the frame of the previous link."""
         ...
 
     @property
@@ -67,8 +66,7 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
         """Creates a revolute joint.
 
         Args:
-            origin: Pose of the link relative to its parent's link frame when the
-                joint position is zero.
+            origin: Pose of the joint in the frame of the previous link.
             effort_limits: Lower and upper limit of the joint torque, in N m.
         """
         return JaxSerialRevoluteJoint(_origin=origin, _effort_limits=effort_limits)
@@ -126,8 +124,8 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
         """Creates a prismatic joint.
 
         Args:
-            origin: Pose of the link relative to its parent's link frame when the
-                joint position is zero. The link slides along the x axis of the origin.
+            origin: Pose of the joint in the frame of the previous link. The link slides
+                along the x axis of the origin.
             effort_limits: Lower and upper limit of the joint force, in N.
         """
         return JaxSerialPrismaticJoint(_origin=origin, _effort_limits=effort_limits)
@@ -166,7 +164,7 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialLink:
     """A rigid link of a planar serial chain and the joint that attaches the link to
-    its parent."""
+    the previous link."""
 
     joint: JaxSerialJoint
     mass: float
@@ -184,7 +182,7 @@ class JaxSerialLink:
         """Creates a link.
 
         Args:
-            joint: Attaches the link to its parent.
+            joint: Attaches the link to the previous link.
             mass: Mass of the link, in kilograms.
             center_of_mass: Position relative to the link's frame.
             inertia: Moment of inertia about the center of mass, in kg m².
