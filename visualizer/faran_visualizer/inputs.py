@@ -18,7 +18,7 @@ class Plot:
     """A time series plot shown next to the scene.
 
     Keep the plot object to refer to the plot later. Two plots are the same plot only
-    if they are the same object, and the same holds for the parts of a plot.
+    if they are the same object, and the same applies to the parts of a plot.
 
     Attributes:
         name: The title of the plot.

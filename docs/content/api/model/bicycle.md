@@ -8,7 +8,7 @@ The kinematic bicycle model[@Kong2015] describes a wheeled vehicle that is contr
 
 ## Dynamics
 
-The state $[x, y, \theta, v]$ holds the position, heading and speed of the vehicle. A control input $[a, \delta]$ sets the acceleration and the steering angle. The slip angle $\beta$ at the reference point follows from equation [](#equation-slip-angle), and equation [](#equation-bicycle-transition) shows the state transition.
+The state $[x, y, \theta, v]$ consists of the position, heading and speed of the vehicle. A control input $[a, \delta]$ sets the acceleration and the steering angle. The slip angle $\beta$ at the reference point follows from equation [](#equation-slip-angle), and equation [](#equation-bicycle-transition) shows the state transition.
 
 /// equation | equation-slip-angle
 

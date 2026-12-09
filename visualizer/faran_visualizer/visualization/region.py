@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class FittedRegion:
-    """The smallest region that holds every rendering, with a margin around the
+    """The smallest region that contains every rendering, with a margin around the
     renderings."""
 
 
@@ -24,7 +24,7 @@ type Region = FittedRegion | FixedRegion
 class region:
     @staticmethod
     def fitted() -> Region:
-        """Returns the smallest region that holds every rendering of the visualization,
+        """Returns the smallest region that contains every rendering of the visualization,
         with a margin around the renderings."""
         return FittedRegion()
 

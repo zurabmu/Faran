@@ -7,14 +7,14 @@ from faran.types import NumPyState, NumPyStateBatch, NumPyPathParameters
 class NumPyMpccState(Protocol):
     @property
     def virtual(self) -> NumPyState:
-        """Returns the virtual state, which holds the path parameter."""
+        """Returns the virtual state, which is the path parameter."""
         ...
 
 
 class NumPyMpccStateBatch(Protocol):
     @property
     def virtual(self) -> NumPyStateBatch:
-        """Returns the virtual states, which hold the path parameters."""
+        """Returns the virtual states, which are the path parameters."""
         ...
 
 

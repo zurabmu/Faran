@@ -58,7 +58,7 @@ A plain [Gaussian sampler](../api/sampler/gaussian.md) samples the control pertu
 
     The `config` parameter configures the preset components that `mppi.mpcc()` uses. Unlike a configuration class, a dict needs no extra import. The dict is a `TypedDict`, so type checkers and editors still check and complete the keys.
 
-After the planner is created, `create` also sets up two collectors and an error metric. A collector decorates a component and records the data that passes through the component. The registry at the end holds the collectors and the metric in one place, where the results can be read.
+After the planner is created, `create` also sets up two collectors and an error metric. A collector decorates a component and records the data that passes through the component. The registry at the end keeps the collectors and the metric in one place, where the results can be read.
 
 ### Simulation Loop
 

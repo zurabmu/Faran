@@ -10,14 +10,14 @@ UNICYCLE_D_U: Final = 2
 UNICYCLE_D_O: Final = 3
 
 type UnicycleD_x = D[3]
-"""The dimension of a unicycle state, which holds the x and y positions and the heading."""
+"""The dimension of a unicycle state, which consists of the x and y positions and the heading."""
 
 type UnicycleD_u = D[2]
-"""The dimension of a unicycle control input, which holds the linear and the angular
+"""The dimension of a unicycle control input, which consists of the linear and the angular
 velocity."""
 
 type UnicycleD_o = D[3]
-"""The dimension of a unicycle obstacle state, which holds the x and y positions and the
+"""The dimension of a unicycle obstacle state, which consists of the x and y positions and the
 heading."""
 
 

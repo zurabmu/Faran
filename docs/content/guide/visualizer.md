@@ -148,7 +148,7 @@ The API reference of [`MpccVisualizationDescription`](../api/visualizer/index.md
 
 ## Generic Visualization
 
-For any other simulation, describe what to show as a [`VisualizationDescription`](../api/visualizer/index.md#faran_visualizer.VisualizationDescription), with renderings from the [`render`](../api/visualizer/index.md#faran_visualizer.render) namespace. A rendering has the same name in the viewer as in the description. Plots and info rows are defined once in the description, and each frame holds the samples of one step.
+For any other simulation, describe what to show as a [`VisualizationDescription`](../api/visualizer/index.md#faran_visualizer.VisualizationDescription), with renderings from the [`render`](../api/visualizer/index.md#faran_visualizer.render) namespace. A rendering has the same name in the viewer as in the description. Plots and info rows are defined once in the description, and each frame contains the samples of one step.
 
 By default, the renderers choose the shown region so that every rendering is visible. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description, as [`region.fixed`](../api/visualizer/index.md#faran_visualizer.region) describes.
 
@@ -207,7 +207,7 @@ By default, the [`retention`](../api/visualizer/index.md#faran_visualizer.retent
 
 ## Custom Plots
 
-A [`Plot`](../api/visualizer/index.md#faran_visualizer.Plot) can have lines, bands and bounds. Each frame holds a sample for every part of the plot, with a `(lower, upper)` pair for a band. The sample of a bound may change between steps:
+A [`Plot`](../api/visualizer/index.md#faran_visualizer.Plot) can have lines, bands and bounds. Each frame contains a sample for every part of the plot, with a `(lower, upper)` pair for a band. The sample of a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot, VisualizationDescription, frames
@@ -236,7 +236,7 @@ description = VisualizationDescription(
 
 To show several plots together, use a [`Plot.Chart`](../api/visualizer/index.md#faran_visualizer.Plot.Chart) or a [`Plot.Group`](../api/visualizer/index.md#faran_visualizer.Plot.Group).
 
-`MpccVisualizationDescription.plots` chooses which of the [`MpccPlots`](../api/visualizer/index.md#faran_visualizer.MpccPlots) to show, and can add plots of your own. The frames hold the samples of the added plots:
+`MpccVisualizationDescription.plots` chooses which of the [`MpccPlots`](../api/visualizer/index.md#faran_visualizer.MpccPlots) to show, and can add plots of your own. The frames contain the samples of the added plots:
 
 ```python
 from faran_visualizer import MpccVisualizationDescription, Plot

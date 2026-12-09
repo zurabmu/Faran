@@ -10,15 +10,15 @@ BICYCLE_D_U: Final = 2
 BICYCLE_D_O: Final = 4
 
 type BicycleD_x = D[4]
-"""The dimension of a bicycle state, which holds the x and y positions, the heading and the
+"""The dimension of a bicycle state, which consists of the x and y positions, the heading and the
 speed."""
 
 type BicycleD_u = D[2]
-"""The dimension of a bicycle control input, which holds the acceleration and the steering
+"""The dimension of a bicycle control input, which consists of the acceleration and the steering
 angle."""
 
 type BicycleD_o = D[4]
-"""The dimension of a bicycle obstacle state, which holds the x and y positions, the heading
+"""The dimension of a bicycle obstacle state, which consists of the x and y positions, the heading
 and the speed."""
 
 

@@ -42,7 +42,7 @@ class PlanarPoint(NamedTuple):
         point: Float[Array, "2"] | None = None, /, *, x: float = 0.0, y: float = 0.0
     ) -> "PlanarPoint":
         """Creates a planar point from the coordinates `x` and `y`, or from an array that
-        holds the x and y coordinates."""
+        contains the x and y coordinates."""
         if point is None:
             return PlanarPoint(x=x, y=y)
 

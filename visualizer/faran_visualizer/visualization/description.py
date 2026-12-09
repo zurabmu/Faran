@@ -99,7 +99,7 @@ class VisualizationDescription:
 
     @dataclass(kw_only=True, frozen=True)
     class Frame:
-        """What a step shows. Every frame must hold renderings with the same names in
+        """What a step shows. Every frame must contain renderings with the same names in
         the same order, and a sample for each part of the plots and each info row.
 
         Attributes:

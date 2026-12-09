@@ -53,7 +53,7 @@ class SimulationVisualizer:
         visualization file named after `key`.
 
         Raises:
-            InconsistentRenderingsError: If the frames hold renderings with different
+            InconsistentRenderingsError: If the frames contain renderings with different
                 names or in a different order.
         """
         path = path_in(self.output, key=key)

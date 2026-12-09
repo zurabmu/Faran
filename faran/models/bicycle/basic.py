@@ -86,7 +86,7 @@ type KalmanFilter = NumPyExtendedKalmanFilter | NumPyUnscentedKalmanFilter
 class NumPyBicycleState(BicycleState, NumPyState):
     """The state of a kinematic bicycle.
 
-    The array of the state holds the x position, the y position, the heading and the
+    The array of the state consists of the x position, the y position, the heading and the
     speed, in the order listed.
     """
 
@@ -264,7 +264,7 @@ class NumPyBicycleControlInputSequence(
 ):
     """A sequence of control inputs of a kinematic bicycle.
 
-    Each control input holds the acceleration and the steering angle, in the order
+    Each control input consists of the acceleration and the steering angle, in the order
     listed.
     """
 

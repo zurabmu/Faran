@@ -12,7 +12,7 @@ from faran_visualizer.theme import Theme
 
 
 class InconsistentRenderingsError(ValueError):
-    """The error raised when the frames of a description hold renderings with
+    """The error raised when the frames of a description contain renderings with
     different names or in a different order."""
 
 

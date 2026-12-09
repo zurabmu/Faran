@@ -25,7 +25,7 @@ class NumPyPlanarPoseCoordinates(PlanarPoseCoordinates):
 
     @staticmethod
     def wrap(array: Float[Array, "T 3"]) -> "NumPyPlanarPoseCoordinates":
-        """Creates the coordinates from an array whose columns hold the x, y and angle
+        """Creates the coordinates from an array whose columns are the x, y and angle
         coordinates."""
         return NumPyPlanarPoseCoordinates(array)
 

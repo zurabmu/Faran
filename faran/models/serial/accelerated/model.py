@@ -107,7 +107,7 @@ class JaxSerialModel(
     """Planar serial chain of links on a mount, with gravity along -y.
 
     Each link is attached to the previous link by a revolute or prismatic joint. The
-    inputs hold one effort per joint, as `JaxSerialControlInputSequence` does, and
+    inputs have one effort per joint, as `JaxSerialControlInputSequence` does, and
     each effort is clipped to the effort limits of the joint.
     """
 

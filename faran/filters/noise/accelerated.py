@@ -125,7 +125,7 @@ class JaxClampedNoiseProvider[StateT](eqx.Module):
 
 
 class JaxAdaptiveNoiseState(NamedTuple):
-    """The state of an adaptive noise model, which holds the recent innovations of
+    """The state of an adaptive noise model, which contains the recent innovations of
     each obstacle in a circular buffer.
     """
 

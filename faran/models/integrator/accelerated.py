@@ -86,7 +86,7 @@ class JaxIntegratorObstacleStates:
 class JaxIntegratorObstacleStateSequences:
     """The predicted states and state covariances of obstacles that move at a constant velocity.
 
-    The state of an obstacle holds the position coordinates, followed by the velocity
+    The state of an obstacle consists of the position coordinates, followed by the velocity
     of each coordinate.
     """
 
@@ -466,7 +466,7 @@ class JaxFiniteDifferenceIntegratorStateEstimator(
     ]:
         """Estimates the velocities by finite differences of the last two observed positions.
 
-        The velocities are zero when the history holds only one position, and NaN for
+        The velocities are zero when the history contains only one position, and NaN for
         an obstacle with NaN in one of the last two positions.
         """
         assert history.horizon > 0, (

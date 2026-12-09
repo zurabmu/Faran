@@ -110,8 +110,8 @@ def sample_of[P: Plot.Line | Plot.Bound | Plot.Band, S](
     part: P, *, samples: Mapping[P, S], step: int
 ) -> S:
     assert part in samples, (
-        f"Expected the frame of step {step} to hold a sample for '{part.label}', "
-        f"but it holds samples only for {[it.label for it in samples]}."
+        f"Expected the frame of step {step} to contain a sample for '{part.label}', "
+        f"but the frame contains samples only for {[it.label for it in samples]}."
     )
     return samples[part]
 

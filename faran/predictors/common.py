@@ -26,7 +26,7 @@ class StaticPredictor:
         self, *, history: ObstacleStatesHistory[ObstacleStatesForTimeStep[PredictionT]]
     ) -> PredictionT:
         assert history.horizon > 0, (
-            "The history of obstacle states must hold at least one observation."
+            "The history of obstacle states must contain at least one observation."
         )
 
         return history.last().replicate(horizon=self.horizon)

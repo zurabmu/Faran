@@ -8,7 +8,7 @@ from numtypes import D
 POSE_D_O: Final = 3
 
 type PoseD_o = D[3]
-"""The dimension of an obstacle pose, which holds the x and y coordinates and the heading."""
+"""The dimension of an obstacle pose, which consists of the x and y coordinates and the heading."""
 
 
 class SampledObstacleStates(Protocol):

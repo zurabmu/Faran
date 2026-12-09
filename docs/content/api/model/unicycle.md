@@ -8,7 +8,7 @@ The unicycle model[@Oriolo2002] describes a point robot whose linear and angular
 
 ## Dynamics
 
-The state $[x, y, \theta]$ holds the position and heading of the robot. A control input $[v, \omega]$ sets the linear and the angular velocity. Equation [](#equation-unicycle-transition) shows the state transition.
+The state $[x, y, \theta]$ consists of the position and heading of the robot. A control input $[v, \omega]$ sets the linear and the angular velocity. Equation [](#equation-unicycle-transition) shows the state transition.
 
 /// equation | equation-unicycle-transition
 

@@ -102,7 +102,7 @@ class MpccPlots:
             description sets `max_contouring_error`.
         lag_error: The lag error. The plot has bounds when the description sets
             `max_lag_error`.
-        risk: The risk of the selected and median rollouts. Every frame must hold a
+        risk: The risk of the selected and median rollouts. Every frame must contain a
             control and a risk when the risk plot is shown.
     """
 
@@ -163,7 +163,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
             `extract.mpcc.path_parameters().of_state`.
         forecast_positions: Extracts the positions of a forecast, such as
             `extract.planar.obstacle_positions().of_states`. Required when the
-            frames hold forecasts.
+            frames contain forecasts.
         forecast_position_covariances: Extracts the covariances of the positions of
             a forecast, such as `extract.planar.obstacle_position_covariances()`.
             Uncertainty ellipses are rendered only when an extractor is given.
@@ -548,7 +548,7 @@ class MpccVisualizer:
             return []
 
         assert description.forecast_positions is not None, (
-            "The frame holds a forecast, but the description has no "
+            "The frame contains a forecast, but the description has no "
             "`forecast_positions` to extract the positions of the forecast."
         )
         positions = np.asarray(description.forecast_positions(forecast))

@@ -32,7 +32,7 @@ class JaxPlanarPoseCoordinates(PlanarPoseCoordinates):
 
     @staticmethod
     def wrap(array: Float[JaxArray, "T 3"]) -> "JaxPlanarPoseCoordinates":
-        """Creates the coordinates from an array whose columns hold the x, y and angle
+        """Creates the coordinates from an array whose columns are the x, y and angle
         coordinates."""
         return JaxPlanarPoseCoordinates(array)
 

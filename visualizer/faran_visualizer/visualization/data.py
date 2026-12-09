@@ -86,7 +86,7 @@ class VisualizationData:
 
         Attributes:
             step: The number of the step, counted from the start of the run.
-            samples: One sequence per chart. Each sequence holds the sample of each
+            samples: One sequence per chart. Each sequence contains the sample of each
                 line of the chart at the step, in the order of the lines of the chart.
         """
 

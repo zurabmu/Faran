@@ -85,7 +85,7 @@ type KalmanFilter = NumPyExtendedKalmanFilter | NumPyUnscentedKalmanFilter
 class NumPyUnicycleState(UnicycleState, NumPyState):
     """The state of a kinematic unicycle.
 
-    The array of the state holds the x position, the y position and the heading, in the
+    The array of the state consists of the x position, the y position and the heading, in the
     order listed.
     """
 
@@ -252,7 +252,7 @@ class NumPyUnicycleControlInputSequence(
 ):
     """A sequence of control inputs of a kinematic unicycle.
 
-    Each control input holds the linear velocity and the angular velocity, in the order
+    Each control input consists of the linear velocity and the angular velocity, in the order
     listed.
     """
 

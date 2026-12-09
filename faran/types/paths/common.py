@@ -8,7 +8,7 @@ from numtypes import D
 D_R: Final = 3
 
 type D_r = D[3]
-"""The dimension of a reference point, which holds the x and y coordinates and the heading."""
+"""The dimension of a reference point, which consists of the x and y coordinates and the heading."""
 
 
 class Positions(Protocol):

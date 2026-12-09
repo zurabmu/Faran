@@ -22,7 +22,7 @@ class Connection(Protocol):
     def open(self, *, title: str, data: bytes, browser: Browser) -> LiveFrames:
         """Opens a viewer of the encoded visualization `data`, and returns the
         `LiveFrames` that send the frames of the visualization to the viewer. `data`
-        holds no frames."""
+        contains no frames."""
         ...
 
 
