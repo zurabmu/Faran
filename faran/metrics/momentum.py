@@ -19,12 +19,12 @@ class MomentumMetricResult:
     """Linear momentum of the simulated system at each collected time step, in kg m/s.
 
     Attributes:
-        horizontal: Momentum along x at each time step.
-        vertical: Momentum along y at each time step.
+        x: Momentum along x at each time step.
+        y: Momentum along y at each time step.
     """
 
-    horizontal: Float[Array, " T"]
-    vertical: Float[Array, " T"]
+    x: Float[Array, " T"]
+    y: Float[Array, " T"]
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -48,8 +48,8 @@ class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
         momentum = self.model.momentum(states.batched())
 
         return MomentumMetricResult(
-            horizontal=momentum.horizontal()[:, 0],
-            vertical=momentum.vertical()[:, 0],
+            x=momentum.x()[:, 0],
+            y=momentum.y()[:, 0],
         )
 
     @property

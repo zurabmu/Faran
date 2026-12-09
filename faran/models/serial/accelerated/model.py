@@ -4,11 +4,24 @@ from dataclasses import dataclass, replace
 
 from faran.types import (
     JaxControlInputBatch,
+    JaxPlanarPoseCoordinates,
     SerialModel,
+    SerialPointQuantity,
+    SerialChainQuantity,
+    PlanarPose,
+    PlanarVelocity,
+    PlanarMomentum,
+    Energy,
     PlanarPoint,
 )
 from faran.states import JaxSimpleControlInputBatch
 from faran.models.serial.common import (
+    PointQuantity,
+    ChainQuantity,
+    pose_from,
+    velocity_from,
+    energy_from,
+    momentum_from,
     joint_ranges_split_at,
 )
 from faran.models.serial.accelerated.chain import (
@@ -17,7 +30,12 @@ from faran.models.serial.accelerated.chain import (
     clipped,
 )
 from faran.models.serial.accelerated.dynamics import accelerations_of, joint_wrenches
-from faran.models.serial.accelerated.energy import JaxSerialEnergy, energy_of
+from faran.models.serial.accelerated.energy import (
+    JaxEnergyBatch,
+    JaxEnergySequence,
+    energy_of,
+    energy_sequence_from,
+)
 from faran.models.serial.accelerated.frames import (
     Frame,
     MountFrames,
@@ -29,7 +47,12 @@ from faran.models.serial.accelerated.integration import (
 )
 from faran.models.serial.accelerated.joints import JaxSerialLink
 from faran.models.serial.accelerated.kinematics import mount_and_link_frames
-from faran.models.serial.accelerated.momentum import JaxSerialMomentum, momentum_of
+from faran.models.serial.accelerated.momentum import (
+    JaxPlanarMomentumBatch,
+    JaxPlanarMomentumSequence,
+    momentum_of,
+    momentum_sequence_from,
+)
 from faran.models.serial.accelerated.mount import (
     JaxSerialMotion,
     JaxSerialMovingMount,
@@ -40,10 +63,15 @@ from faran.models.serial.accelerated.split import (
     JaxSerialSplitter,
     JaxSerialCombiner,
 )
-from faran.models.serial.accelerated.pose import JaxSerialPoses, poses_of
+from faran.models.serial.accelerated.pose import (
+    JaxSerialPoses,
+    poses_of,
+    pose_sequence_from,
+)
 from faran.models.serial.accelerated.velocity import (
     JaxSerialVelocities,
     velocities_of,
+    velocity_sequence_from,
 )
 from faran.models.serial.accelerated.spatial import Wrench
 from faran.models.serial.accelerated.states import (
@@ -139,16 +167,33 @@ class JaxSerialModel(
     ) -> JaxSerialStateSequence:
         return self.simulate(JaxSimpleControlInputBatch.of(inputs), state).rollout(0)
 
+    @property
     def pose(
+        self,
+    ) -> SerialPointQuantity[
+        JaxSerialState,
+        JaxSerialStateSequence,
+        JaxSerialStateBatch,
+        PlanarPose,
+        JaxPlanarPoseCoordinates,
+        JaxSerialPoses,
+    ]:
+        """The pose of a point on a link, in the world frame."""
+        return PointQuantity(
+            measure=self._pose,
+            of_states=JaxSerialStateSequence.of_states,
+            batched=JaxSerialStateSequence.batched,
+            sequence_from=pose_sequence_from,
+            value_from=pose_from,
+        )
+
+    def _pose(
         self,
         states: JaxSerialStateBatch,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
+        point: PlanarPoint,
     ) -> JaxSerialPoses:
-        """Returns the pose of a point on a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount. The point is given in the
-        frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -160,16 +205,33 @@ class JaxSerialModel(
             point=point,
         )
 
+    @property
     def velocity(
+        self,
+    ) -> SerialPointQuantity[
+        JaxSerialState,
+        JaxSerialStateSequence,
+        JaxSerialStateBatch,
+        PlanarVelocity,
+        JaxPlanarPoseCoordinates,
+        JaxSerialVelocities,
+    ]:
+        """The velocity of a point on a link, in the world frame."""
+        return PointQuantity(
+            measure=self._velocity,
+            of_states=JaxSerialStateSequence.of_states,
+            batched=JaxSerialStateSequence.batched,
+            sequence_from=velocity_sequence_from,
+            value_from=velocity_from,
+        )
+
+    def _velocity(
         self,
         states: JaxSerialStateBatch,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
+        point: PlanarPoint,
     ) -> JaxSerialVelocities:
-        """Returns the velocity of a point on a link after each time step, in the world
-        frame. Link 0 is the mount and link k is the k-th link from the mount. The
-        point is given in the frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -182,9 +244,27 @@ class JaxSerialModel(
             point=point,
         )
 
-    def energy(self, states: JaxSerialStateBatch) -> JaxSerialEnergy:
-        """Returns the energy of the chain after each time step, including the motion
-        of a moving mount."""
+    @property
+    def energy(
+        self,
+    ) -> SerialChainQuantity[
+        JaxSerialState,
+        JaxSerialStateSequence,
+        JaxSerialStateBatch,
+        Energy,
+        JaxEnergySequence,
+        JaxEnergyBatch,
+    ]:
+        """The kinetic and potential energy of the chain."""
+        return ChainQuantity(
+            measure=self._energy,
+            of_states=JaxSerialStateSequence.of_states,
+            batched=JaxSerialStateSequence.batched,
+            sequence_from=energy_sequence_from,
+            value_from=energy_from,
+        )
+
+    def _energy(self, states: JaxSerialStateBatch) -> JaxEnergyBatch:
         self._assert_matches(states)
 
         return energy_of(
@@ -194,9 +274,27 @@ class JaxSerialModel(
             chain=self._chain,
         )
 
-    def momentum(self, states: JaxSerialStateBatch) -> JaxSerialMomentum:
-        """Returns the linear momentum of the chain after each time step, including the
-        motion of a moving mount."""
+    @property
+    def momentum(
+        self,
+    ) -> SerialChainQuantity[
+        JaxSerialState,
+        JaxSerialStateSequence,
+        JaxSerialStateBatch,
+        PlanarMomentum,
+        JaxPlanarMomentumSequence,
+        JaxPlanarMomentumBatch,
+    ]:
+        """The linear momentum of the chain."""
+        return ChainQuantity(
+            measure=self._momentum,
+            of_states=JaxSerialStateSequence.of_states,
+            batched=JaxSerialStateSequence.batched,
+            sequence_from=momentum_sequence_from,
+            value_from=momentum_from,
+        )
+
+    def _momentum(self, states: JaxSerialStateBatch) -> JaxPlanarMomentumBatch:
         self._assert_matches(states)
 
         return momentum_of(

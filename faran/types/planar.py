@@ -70,3 +70,10 @@ class PlanarVelocity(NamedTuple):
     def zero() -> "PlanarVelocity":
         """Returns the velocity of a body at rest."""
         return PlanarVelocity.of()
+
+
+class PlanarMomentum(NamedTuple):
+    """A planar linear momentum, in kg m/s."""
+
+    x: float
+    y: float

@@ -9,6 +9,7 @@ from .planar import (
     PlanarPose as PlanarPose,
     PlanarPoint as PlanarPoint,
     PlanarVelocity as PlanarVelocity,
+    PlanarMomentum as PlanarMomentum,
 )
 from .pytrees import (
     pytree as pytree,
@@ -118,8 +119,13 @@ from .models import (
     SerialExternalMotion as SerialExternalMotion,
     SerialPoses as SerialPoses,
     SerialVelocities as SerialVelocities,
-    SerialEnergy as SerialEnergy,
-    SerialMomentum as SerialMomentum,
+    EnergyBatch as EnergyBatch,
+    PlanarMomentumBatch as PlanarMomentumBatch,
+    EnergySequence as EnergySequence,
+    PlanarMomentumSequence as PlanarMomentumSequence,
+    Energy as Energy,
+    SerialPointQuantity as SerialPointQuantity,
+    SerialChainQuantity as SerialChainQuantity,
     EnergyModel as EnergyModel,
     MomentumModel as MomentumModel,
     SerialModel as SerialModel,

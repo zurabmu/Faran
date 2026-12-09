@@ -38,10 +38,12 @@ from .velocity import (
     JaxSerialVelocities as JaxSerialVelocities,
 )
 from .energy import (
-    JaxSerialEnergy as JaxSerialEnergy,
+    JaxEnergyBatch as JaxEnergyBatch,
+    JaxEnergySequence as JaxEnergySequence,
 )
 from .momentum import (
-    JaxSerialMomentum as JaxSerialMomentum,
+    JaxPlanarMomentumBatch as JaxPlanarMomentumBatch,
+    JaxPlanarMomentumSequence as JaxPlanarMomentumSequence,
 )
 from .model import (
     JaxSerialModel as JaxSerialModel,
