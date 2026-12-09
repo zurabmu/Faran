@@ -1,13 +1,10 @@
 from typing import Any, Callable, Concatenate
 from dataclasses import dataclass, fields, is_dataclass
 
-import weakref
-
 from faran.types import Receiver, pytree, recording
+from faran.mppi.lifetime import cached_per_object, jit_with_local_static_argument
 
 from flax import nnx
-
-import jax
 
 _components: set[type] = set()
 
@@ -30,16 +27,13 @@ def compiled[OwnerT, **P, R](
     it references keep their values from one call to the next, and values recorded during the
     call are delivered to their receivers after it.
     """
-    compilations_by_owner: dict[int, Callable[Concatenate[OwnerT, P], R]] = {}
+
+    @cached_per_object
+    def compilation_for(owner: OwnerT) -> Callable[Concatenate[OwnerT, P], R]:
+        return compilation_of(method)
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
-        key = id(owner)
-
-        if key not in compilations_by_owner:
-            compilations_by_owner[key] = compilation_of(method)
-            weakref.finalize(owner, compilations_by_owner.pop, key)
-
-        return compilations_by_owner[key](owner, *args, **kwargs)
+        return compilation_for(owner)(owner, *args, **kwargs)
 
     return call
 
@@ -47,41 +41,30 @@ def compiled[OwnerT, **P, R](
 def compilation_of[OwnerT, **P, R](
     method: Callable[Concatenate[OwnerT, P], R],
 ) -> Callable[Concatenate[OwnerT, P], R]:
-    graphs: list[nnx.graph.GraphDef[OwnerT]] = []
-    receivers_by_number: dict[int, list[Receiver[Any]]] = {}
+    receivers_by_graph: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
 
-    # JAX keeps static arguments in global caches, and a graph holds the values that
-    # the collectors of the owner collected. `run` therefore takes the number of a
-    # graph, so that the values are released when the owner is garbage collected.
-    @jax.jit(static_argnums=0)
+    @jit_with_local_static_argument
     def run(
-        number: int,
+        graph: nnx.graph.GraphDef[OwnerT],
         state: nnx.State,
         *args: P.args,
         **kwargs: P.kwargs,
     ) -> tuple[R, tuple[Any, ...], nnx.State]:
-        owner = nnx.merge(graphs[number], state)
+        owner = nnx.merge(graph, state)
 
         with recording() as records:
             result = method(owner, *args, **kwargs)
 
-        receivers_by_number[number] = records.receivers
+        receivers_by_graph[graph] = records.receivers
         return result, tuple(records.values), nnx.state(owner, nnx.Variable)
-
-    def store(graph: nnx.graph.GraphDef[OwnerT]) -> int:
-        if graph not in graphs:
-            graphs.append(graph)
-
-        return graphs.index(graph)
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
         register(owner)
         graph, state = nnx.split(owner)
-        number = store(graph)
-        result, values, variables = run(number, state, *args, **kwargs)
+        result, values, variables = run(graph, state, *args, **kwargs)
         nnx.update(owner, variables)
 
-        for receiver, value in zip(receivers_by_number[number], values, strict=True):
+        for receiver, value in zip(receivers_by_graph[graph], values, strict=True):
             receiver.receive(value)
 
         return result
