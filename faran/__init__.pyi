@@ -60,7 +60,6 @@ from .types import (
     Mppi as Mppi,
     Path as Path,
     PathParameters as PathParameters,
-    PathParameterSequence as PathParameterSequence,
     ReferencePoints as ReferencePoints,
     Positions as Positions,
     LateralPositions as LateralPositions,

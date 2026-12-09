@@ -145,15 +145,14 @@ def extract_simulation_results(current_state, registry, error_metric):
     errors = registry.get(error_metric)
     state_sequence = registry.data(access.states.require())
     states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
-    path_parameters = extract.mpcc.path_parameters().of_sequence(state_sequence)
 
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
         time_step_size=TIME_STEP,
+        path_parameter=extract.mpcc.path_parameters().of_state,
         frames=frames.of(
             MpccVisualizationDescription.Frame(
                 state=state,
-                path_parameter=path_parameters.step(step),
                 traveled=states[: step + 1],
                 contouring_error=float(errors.contouring[step]),
                 lag_error=float(errors.lag[step]),

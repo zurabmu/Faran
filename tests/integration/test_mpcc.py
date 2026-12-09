@@ -1,4 +1,4 @@
-from typing import Protocol, Sequence
+from typing import Callable, Protocol, Sequence
 
 from faran import (
     AugmentedState,
@@ -20,16 +20,16 @@ from faran import (
     access,
     risk,
 )
+from faran.types import ObstaclePositions
 from faran_visualizer import (
     MpccVisualizationDescription,
-    ObstacleForecast,
+    PositionCovariances,
     visualizer,
     configure as configure_visualizer,
 )
 
 from tests.utilities import (
     MpccStates,
-    MpccPathParameterExtractor,
     VisualizationData,
     mpcc_frames,
     mpcc_plots,
@@ -51,6 +51,7 @@ class MpccBicyclePlannerConfiguration[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesForTimeStepT: ObstacleStates,
+    ForecastT,
 ](Protocol):
     @property
     def reference(self) -> Path:
@@ -126,8 +127,22 @@ class MpccBicyclePlannerConfiguration[
         ...
 
     @property
-    def path_parameter_extractor(self) -> MpccPathParameterExtractor[MpccStates]:
-        """Returns the extractor of the path parameters of the collected states."""
+    def path_parameter_extractor(self) -> Callable[[StateT], float]:
+        """Returns the extractor of the path parameter of a state."""
+        ...
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ForecastT], ObstaclePositions]:
+        """Returns the extractor of the positions of an obstacle forecast."""
+        ...
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ForecastT], PositionCovariances | None]:
+        """Returns the extractor of the position covariances of an obstacle forecast."""
         ...
 
 
@@ -137,6 +152,7 @@ class MpccUnicyclePlannerConfiguration[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesForTimeStepT: ObstacleStates,
+    ForecastT,
 ](Protocol):
     @property
     def reference(self) -> Path:
@@ -212,8 +228,22 @@ class MpccUnicyclePlannerConfiguration[
         ...
 
     @property
-    def path_parameter_extractor(self) -> MpccPathParameterExtractor[MpccStates]:
-        """Returns the extractor of the path parameters of the collected states."""
+    def path_parameter_extractor(self) -> Callable[[StateT], float]:
+        """Returns the extractor of the path parameter of a state."""
+        ...
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ForecastT], ObstaclePositions]:
+        """Returns the extractor of the positions of an obstacle forecast."""
+        ...
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ForecastT], PositionCovariances | None]:
+        """Returns the extractor of the position covariances of an obstacle forecast."""
         ...
 
 
@@ -253,10 +283,11 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -286,7 +317,6 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
-    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
 
@@ -295,13 +325,11 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=states,
-                path_parameters=configuration.path_parameter_extractor.of_sequence(
-                    states
-                ),
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
             ),
+            path_parameter=configuration.path_parameter_extractor,
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 2.5),
@@ -451,10 +479,11 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -497,7 +526,6 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
-    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -507,21 +535,21 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=states,
-                path_parameters=configuration.path_parameter_extractor.of_sequence(
-                    states
-                ),
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
                 obstacle_observations=registry.data(access.obstacle_observations),
                 obstacle_forecasts=registry.data(
-                    access.obstacle_forecasts.assume(
-                        Sequence[ObstacleForecast]
-                    ).require()
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
                 ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -589,10 +617,11 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -640,7 +669,6 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
         if completed_laps >= target_laps:
             break
 
-    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -650,20 +678,20 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=states,
-                path_parameters=configuration.path_parameter_extractor.of_sequence(
-                    states
-                ),
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
                 obstacle_forecasts=registry.data(
-                    access.obstacle_forecasts.assume(
-                        Sequence[ObstacleForecast]
-                    ).require()
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
                 ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -729,10 +757,11 @@ def test_that_planner_avoids_pedestrians[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccUnicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -775,7 +804,6 @@ def test_that_planner_avoids_pedestrians[
         if (progress := current_state.virtual.array[0]) >= min_progress:
             break
 
-    states = registry.data(access.states.assume(MpccStates).require())
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     collision = registry.get(collision_metric)
@@ -785,20 +813,20 @@ def test_that_planner_avoids_pedestrians[
             reference=reference,
             time_step_size=model.time_step_size,
             frames=mpcc_frames(
-                states=states,
-                path_parameters=configuration.path_parameter_extractor.of_sequence(
-                    states
-                ),
+                states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
                 obstacle_forecasts=registry.data(
-                    access.obstacle_forecasts.assume(
-                        Sequence[ObstacleForecast]
-                    ).require()
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
                 ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             vehicle_type="circle",
             vehicle_radius=configuration.vehicle_radius,

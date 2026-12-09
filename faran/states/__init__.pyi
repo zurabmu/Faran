@@ -37,7 +37,6 @@ from .augmented import (
 )
 from .planar import (
     NumPyPlanarStateBatch as NumPyPlanarStateBatch,
-    NumPyPlanarObstacleStates as NumPyPlanarObstacleStates,
     NumPyPlanarPositionExtractor as NumPyPlanarPositionExtractor,
     NumPyPlanarHeadingExtractor as NumPyPlanarHeadingExtractor,
     NumPyPlanarObstaclePositionExtractor as NumPyPlanarObstaclePositionExtractor,
@@ -55,11 +54,11 @@ from .planar import (
     JaxPlanarObstaclePositionCovarianceExtractor as JaxPlanarObstaclePositionCovarianceExtractor,
 )
 from .mpcc import (
+    NumPyMpccState as NumPyMpccState,
     NumPyMpccStateBatch as NumPyMpccStateBatch,
-    NumPyMpccStateSequence as NumPyMpccStateSequence,
     NumPyMpccPathParameterExtractor as NumPyMpccPathParameterExtractor,
+    JaxMpccState as JaxMpccState,
     JaxMpccStateBatch as JaxMpccStateBatch,
-    JaxMpccStateSequence as JaxMpccStateSequence,
     JaxMpccPathParameterExtractor as JaxMpccPathParameterExtractor,
 )
 from .factory import extract as extract

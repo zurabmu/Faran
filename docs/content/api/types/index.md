@@ -62,11 +62,6 @@ Core protocols and type definitions used throughout Faran. For dimension and sha
       show_root_heading: true
       heading_level: 3
 
-::: faran.types.PathParameterSequence
-    options:
-      show_root_heading: true
-      heading_level: 3
-
 ::: faran.types.Positions
     options:
       show_root_heading: true

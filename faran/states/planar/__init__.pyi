@@ -1,6 +1,5 @@
 from .basic import (
     NumPyPlanarStateBatch as NumPyPlanarStateBatch,
-    NumPyPlanarObstacleStates as NumPyPlanarObstacleStates,
     NumPyPlanarPositionExtractor as NumPyPlanarPositionExtractor,
     NumPyPlanarHeadingExtractor as NumPyPlanarHeadingExtractor,
     NumPyPlanarObstaclePositionExtractor as NumPyPlanarObstaclePositionExtractor,

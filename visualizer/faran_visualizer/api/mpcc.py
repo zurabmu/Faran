@@ -1,4 +1,4 @@
-from typing import AsyncIterator, Mapping, Protocol, Sequence
+from typing import AsyncIterator, Callable, Mapping, Protocol, Sequence
 from dataclasses import dataclass, field
 
 from faran import (
@@ -10,9 +10,9 @@ from faran import (
     Weights,
     Control,
     Risk,
-    extract,
     types,
 )
+from faran.types import ObstaclePositions
 
 from faran_visualizer.api.config import OutputPath
 from faran_visualizer.api.simulation import SimulationVisualizer
@@ -70,7 +70,7 @@ type AugmentedStateSequence = types.augmented.State[
 ]
 type PathParameters = types.numpy.PathParameters
 type ObstaclePoseValues = Float[Array, " K"] | Float[JaxArray, " K"]
-type ObstacleForecast = types.numpy.PlanarObstaclePoses | types.jax.PlanarObstaclePoses
+type PositionCovariances = Float[Array, "H 2 2 K"] | Float[JaxArray, "H 2 2 K"]
 
 MINIMUM_PLOTTED_RISK = 1e-10
 
@@ -144,8 +144,12 @@ def default_plots(plots: MpccPlots) -> Plots:
     return plots.default
 
 
+def no_position_covariances(forecast: object) -> None:
+    return None
+
+
 @dataclass(kw_only=True, frozen=True)
-class MpccVisualizationDescription:
+class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
     """What to show for a simulation where an MPCC problem formulation was used for the
     trajectory planning of an automated driving vehicle.
 
@@ -153,6 +157,14 @@ class MpccVisualizationDescription:
         reference: The reference path the ego follows.
         time_step_size: The time between two steps, in seconds.
         frames: Provides one frame per step.
+        path_parameter: Extracts the path parameter of an ego state, such as
+            `extract.mpcc.path_parameters().of_state`.
+        forecast_positions: Extracts the positions of a forecast, such as
+            `extract.planar.obstacle_positions().of_states`. Required when the
+            frames hold forecasts.
+        forecast_position_covariances: Extracts the covariances of the positions of
+            a forecast, such as `extract.planar.obstacle_position_covariances()`.
+            Without it, no uncertainty ellipses are rendered.
         wheelbase: The length of the boxes rendered for the ego and obstacles, in
             meters. Required when either is rendered as a box.
         vehicle_width: The width of the boxes rendered for the ego and obstacles, in
@@ -176,7 +188,12 @@ class MpccVisualizationDescription:
 
     reference: Path[PathParameters, ReferencePoints]
     time_step_size: float
-    frames: "FrameProvider[MpccVisualizationDescription.Frame]"
+    frames: "FrameProvider[MpccVisualizationDescription.Frame[StateT, ForecastT]]"
+    path_parameter: Callable[[StateT], float]
+    forecast_positions: Callable[[ForecastT], ObstaclePositions] | None = None
+    forecast_position_covariances: Callable[[ForecastT], PositionCovariances | None] = (
+        no_position_covariances
+    )
     wheelbase: float | None = None
     vehicle_width: float | None = None
     max_contouring_error: float | None = None
@@ -191,13 +208,12 @@ class MpccVisualizationDescription:
     retention: FrameRetention = field(default_factory=default_retention)
 
     @dataclass(kw_only=True, frozen=True)
-    class Frame:
+    class Frame[FrameStateT: AugmentedState, FrameForecastT = None]:
         """A description of one simulation step. A rendered part must exist in every
         frame, so it cannot disappear midway.
 
         Attributes:
             state: The ego state.
-            path_parameter: The path parameter of the ego.
             traveled: The ego states up to and including this step.
             contouring_error: The contouring error of the ego, in meters.
             lag_error: The lag error of the ego, in meters.
@@ -217,16 +233,15 @@ class MpccVisualizationDescription:
             bounds: The sample of each bound of the added plots.
         """
 
-        state: AugmentedState
-        path_parameter: float
-        traveled: Sequence[AugmentedState]
+        state: FrameStateT
+        traveled: Sequence[FrameStateT]
         contouring_error: float
         lag_error: float
         optimal: AugmentedStateSequence | None = None
         nominal: AugmentedStateSequence | None = None
         obstacles: ObstaclePoses | None = None
         observations: ObstaclePoses | None = None
-        forecast: ObstacleForecast | None = None
+        forecast: FrameForecastT | None = None
         control: Control[ControlInputSequence, Weights] | None = None
         risk: Risk | None = None
         lines: Mapping[Plot.Line, float] = field(default_factory=dict)
@@ -403,7 +418,11 @@ class MpccVisualizer:
                 self._ghost_of(frame, description=description),
                 *self._ego_of(frame, description=description),
             ],
-            lines={**tracking_samples(frame, parts=parts), **risk.lines, **frame.lines},
+            lines={
+                **tracking_samples(frame, description=description, parts=parts),
+                **risk.lines,
+                **frame.lines,
+            },
             bands={**risk.bands, **frame.bands},
             bounds={**guide_samples(description, parts=parts), **frame.bounds},
             info=info_samples(frame, description=description, step=step),
@@ -418,7 +437,7 @@ class MpccVisualizer:
         return ghost(
             self.geometry.positions_on(
                 description.reference,
-                path_parameters=np.array([frame.path_parameter]),
+                path_parameters=np.array([description.path_parameter(frame.state)]),
             ),
             styles=self.styles,
         )
@@ -500,7 +519,7 @@ class MpccVisualizer:
             return []
 
         return [
-            *self._forecast_of(frame),
+            *self._forecast_of(frame, description=description),
             *obstacle_bodies(
                 self._present(obstacles),
                 shape=self.geometry.obstacle_shape(
@@ -516,19 +535,27 @@ class MpccVisualizer:
         ]
 
     def _forecast_of(
-        self, frame: MpccVisualizationDescription.Frame
+        self,
+        frame: MpccVisualizationDescription.Frame,
+        *,
+        description: MpccVisualizationDescription,
     ) -> list[Rendering]:
         if (forecast := frame.forecast) is None:
             return []
 
+        assert description.forecast_positions is not None, (
+            "The frame holds a forecast, but the description has no "
+            "`forecast_positions` to extract its positions with."
+        )
+        positions = np.asarray(description.forecast_positions(forecast))
+        covariances = description.forecast_position_covariances(forecast)
+
         return [
-            uncertainties(self._ellipses_of(forecast), styles=self.styles),
-            *forecasts(
-                self.geometry.forecast_paths(
-                    x=np.asarray(forecast.x()), y=np.asarray(forecast.y())
-                ),
+            uncertainties(
+                self._ellipses_of(positions, covariances=covariances),
                 styles=self.styles,
             ),
+            *forecasts(self.geometry.forecast_paths(positions), styles=self.styles),
         ]
 
     def _present(self, obstacles: ObstaclePoses) -> Poses:
@@ -538,16 +565,17 @@ class MpccVisualizer:
             heading=np.asarray(obstacles.heading()),
         )
 
-    def _ellipses_of(self, forecast: ObstacleForecast) -> Strips:
-        covariance = extract.numpy.planar.obstacle_position_covariances()(forecast)
-
-        if covariance is None:
+    def _ellipses_of(
+        self,
+        positions: Float[Array, "H 2 K"],
+        *,
+        covariances: PositionCovariances | None,
+    ) -> Strips:
+        if covariances is None:
             return np.empty((0, 0, 2))
 
         return self.geometry.uncertainty_ellipses(
-            x=np.asarray(forecast.x()),
-            y=np.asarray(forecast.y()),
-            covariance=np.asarray(covariance),
+            positions, covariances=np.asarray(covariances)
         )
 
 
@@ -600,10 +628,13 @@ def percentiles(
 
 
 def tracking_samples(
-    frame: MpccVisualizationDescription.Frame, *, parts: PlotParts
+    frame: MpccVisualizationDescription.Frame,
+    *,
+    description: MpccVisualizationDescription,
+    parts: PlotParts,
 ) -> dict[Plot.Line, float]:
     return {
-        parts.progress: frame.path_parameter,
+        parts.progress: description.path_parameter(frame.state),
         parts.contouring_error: frame.contouring_error,
         parts.lag_error: frame.lag_error,
     }
@@ -630,7 +661,7 @@ def info_samples(
         x=x,
         y=y,
         heading=heading,
-        path_parameter=frame.path_parameter,
+        path_parameter=description.path_parameter(frame.state),
         path_length=description.reference.path_length,
         time=step * description.time_step_size,
     )

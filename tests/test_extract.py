@@ -1,4 +1,4 @@
-from typing import Callable, Sequence
+from typing import Callable, Protocol, Sequence
 
 from faran import (
     ObstacleStates,
@@ -13,7 +13,7 @@ from faran import (
 from faran.types import (
     Array,
     AugmentedStateBatch,
-    AugmentedStateSequence,
+    AugmentedState,
     ObstaclePositionExtractor,
     ObstaclePositions,
     ObstaclePositionsForTimeStep,
@@ -31,11 +31,18 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from tests.dsl import mppi as data, backends, probe
-from tests.utilities import MpccPathParameterExtractor
+
+
 from needy import needs
 
 with needs.modules(probe.jax):
     from faran import JaxGaussianBelief
+
+
+class MpccPathParameterExtractor[StateT](Protocol):
+    def of_state(self, state: StateT, /) -> float:
+        """Returns the path parameter of a single state."""
+        ...
 
 
 class test_that_positions_of_planar_states_are_extracted:
@@ -465,47 +472,31 @@ class test_that_path_parameters_of_mpcc_states_are_extracted:
         assert np.allclose(extractor(states), expected)
 
 
-class test_that_path_parameters_of_an_mpcc_state_sequence_are_extracted_for_each_step:
+class test_that_the_path_parameter_of_an_mpcc_state_is_extracted:
     @staticmethod
     def cases(extract, types) -> Sequence[tuple]:
         return [
             (
                 extractor := extract.mpcc.path_parameters(),
-                states := types.augmented.state_sequence.of(
-                    physical=types.bicycle.state_sequence.of_states(
-                        [
-                            types.bicycle.state.create(
-                                x=1.0, y=2.0, heading=0.5, speed=3.0
-                            ),
-                            types.bicycle.state.create(
-                                x=4.0, y=5.0, heading=0.6, speed=3.0
-                            ),
-                        ]
+                state := types.augmented.state.of(
+                    physical=types.bicycle.state.create(
+                        x=1.0, y=2.0, heading=0.5, speed=3.0
                     ),
-                    virtual=types.simple.state_sequence.of_states(
-                        [
-                            types.simple.state.create(np.array([s_1 := 0.5])),
-                            types.simple.state.create(np.array([s_2 := 1.5])),
-                        ]
-                    ),
+                    virtual=types.simple.state.create(np.array([s := 0.5])),
                 ),
-                expected := [s_1, s_2],
+                expected := s,
             ),
         ]
 
     @backends.parametrize(
-        ["extractor", "states", "expected"],
+        ["extractor", "state", "expected"],
         numpy=cases(extract=extract.numpy, types=types.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
     )
     def test(
         self,
-        extractor: MpccPathParameterExtractor[AugmentedStateSequence],
-        states: AugmentedStateSequence,
-        expected: list[float],
+        extractor: MpccPathParameterExtractor[AugmentedState],
+        state: AugmentedState,
+        expected: float,
     ) -> None:
-        path_parameters = extractor.of_sequence(states)
-
-        assert [
-            path_parameters.step(index) for index in range(path_parameters.horizon)
-        ] == expected
+        assert extractor.of_state(state) == expected

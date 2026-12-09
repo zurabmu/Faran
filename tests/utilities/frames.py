@@ -1,12 +1,11 @@
 from typing import Any, Protocol, Sequence
 
-from faran import Control, MpccErrorMetricResult, PathParameterSequence, Risk
+from faran import Control, MpccErrorMetricResult, Risk
 from faran.types import StateTrajectories
 from faran_visualizer import (
     AugmentedState,
     FrameProvider,
     MpccVisualizationDescription,
-    ObstacleForecast,
     ObstaclePoses,
     PlotSelection,
     frames,
@@ -24,37 +23,29 @@ class MpccStates(Protocol):
         ...
 
 
-class MpccPathParameterExtractor[StatesT](Protocol):
-    def of_sequence(self, states: StatesT, /) -> PathParameterSequence:
-        """Returns the path parameter at each time step of a state sequence."""
-        ...
-
-
 class ObstacleHistory(Protocol):
     def at(self, *, time_step: int) -> ObstaclePoses:
         """Returns the obstacle poses at the step."""
         ...
 
 
-def mpcc_frames(
+def mpcc_frames[ForecastT = None](
     *,
     states: MpccStates,
-    path_parameters: PathParameterSequence,
     errors: MpccErrorMetricResult,
     trajectories: Sequence[StateTrajectories[Any]],
     obstacles: ObstacleHistory | None = None,
     obstacle_observations: ObstacleHistory | None = None,
-    obstacle_forecasts: Sequence[ObstacleForecast] | None = None,
+    obstacle_forecasts: Sequence[ForecastT] | None = None,
     controls: Sequence[Control[Any, Any]] | None = None,
     risks: Sequence[Risk] | None = None,
-) -> FrameProvider[MpccVisualizationDescription.Frame]:
+) -> FrameProvider[MpccVisualizationDescription.Frame[AugmentedState, ForecastT]]:
     """Provides one MPCC frame per planner step of a finished run, from the data that
     was collected during the run."""
     collected = [states.step(it) for it in range(states.horizon)]
     return frames.of(
         MpccVisualizationDescription.Frame(
             state=state,
-            path_parameter=path_parameters.step(step),
             traveled=collected[: step + 1],
             contouring_error=float(errors.contouring[step]),
             lag_error=float(errors.lag[step]),

@@ -76,16 +76,15 @@ plans = registry.data(access.trajectories.require())
 tracking = registry.get(errors)
 state_sequence = registry.data(access.states.require())
 visited = [state_sequence.step(it) for it in range(state_sequence.horizon)]
-path_parameters = extract.mpcc.path_parameters().of_sequence(state_sequence)
 asyncio.run(
     visualizer.mpcc()(
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=TIME_STEP,
+            path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,
-                    path_parameter=path_parameters.step(step),
                     traveled=visited[: step + 1],
                     contouring_error=float(tracking.contouring[step]),
                     lag_error=float(tracking.lag[step]),

@@ -104,31 +104,28 @@ class DrivingGeometry:
         is_present = finite(x, y, heading)
         return Poses(x=x[is_present], y=y[is_present], heading=heading[is_present])
 
-    def forecast_paths(
-        self, *, x: Float[Array, "H K"], y: Float[Array, "H K"]
-    ) -> list[Points]:
+    def forecast_paths(self, positions: Float[Array, "H 2 K"], /) -> list[Points]:
         """Returns one path per obstacle, without the points that are not finite."""
-        paths = np.stack([x, y], axis=-1).swapaxes(0, 1)
-        return [path[finite(path[:, 0], path[:, 1])] for path in paths]
+        paths = np.moveaxis(positions, -1, 0)
+        return [path[np.isfinite(path).all(axis=1)] for path in paths]
 
     def uncertainty_ellipses(
         self,
+        positions: Float[Array, "H 2 K"],
+        /,
         *,
-        x: Float[Array, "H K"],
-        y: Float[Array, "H K"],
-        covariance: Float[Array, "H 2 2 K"],
+        covariances: Float[Array, "H 2 2 K"],
     ) -> Strips:
         """Returns the confidence ellipse of each forecast position with a finite
-        position and covariance. `covariance` holds the covariances of the x and y
-        coordinates."""
-        centers = np.stack([x, y], axis=-1).reshape(-1, 2)
-        covariances = np.moveaxis(covariance, -1, 1).reshape(-1, 2, 2)
-        is_present = finite(centers[:, 0], centers[:, 1]) & np.isfinite(
-            covariances
+        position and covariance."""
+        centers = np.moveaxis(positions, 1, -1).reshape(-1, 2)
+        flat_covariances = np.moveaxis(covariances, -1, 1).reshape(-1, 2, 2)
+        is_present = np.isfinite(centers).all(axis=1) & np.isfinite(
+            flat_covariances
         ).all(axis=(1, 2))
         return covariance_ellipses(
             centers=centers[is_present],
-            covariances=covariances[is_present],
+            covariances=flat_covariances[is_present],
             confidence_scale=self.confidence_scale,
         )
 

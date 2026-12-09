@@ -7,7 +7,6 @@ from faran.types.pytrees import pytree
 from faran.types.paths.common import (
     D_R,
     PathParameters,
-    PathParameterSequence,
     ReferencePoints,
     Positions,
     LateralPositions,
@@ -54,27 +53,6 @@ class JaxPathParameters(PathParameters):
     @property
     def rollout_count(self) -> int:
         return self.array.shape[1]
-
-
-@pytree
-@dataclass(frozen=True)
-class JaxPathParameterSequence(PathParameterSequence):
-    array: Float[JaxArray, " T"]
-
-    @staticmethod
-    def create(array: Float[JaxArray, " T"]) -> "JaxPathParameterSequence":
-        """Creates a sequence with one path parameter for each time step."""
-        return JaxPathParameterSequence(array)
-
-    def __array__(self) -> Float[Array, " T"]:
-        return np.asarray(self.array)
-
-    def step(self, index: int) -> float:
-        return float(self.array[index])
-
-    @property
-    def horizon(self) -> int:
-        return self.array.shape[0]
 
 
 class JaxPositions(Positions, Protocol):

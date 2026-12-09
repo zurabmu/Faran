@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from faran import ControlInputSequence, ReferencePoints, Path, path, types
+from faran import ControlInputSequence, ReferencePoints, Path, extract, path, types
 from faran_visualizer import Array, JaxArray
 
 from numpy.typing import ArrayLike
@@ -48,6 +48,10 @@ class Backend(Protocol):
         parameter."""
         ...
 
+    def path_parameter_of(self, state: State, /) -> float:
+        """Returns the path parameter of a state of this backend."""
+        ...
+
     def no_inputs(self) -> ControlInputSequence:
         """Returns a control input sequence of zeros."""
         ...
@@ -76,6 +80,9 @@ class NumPyBackend:
             physical=types.numpy.bicycle.state.create(x=x, y=y, heading=0.0, speed=0.0),
             virtual=types.numpy.simple.state(np.array([path_parameter])),
         )
+
+    def path_parameter_of(self, state: NumPyState, /) -> float:
+        return extract.numpy.mpcc.path_parameters().of_state(state)
 
     def no_inputs(self) -> ControlInputSequence:
         return types.numpy.bicycle.control_input_sequence(np.zeros((1, 2)))
@@ -106,6 +113,9 @@ class JaxBackend:
             physical=types.jax.bicycle.state.create(x=x, y=y, heading=0.0, speed=0.0),
             virtual=types.jax.simple.state(self.array([path_parameter])),
         )
+
+    def path_parameter_of(self, state: JaxState, /) -> float:
+        return extract.jax.mpcc.path_parameters().of_state(state)
 
     def no_inputs(self) -> ControlInputSequence:
         return types.jax.bicycle.control_input_sequence(self.array(np.zeros((1, 2))))

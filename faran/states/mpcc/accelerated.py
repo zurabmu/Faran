@@ -1,19 +1,20 @@
 from typing import Protocol
 from dataclasses import dataclass
 
-from faran.types import JaxStateBatch, JaxPathParameters, JaxPathParameterSequence
+from faran.types import JaxState, JaxStateBatch, JaxPathParameters
+
+
+class JaxMpccState(Protocol):
+    @property
+    def virtual(self) -> JaxState:
+        """Returns the virtual state, which holds the path parameter."""
+        ...
 
 
 class JaxMpccStateBatch(Protocol):
     @property
     def virtual(self) -> JaxStateBatch:
         """Returns the virtual states, which hold the path parameters."""
-        ...
-
-
-class JaxMpccStateSequence(Protocol):
-    def batched(self) -> JaxMpccStateBatch:
-        """Returns the states as a batch with a single rollout."""
         ...
 
 
@@ -24,6 +25,6 @@ class JaxMpccPathParameterExtractor:
     def __call__(self, states: JaxMpccStateBatch, /) -> JaxPathParameters:
         return JaxPathParameters(states.virtual.array[:, 0, :])
 
-    def of_sequence(self, states: JaxMpccStateSequence, /) -> JaxPathParameterSequence:
-        """Returns the path parameter at each time step of a state sequence."""
-        return JaxPathParameterSequence.create(self(states.batched()).array[:, 0])
+    def of_state(self, state: JaxMpccState, /) -> float:
+        """Returns the path parameter of a single state."""
+        return float(state.virtual.array[0])

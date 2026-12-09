@@ -17,7 +17,6 @@ from .notebooks import (
 from .root import project_root as project_root
 from .frames import (
     MpccStates as MpccStates,
-    MpccPathParameterExtractor as MpccPathParameterExtractor,
     mpcc_frames as mpcc_frames,
     mpcc_plots as mpcc_plots,
 )

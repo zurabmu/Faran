@@ -1,10 +1,10 @@
 from .basic import (
+    NumPyMpccState as NumPyMpccState,
     NumPyMpccStateBatch as NumPyMpccStateBatch,
-    NumPyMpccStateSequence as NumPyMpccStateSequence,
     NumPyMpccPathParameterExtractor as NumPyMpccPathParameterExtractor,
 )
 from .accelerated import (
+    JaxMpccState as JaxMpccState,
     JaxMpccStateBatch as JaxMpccStateBatch,
-    JaxMpccStateSequence as JaxMpccStateSequence,
     JaxMpccPathParameterExtractor as JaxMpccPathParameterExtractor,
 )

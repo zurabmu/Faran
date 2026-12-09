@@ -119,15 +119,16 @@ For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizati
 
 ```python
 import asyncio
+from faran.numpy import extract
 from faran_visualizer import MpccVisualizationDescription, configure, frames, visualizer
 
 description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
+    path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
         MpccVisualizationDescription.Frame(
             state=state,
-            path_parameter=path_parameters.step(step),
             traveled=states[: step + 1],
             contouring_error=float(errors.contouring[step]),
             lag_error=float(errors.lag[step]),

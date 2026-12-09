@@ -34,7 +34,7 @@ from faran.numpy import (
     risk,
     noise,
 )
-from faran.states import NumPyMpccPathParameterExtractor
+from faran.states import NumPyMpccState
 
 from numtypes import array, Array
 from jaxtyping import Float
@@ -151,8 +151,20 @@ class NumPyMpccBicyclePlannerConfiguration:
         )
 
     @property
-    def path_parameter_extractor(self) -> NumPyMpccPathParameterExtractor:
-        return extract.mpcc.path_parameters()
+    def path_parameter_extractor(self) -> Callable[[NumPyMpccState], float]:
+        return extract.mpcc.path_parameters().of_state
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ObstacleStates], types.PlanarObstaclePositions]:
+        return extract.planar.obstacle_positions().of_states
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ObstacleStates], Float[Array, "T 2 2 K"] | None]:
+        return extract.planar.obstacle_position_covariances()
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -189,8 +201,20 @@ class NumPyMpccUnicyclePlannerConfiguration:
         )
 
     @property
-    def path_parameter_extractor(self) -> NumPyMpccPathParameterExtractor:
-        return extract.mpcc.path_parameters()
+    def path_parameter_extractor(self) -> Callable[[NumPyMpccState], float]:
+        return extract.mpcc.path_parameters().of_state
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ObstacleStates], types.PlanarObstaclePositions]:
+        return extract.planar.obstacle_positions().of_states
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ObstacleStates], Float[Array, "T 2 2 K"] | None]:
+        return extract.planar.obstacle_position_covariances()
 
 
 @dataclass(frozen=True)
