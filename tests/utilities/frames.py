@@ -7,7 +7,6 @@ from faran_visualizer import (
     FrameProvider,
     MpccVisualizationDescription,
     ObstaclePoses,
-    ObstacleStates,
     PlotSelection,
     frames,
 )
@@ -30,17 +29,17 @@ class ObstacleHistory(Protocol):
         ...
 
 
-def mpcc_frames(
+def mpcc_frames[ForecastT = None](
     *,
     states: MpccStates,
     errors: MpccErrorMetricResult,
     trajectories: Sequence[StateTrajectories[Any]],
     obstacles: ObstacleHistory | None = None,
     obstacle_observations: ObstacleHistory | None = None,
-    obstacle_forecasts: Sequence[ObstacleStates] | None = None,
+    obstacle_forecasts: Sequence[ForecastT] | None = None,
     controls: Sequence[Control[Any, Any]] | None = None,
     risks: Sequence[Risk] | None = None,
-) -> FrameProvider[MpccVisualizationDescription.Frame]:
+) -> FrameProvider[MpccVisualizationDescription.Frame[AugmentedState, ForecastT]]:
     """Provides one MPCC frame per planner step of a finished run, from the data that
     was collected during the run."""
     collected = [states.step(it) for it in range(states.horizon)]

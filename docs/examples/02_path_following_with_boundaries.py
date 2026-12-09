@@ -189,6 +189,7 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
             time_step_size=DT,
+            path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,

@@ -138,6 +138,7 @@ errors = registry.get(error_metric)
 description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
+    path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
         MpccVisualizationDescription.Frame(
             state=state,

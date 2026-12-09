@@ -149,6 +149,7 @@ def extract_simulation_results(current_state, registry, error_metric):
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
         time_step_size=TIME_STEP,
+        path_parameter=extract.mpcc.path_parameters().of_state,
         frames=frames.of(
             MpccVisualizationDescription.Frame(
                 state=state,

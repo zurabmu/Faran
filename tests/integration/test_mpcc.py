@@ -1,4 +1,4 @@
-from typing import Protocol
+from typing import Callable, Protocol, Sequence
 
 from faran import (
     AugmentedState,
@@ -20,8 +20,10 @@ from faran import (
     access,
     risk,
 )
+from faran.types import ObstaclePositions
 from faran_visualizer import (
     MpccVisualizationDescription,
+    PositionCovariances,
     visualizer,
     configure as configure_visualizer,
 )
@@ -49,6 +51,7 @@ class MpccBicyclePlannerConfiguration[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesForTimeStepT: ObstacleStates,
+    ForecastT,
 ](Protocol):
     @property
     def reference(self) -> Path:
@@ -123,6 +126,25 @@ class MpccBicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
+    @property
+    def path_parameter_extractor(self) -> Callable[[StateT], float]:
+        """Returns the extractor of the path parameter of a state."""
+        ...
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ForecastT], ObstaclePositions]:
+        """Returns the extractor of the positions of an obstacle forecast."""
+        ...
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ForecastT], PositionCovariances | None]:
+        """Returns the extractor of the position covariances of an obstacle forecast."""
+        ...
+
 
 class MpccUnicyclePlannerConfiguration[
     StateT: AugmentedState,
@@ -130,6 +152,7 @@ class MpccUnicyclePlannerConfiguration[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesForTimeStepT: ObstacleStates,
+    ForecastT,
 ](Protocol):
     @property
     def reference(self) -> Path:
@@ -204,6 +227,25 @@ class MpccUnicyclePlannerConfiguration[
         """Returns the nominal control input sequence."""
         ...
 
+    @property
+    def path_parameter_extractor(self) -> Callable[[StateT], float]:
+        """Returns the extractor of the path parameter of a state."""
+        ...
+
+    @property
+    def forecast_position_extractor(
+        self,
+    ) -> Callable[[ForecastT], ObstaclePositions]:
+        """Returns the extractor of the positions of an obstacle forecast."""
+        ...
+
+    @property
+    def forecast_position_covariance_extractor(
+        self,
+    ) -> Callable[[ForecastT], PositionCovariances | None]:
+        """Returns the extractor of the position covariances of an obstacle forecast."""
+        ...
+
 
 @backends.parametrize(
     ["configuration", "configuration_name"],
@@ -241,10 +283,11 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -286,6 +329,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
                 errors=errors,
                 trajectories=trajectories,
             ),
+            path_parameter=configuration.path_parameter_extractor,
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
             max_contouring_error=(max_contouring_error := 2.5),
@@ -435,10 +479,11 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -495,9 +540,16 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
                 obstacle_observations=registry.data(access.obstacle_observations),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -565,10 +617,11 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccBicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -629,9 +682,16 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             wheelbase=configuration.wheelbase,
             vehicle_width=configuration.vehicle_width,
@@ -697,10 +757,11 @@ def test_that_planner_avoids_pedestrians[
     InputSequenceT: ControlInputSequence,
     InputBatchT: ControlInputBatch,
     ObstacleStatesT: ObstacleStates,
+    ForecastT,
 ](
     visualization: VisualizationData[MpccVisualizationDescription],
     configuration: MpccUnicyclePlannerConfiguration[
-        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT
+        StateT, StateBatchT, InputSequenceT, InputBatchT, ObstacleStatesT, ForecastT
     ],
     configuration_name: str,
 ) -> None:
@@ -756,9 +817,16 @@ def test_that_planner_avoids_pedestrians[
                 errors=errors,
                 trajectories=trajectories,
                 obstacles=registry.data(access.obstacle_states.require()),
-                obstacle_forecasts=registry.data(access.obstacle_forecasts.require()),
+                obstacle_forecasts=registry.data(
+                    access.obstacle_forecasts.assume(Sequence[ForecastT]).require()
+                ),
                 controls=registry.data(access.controls.require()),
                 risks=registry.data(access.risks),
+            ),
+            path_parameter=configuration.path_parameter_extractor,
+            forecast_positions=configuration.forecast_position_extractor,
+            forecast_position_covariances=(
+                configuration.forecast_position_covariance_extractor
             ),
             vehicle_type="circle",
             vehicle_radius=configuration.vehicle_radius,

@@ -281,6 +281,8 @@ def run(
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
             time_step_size=DT,
+            path_parameter=extract.mpcc.path_parameters().of_state,
+            forecast_positions=extract.planar.obstacle_positions().of_states,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,

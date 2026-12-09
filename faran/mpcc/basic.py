@@ -31,6 +31,7 @@ from faran.states import (
     NumPyAugmentedMppi,
     NumPySimpleControlInputBatch,
     AugmentedModel,
+    NumPyMpccPathParameterExtractor,
     extract,
 )
 from faran.models import model as create_model
@@ -269,9 +270,7 @@ class NumPyMpccMppi:
                 contouring_cost := create_costs.numpy.tracking.contouring(
                     reference=reference,
                     path_parameter_extractor=(
-                        path_parameter_extractor := extract.from_virtual(
-                            extract_path_parameters
-                        )
+                        path_parameter_extractor := NumPyMpccPathParameterExtractor()
                     ),
                     position_extractor=position_extractor,
                     weight=full_config["weights"]["contouring"],
@@ -304,10 +303,6 @@ class NumPyMpccMppi:
             contouring_cost=contouring_cost,
             lag_cost=lag_cost,
         )
-
-
-def extract_path_parameters(states: NumPyMpccVirtualStateBatch) -> NumPyPathParameters:
-    return NumPyPathParameters(states.array[:, 0, :])
 
 
 def extract_path_velocity(

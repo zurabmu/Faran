@@ -31,6 +31,7 @@ from faran.states import (
     JaxAugmentedMppi,
     JaxSimpleControlInputBatch,
     AugmentedModel,
+    JaxMpccPathParameterExtractor,
     extract,
 )
 from faran.models import model as create_model
@@ -272,9 +273,7 @@ class JaxMpccMppi:
                 contouring_cost := create_costs.jax.tracking.contouring(
                     reference=reference,
                     path_parameter_extractor=(
-                        path_parameter_extractor := extract.from_virtual(
-                            extract_path_parameters
-                        )
+                        path_parameter_extractor := JaxMpccPathParameterExtractor()
                     ),
                     position_extractor=position_extractor,
                     weight=full_config["weights"]["contouring"],
@@ -307,10 +306,6 @@ class JaxMpccMppi:
             contouring_cost=contouring_cost,
             lag_cost=lag_cost,
         )
-
-
-def extract_path_parameters(states: JaxMpccVirtualStateBatch) -> JaxPathParameters:
-    return JaxPathParameters(states.array[:, 0, :])
 
 
 def extract_path_velocity(

@@ -81,6 +81,7 @@ asyncio.run(
         MpccVisualizationDescription(
             reference=reference,
             time_step_size=TIME_STEP,
+            path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,

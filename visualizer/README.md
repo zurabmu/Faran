@@ -23,14 +23,22 @@ uv add faran-visualizer
 ### Basic Usage
 
 ```python
+from faran.numpy import extract
 from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 description = MpccVisualizationDescription(
     reference=reference,
     time_step_size=0.1,
+    path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
-        MpccVisualizationDescription.Frame(state=state, optimal=plan.optimal)
-        for state, plan in zip(states, plans)
+        MpccVisualizationDescription.Frame(
+            state=state,
+            traveled=states[: step + 1],
+            contouring_error=float(errors.contouring[step]),
+            lag_error=float(errors.lag[step]),
+            optimal=plan.optimal,
+        )
+        for step, (state, plan) in enumerate(zip(states, plans))
     ),
     wheelbase=wheelbase,
     max_contouring_error=max_contouring_error,

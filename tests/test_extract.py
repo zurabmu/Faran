@@ -1,16 +1,46 @@
-from typing import Sequence
+from typing import Callable, Protocol, Sequence
+
+from faran import (
+    ObstaclePositionExtractor,
+    AugmentedState,
+    ObstacleStates,
+    ObstacleStatesForTimeStep,
+    PathParameters,
+    Positions,
+    PositionExtractor,
+    PredictionCreator,
+    SampledObstacleStates,
+    StateBatch,
+)
+from faran.types import (
+    Array,
+    AugmentedStateBatch,
+    ObstaclePositions,
+    ObstaclePositionsForTimeStep,
+    SampledObstacleHeadingExtractor,
+    SampledObstacleHeadings,
+    SampledObstaclePositionExtractor,
+    SampledObstaclePositions,
+)
 
 from faran import extract, types, model as create_model, NumPyGaussianBelief
 
 from numtypes import array
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from tests.dsl import mppi as data, backends, probe
 from needy import needs
 
 with needs.modules(probe.jax):
     from faran import JaxGaussianBelief
+
+
+class MpccPathParameterExtractor[StateT](Protocol):
+    def of_state(self, state: StateT, /) -> float:
+        """Returns the path parameter of a single state."""
+        ...
 
 
 class test_that_positions_of_planar_states_are_extracted:
@@ -40,7 +70,12 @@ class test_that_positions_of_planar_states_are_extracted:
         numpy=cases(extract=extract.numpy, types=types.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
     )
-    def test(self, extractor, states, expected) -> None:
+    def test(
+        self,
+        extractor: PositionExtractor[StateBatch, Positions],
+        states: StateBatch,
+        expected: Array,
+    ) -> None:
         assert np.allclose(extractor(states), expected)
 
 
@@ -69,7 +104,12 @@ class test_that_headings_of_planar_states_are_extracted:
         numpy=cases(extract=extract.numpy, types=types.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
     )
-    def test(self, extractor, states, expected) -> None:
+    def test(
+        self,
+        extractor: Callable[[StateBatch], ArrayLike],
+        states: StateBatch,
+        expected: Array,
+    ) -> None:
         assert np.allclose(extractor(states), expected)
 
 
@@ -93,7 +133,17 @@ class test_that_positions_of_observed_planar_obstacles_are_extracted:
         numpy=cases(extract=extract.numpy, data=data.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, data=data.jax),
     )
-    def test(self, extractor, states, expected) -> None:
+    def test(
+        self,
+        extractor: ObstaclePositionExtractor[
+            ObstacleStatesForTimeStep,
+            ObstacleStates,
+            ObstaclePositionsForTimeStep,
+            ObstaclePositions,
+        ],
+        states: ObstacleStates,
+        expected: Array,
+    ) -> None:
         assert np.allclose(extractor.of_states(states), expected)
 
 
@@ -117,7 +167,14 @@ class test_that_positions_of_sampled_planar_obstacles_are_extracted:
         numpy=cases(extract=extract.numpy, data=data.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, data=data.jax),
     )
-    def test(self, extractor, states, expected) -> None:
+    def test(
+        self,
+        extractor: SampledObstaclePositionExtractor[
+            SampledObstacleStates, SampledObstaclePositions
+        ],
+        states: SampledObstacleStates,
+        expected: Array,
+    ) -> None:
         assert np.allclose(extractor(states), expected)
 
 
@@ -141,8 +198,81 @@ class test_that_headings_of_sampled_planar_obstacles_are_extracted:
         numpy=cases(extract=extract.numpy, data=data.numpy),
         jax=lambda cases=cases: cases(extract=extract.jax, data=data.jax),
     )
-    def test(self, extractor, states, expected) -> None:
+    def test(
+        self,
+        extractor: SampledObstacleHeadingExtractor[
+            SampledObstacleStates, SampledObstacleHeadings
+        ],
+        states: SampledObstacleStates,
+        expected: Array,
+    ) -> None:
         assert np.allclose(extractor(states), expected)
+
+
+class test_that_position_covariances_of_planar_obstacles_are_extracted:
+    @staticmethod
+    def cases(extract, data) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.planar.obstacle_position_covariances(),
+                states := data.planar_obstacle_poses(
+                    x=np.zeros((T := 1, K := 1)),
+                    y=np.zeros((T, K)),
+                    covariance=array(
+                        [
+                            [
+                                [[xx := 1.0], [xy := 0.1], [0.2]],
+                                [[xy], [yy := 2.0], [0.3]],
+                                [[0.2], [0.3], [3.0]],
+                            ]
+                        ],
+                        shape=(T, 3, 3, K),
+                    ),
+                ),
+                expected := array([[[[xx], [xy]], [[xy], [yy]]]], shape=(T, 2, 2, K)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "expected"],
+        numpy=cases(extract=extract.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, data=data.jax),
+    )
+    def test(
+        self,
+        extractor: Callable[[ObstacleStates], ArrayLike | None],
+        states: ObstacleStates,
+        expected: Array,
+    ) -> None:
+        covariances = extractor(states)
+
+        assert covariances is not None
+        assert np.allclose(covariances, expected)
+
+
+class test_that_position_covariances_of_planar_obstacles_are_absent_when_the_obstacles_have_no_covariance:
+    @staticmethod
+    def cases(extract, data) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.planar.obstacle_position_covariances(),
+                states := data.planar_obstacle_poses(
+                    x=np.zeros((T := 1, K := 1)), y=np.zeros((T, K))
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states"],
+        numpy=cases(extract=extract.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, data=data.jax),
+    )
+    def test(
+        self,
+        extractor: Callable[[ObstacleStates], ArrayLike | None],
+        states: ObstacleStates,
+    ) -> None:
+        assert extractor(states) is None
 
 
 class test_that_poses_of_predicted_bicycle_obstacles_are_extracted:
@@ -186,7 +316,12 @@ class test_that_poses_of_predicted_bicycle_obstacles_are_extracted:
             belief=JaxGaussianBelief,
         ),
     )
-    def test(self, creator, states, expected) -> None:
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        states: StateSequencesT,
+        expected: Array,
+    ) -> None:
         assert np.allclose(creator(states=states), expected)
 
 
@@ -205,7 +340,11 @@ class test_that_bicycle_obstacle_prediction_is_empty_when_no_obstacle_was_observ
         numpy=cases(create_model=create_model.numpy),
         jax=lambda cases=cases: cases(create_model=create_model.jax),
     )
-    def test(self, creator, horizon) -> None:
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        horizon: int,
+    ) -> None:
         prediction = creator.empty(horizon=horizon)
 
         assert prediction.horizon == horizon
@@ -252,7 +391,12 @@ class test_that_poses_of_predicted_unicycle_obstacles_are_extracted:
             belief=JaxGaussianBelief,
         ),
     )
-    def test(self, creator, states, expected) -> None:
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        states: StateSequencesT,
+        expected: Array,
+    ) -> None:
         assert np.allclose(creator(states=states), expected)
 
 
@@ -271,8 +415,84 @@ class test_that_unicycle_obstacle_prediction_is_empty_when_no_obstacle_was_obser
         numpy=cases(create_model=create_model.numpy),
         jax=lambda cases=cases: cases(create_model=create_model.jax),
     )
-    def test(self, creator, horizon) -> None:
+    def test[StateSequencesT](
+        self,
+        creator: PredictionCreator[StateSequencesT, ObstacleStates],
+        horizon: int,
+    ) -> None:
         prediction = creator.empty(horizon=horizon)
 
         assert prediction.horizon == horizon
         assert prediction.count == 0
+
+
+class test_that_path_parameters_of_mpcc_states_are_extracted:
+    @staticmethod
+    def cases(extract, types) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.mpcc.path_parameters(),
+                states := types.augmented.state_batch.of(
+                    physical=types.bicycle.state_batch.of_states(
+                        [
+                            types.bicycle.state.create(
+                                x=1.0, y=2.0, heading=0.5, speed=3.0
+                            ),
+                            types.bicycle.state.create(
+                                x=4.0, y=5.0, heading=0.6, speed=3.0
+                            ),
+                        ]
+                    ),
+                    virtual=types.simple.state_batch.of_states(
+                        [
+                            types.simple.state.create(np.array([s_1 := 0.5])),
+                            types.simple.state.create(np.array([s_2 := 1.5])),
+                        ]
+                    ),
+                ),
+                expected := array([[s_1], [s_2]], shape=(T := 2, M := 1)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "expected"],
+        numpy=cases(extract=extract.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
+    )
+    def test(
+        self,
+        extractor: Callable[[AugmentedStateBatch], PathParameters],
+        states: AugmentedStateBatch,
+        expected: Array,
+    ) -> None:
+        assert np.allclose(extractor(states), expected)
+
+
+class test_that_the_path_parameter_is_extracted_when_only_one_mpcc_state_is_provided:
+    @staticmethod
+    def cases(extract, types) -> Sequence[tuple]:
+        return [
+            (
+                extractor := extract.mpcc.path_parameters(),
+                state := types.augmented.state.of(
+                    physical=types.bicycle.state.create(
+                        x=1.0, y=2.0, heading=0.5, speed=3.0
+                    ),
+                    virtual=types.simple.state.create(np.array([s := 0.5])),
+                ),
+                expected := s,
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "state", "expected"],
+        numpy=cases(extract=extract.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(extract=extract.jax, types=types.jax),
+    )
+    def test(
+        self,
+        extractor: MpccPathParameterExtractor[AugmentedState],
+        state: AugmentedState,
+        expected: float,
+    ) -> None:
+        assert extractor.of_state(state) == expected

@@ -142,7 +142,7 @@ def test_that_each_obstacle_has_one_forecast_path(
     geometry: DrivingGeometry,
 ) -> None:
     paths = geometry.forecast_paths(
-        x=np.array([[5.0, 9.0], [6.0, 8.0]]), y=np.array([[0.0, 2.0], [0.0, 2.0]])
+        np.array([[[5.0, 9.0], [0.0, 2.0]], [[6.0, 8.0], [0.0, 2.0]]])
     )
 
     assert [path.tolist() for path in paths] == [
@@ -155,7 +155,7 @@ def test_that_forecast_points_without_a_finite_position_are_left_out(
     geometry: DrivingGeometry,
 ) -> None:
     paths = geometry.forecast_paths(
-        x=np.array([[5.0, 9.0], [np.nan, 8.0]]), y=np.array([[0.0, 2.0], [0.0, 2.0]])
+        np.array([[[5.0, 9.0], [0.0, 2.0]], [[np.nan, 8.0], [0.0, 2.0]]])
     )
 
     assert [path.tolist() for path in paths] == [
@@ -168,9 +168,8 @@ def test_that_uncertainty_ellipses_are_two_standard_deviations_wide(
     geometry: DrivingGeometry,
 ) -> None:
     (ellipse,) = geometry.uncertainty_ellipses(
-        x=np.array([[3.0]]),
-        y=np.array([[3.0]]),
-        covariance=np.array([[[[4.0], [0.0]], [[0.0], [1.0]]]]),
+        np.array([[[3.0], [3.0]]]),
+        covariances=np.array([[[[4.0], [0.0]], [[0.0], [1.0]]]]),
     )
 
     assert measure.extent(ellipse) == approx((8.0, 4.0))
@@ -180,34 +179,20 @@ def test_that_uncertainty_ellipses_turn_with_correlated_covariances(
     geometry: DrivingGeometry,
 ) -> None:
     (ellipse,) = geometry.uncertainty_ellipses(
-        x=np.array([[0.0]]),
-        y=np.array([[0.0]]),
-        covariance=np.array([[[[2.5], [1.5]], [[1.5], [2.5]]]]),
+        np.array([[[0.0], [0.0]]]),
+        covariances=np.array([[[[2.5], [1.5]], [[1.5], [2.5]]]]),
     )
 
     assert measure.extent_along(ellipse, direction=(1.0, 1.0)) == approx(8.0, abs=0.05)
     assert measure.extent_along(ellipse, direction=(1.0, -1.0)) == approx(4.0, abs=0.05)
 
 
-def test_that_uncertainty_ellipses_use_the_first_two_state_dimensions_as_the_position(
-    geometry: DrivingGeometry,
-) -> None:
-    (ellipse,) = geometry.uncertainty_ellipses(
-        x=np.array([[3.0]]),
-        y=np.array([[3.0]]),
-        covariance=np.diag([4.0, 1.0, 9.0])[None, :, :, None],
-    )
-
-    assert measure.extent(ellipse) == approx((8.0, 4.0))
-
-
 def test_that_covariances_that_are_not_finite_are_left_out(
     geometry: DrivingGeometry,
 ) -> None:
     (ellipse,) = geometry.uncertainty_ellipses(
-        x=np.array([[3.0, 6.0]]),
-        y=np.array([[3.0, 6.0]]),
-        covariance=np.array([[[[1.0, np.nan], [0.0, 0.0]], [[0.0, 0.0], [1.0, 1.0]]]]),
+        np.array([[[3.0, 6.0], [3.0, 6.0]]]),
+        covariances=np.array([[[[1.0, np.nan], [0.0, 0.0]], [[0.0, 0.0], [1.0, 1.0]]]]),
     )
 
     assert measure.center(ellipse) == approx((3.0, 3.0))

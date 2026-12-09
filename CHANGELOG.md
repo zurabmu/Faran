@@ -28,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `metrics.planar_pose_tracking_error`, which measures the distance between a tracked planar frame and the trajectory that the frame tracks at each time step, and returns the pose of the trajectory at each time step. The frame can be any `PlanarFramePoseExtractor`, such as one from `extract.serial.frame`.
 - `velocity(states, link=...)` on serial chain models, and a `point` on the link, as a `PlanarPoint`, for `pose` and `velocity`.
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
+- `extract.mpcc.path_parameters` in `faran.numpy` and `faran.jax`, which extracts the path parameters of the states of a planner created with `mppi.mpcc`. `of_state(state)` returns the path parameter of a single state.
+- `extract.planar.obstacle_position_covariances` in `faran.numpy` and `faran.jax`, which extracts the covariances of the x and y coordinates of planar obstacle poses.
 
 ### Changed
 
@@ -41,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Canvas pages no longer paint a dark background behind the player. A page in a frame with a transparent theme background shows the website behind the page.
 - **Breaking:** `Encoder.encode_frame` takes the visualization data of the frame. The canvas engine exports `decode.data` and `player.mount` instead of `animationFrom` and `mountAnimation`.
 - **Breaking:** The serial chain providers whose value is replaced between planner steps are named external instead of stored, like `costs.tracking.reference.external`. `model.serial.provider.stored_tip_wrench` and `stored_motion` are now `external_tip_wrench` and `external_motion`, and `types.serial.StoredTipWrench` and `StoredMotion` are now `ExternalTipWrench` and `ExternalMotion`.
+- **Breaking:** `MpccVisualizationDescription` takes extractors for the values that depend on the layout of the states, instead of reading them by index. `path_parameter` extracts the path parameter of an ego state, such as `extract.mpcc.path_parameters().of_state`, and is required. `forecast_positions` and `forecast_position_covariances` extract the positions and their covariances from a forecast, such as `extract.planar.obstacle_positions().of_states` and `extract.planar.obstacle_position_covariances()`. The `forecast` of a frame can then be of any type that the extractors accept. `ObstacleStates`, `ObstacleStateValues` and `ObstacleCovariances` are removed from `faran_visualizer`.
 
 ### Fixed
 

@@ -111,6 +111,7 @@ class MpccData:
             reference=self.backend.reference(path_length=path_length),
             time_step_size=0.1,
             frames=frames.of(steps),
+            path_parameter=self.backend.path_parameter_of,
             wheelbase=2.0,
             vehicle_width=1.0,
             max_contouring_error=max_contouring_error,
