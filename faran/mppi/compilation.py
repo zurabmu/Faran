@@ -47,12 +47,12 @@ def compiled[OwnerT, **P, R](
 def compilation_of[OwnerT, **P, R](
     method: Callable[Concatenate[OwnerT, P], R],
 ) -> Callable[Concatenate[OwnerT, P], R]:
-    # JAX stores the static arguments of compiled functions in global caches, where a
-    # graph would stay in memory after the compilation is removed. `run` therefore
-    # receives the number of a graph instead of the graph.
     graphs: list[nnx.graph.GraphDef[OwnerT]] = []
     receivers_by_number: dict[int, list[Receiver[Any]]] = {}
 
+    # JAX keeps static arguments in global caches, and a graph holds the values that
+    # the collectors of the owner collected. `run` therefore takes the number of a
+    # graph, so that the values are released when the owner is garbage collected.
     @jax.jit(static_argnums=0)
     def run(
         number: int,
