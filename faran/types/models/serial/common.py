@@ -301,8 +301,7 @@ class SerialModel[
     def joint_wrenches(
         self, inputs: InputSequenceT, initial_state: StateT, *, joint: int
     ) -> WrenchSequenceT:
-        """Returns the wrench that the parent exerts on the child link at a joint, over
-        the simulated inputs. The moment is about the child link's origin at joint
-        position zero, which is fixed relative to the parent. Joint 0 attaches the first
-        link to the mount."""
+        """Returns the wrench that link k + 1 exerts on link k at joint k, over the
+        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
+        k."""
         ...

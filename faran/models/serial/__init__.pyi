@@ -25,6 +25,10 @@ from .basic import (
     NumPySerialIntegrationScheme as NumPySerialIntegrationScheme,
     NumPySerialSemiImplicitEuler as NumPySerialSemiImplicitEuler,
     NumPySerialModel as NumPySerialModel,
+    NumPySerialSplit as NumPySerialSplit,
+    NumPySerialSplitDescription as NumPySerialSplitDescription,
+    NumPySerialSplitter as NumPySerialSplitter,
+    NumPySerialCombiner as NumPySerialCombiner,
     NumPySerialFrameExtractor as NumPySerialFrameExtractor,
 )
 from .accelerated import (
@@ -54,5 +58,9 @@ from .accelerated import (
     JaxSerialIntegrationScheme as JaxSerialIntegrationScheme,
     JaxSerialSemiImplicitEuler as JaxSerialSemiImplicitEuler,
     JaxSerialModel as JaxSerialModel,
+    JaxSerialSplit as JaxSerialSplit,
+    JaxSerialSplitDescription as JaxSerialSplitDescription,
+    JaxSerialSplitter as JaxSerialSplitter,
+    JaxSerialCombiner as JaxSerialCombiner,
     JaxSerialFrameExtractor as JaxSerialFrameExtractor,
 )

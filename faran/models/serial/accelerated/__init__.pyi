@@ -46,6 +46,12 @@ from .momentum import (
 from .model import (
     JaxSerialModel as JaxSerialModel,
 )
+from .split import (
+    JaxSerialSplit as JaxSerialSplit,
+    JaxSerialSplitDescription as JaxSerialSplitDescription,
+    JaxSerialSplitter as JaxSerialSplitter,
+    JaxSerialCombiner as JaxSerialCombiner,
+)
 from .extractor import (
     JaxSerialFrameExtractor as JaxSerialFrameExtractor,
 )

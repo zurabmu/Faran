@@ -60,9 +60,9 @@ def cos_and_sin(
     return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
 
 
-def placed_at(parent: Frame, *, origin: PlanarPose) -> Frame:
+def placed_at(frame: Frame, *, origin: PlanarPose) -> Frame:
     x, y, angle = origin
-    offset = offset_by(parent, offset=(x, y))
+    offset = offset_by(frame, offset=(x, y))
     cos, sin = math.cos(angle), math.sin(angle)
 
     # NOTE: Angle sum identities, so that no trigonometry is computed per rollout.

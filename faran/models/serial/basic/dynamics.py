@@ -150,24 +150,31 @@ def wrenches_of(
     tip: Wrench,
     tip_point: PlanarPoint,
 ) -> list[Wrench]:
-    wrench_on_child = Wrench(
+    wrench_on_next_link = Wrench(
         force_x=-tip.force_x, force_y=-tip.force_y, moment=-tip.moment
     )
-    child = offset_by(frames[-1].link, offset=tip_point)
+    next_origin = offset_by(frames[-1].link, offset=tip_point)
     wrenches = []
 
     for link, frame in reversed(list(zip(links, frames, strict=True))):
-        wrench_on_child = wrench_on_link(
-            link=link, frame=frame, child=child, wrench_on_child=wrench_on_child
+        wrench_on_next_link = wrench_on_link(
+            link=link,
+            frame=frame,
+            next_origin=next_origin,
+            wrench_on_next_link=wrench_on_next_link,
         )
-        wrenches.append(wrench_on_child)
-        child = frame.joint
+        wrenches.append(wrench_on_next_link)
+        next_origin = frame.joint
 
     return wrenches[::-1]
 
 
 def wrench_on_link(
-    *, link: NumPySerialLink, frame: LinkFrames, child: Frame, wrench_on_child: Wrench
+    *,
+    link: NumPySerialLink,
+    frame: LinkFrames,
+    next_origin: Frame,
+    wrench_on_next_link: Wrench,
 ) -> Wrench:
     origin = frame.joint
     center = offset_by(frame.link, offset=link.center_of_mass)
@@ -175,12 +182,12 @@ def wrench_on_link(
     inertial_y = link.mass * center.acceleration_y
 
     return Wrench(
-        force_x=inertial_x + wrench_on_child.force_x,
-        force_y=inertial_y + wrench_on_child.force_y,
+        force_x=inertial_x + wrench_on_next_link.force_x,
+        force_y=inertial_y + wrench_on_next_link.force_y,
         moment=link.inertia * frame.link.angular_acceleration
-        + wrench_on_child.moment
-        + (child.x - origin.x) * wrench_on_child.force_y
-        - (child.y - origin.y) * wrench_on_child.force_x
+        + wrench_on_next_link.moment
+        + (next_origin.x - origin.x) * wrench_on_next_link.force_y
+        - (next_origin.y - origin.y) * wrench_on_next_link.force_x
         + (center.x - origin.x) * inertial_y
         - (center.y - origin.y) * inertial_x,
     )

@@ -46,6 +46,12 @@ from .momentum import (
 from .model import (
     NumPySerialModel as NumPySerialModel,
 )
+from .split import (
+    NumPySerialSplit as NumPySerialSplit,
+    NumPySerialSplitDescription as NumPySerialSplitDescription,
+    NumPySerialSplitter as NumPySerialSplitter,
+    NumPySerialCombiner as NumPySerialCombiner,
+)
 from .extractor import (
     NumPySerialFrameExtractor as NumPySerialFrameExtractor,
 )

@@ -1,8 +1,16 @@
 from typing import Sequence
-from dataclasses import dataclass
+from itertools import pairwise
+from dataclasses import dataclass, replace
 
-from faran.types import JaxControlInputBatch, SerialModel, PlanarPoint
+from faran.types import (
+    JaxControlInputBatch,
+    SerialModel,
+    PlanarPoint,
+)
 from faran.states import JaxSimpleControlInputBatch
+from faran.models.serial.common import (
+    joint_ranges_split_at,
+)
 from faran.models.serial.accelerated.chain import (
     JaxSerialChain,
     JaxSerialMount,
@@ -10,7 +18,11 @@ from faran.models.serial.accelerated.chain import (
 )
 from faran.models.serial.accelerated.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.accelerated.energy import JaxSerialEnergy, energy_of
-from faran.models.serial.accelerated.frames import Frame, MountFrames, RolloutValues
+from faran.models.serial.accelerated.frames import (
+    Frame,
+    MountFrames,
+    RolloutValues,
+)
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
     Integration,
@@ -18,7 +30,16 @@ from faran.models.serial.accelerated.integration import (
 from faran.models.serial.accelerated.joints import JaxSerialLink
 from faran.models.serial.accelerated.kinematics import mount_and_link_frames
 from faran.models.serial.accelerated.momentum import JaxSerialMomentum, momentum_of
-from faran.models.serial.accelerated.mount import JaxSerialMotion
+from faran.models.serial.accelerated.mount import (
+    JaxSerialMotion,
+    JaxSerialMovingMount,
+)
+from faran.models.serial.accelerated.split import (
+    JaxSerialSplit,
+    JaxSerialSplitDescription,
+    JaxSerialSplitter,
+    JaxSerialCombiner,
+)
 from faran.models.serial.accelerated.pose import JaxSerialPoses, poses_of
 from faran.models.serial.accelerated.velocity import (
     JaxSerialVelocities,
@@ -34,6 +55,7 @@ from faran.models.serial.accelerated.states import (
 from faran.models.serial.accelerated.tip import (
     JaxSerialWrenchSequence,
     JaxSerialTipWrench,
+    JaxSerialProvidedTipWrench,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -56,9 +78,9 @@ class JaxSerialModel(
 ):
     """Planar serial chain of links on a mount, with gravity along -y.
 
-    Each link is attached to its parent by a revolute or prismatic joint. The inputs
-    hold one effort per joint, as `JaxSerialControlInputSequence` does, and are clipped
-    to their limits.
+    Each link is attached to the previous link by a revolute or prismatic joint. The
+    inputs hold one effort per joint, as `JaxSerialControlInputSequence` does, and are
+    clipped to their limits.
     """
 
     mount: JaxSerialMount
@@ -192,8 +214,7 @@ class JaxSerialModel(
         link: int,
     ) -> JaxSerialMotion:
         """Returns the motion of the mount or a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount. The acceleration of
-        each time step is the integration scheme's mean over the time step."""
+        is the mount and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -211,11 +232,9 @@ class JaxSerialModel(
         *,
         joint: int,
     ) -> JaxSerialWrenchSequence:
-        """Returns the wrench that the parent exerts on the child link at a joint, over
-        the simulated inputs. The moment is about the child link's origin at joint
-        position zero, which is fixed relative to the parent. Joint 0 attaches the first
-        link to the mount. The wrench of each time step is the integration scheme's mean
-        over the time step."""
+        """Returns the wrench that link k + 1 exerts on link k at joint k, over the
+        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
+        k."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -228,6 +247,34 @@ class JaxSerialModel(
             chain=self._chain,
             integration_scheme=self.integration_scheme,
             joint=joint,
+        )
+
+    def split(
+        self, *descriptions: JaxSerialSplitDescription
+    ) -> JaxSerialSplit["JaxSerialModel"]:
+        """Splits the chain at the joints of the descriptions into subchains. Each joint
+        can be split once."""
+        ordered = sorted(descriptions, key=lambda description: description.joint)
+        joints = [description.joint for description in ordered]
+        self._assert_are_split_joints(joints)
+
+        subchains = tuple(
+            replace(
+                self,
+                mount=mount,
+                links=self.links[start:end],
+                tip_wrench=tip_wrench,
+            )
+            for (start, end), mount, tip_wrench in zip(
+                joint_ranges_split_at(joints, link_count=len(self.links)),
+                self._subchain_mounts(ordered),
+                self._subchain_tip_wrenches(ordered),
+            )
+        )
+
+        return JaxSerialSplit(
+            splitter=JaxSerialSplitter(subchains=subchains),
+            combiner=JaxSerialCombiner(subchain_count=len(subchains)),
         )
 
     @property
@@ -268,6 +315,46 @@ class JaxSerialModel(
     def _mount_frames(self, *, horizon: int) -> MountFrames:
         return self.mount.mount_frames(
             horizon=horizon, integration_scheme=self.integration_scheme
+        )
+
+    def _subchain_mounts(
+        self, descriptions: Sequence[JaxSerialSplitDescription]
+    ) -> tuple[JaxSerialMount, ...]:
+        return (
+            self.mount,
+            *(
+                JaxSerialMovingMount.create(motion=description.mount_motion)
+                for description in descriptions
+            ),
+        )
+
+    def _subchain_tip_wrenches(
+        self, descriptions: Sequence[JaxSerialSplitDescription]
+    ) -> tuple[JaxSerialTipWrench, ...]:
+        return (
+            *(
+                JaxSerialProvidedTipWrench.create(
+                    description.tip_wrench,
+                    point=self._origin_point_of(description.joint),
+                )
+                for description in descriptions
+            ),
+            self.tip_wrench,
+        )
+
+    def _origin_point_of(self, joint: int) -> PlanarPoint:
+        origin = self.links[joint].joint.origin
+
+        return PlanarPoint.of(x=origin.x, y=origin.y)
+
+    def _assert_are_split_joints(self, ordered_joints: Sequence[int]) -> None:
+        distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
+        inside_chain = all(0 < joint < len(self.links) for joint in ordered_joints)
+
+        assert distinct and inside_chain, (
+            f"Each joint can be split once, and joint 0 cannot be split. Expected "
+            f"distinct joints from 1 to {len(self.links) - 1}, found "
+            f"{list(ordered_joints)}."
         )
 
     def _assert_is_link(self, link: int) -> None:
@@ -359,7 +446,7 @@ def joint_wrench_sequence(
     integration_scheme: JaxSerialIntegrationScheme,
     joint: int,
 ) -> JaxSerialWrenchSequence:
-    wrench = joint_wrenches(
+    wrench_on_next_link = joint_wrenches(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
@@ -367,6 +454,7 @@ def joint_wrench_sequence(
         accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(element[:, None, None] for element in tips)),
     )[joint]
+    wrench = Wrench(*(-element for element in wrench_on_next_link))
 
     return JaxSerialWrenchSequence(
         force_x_array=integration_scheme.step_mean(wrench.force_x)[:, 0],

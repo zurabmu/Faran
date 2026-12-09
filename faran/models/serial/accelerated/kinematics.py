@@ -67,13 +67,13 @@ def link_frames(
     velocities: Sequence[RolloutValues],
     accelerations: Sequence[RolloutValues],
 ) -> list[LinkFrames]:
-    parent = mount
+    previous = mount
     frames = []
 
     for link, position, velocity, acceleration in zip(
         links, positions, velocities, accelerations, strict=True
     ):
-        joint = placed_at(parent, origin=link.joint.origin)
+        joint = placed_at(previous, origin=link.joint.origin)
         frame = LinkFrames(
             joint=joint,
             link=link.joint.moved(
@@ -84,6 +84,6 @@ def link_frames(
             ),
         )
         frames.append(frame)
-        parent = frame.link
+        previous = frame.link
 
     return frames

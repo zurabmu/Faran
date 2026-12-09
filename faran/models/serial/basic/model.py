@@ -1,8 +1,17 @@
 from typing import Sequence
-from dataclasses import dataclass
+from itertools import pairwise
+from dataclasses import dataclass, replace
 
-from faran.types import Array, NumPyControlInputBatch, SerialModel, PlanarPoint
+from faran.types import (
+    Array,
+    NumPyControlInputBatch,
+    SerialModel,
+    PlanarPoint,
+)
 from faran.states import NumPySimpleControlInputBatch
+from faran.models.serial.common import (
+    joint_ranges_split_at,
+)
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
 from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
 from faran.models.serial.basic.energy import NumPySerialEnergy, energy_of
@@ -19,7 +28,16 @@ from faran.models.serial.basic.integration import (
 from faran.models.serial.basic.joints import NumPySerialLink
 from faran.models.serial.basic.kinematics import mount_and_link_frames
 from faran.models.serial.basic.momentum import NumPySerialMomentum, momentum_of
-from faran.models.serial.basic.mount import NumPySerialMotion
+from faran.models.serial.basic.mount import (
+    NumPySerialMotion,
+    NumPySerialMovingMount,
+)
+from faran.models.serial.basic.split import (
+    NumPySerialSplit,
+    NumPySerialSplitDescription,
+    NumPySerialSplitter,
+    NumPySerialCombiner,
+)
 from faran.models.serial.basic.pose import NumPySerialPoses, poses_of
 from faran.models.serial.basic.velocity import (
     NumPySerialVelocities,
@@ -35,6 +53,7 @@ from faran.models.serial.basic.states import (
 from faran.models.serial.basic.tip import (
     NumPySerialWrenchSequence,
     NumPySerialTipWrench,
+    NumPySerialProvidedTipWrench,
 )
 
 from jaxtyping import Float
@@ -56,8 +75,8 @@ class NumPySerialModel(
 ):
     """Planar serial chain of links on a mount, with gravity along -y.
 
-    Each link is attached to its parent by a revolute or prismatic joint. The inputs
-    hold one effort per joint, as `NumPySerialControlInputSequence` does, and are
+    Each link is attached to the previous link by a revolute or prismatic joint. The
+    inputs hold one effort per joint, as `NumPySerialControlInputSequence` does, and are
     clipped to their limits.
     """
 
@@ -192,8 +211,7 @@ class NumPySerialModel(
         link: int,
     ) -> NumPySerialMotion:
         """Returns the motion of the mount or a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount. The acceleration of
-        each time step is the integration scheme's mean over the time step."""
+        is the mount and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -211,11 +229,9 @@ class NumPySerialModel(
         *,
         joint: int,
     ) -> NumPySerialWrenchSequence:
-        """Returns the wrench that the parent exerts on the child link at a joint, over
-        the simulated inputs. The moment is about the child link's origin at joint
-        position zero, which is fixed relative to the parent. Joint 0 attaches the first
-        link to the mount. The wrench of each time step is the integration scheme's mean
-        over the time step."""
+        """Returns the wrench that link k + 1 exerts on link k at joint k, over the
+        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
+        k."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -228,6 +244,34 @@ class NumPySerialModel(
             tips=self.tip_wrench.sequence(horizon=inputs.horizon),
             integration_scheme=self.integration_scheme,
             joint=joint,
+        )
+
+    def split(
+        self, *descriptions: NumPySerialSplitDescription
+    ) -> NumPySerialSplit["NumPySerialModel"]:
+        """Splits the chain at the joints of the descriptions into subchains. Each joint
+        can be split once."""
+        ordered = sorted(descriptions, key=lambda description: description.joint)
+        joints = [description.joint for description in ordered]
+        self._assert_are_split_joints(joints)
+
+        subchains = tuple(
+            replace(
+                self,
+                mount=mount,
+                links=self.links[start:end],
+                tip_wrench=tip_wrench,
+            )
+            for (start, end), mount, tip_wrench in zip(
+                joint_ranges_split_at(joints, link_count=len(self.links)),
+                self._subchain_mounts(ordered),
+                self._subchain_tip_wrenches(ordered),
+            )
+        )
+
+        return NumPySerialSplit(
+            splitter=NumPySerialSplitter(subchains=subchains),
+            combiner=NumPySerialCombiner(subchain_count=len(subchains)),
         )
 
     @property
@@ -267,6 +311,46 @@ class NumPySerialModel(
     def _mount_frames(self, *, horizon: int) -> MountFrames:
         return self.mount.mount_frames(
             horizon=horizon, integration_scheme=self.integration_scheme
+        )
+
+    def _subchain_mounts(
+        self, descriptions: Sequence[NumPySerialSplitDescription]
+    ) -> tuple[NumPySerialMount, ...]:
+        return (
+            self.mount,
+            *(
+                NumPySerialMovingMount.create(motion=description.mount_motion)
+                for description in descriptions
+            ),
+        )
+
+    def _subchain_tip_wrenches(
+        self, descriptions: Sequence[NumPySerialSplitDescription]
+    ) -> tuple[NumPySerialTipWrench, ...]:
+        return (
+            *(
+                NumPySerialProvidedTipWrench.create(
+                    description.tip_wrench,
+                    point=self._origin_point_of(description.joint),
+                )
+                for description in descriptions
+            ),
+            self.tip_wrench,
+        )
+
+    def _origin_point_of(self, joint: int) -> PlanarPoint:
+        origin = self.links[joint].joint.origin
+
+        return PlanarPoint.of(x=origin.x, y=origin.y)
+
+    def _assert_are_split_joints(self, ordered_joints: Sequence[int]) -> None:
+        distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
+        inside_chain = all(0 < joint < len(self.links) for joint in ordered_joints)
+
+        assert distinct and inside_chain, (
+            f"Each joint can be split once, and joint 0 cannot be split. Expected "
+            f"distinct joints from 1 to {len(self.links) - 1}, found "
+            f"{list(ordered_joints)}."
         )
 
     def _assert_is_link(self, link: int) -> None:
@@ -356,7 +440,7 @@ def joint_wrench_sequence(
     integration_scheme: NumPySerialIntegrationScheme,
     joint: int,
 ) -> NumPySerialWrenchSequence:
-    wrench = joint_wrenches(
+    wrench_on_next_link = joint_wrenches(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
@@ -364,6 +448,7 @@ def joint_wrench_sequence(
         accelerations=per_coordinate(integration.accelerations),
         tip=Wrench(*(element[:, None, None] for element in tips)),
     )[joint]
+    wrench = Wrench(*(-element for element in wrench_on_next_link))
 
     return NumPySerialWrenchSequence.create(
         force_x=integration_scheme.step_mean(wrench.force_x)[:, 0],

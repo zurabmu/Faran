@@ -29,6 +29,7 @@ from faran.models.serial import (
     JaxSerialProvidedTipWrench,
     JaxSerialModel,
     JaxSerialSemiImplicitEuler,
+    JaxSerialSplitDescription,
 )
 
 
@@ -69,6 +70,9 @@ class model:
         class mount:
             fixed: Final = JaxSerialFixedMount.create
             moving: Final = JaxSerialMovingMount.create
+
+        class split:
+            at: Final = JaxSerialSplitDescription.create
 
         class tip_wrench:
             none: Final = JaxSerialNoTipWrench

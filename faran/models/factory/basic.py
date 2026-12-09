@@ -29,6 +29,7 @@ from faran.models.serial import (
     NumPySerialProvidedTipWrench,
     NumPySerialModel,
     NumPySerialSemiImplicitEuler,
+    NumPySerialSplitDescription,
 )
 
 
@@ -71,6 +72,9 @@ class model:
         class mount:
             fixed: Final = NumPySerialFixedMount.create
             moving: Final = NumPySerialMovingMount.create
+
+        class split:
+            at: Final = NumPySerialSplitDescription.create
 
         class tip_wrench:
             none: Final = NumPySerialNoTipWrench
