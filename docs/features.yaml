@@ -195,7 +195,7 @@ areas:
       href: ../api/collectors/index.md
   - name: Evaluation metrics
     status: available
-    description: 'Metrics for benchmarking, computed from collected data: collision, MPCC error, task completion, constraint violation and comfort. The metric registry stores the result of each metric and computes the result again after new data is collected. A simulation loop can therefore read a metric at every step.'
+    description: 'Metrics for benchmarking, computed from collected data: collision, MPCC error, task completion, constraint violation and comfort. The metric registry caches the result of each metric and computes the result again after new data is collected. A simulation loop can therefore read a metric at every step.'
     links:
     - text: Metrics
       href: ../api/metrics/index.md
