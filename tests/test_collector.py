@@ -18,7 +18,7 @@ from numtypes import array
 
 import numpy as np
 
-from tests.dsl import stubs, costs, planners, mppi as data
+from tests.dsl import stubs, costs, planners, memory, mppi as data
 from pytest import mark, warns
 from pytest_subtests import SubTests
 from tests.dsl import backends
@@ -593,3 +593,33 @@ class test_that_collectors_collect_data:
             read(registry)
 
         assert np.allclose(read(registry), expected)
+
+
+class test_that_collected_samples_are_released_when_the_planner_is_no_longer_used:
+    @staticmethod
+    def cases(planners, costs, collectors) -> Sequence[tuple]:
+        return [
+            (
+                create := lambda: planners.stepping_with_sampler(
+                    costs.energy(), decorate=collectors.samples.decorating
+                ),
+            )
+        ]
+
+    @backends.parametrize(
+        ["create"],
+        numpy=cases(
+            planners=planners.numpy, costs=costs.numpy, collectors=collectors.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            planners=planners.jax, costs=costs.jax, collectors=collectors.jax
+        ),
+    )
+    def test(self, create: Callable[[], Any]) -> None:
+        planner = create()
+        planner.step()
+        samples = memory.weak_reference(planner.sampler.collected(take=1)[0])
+
+        del planner
+
+        assert samples.is_released()

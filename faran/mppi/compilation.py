@@ -1,11 +1,10 @@
-from typing import Any, Callable, Concatenate
+from typing import Any, Protocol
 from dataclasses import dataclass, fields, is_dataclass
 
 from faran.types import Receiver, pytree, recording
+from faran.mppi.lifetime import cached_per_object, jit_with_local_static_argument
 
 from flax import nnx
-
-import jax
 
 _components: set[type] = set()
 
@@ -21,16 +20,34 @@ class SameObject:
         return id(self.value)
 
 
-def compiled[OwnerT, **P, R](
-    method: Callable[Concatenate[OwnerT, P], R],
-) -> Callable[Concatenate[OwnerT, P], R]:
+class Method[OwnerT, **P, R](Protocol):
+    def __call__(self, owner: OwnerT, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        """Runs the method on `owner` with the other arguments."""
+        ...
+
+
+def compiled[OwnerT, **P, R](method: Method[OwnerT, P, R]) -> Method[OwnerT, P, R]:
     """Compiles `method` as one JAX graph. Flax variables of the owner and of every dataclass
     it references keep their values from one call to the next, and values recorded during the
     call are delivered to their receivers after it.
     """
-    receivers: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
 
-    @jax.jit(static_argnums=0)
+    @cached_per_object
+    def compilation_for(owner: OwnerT) -> Method[OwnerT, P, R]:
+        return compilation_of(method)
+
+    def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
+        return compilation_for(owner)(owner, *args, **kwargs)
+
+    return call
+
+
+def compilation_of[OwnerT, **P, R](
+    method: Method[OwnerT, P, R],
+) -> Method[OwnerT, P, R]:
+    receivers_by_graph: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
+
+    @jit_with_local_static_argument
     def run(
         graph: nnx.graph.GraphDef[OwnerT],
         state: nnx.State,
@@ -42,7 +59,7 @@ def compiled[OwnerT, **P, R](
         with recording() as records:
             result = method(owner, *args, **kwargs)
 
-        receivers[graph] = records.receivers
+        receivers_by_graph[graph] = records.receivers
         return result, tuple(records.values), nnx.state(owner, nnx.Variable)
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
@@ -51,7 +68,7 @@ def compiled[OwnerT, **P, R](
         result, values, variables = run(graph, state, *args, **kwargs)
         nnx.update(owner, variables)
 
-        for receiver, value in zip(receivers[graph], values, strict=True):
+        for receiver, value in zip(receivers_by_graph[graph], values, strict=True):
             receiver.receive(value)
 
         return result
