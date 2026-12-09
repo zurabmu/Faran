@@ -4,7 +4,7 @@ status: draft
 
 # obstacles
 
-Obstacle avoidance pipeline: state observation, distance computation, and collision cost evaluation. When obstacle positions are uncertain, a [risk metric](../costs/risk.md) replaces the deterministic collision cost with risk-sensitive evaluation.
+The obstacles module holds the components that Faran uses to avoid obstacles. When the obstacle positions are uncertain, the collision cost is evaluated for sampled obstacle poses, and a [risk metric](../costs/risk.md) reduces the sampled costs to one value.
 
 ## Pipeline
 
@@ -16,21 +16,21 @@ Observation → Distance computation → Collision cost
 
 | Factory | Description |
 |---------|-------------|
-| `obstacles.static(...)` | Static obstacle simulator |
-| `obstacles.dynamic(...)` | Constant-velocity obstacle simulator |
-| `obstacles.empty()` | Empty simulator (zero obstacles) |
-| `obstacles.provider.predicting(...)` | Observation + prediction provider |
-| `obstacles.sampler.gaussian(...)` | Gaussian pose sampler from predicted covariances |
-| `obstacles.observer.noisy(...)` | Adds Gaussian noise to observations |
-| `obstacles.id_assignment.hungarian(...)` | Hungarian-algorithm ID matching |
+| `obstacles.static(...)` | Simulator of obstacles that do not move |
+| `obstacles.dynamic(...)` | Simulator of obstacles that move with constant velocity |
+| `obstacles.empty()` | Simulator without obstacles |
+| `obstacles.provider.predicting(...)` | Provider that observes and predicts obstacle states |
+| `obstacles.sampler.gaussian(...)` | Sampler of obstacle poses from the predicted covariances |
+| `obstacles.observer.noisy(...)` | Observer that adds Gaussian noise to the observed states |
+| `obstacles.id_assignment.hungarian(...)` | ID assignment with the Hungarian algorithm |
 
 ## Distance Computation
 
-Two methods compute signed distances between the ego vehicle and obstacles. Negative values indicate overlap.
+The signed distance between the ego vehicle and an obstacle is computed with one of two methods. A negative distance means that the ego vehicle and the obstacle overlap.
 
 ### Circle-to-Circle
 
-Represents both the ego and obstacles as collections of circles[@Tolksdorf2024]:
+The circle method represents the ego vehicle and each obstacle as a set of circles[@Tolksdorf2024]:
 
 ```python
 from faran.numpy import distance, extract
@@ -55,7 +55,7 @@ distance_extractor = distance.circles(
 
 ### SAT (Separating Axis Theorem)
 
-Represents both the ego and obstacles as convex polygons[@Gottschalk1997]:
+The SAT method represents the ego vehicle and each obstacle as a convex polygon[@Gottschalk1997]:
 
 ```python
 from faran import ConvexPolygon
@@ -72,7 +72,7 @@ distance_extractor = distance.sat(
 
 ## Collision Cost
 
-Penalizes rollouts where signed distance drops below a threshold. See [Safety Costs](../costs/safety.md) for the collision cost and [Risk Metrics](../costs/risk.md) for risk-aware evaluation.
+The collision cost penalizes rollouts in which the signed distance falls below a threshold, as [Safety Costs](../costs/safety.md) describes. The metrics for uncertain obstacle positions are listed in [Risk Metrics](../costs/risk.md).
 
 ```python
 from faran.numpy import costs, obstacles
@@ -96,7 +96,7 @@ collision = costs.safety.collision(
 
 ## Obstacle Pose Sampler
 
-Renders samples from predicted obstacle state distributions parameterized by covariance matrices. Used for risk-aware collision cost evaluation.
+The collision cost uses the obstacle pose sampler to evaluate a [risk metric](../costs/risk.md) over sampled obstacle poses.
 
 /// backends
 

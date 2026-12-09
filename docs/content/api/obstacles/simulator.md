@@ -4,11 +4,9 @@ status: draft
 
 # Obstacle Simulators
 
-Ground-truth obstacle generators for testing and simulation. In production, observations come from a perception system.
+Obstacle simulators provide the known-correct obstacle states in tests and simulations. On a real vehicle, the observations come from a perception system instead.
 
 ## Static Obstacle Simulator
-
-Obstacles with fixed positions that do not move.
 
 ### Usage
 
@@ -36,8 +34,6 @@ simulator = obstacles.static(
 ///
 
 ## Dynamic Obstacle Simulator
-
-Obstacles moving with constant velocity. Heading is derived from velocity direction.
 
 ### Usage
 

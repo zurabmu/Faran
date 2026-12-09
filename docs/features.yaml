@@ -3,19 +3,19 @@ areas:
   features:
   - name: NumPy backend
     status: available
-    description: Implements the full API with NumPy. It runs without JAX installed, so it also works in Pyodide.
+    description: Implements the full API with NumPy. The NumPy backend runs without JAX and therefore also works in Pyodide.
     links:
     - text: Backends
       href: backends.md
   - name: JAX backend
     status: available
-    description: Implements the same API with JAX, with JIT compilation and GPU support. Install it with the `jax` extra, or with the `cuda` extra for NVIDIA GPUs. The JAX planner compiles each planning step as a single graph.
+    description: Implements the same API with JAX, and supports JIT compilation and GPUs. Install the JAX backend with the `jax` extra, or with the `cuda` extra for NVIDIA GPUs. Each planning step of a JAX planner is compiled as a single graph.
     links:
     - text: Backends
       href: backends.md
   - name: Compiling your own functions
     status: available
-    description: JAX backend only. `register` prepares JAX components, including components with state such as an obstacle history, to be passed to your own functions compiled with `nnx.jit`.
+    description: Available only with the JAX backend. `register` prepares JAX components so that the components can be passed to your own functions compiled with `nnx.jit`. Components with state, such as an obstacle history, can be registered too.
     links:
     - text: Compiling your own functions
       href: backends.md#compiling-your-own-functions
@@ -26,13 +26,13 @@ areas:
   features:
   - name: MPPI
     status: available
-    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages them with weights computed from their costs. It needs no gradients or convexity, so it can solve many different MPC formulations, and the rollouts can be evaluated in parallel. Three factories configure it: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
+    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages the sequences, weighted by the cost of each sequence. MPPI needs neither gradients nor a convex problem, which lets the algorithm solve many different MPC formulations. The rollouts can be evaluated in parallel. Three factories configure an MPPI planner: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
     links:
     - text: MPPI
       href: ../api/mppi/index.md
   - name: Savitzky-Golay filter
     status: available
-    description: Smooths the optimal control sequence of each planning step by fitting a low-degree polynomial in a sliding window. Every MPPI factory accepts it as `filter_function`.
+    description: Smooths the optimal control sequence of each planning step by fitting a low-degree polynomial in a sliding window. Every MPPI factory accepts the filter as `filter_function`.
     links:
     - text: Filters
       href: ../api/mppi/filter.md
@@ -44,7 +44,7 @@ areas:
   features:
   - name: MPCC
     status: available
-    description: Model Predictive Contouring Control splits the tracking error into contouring (lateral) and lag (longitudinal) elements, and a virtual path parameter tracks the progress along the path. The path parameter can wrap around at the end of a closed path.
+    description: Model Predictive Contouring Control splits the tracking error into a contouring (lateral) error and a lag (longitudinal) error. A virtual path parameter tracks the progress along the path, and can wrap around at the end of a closed path.
     links:
     - text: Concepts
       href: concepts/mpcc.md
@@ -70,13 +70,13 @@ areas:
       href: ../api/model/unicycle.md
   - name: Integrator
     status: available
-    description: Generic $n$-dimensional single integrator. The state can wrap around at its limits instead of being clamped. MPCC uses it for the path parameter.
+    description: Generic $n$-dimensional single integrator. The state can wrap around at the state limits instead of being clamped. MPCC uses the integrator for the path parameter.
     links:
     - text: Single integrator
       href: ../api/model/integrator.md
   - name: Models beyond mobile robots
     status: planned
-    description: Components and application examples beyond mobile robots.
+    description: Components and application examples for other kinds of systems.
 
 - name: Samplers
   features:
@@ -88,7 +88,7 @@ areas:
       href: ../api/sampler/gaussian.md
   - name: Halton spline
     status: available
-    description: Halton quasi-random sequences mapped to a Gaussian distribution and interpolated over the horizon with cubic splines. The perturbations are smooth over time and have low discrepancy. With the JAX backend, the control dimension times the knot count can be at most 180.
+    description: Halton quasi-random sequences mapped to a Gaussian distribution and interpolated over the horizon with cubic splines. The perturbations are smooth over time and have low discrepancy. With the JAX backend, the control dimension times the knot count has an upper limit.
     links:
     - text: Halton spline sampler
       href: ../api/sampler/halton.md
@@ -103,25 +103,25 @@ areas:
       href: ../api/costs/tracking.md
   - name: Safety
     status: available
-    description: Collision (proximity to obstacles via signed distance) and boundary (states approaching corridor edges).
+    description: Collision (closeness to obstacles, measured by signed distance) and boundary (closeness of the states to the edges of the corridor).
     links:
     - text: Safety costs
       href: ../api/costs/safety.md
   - name: Comfort
     status: available
-    description: Control smoothing (rate of change between consecutive inputs) and control effort (input magnitude).
+    description: Control smoothing (rate of change between consecutive inputs) and control effort (magnitude of the inputs).
     links:
     - text: Comfort costs
       href: ../api/costs/comfort.md
   - name: Risk metrics
     status: available
-    description: 'Risk-aware collision costs with the [riskit](https://gitlab.com/risk-metrics/riskit) library: expected value, mean-variance, VaR, CVaR and entropic risk. A risk metric reduces the collision costs of a rollout over sampled obstacle states to one value.'
+    description: 'Collision costs that account for risk, computed with the [riskit](https://gitlab.com/risk-metrics/riskit) library: expected value, mean-variance, VaR, CVaR and entropic risk. A risk metric reduces the collision costs of a rollout over sampled obstacle states to one value.'
     links:
     - text: Risk metrics
       href: ../api/costs/risk.md
   - name: Preference
     status: available
-    description: Converts a preference score for each rollout, computed by a function you provide, into a cost. A higher preference gives a lower cost.
+    description: Converts a preference score for each rollout into a cost. A function that you provide computes the scores, and a higher preference gives a lower cost.
   - name: Combined costs
     status: available
     description: '`costs.combined` sums any number of cost functions into one.'
@@ -139,13 +139,13 @@ areas:
       href: ../api/obstacles/simulator.md
   - name: Observation handling
     status: available
-    description: A noisy observer that adds Gaussian noise to observations, ID assignment with the Hungarian algorithm that matches detected obstacles to tracked ones, and a running history of observations aligned by obstacle ID.
+    description: A noisy observer that adds Gaussian noise to observations, ID assignment with the Hungarian algorithm that matches detected obstacles to tracked obstacles, and a running history of observations aligned by obstacle ID.
     links:
     - text: Observers
       href: ../api/obstacles/observer.md
   - name: State estimation
     status: available
-    description: Finite difference estimators for every model, a Kalman filter for the integrator model, and extended and unscented Kalman filters for the bicycle and unicycle models. Noise models estimate the process and observation noise covariances from the filter innovations and can clamp them to bounds.
+    description: Finite difference estimators for every model, a Kalman filter for the integrator model, and extended and unscented Kalman filters for the bicycle and unicycle models. Noise models estimate the process and observation noise covariances from the filter innovations and can clamp the covariances to bounds.
     links:
     - text: State estimation
       href: ../api/estimation/index.md
@@ -153,7 +153,7 @@ areas:
       href: ../api/estimation/noise.md
   - name: Motion prediction
     status: available
-    description: The curvilinear predictor propagates estimated obstacle states with the obstacle variant of the bicycle, unicycle or integrator model, and propagates the covariance too when the estimator is a Kalman filter. The static predictor repeats the last observed state over the horizon. The predicting obstacle state provider combines a predictor with the observation history.
+    description: The curvilinear predictor propagates estimated obstacle states with the obstacle variant of the bicycle, unicycle or integrator model, and propagates the covariance too when the estimator is a Kalman filter. The static predictor repeats the last observed state over the horizon. A predicting obstacle state provider combines a predictor with the observation history.
     links:
     - text: Motion prediction
       href: ../api/predictor/index.md
@@ -165,19 +165,19 @@ areas:
       href: ../api/obstacles/index.md#obstacle-pose-sampler
   - name: Distance computation
     status: available
-    description: Circle-to-circle distance between multi-circle approximations, and SAT distance between convex polygon approximations.
+    description: Circle-to-circle distance between multi-circle approximations, and the distance between convex polygon approximations from the separating axis theorem.
     links:
     - text: Distance computation
       href: ../api/obstacles/index.md#distance-computation
 
 - name: References and boundaries
   features:
-  - name: Trajectories
+  - name: Reference paths
     status: available
     description: Waypoints (a natural cubic spline through a sequence of 2D waypoints) and line (a straight segment between two endpoints), both parameterized by arc length.
     links:
-    - text: Trajectories
-      href: ../api/trajectory/index.md
+    - text: Paths
+      href: ../api/path/index.md
   - name: Boundaries
     status: available
     description: Fixed-width corridors with symmetric or asymmetric constant width, and piecewise fixed-width corridors with widths that change at arc-length breakpoints.
@@ -189,13 +189,13 @@ areas:
   features:
   - name: Data collection
     status: available
-    description: Collectors wrap planners, obstacle observers, obstacle state providers and risk metrics, and record their states, controls, trajectories, observations, forecasts and risks. With the JAX backend, the risk and forecast collectors also record inside compiled functions.
+    description: Collectors decorate planners, obstacle observers, obstacle state providers and risk metrics, and record the states, controls, trajectories, observations, forecasts and risks of the decorated components. With the JAX backend, the risk and forecast collectors also record inside compiled functions.
     links:
     - text: Collectors
       href: ../api/collectors/index.md
   - name: Evaluation metrics
     status: available
-    description: 'Metrics for benchmarking, computed from collected data: collision, MPCC error, task completion, constraint violation and comfort. The metric registry caches each result and computes it again after new data is collected, so a simulation loop can read a metric at every step.'
+    description: 'Metrics for benchmarking, computed from collected data: collision, MPCC error, task completion, constraint violation and comfort. The metric registry caches the result of each metric and computes the result again after new data is collected. A simulation loop can therefore read a metric at every step.'
     links:
     - text: Metrics
       href: ../api/metrics/index.md
@@ -204,7 +204,7 @@ areas:
   features:
   - name: Visualizer
     status: available
-    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. `MpccSimulationResult` builds the description of an MPCC simulation, and a `VisualizationDescription` describes any other simulation. A `Theme` sets the colors.'
+    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. An MPCC simulation is described with an `MpccVisualizationDescription`, and any other simulation with a `VisualizationDescription`. A `Theme` sets the colors.'
     links:
     - text: Visualizer
       href: visualizer.md
@@ -212,16 +212,16 @@ areas:
       href: ../api/visualizer/index.md
   - name: Renderers
     status: available
-    description: Both renderers save `.frn` files. The canvas renderer, the default, saves visualizations that a canvas engine draws in the browser, and needs no extra packages. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of both, and `show` shows them in a Jupyter notebook.
+    description: Both renderers save `.frn` files. The default renderer is the canvas renderer, which needs no extra packages and saves visualizations that the canvas engine draws in the browser. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of both renderers, and `faran_visualizer.show` shows a file in a Jupyter notebook.
     links:
     - text: Renderers
       href: visualizer.md#renderers
   - name: Live snippets in the documentation
     status: available
-    description: Pages of this documentation contain code snippets that you can edit and run in the browser. Pyodide runs the code with the NumPy backend, and the canvas engine plays its visualization.
+    description: Pages of this documentation contain code snippets that you can edit and run in the browser. Pyodide runs the code with the NumPy backend, and the canvas engine plays the resulting visualization.
     links:
     - text: 'Example: Halton spline sampler'
       href: ../api/sampler/halton.md
   - name: Less configuration code
     status: planned
-    description: Planner configuration with less boilerplate.
+    description: Planners that can be configured with fewer lines of code.

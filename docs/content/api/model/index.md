@@ -4,11 +4,11 @@ status: draft
 
 # model
 
-Dynamics models define how the system state evolves given a control input. The [MPPI](../mppi/index.md) planner uses the model to simulate forward rollouts.
+A dynamical model defines how the state of a system changes under a control input. The [MPPI](../mppi/index.md) planner uses the dynamical model to simulate the rollouts.
 
 ## Available Models
 
-| Model | State $\mathsf{x}$ | Controls $\mathsf{u}$ |
+| Model | State $\mathsf{x}$ | Control input $\mathsf{u}$ |
 | ------- | --------------------- | ------------------------ |
 | [Bicycle](bicycle.md) | $[x, y, \theta, v]$ | $[a, \delta]$ |
 | [Unicycle](unicycle.md) | $[x, y, \theta]$ | $[v, \omega]$ |
@@ -17,7 +17,7 @@ Dynamics models define how the system state evolves given a control input. The [
 
 ## Obstacle Models
 
-Some dynamics models have a corresponding obstacle variant for [motion prediction](../obstacles/index.md). These propagate observed obstacle states forward using the same kinematics, paired with a [state estimator](../estimation/index.md):
+Some dynamical models have an obstacle model for [motion prediction](../obstacles/index.md). An obstacle model propagates the observed obstacle states forward with the kinematics of the dynamical model, and is used together with a [state estimator](../estimation/index.md). The obstacle model of the bicycle is created with:
 
 ```python
 from faran.numpy import model

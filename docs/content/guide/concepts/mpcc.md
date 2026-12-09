@@ -4,7 +4,7 @@ reading_time: true
 
 # Model Predictive Contouring Control
 
-Model Predictive Contouring Control (MPCC) is an MPC formulation for path following[@Lam2010][@Liniger2015]. It introduces a virtual path parameter $\phi$ that moves independently along the reference path, and decomposes the tracking error into the contouring error and the lag error of equation [](#equation-tracking-errors).
+Model Predictive Contouring Control (MPCC) is an MPC formulation for path following[@Lam2010][@Liniger2015]. MPCC introduces a virtual path parameter $\phi$, which moves along the reference path independently of the vehicle, and splits the tracking error into the contouring error and the lag error of equation [](#equation-tracking-errors).
 
 /// equation | equation-tracking-errors
 
@@ -23,33 +23,33 @@ $$
 
 ///
 
-The paths provided by Faran support querying by arc length (see the [path API reference](../../api/path/index.md#path)), so the errors in equation [](#equation-tracking-errors) can be computed easily.
+The paths in Faran can be queried by arc length, so the errors of equation [](#equation-tracking-errors) are simple to compute. The [path API reference](../../api/path/index.md#path) describes the queries.
 
-A progress cost pushes $\phi$ forward while contouring and lag costs pull the vehicle toward the reference point.
+A progress cost rewards moving $\phi$ forward, while the contouring and lag costs penalize the distance between the vehicle and the reference point.
 
 ## Augmented State
 
-MPCC augments the physical state with a virtual state:
+MPCC adds a virtual state to the physical state:
 
 |                   | Variables         | Meaning                                 |
 |-------------------|-------------------|-----------------------------------------|
 | Physical state    | $x, y, \theta, v$ | Vehicle pose and speed                  |
-| Virtual state     | $\phi$            | Arc-length progress along the reference |
+| Virtual state     | $\phi$            | Arc length traveled along the reference |
 | Physical controls | $a, \delta$       | Acceleration, steering                  |
 | Virtual control   | $\dot\phi$        | Path velocity                           |
 
-Both the physical and virtual dynamics are simulated together. The `mppi.mpcc` factory handles this composition automatically.
+The physical and the virtual dynamics are simulated together. The `mppi.mpcc` factory combines the physical and the virtual model into one augmented model.
 
 ## Cost Balance
 
-The balance between the three [tracking costs](../../api/costs/tracking.md) determines tracking behavior:
+The weights of the three [tracking costs](../../api/costs/tracking.md) set how closely and how fast the vehicle follows the path:
 
-- High contouring weight → tight lateral tracking
-- High lag weight → keeps up with the reference point
-- High progress weight → fast traversal, potentially cutting corners
+- A high contouring weight keeps the vehicle close to the path in the lateral direction.
+- A high lag weight keeps the vehicle close to the reference point along the path.
+- A high progress weight makes the vehicle move along the path faster, and the vehicle may cut corners.
 
 ## API Reference
 
-See the [MPPI API reference](../../api/mppi/index.md) for the exact function signatures and options for the `mppi.mpcc` factory.
+The [MPPI API reference](../../api/mppi/index.md) documents the signature and the options of the `mppi.mpcc` factory.
 
 \bibliography

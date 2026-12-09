@@ -4,21 +4,21 @@ reading_time: true
 
 # Getting Started
 
-One of the goals of Faran is to get you to work on the problem you care about as quickly as possible. That means not wasting time on reinventing the wheel, and since trajectory planners for simple path following have been set up a hundred times, let's see if we can get you a working planner in 15 minutes.
+One goal of Faran is that you can start quickly on the problem you care about, instead of first building parts that others have built many times. A trajectory planner for simple path following is such a part, and this walkthrough sets up a working planner in about 15 minutes.
 
 ## Installation
 
-Pick a backend. The visualizer is a separate package, optional but recommended.
+Pick a backend. The visualizer is a separate package. Installing the visualizer is optional, but recommended.
 
 <faran-install></faran-install>
 
 ## Your First Planner
 
-We'll build a planner that follows a reference path using a [kinematic bicycle model](../api/model/bicycle.md).
+We'll build a planner that uses a [kinematic bicycle model](../api/model/bicycle.md) to follow a reference path.
 
-A simple way to configure a path for this purpose is to use the [`mppi.mpcc()`](../api/mppi/index.md) factory. It assembles an [MPPI](../api/mppi/index.md#mppi) planner with contouring, lag, and progress costs for path following using the [MPCC formulation](concepts/mpcc.md) of an [MPC](concepts/mpc.md) problem.
+A simple way to configure such a planner is the [`mppi.mpcc()`](../api/mppi/index.md) factory. The factory assembles an [MPPI](../api/mppi/index.md#mppi) planner for the [MPCC formulation](concepts/mpcc.md) of an [MPC](concepts/mpc.md) problem, with contouring, lag and progress costs for path following.
 
-For this walkthrough, you may also want to install [tqdm](https://github.com/tqdm/tqdm) to make waiting a bit more exciting:
+The walkthrough shows the progress of the simulation with [tqdm](https://github.com/tqdm/tqdm), so install tqdm too:
 
 ```bash
 pip install tqdm
@@ -26,18 +26,18 @@ pip install tqdm
 
 ### Setup
 
-We first need a reference path. For simplicity, let's just create one by connecting a few dots in 2D space:
+First, the planner needs a reference path. A simple reference path connects a few waypoints in 2D:
 
 ```python
 --8<-- "docs/examples/01_basic_path_following.py:reference"
 
-# These will also come in handy later
+# Constants for the later steps
 --8<-- "docs/examples/01_basic_path_following.py:constants"
 ```
 
-The waypoints in the above example trace something like an "S" curve. You can use your *mind's eye* to see it... or wait for the visualization at the end of this tutorial. The `path_length` parameter can be omitted, but it helps to have a fixed "parameterization" length for MPCC. A consistent parameterization length makes tuning the planner's progress cost weight easier (more on that [later](#how-mpcc-works)).
+The waypoints trace an S-shaped curve, which the visualization at the end of this walkthrough shows. The `path_length` parameter can be omitted, but a fixed length of the parameterization makes the weight of the progress cost easier to tune. [How MPCC Works](#how-mpcc-works) introduces the progress cost.
 
-Now we can configure the planner to follow that path:
+Now configure the planner to follow the reference path:
 
 ```python
 --8<-- "docs/examples/01_basic_path_following.py:setup"
@@ -45,33 +45,33 @@ Now we can configure the planner to follow that path:
 
 The `mppi.mpcc()` factory returns four objects:
 
-| Object            | What it is                                                                      |
+| Object            | Description                                                                     |
 |-------------------|---------------------------------------------------------------------------------|
 | `planner`         | The MPPI planner. You call `.step()` to get the planned control inputs          |
 | `augmented_model` | The full MPCC system dynamics                                                   |
 | `contouring_cost` | Contouring cost, useful for error [evaluation metrics](../api/metrics/index.md) |
 | `lag_cost`        | Lag cost, also for error [evaluation metrics](../api/metrics/index.md)          |
 
-We use a vanilla [Gaussian sampler](../api/sampler/gaussian.md) to generate control perturbations (although you are by no means limited to that) and a [Savitzky-Golay filter](../api/mppi/filter.md#savitzky-golay-filter) to make the vehicle passengers a little less nauseous. A peculiar part may be the `position_extractor` parameter, which tells the planner what "position" means for the setup. Since Faran components try to be as flexible as possible, sometimes an extra bit of *wiring* code needs to be written to connect the components together. Faran may have more magic 🪄 in the future, but for now there's no free lunch.
+A plain [Gaussian sampler](../api/sampler/gaussian.md) samples the control perturbations, although other samplers can be used as well. A [Savitzky-Golay filter](../api/mppi/filter.md#savitzky-golay-filter) smooths the optimal control sequence, which makes the ride more comfortable. The `position_extractor` parameter may look unusual: the parameter defines what "position" means for the states of this setup. Faran components are kept general, so a few lines of code are sometimes needed to connect two components. Less configuration code is a [planned feature](features.md).
 
-??? note "What's with the weird dict passed as a config?"
+??? note "Why is the config a dict?"
 
-    You can use the `config` parameter to configure the preset components that `mppi.mpcc()` uses. It's a dict, because having to import another config class would be clumsy + it's a typed dict, so you still get type safety and intellisense.
+    The `config` parameter configures the preset components that `mppi.mpcc()` uses. Unlike a configuration class, a dict needs no extra import. The dict is a `TypedDict`, so type checkers and editors still check and complete the keys.
 
-After the planner is created, we also set up a couple of collectors and metrics. The collectors in Faran decorate their target components and spy on the data flowing through them. At the end we also have a registry to keep all the collectors and metrics in one place for easy access. 
+After the planner is created, `create` also sets up two collectors and an error metric. A collector decorates a component and records the data that passes through the component. The registry at the end holds the collectors and the metric in one place, where the results can be read.
 
 ### Simulation Loop
 
-Let's run the planner in a loop. Each call to `planner.step()` will return the "plan" for the current step, which includes:
+Next, run the planner in a loop. Each call to `planner.step()` returns the [control](../api/mppi/planner.md#control) of the current step, with two control sequences:
 
-- `control.optimal` — the best control sequence for this step
-- `control.nominal` — the shifted control sequence used to warm-start the next step
+- `control.optimal`: the best control sequence for this step
+- `control.nominal`: the shifted control sequence used to warm-start the next step
 
 ```python
 --8<-- "docs/examples/01_basic_path_following.py:loop"
 ```
 
-Before we actually call `run`, we'll also need this function to collect the simulation results for visualization and error analysis:
+`run` calls a function that collects the simulation results for the visualization and the error analysis. Define the function and the `Result` class that the function returns:
 
 ```python
 --8<-- "docs/examples/01_basic_path_following.py:result"
@@ -79,7 +79,7 @@ Before we actually call `run`, we'll also need this function to collect the simu
 --8<-- "docs/examples/01_basic_path_following.py:extract"
 ```
 
-Now run the whole thing like so:
+Then create the planner and run the simulation:
 
 ```python
 planner, augmented_model, registry, error_metric = create()
@@ -88,7 +88,7 @@ result = run(planner, augmented_model, registry, error_metric)
 
 ### Result
 
-After 100 steps the vehicle will have tracked the reference path. If you have [`faran-visualizer`](visualizer.md) installed, you can now generate an interactive visualization:
+The loop stops when the path parameter reaches `GOAL_PROGRESS`, or after `STEP_LIMIT` steps. If you have [`faran-visualizer`](visualizer.md) installed, you can now create an interactive visualization:
 
 ```python
 # Call this function with the `Result` object returned by `run()`
@@ -102,7 +102,7 @@ import asyncio
 asyncio.run(visualize(result))
 ```
 
-Voilà! This produces a visualization for your viewing pleasure. You can open it with `faran-visualizer view mpcc-simulation/visualization.frn` and it should look like the one below:
+Open the saved visualization with `faran-visualizer view mpcc-simulation/visualization.frn`. The visualization looks like this replay:
 
 /// replay | Basic path following
     recording: doc-basic-path-following
@@ -116,29 +116,22 @@ Voilà! This produces a visualization for your viewing pleasure. You can open it
 
 ## How MPCC Works
 
-MPCC augments the system state with a virtual path parameter $\phi$ that tracks progress along a [reference path](../api/path/index.md):
+MPCC augments the system state with a virtual path parameter $\phi$ that tracks progress along a [reference path](../api/path/index.md). Three [costs](../api/costs/index.md) define how the vehicle follows the reference path:
 
-| Part      | State               | Controls       |
-|-----------|---------------------|----------------|
-| Physical  | $[x, y, \theta, v]$ | $[a, \delta]$  |
-| Virtual   | $[\phi]$            | $[\dot{\phi}]$ |
+- **Contouring** penalizes the lateral deviation from the reference point at $\phi$.
+- **Lag** penalizes the longitudinal offset between the reference point at $\phi$ and the vehicle.
+- **Progress** rewards forward motion along the path ($\dot\phi > 0$).
 
-Three [costs](../api/costs/index.md) components make sure ego follows the reference path:
-
-- **Contouring** — penalizes lateral deviation from the reference point $\phi$
-- **Lag** — penalizes longitudinal offset between $\phi$ and the vehicle's projection
-- **Progress** — rewards forward motion along the path ($\dot\phi > 0$)
-
-The balance between these three costs determines tracking behavior. High contouring weight keeps the vehicle close to the path; high progress weight makes it drive faster.
+The [Model Predictive Contouring Control](concepts/mpcc.md) page describes the augmented state and how the weights of the three costs change the tracking.
 
 !!! tip "Need more control?"
 
-    For use with custom models, additional costs, or different samplers, see [MPPI](../api/mppi/index.md#mppi).
+    To use custom models, additional costs or other samplers, see [MPPI](../api/mppi/index.md#mppi).
 
 ## Next Steps
 
-- **[Concepts](concepts/mpcc.md)** — Understand the MPCC formulation of an optimization problem.
-- **[MPPI Planning](../api/mppi/index.md#mppi)** — Learn how exactly MPPI solves MPC problems like MPCC.
-- **[Cost Functions](../api/costs/index.md)** — Add safety, comfort, or custom objectives beyond basic path tracking.
-- **[Obstacles](../api/obstacles/index.md)** — Avoid moving obstacles in the environment by predicting their motion.
-- **[Examples](examples/index.md)** — See complete example scenarios with interactive visualizations.
+- **[Concepts](concepts/mpcc.md)**: Understand the MPCC formulation of an optimization problem.
+- **[MPPI Planning](../api/mppi/index.md#mppi)**: Learn how MPPI solves MPC problems such as MPCC.
+- **[Cost Functions](../api/costs/index.md)**: Add safety, comfort, or custom objectives beyond basic path tracking.
+- **[Obstacles](../api/obstacles/index.md)**: Predict the motion of moving obstacles, and avoid the obstacles.
+- **[Examples](examples/index.md)**: See complete example scenarios with interactive visualizations.

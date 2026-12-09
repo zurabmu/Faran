@@ -6,7 +6,7 @@ status: draft
 
 ## Collision Cost
 
-Hinge-loss collision avoidance[@Schulman2013]. The cost in equation [](#equation-collision) activates when any vehicle part's signed distance falls below its threshold.
+Equation [](#equation-collision) gives the collision cost, a hinge loss on the signed distance of each ego part[@Schulman2013].
 
 /// equation | equation-collision
 
@@ -14,9 +14,9 @@ $$
 J_{\text{col}} = \sum_{i=1}^{V} k_{\text{col}} \max(0,\; d_0^{(i)} - d_i)
 $$
 
-- $V$ is the number of vehicle parts.
-- $d_i$ is the signed distance of vehicle part $i$.
-- $d_0^{(i)}$ is the distance threshold of vehicle part $i$.
+- $V$ is the number of ego parts.
+- $d_i$ is the signed distance of ego part $i$.
+- $d_0^{(i)}$ is the distance threshold of ego part $i$.
 - $k_{\text{col}}$ is the collision weight.
 
 ///
@@ -55,7 +55,7 @@ collision = costs.safety.collision(
 
 ## Boundary Cost
 
-Applies the hinge loss of equation [](#equation-collision) to the distance from the corridor boundary, with threshold $d_0$ and weight $k_{\text{boundary}}$. See [Boundary](../boundary/index.md) for available boundary types.
+The boundary cost applies the hinge loss of equation [](#equation-collision) to the signed distance from the corridor boundary, with the threshold $d_0$ and the weight $k_{\text{boundary}}$. [Boundary](../boundary/index.md) lists the available boundary types.
 
 /// backends
 
@@ -79,7 +79,7 @@ Applies the hinge loss of equation [](#equation-collision) to the distance from 
 
 ### Circle Distance
 
-Pairwise signed distances between circular approximations of ego and obstacle[@Tolksdorf2024].
+Several circles approximate the shape of the ego vehicle and the shape of each obstacle[@Tolksdorf2024].
 
 /// backends
 
@@ -101,7 +101,7 @@ Pairwise signed distances between circular approximations of ego and obstacle[@T
 
 ### SAT Distance
 
-Signed distances between convex polygons via the Separating Axis Theorem[@Gottschalk1997].
+The SAT distance is computed with the separating axis theorem[@Gottschalk1997].
 
 /// backends
 

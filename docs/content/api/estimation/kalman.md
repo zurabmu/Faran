@@ -4,11 +4,11 @@ status: draft
 
 # Kalman Filter
 
-Linear state estimator for the [integrator](../model/integrator.md) model[@Thrun2005]. Maintains a Gaussian belief $(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ via prediction and update.
+The Kalman filter is a linear state estimator for the [integrator](../model/integrator.md) model[@Thrun2005]. The filter keeps a Gaussian belief $(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ of the state.
 
 ## Equations
 
-The filter predicts the belief with equation [](#equation-kalman-predict) and then updates it with the observation $\mathbf{z}_t$ using equation [](#equation-kalman-update).
+In each time step, the filter predicts the belief with equation [](#equation-kalman-predict) and then updates the belief with the observation $\mathbf{z}_t$, using equation [](#equation-kalman-update).
 
 /// equation | equation-kalman-predict
 

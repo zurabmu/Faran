@@ -4,7 +4,7 @@ status: draft
 
 # metrics
 
-Post-simulation evaluation metrics operating on data recorded by [collectors](../collectors/index.md). Metrics are registered in a `MetricRegistry` and computed lazily on first access.
+A metric evaluates a simulation from the data that [collectors](../collectors/index.md) record. Metrics are registered in a `MetricRegistry`, which computes each metric only when the result is requested.
 
 ## Available Metrics
 
@@ -42,27 +42,27 @@ registry = metrics.registry(
 
 ## Collision
 
-Evaluates minimum ego–obstacle distances and detects collisions. [`CollisionMetric`](available.md#faran.metrics.collision.CollisionMetric) documents the parameters, and [`CollisionMetricResult`](available.md#faran.metrics.collision.CollisionMetricResult) the result fields.
+[`CollisionMetric`](available.md#faran.metrics.collision.CollisionMetric) documents the parameters, and [`CollisionMetricResult`](available.md#faran.metrics.collision.CollisionMetricResult) documents the fields of the result.
 
 ## Task Completion
 
-Tracks progress along the reference path and goal arrival. [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric) documents the parameters, and [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult) the result fields.
+The goal of the task completion metric is the end of the reference path. For the parameters, see [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric), and for the fields of the result, see [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult).
 
 ## MPCC Error
 
-Reports contouring and lag errors for [MPCC](../../guide/concepts/mpcc.md) controllers. Requires the cost objects returned by `mppi.mpcc(...)`. [`MpccErrorMetric`](available.md#faran.metrics.error.MpccErrorMetric) documents the parameters, and [`MpccErrorMetricResult`](available.md#faran.metrics.error.MpccErrorMetricResult) the result fields.
+The MPCC error metric is for [MPCC](../../guide/concepts/mpcc.md) planners and takes the contouring and lag costs that `mppi.mpcc(...)` returns. The parameters are listed under [`MpccErrorMetric`](available.md#faran.metrics.error.MpccErrorMetric), and the fields of the result are listed under [`MpccErrorMetricResult`](available.md#faran.metrics.error.MpccErrorMetricResult).
 
 ## Planar Pose Tracking Error
 
-Reports the distance between a tracked frame, such as the tip of a serial chain, and the pose trajectory that the frame tracks. [`PlanarPoseTrackingErrorMetric`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetric) documents the parameters, and [`PlanarPoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetricResult) the result fields.
+The tracked frame can be any planar frame of the states, such as the tip of a serial chain. [`PlanarPoseTrackingErrorMetric`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetric) and [`PlanarPoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetricResult) document the parameters and the fields of the result.
 
 ## Constraint Violation
 
-Reports boundary distances and flags violations where the vehicle leaves the corridor. [`ConstraintViolationMetric`](available.md#faran.metrics.constraint.ConstraintViolationMetric) documents the parameters, and [`ConstraintViolationMetricResult`](available.md#faran.metrics.constraint.ConstraintViolationMetricResult) the result fields.
+A violation is a time step at which the vehicle is outside the corridor. The parameters of the metric are in [`ConstraintViolationMetric`](available.md#faran.metrics.constraint.ConstraintViolationMetric), and the fields of the result are in [`ConstraintViolationMetricResult`](available.md#faran.metrics.constraint.ConstraintViolationMetricResult).
 
 ## Comfort
 
-Reports lateral acceleration and jerk derived from lateral deviations via finite differences. [`ComfortMetric`](available.md#faran.metrics.comfort.ComfortMetric) documents the parameters, and [`ComfortMetricResult`](available.md#faran.metrics.comfort.ComfortMetricResult) the result fields.
+The lateral acceleration and jerk are computed from the lateral deviations from the reference path by finite differences. [`ComfortMetric`](available.md#faran.metrics.comfort.ComfortMetric) documents the parameters, and the fields of the result are described in [`ComfortMetricResult`](available.md#faran.metrics.comfort.ComfortMetricResult).
 
 ## Energy
 
@@ -74,7 +74,7 @@ Reports the linear momentum of each collected state, as measured by a model such
 
 ## Live Evaluation
 
-Metrics recompute automatically when new data arrives via collectors:
+When a collector records new data, the registry discards the computed results. The next call to `registry.get` then computes the metric again from all collected data.
 
 ```python
 for step in range(horizon):

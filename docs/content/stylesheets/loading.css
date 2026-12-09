@@ -4,7 +4,6 @@
     translate 0.5s var(--faran-ease-water);
 }
 
-/* Shows the page after a while even when the component script fails to run. */
 html:not([data-faran-loaded]) :is(.md-content, .md-sidebar--secondary, .md-footer) {
   opacity: 0;
   translate: 0 0.4rem;
@@ -18,7 +17,6 @@ html:not([data-faran-loaded]) :is(.md-content, .md-sidebar--secondary, .md-foote
   }
 }
 
-/* The spinner fades in when loading takes longer than 0.3 s, and fades out once the page is ready. */
 .md-main__inner {
   position: relative;
 }

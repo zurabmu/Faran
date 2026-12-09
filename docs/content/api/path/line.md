@@ -4,7 +4,7 @@ status: draft
 
 # Line Path
 
-Straight-line reference path between two endpoints. Heading is constant along the path and given by equation [](#equation-line-heading).
+Equation [](#equation-line-heading) gives the heading of a line path, which is the same at every point of the path.
 
 /// equation | equation-line-heading
 

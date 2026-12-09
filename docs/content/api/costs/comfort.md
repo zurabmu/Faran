@@ -6,7 +6,7 @@ status: draft
 
 ## Control Smoothing Cost
 
-Penalizes rate of change between consecutive control inputs[@Liniger2015]. Equation [](#equation-control-smoothing) gives the cost.
+Equation [](#equation-control-smoothing) gives the control smoothing cost[@Liniger2015].
 
 /// equation | equation-control-smoothing
 
@@ -14,7 +14,7 @@ $$
 J_s = \sum_{d} w_d \, (\mathbf{u}_{t,d} - \mathbf{u}_{t-1,d})^2
 $$
 
-- $J_s$ is the smoothing cost at time step $t$.
+- $J_s$ is the control smoothing cost at time step $t$.
 - $w_d$ is the weight of control dimension $d$.
 - $\mathbf{u}_{t,d}$ is control input $d$ at time step $t$.
 
@@ -49,7 +49,7 @@ smoothing = costs.comfort.control_smoothing(
 
 ## Control Effort Cost
 
-Penalizes control input magnitudes[@Williams2017]. Equation [](#equation-control-effort) gives the cost.
+The control effort cost of equation [](#equation-control-effort) is a weighted sum of the squared control inputs[@Williams2017].
 
 /// equation | equation-control-effort
 
@@ -57,7 +57,7 @@ $$
 J_n = \sum_{d} w_d \, \mathbf{u}_{t,d}^2
 $$
 
-- $J_n$ is the effort cost at time step $t$.
+- $J_n$ is the control effort cost at time step $t$.
 - $w_d$ is the weight of control dimension $d$.
 - $\mathbf{u}_{t,d}$ is control input $d$ at time step $t$.
 

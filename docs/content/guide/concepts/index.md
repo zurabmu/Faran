@@ -1,13 +1,13 @@
 # Concepts
 
-Foundational ideas behind Faran's architecture and design.
+These pages explain the ideas behind the architecture and design of Faran.
 
-| Concept                                 | Description                                                                    |
-|-----------------------------------------|--------------------------------------------------------------------------------|
-| [Trajectory Planning](planning.md)      | What do you mean "trajectory planning"?                                        |
-| [Model Predictive Control](mpc.md)      | Receding-horizon optimization for trajectory planning                          |
-| [MPCC](mpcc.md)                         | A formulation for avoiding the headache of finding an optimal velocity profile |
-| [Computational Framework](framework.md) | How we avoid having Python code in hot paths                                   |
-| [Composability](composability.md)       | Decoupled components, semantic encapsulation, swappable backends               |
-| [Conventions](conventions.md)           | Notation, dimension symbols, array shapes                                      |
-| [Gotchas](gotchas.md)                   | Known limitations and non-obvious behaviors                                    |
+| Concept                                 | Description                                                                        |
+|-----------------------------------------|------------------------------------------------------------------------------------|
+| [Trajectory Planning](planning.md)      | Why Faran is called a trajectory planning library                                  |
+| [Model Predictive Control](mpc.md)      | Receding-horizon optimization for trajectory planning                              |
+| [MPCC](mpcc.md)                         | A path-following formulation that needs no optimal velocity profile                |
+| [Computational Framework](framework.md) | Why components compute in batches, and the array conventions that follow           |
+| [Composability](composability.md)       | Why components can be combined freely, and why wrong combinations fail type checks |
+| [Conventions](conventions.md)           | Dimension symbols and array shapes                                                 |
+| [Gotchas](gotchas.md)                   | Known limitations and behaviors that are easy to miss                              |

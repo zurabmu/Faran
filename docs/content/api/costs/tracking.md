@@ -4,13 +4,13 @@ status: draft
 
 # Tracking Costs
 
-MPCC path-following objectives[@Liniger2015]. Require extractors mapping augmented states to positions and path parameters — provided automatically by `mppi.mpcc(...)`.
+The contouring, lag and progress costs are the path-following objectives of MPCC[@Liniger2015]. `mppi.mpcc(...)` creates all three costs, together with the extractors that the costs need.
 
-The [planar pose tracking cost](#planar-pose-tracking-cost) makes a planar frame follow a pose trajectory over time.
+The [planar pose tracking cost](#planar-pose-tracking-cost) is for a planar frame that tracks a pose trajectory.
 
 ## Contouring Cost
 
-Lateral (orthogonal) deviation from the reference path, as equation [](#equation-contouring) defines it.
+Equation [](#equation-contouring) defines the contouring error $e_c$ as the deviation orthogonal to the reference path.
 
 /// equation | equation-contouring
 
@@ -48,7 +48,7 @@ $$
 
 ## Lag Cost
 
-Longitudinal (tangential) deviation from the reference point, as equation [](#equation-lag) defines it. The remaining symbols are those of equation [](#equation-contouring).
+The lag error $e_l$ in equation [](#equation-lag) is the deviation from the reference point along the tangent of the reference path. Equation [](#equation-contouring) defines the remaining symbols.
 
 /// equation | equation-lag
 
@@ -60,8 +60,6 @@ $$
 - $k_l$ is the lag weight.
 
 ///
-
-Same parameters as contouring cost with weight $k_l$.
 
 /// backends
 
@@ -85,7 +83,7 @@ Same parameters as contouring cost with weight $k_l$.
 
 ## Progress Cost
 
-Rewards forward motion along the reference path with the negative cost in equation [](#equation-progress).
+The progress cost in equation [](#equation-progress) is negative, so that a rollout that moves farther along the reference path has a lower cost.
 
 /// equation | equation-progress
 
@@ -119,7 +117,7 @@ $$
 
 ## Planar Pose Tracking Cost
 
-Deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md), as equation [](#equation-pose-tracking) defines it. The position error is split along and across the reference pose[@Bhardwaj2022], and the angle error is measured on the circle, so it has no jump at $\pm\pi$.
+Equation [](#equation-pose-tracking) gives the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
 
 /// equation | equation-pose-tracking
 
@@ -127,14 +125,14 @@ $$
 J = s \left( k_\parallel e_\parallel^2 + k_\perp e_\perp^2 \right) + 2 k_\theta \left(1 - \cos(\theta - \theta_r)\right) + \sum_i k_{v,i} (v_i - v_{r,i})^2 + \sum_i k_{a,i} (a_i - a_{r,i})^2
 $$
 
-- $e_\parallel$ and $e_\perp$ are the position errors along and across the x axis of the reference pose. The position error is measured in the frame of the reference pose, so that the error along the trajectory and the error away from it can be weighted differently.
+- $e_\parallel$ and $e_\perp$ are the position errors along and across the x axis of the reference pose.
 - $\theta$ and $\theta_r$ are the angles of the frame and the reference.
-- $v$ and $v_r$ are the velocities $(\dot x, \dot y, \dot\theta)$ of the frame and the reference, in the world frame. The acceleration $a$ of a time step is the change of $v$ over it, divided by the time step size.
-- $s = \left(\max(0, d - \delta) / d\right)^2$ scales the position error, where $d$ is the distance to the reference position and $\delta$ the tolerance. Within the tolerance, the position error is not penalized.
+- $v$ and $v_r$ are the velocities $(\dot x, \dot y, \dot\theta)$ of the frame and the reference, in the world frame. The acceleration $a$ of a time step is the change of $v$ over the time step, divided by the time step size.
+- $s = \left(\max(0, d - \delta) / d\right)^2$ scales the position error, where $d$ is the distance to the reference position and $\delta$ is the tolerance.
 
 ///
 
-The reference is read from a provider in every planner step:
+The cost reads the reference from a provider in every planner step.
 
 ```python
 import numpy as np

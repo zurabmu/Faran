@@ -4,11 +4,11 @@ status: draft
 
 # Unicycle Model
 
-Three-state model representing a point robot with direct velocity and angular velocity control[@Oriolo2002]. Discretized via Euler integration.
+The unicycle model[@Oriolo2002] describes a point robot whose linear and angular velocity are controlled directly.
 
 ## Dynamics
 
-The state is $[x, y, \theta]$ (position and heading), and the control input is $[v, \omega]$ (linear and angular velocity). Equation [](#equation-unicycle-transition) gives the state transition.
+The state $[x, y, \theta]$ holds the position and heading of the robot. A control input $[v, \omega]$ sets the linear and the angular velocity. Equation [](#equation-unicycle-transition) gives the state transition.
 
 /// equation | equation-unicycle-transition
 
@@ -56,7 +56,7 @@ $$
 
 ## Obstacle Model
 
-Propagates obstacle states forward using unicycle kinematics. Follows the CTRV (Constant Turn Rate & Velocity) assumption[@Schubert2008]: state $\mathsf{x} = [x, y, \theta, v, \omega]$ with $v$ and $\omega$ held constant over the prediction horizon.
+The obstacle model assumes a constant turn rate and velocity (CTRV)[@Schubert2008]. The state of the obstacle model is $\mathsf{x} = [x, y, \theta, v, \omega]$, and $v$ and $\omega$ stay constant over the prediction horizon.
 
 /// backends
 
@@ -65,14 +65,14 @@ Propagates obstacle states forward using unicycle kinematics. Follows the CTRV (
       show_root_heading: true
       heading_level: 3
       members:
-        - create
+        - unscented
 
 ::: faran.models.unicycle.accelerated.JaxUnicycleObstacleModel
     options:
       show_root_heading: true
       heading_level: 3
       members:
-        - create
+        - unscented
 
 ///
 

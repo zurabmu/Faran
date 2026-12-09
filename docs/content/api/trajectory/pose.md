@@ -4,15 +4,15 @@ status: draft
 
 # Planar Pose Trajectories
 
-A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time. Querying a pose trajectory at times in seconds returns the poses at those times, together with their velocities and accelerations.
+A pose trajectory gives a planar pose $(x, y, \theta)$ as a function of time.
 
-| Trajectory | Description | Factory |
-|------------|-------------|---------|
-| Constant | The same pose at all times | `trajectory.planar.pose.constant(...)` |
-| Circle | Counterclockwise motion around a circle at constant speed | `trajectory.planar.pose.circle(...)` |
-| Minimum jerk | Motion from one pose to another that starts and ends at rest | `trajectory.planar.pose.minimum_jerk(...)` |
-| Sinusoid | Oscillation of each coordinate of the pose about a center pose | `trajectory.planar.pose.sinusoid(...)` |
-| Sum | The sum of several trajectories, coordinate by coordinate | `trajectory.planar.pose.sum(...)` |
+| Trajectory | Factory |
+|------------|---------|
+| [Constant](#faran.trajectories.pose.basic.NumPyConstantPlanarPoseTrajectory) | `trajectory.planar.pose.constant(...)` |
+| [Circle](#faran.trajectories.pose.basic.NumPyCircularPlanarPoseTrajectory) | `trajectory.planar.pose.circle(...)` |
+| [Minimum jerk](#faran.trajectories.pose.basic.NumPyMinimumJerkPlanarPoseTrajectory) | `trajectory.planar.pose.minimum_jerk(...)` |
+| [Sinusoid](#faran.trajectories.pose.basic.NumPySinusoidalPlanarPoseTrajectory) | `trajectory.planar.pose.sinusoid(...)` |
+| [Sum](#faran.trajectories.pose.basic.NumPySummedPlanarPoseTrajectory) | `trajectory.planar.pose.sum(...)` |
 
 Each coordinate of a minimum-jerk trajectory follows the profile in equation [](#equation-minimum-jerk), which minimizes the integral of the squared jerk over the motion[@Flash1985].
 
@@ -22,8 +22,8 @@ $$
 p(t) = p_\text{start} + \left(10 \tau^3 - 15 \tau^4 + 6 \tau^5\right) \left(p_\text{end} - p_\text{start}\right), \quad \tau = \operatorname{clip}\left(\frac{t - t_0}{T}, 0, 1\right)
 $$
 
-- $p_\text{start}$ and $p_\text{end}$ are the poses before and after the motion.
-- $t_0$ is the start time and $T$ the duration of the motion.
+- $p_\text{start}$ and $p_\text{end}$ are the values of the coordinate before and after the motion.
+- $t_0$ is the start time, and $T$ is the duration of the motion.
 
 ///
 

@@ -6,12 +6,12 @@ status: draft
 
 ## Noisy Obstacle State Observer
 
-Decorator that injects zero-mean Gaussian noise into obstacle state observations before delegating to the inner observer. Useful for testing estimator robustness.
+With a noisy observer, you can test how well a state estimator handles noisy observations.
 
 ### Usage
 
 ```python
-from faran.numpy import obstacles, types
+from faran.numpy import obstacles, types, extract
 from numtypes import array
 
 observer = obstacles.observer.noisy(
@@ -34,7 +34,7 @@ observer = obstacles.observer.noisy(
 
 ### Hungarian Algorithm
 
-Matches detected obstacles to tracked IDs across frames using the Hungarian algorithm[@Kuhn1955][@Munkres1957] on position distances. Detections beyond a configurable cutoff distance are assigned new IDs.
+With the Hungarian algorithm[@Kuhn1955][@Munkres1957], an obstacle is assigned the same ID in every observation.
 
 ### Usage
 

@@ -4,11 +4,11 @@ status: draft
 
 # Finite Difference Estimator
 
-Numerical differentiation of consecutive observations. Requires no tuning and produces no covariance — use a [Kalman-family estimator](kalman.md) when uncertainty is needed.
+The finite difference estimator differentiates consecutive observations numerically. The estimator needs no tuning but does not estimate a covariance. When the uncertainty of the estimate is needed, use a [Kalman filter](kalman.md).
 
 ## Formulas
 
-All models estimate the speed with equation [](#equation-speed), which needs $T \geq 2$ observations. The sign of the speed comes from projecting the displacement onto the heading direction.
+The bicycle and unicycle state estimators compute the speed with equation [](#equation-speed), which needs $T \geq 2$ observations. The sign of the speed is the sign of the projection of the displacement onto the heading.
 
 /// equation | equation-speed
 
@@ -23,7 +23,7 @@ $$
 
 ///
 
-The unicycle estimates the angular velocity with equation [](#equation-angular-velocity), which needs $T \geq 2$ observations.
+From the same two observations, the unicycle state estimator computes the angular velocity with equation [](#equation-angular-velocity).
 
 /// equation | equation-angular-velocity
 
@@ -36,7 +36,7 @@ $$
 
 ///
 
-The bicycle estimates the acceleration with equation [](#equation-acceleration), which needs $T \geq 3$ observations, and the steering angle with equation [](#equation-steering-angle), which needs $T \geq 2$.
+The bicycle state estimator computes the acceleration with equation [](#equation-acceleration) once $T \geq 3$ observations are available, and the steering angle with equation [](#equation-steering-angle) from $T \geq 2$ observations.
 
 /// equation | equation-acceleration
 
@@ -49,7 +49,7 @@ $$
 
 ///
 
-Equation [](#equation-steering-angle) follows from the heading rate $\dot\theta_t$ and the kinematic bicycle geometry[@Kong2015].
+Equation [](#equation-steering-angle) follows from the heading rate $\dot\theta_t$ and the geometry of the kinematic bicycle model[@Kong2015].
 
 /// equation | equation-steering-angle
 
@@ -120,7 +120,7 @@ estimator = model.unicycle.estimator.finite_difference(time_step_size=0.1)
 
 ## Integrator
 
-The integrator estimates the velocity with equation [](#equation-integrator-velocity).
+The integrator state estimator computes the velocity with equation [](#equation-integrator-velocity).
 
 /// equation | equation-integrator-velocity
 

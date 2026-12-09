@@ -4,25 +4,25 @@ status: draft
 
 # Backends
 
-Faran exposes compatible APIs for two backends. You can switch by changing the import statements:
+Faran has compatible APIs for two backends. To switch between the backends, change the import statements:
 
 ```python
-# NumPy — prototyping, debugging
+# NumPy, for prototyping and debugging
 from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 
-# JAX — GPU acceleration, JIT compilation
+# JAX, for GPU acceleration and JIT compilation
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-Compatible means that all backends speak the language of NumPy. That means NumPy arrays can be used for configuration everywhere, and all outputs can be converted to NumPy arrays with `np.asarray()` (see [Output Conversion](#output-conversion)). Also, all backends support the API that the NumPy backend defines, but specific backends may have additional features.
+Compatible means that all backends work with NumPy arrays. Every component accepts NumPy arrays as configuration, and every output can be converted to a NumPy array, as [Output Conversion](#output-conversion) shows. All backends also support the API that the NumPy backend defines, and some backends have additional features.
 
 ## Consistency
 
-All components in a pipeline must use the same backend. Mixing `faran.numpy` and `faran.jax` objects will produce errors.
+All components in a pipeline must use the same backend. Mixing objects from `faran.numpy` and `faran.jax` causes errors.
 
 ## Output Conversion
 
-All results or inputs can be converted to NumPy arrays via `np.asarray()`:
+`np.asarray()` converts results and inputs of any backend to NumPy arrays:
 
 ```python
 import numpy as np
@@ -30,7 +30,7 @@ import numpy as np
 numpy_array = np.asarray(jax_control.optimal)
 ```
 
-This is convenient if you want to serialize data, perform computations that are not performance-sensitive, or whatever else you might use NumPy for.
+A conversion to NumPy is useful to serialize data, to compute something where speed does not matter, or for anything else that you use NumPy for.
 
 ## Compiling Your Own Functions
 

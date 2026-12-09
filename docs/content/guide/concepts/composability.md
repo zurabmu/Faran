@@ -4,11 +4,10 @@ status: draft
 
 # Composability
 
-Components can be freely combined because of **decoupled semantic meaning** and **data encapsulation**.
+Faran components can be combined freely, because no component depends on the **state representation** or the **data layout** of another component.
 
 ## Decoupled Components
 
-All components in Faran are designed to be as decoupled as possible. For example, cost functions don't assume any particular state representation, and instead ask for extractors or other components to retrieve the necessary information. Sure, you could use structural subtyping for the same purpose, but with so many components and possible combinations, passing explicit "glue" components is cleaner.
+Every component in Faran is designed to depend as little as possible on other components. For example, a cost function does not assume a particular state representation. Instead, the cost function receives extractors or other components that retrieve the information that the cost function needs. Structural subtyping could serve the same purpose, but with so many components and possible combinations, passing explicit components that connect other components is clearer.
 
-Despite the flexibility, the library is statically typed in a way that ensures incompatible components will produce type errors. For example, you'll get a type error if you try to directly use a unicycle model state estimator together with a bicycle model for motion prediction (since some necessary state information would be missing for motion prediction).
- 
+The library is still statically typed, so that incompatible components cause type errors. For example, a state estimator for the unicycle model used directly with a bicycle model for motion prediction is a type error, because the unicycle estimator does not estimate all of the state that the bicycle model needs for the prediction.

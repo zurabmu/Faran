@@ -4,7 +4,7 @@ status: draft
 
 # Extended Kalman Filter
 
-First-order nonlinear state estimator for the [bicycle](../model/bicycle.md) and [unicycle](../model/unicycle.md) models[@Thrun2005]. Linearizes around the current estimate via the Jacobian $F_t = \frac{\partial f}{\partial \mathbf{x}}\big|_{\boldsymbol{\mu}_{t-1}}$, then applies the [Kalman](kalman.md) predict-update cycle with $F_t$ in place of $A$. The covariance prediction becomes equation [](#equation-ekf-covariance-prediction).
+The extended Kalman filter (EKF) estimates the state of the nonlinear [bicycle](../model/bicycle.md) and [unicycle](../model/unicycle.md) models[@Thrun2005]. The EKF approximates the dynamics to first order, with the Jacobian $F_t = \frac{\partial f}{\partial \mathbf{x}}\big|_{\boldsymbol{\mu}_{t-1}}$ at the previous estimate. Prediction and update work as in the [Kalman filter](kalman.md), with $F_t$ in place of $A$. The predicted covariance is then given by equation [](#equation-ekf-covariance-prediction).
 
 /// equation | equation-ekf-covariance-prediction
 

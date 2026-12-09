@@ -4,7 +4,7 @@ status: draft
 
 # Planner Factories
 
-Factory functions and concrete classes for the [MPPI](index.md) planner. See the [parent page](index.md) for the algorithm description, equations, and configuration-level overview.
+This page lists the classes of the [MPPI](index.md) planner and the `create` method of each class. The [MPPI page](index.md) describes the algorithm and the three configuration levels.
 
 /// backends
 
@@ -103,8 +103,6 @@ Factory functions and concrete classes for the [MPPI](index.md) planner. See the
 ## Supporting Types
 
 ### Control
-
-The return type of `planner.step()`.
 
 ::: faran.types.Control
     options:

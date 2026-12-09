@@ -4,7 +4,7 @@ status: draft
 
 # Single Integrator Model
 
-$D$-dimensional single integrator where each state is driven directly by a velocity input, as equation [](#equation-integrator) shows.
+Equation [](#equation-integrator) gives the state transition of the single integrator model.
 
 /// equation | equation-integrator
 
@@ -20,7 +20,7 @@ $$
 
 ///
 
-The state $\mathbf{x} \in \mathbb{R}^{D}$ is a position of arbitrary dimension, and the control input $\mathbf{u} \in \mathbb{R}^{D}$ is its velocity. When `periodic=True`, the state wraps around at the limits instead of clamping. Used internally for the MPCC virtual state (path parameter $\phi$); see [MPCC configuration](../mppi/index.md).
+The state $\mathbf{x} \in \mathbb{R}^{D}$ is a position of any dimension $D$, and the control input $\mathbf{u} \in \mathbb{R}^{D}$ is the velocity of that position. The MPCC planner uses an integrator model for the virtual state, which is the path parameter $\phi$ (see the [MPCC configuration](../mppi/index.md)).
 
 ```python
 from faran.numpy import model

@@ -4,7 +4,7 @@ status: draft
 
 # Waypoints Path
 
-Cubic-spline path through a sequence of 2D waypoints. Cumulative arc lengths are computed from the waypoints to build natural cubic spline interpolants[@deBoor1978] for $x(\phi)$ and $y(\phi)$. Heading is derived from the spline tangent with equation [](#equation-waypoints-heading).
+The cumulative arc length at each waypoint is computed first. Natural cubic splines[@deBoor1978] through the waypoints then give $x(\phi)$ and $y(\phi)$ as functions of the arc length $\phi$, and equation [](#equation-waypoints-heading) gives the heading from the tangent of the splines.
 
 /// equation | equation-waypoints-heading
 
@@ -17,7 +17,7 @@ $$
 
 ///
 
-Closest-point queries use a coarse KD-tree[@Bentley1975] (NumPy) or brute-force (JAX) lookup followed by Newton refinement[@Nocedal2006].
+The closest point on the path is first guessed from a coarse set of samples, which are searched with a KD-tree[@Bentley1975] in the NumPy backend. Newton's method[@Nocedal2006] then refines the guess.
 
 ## Usage
 

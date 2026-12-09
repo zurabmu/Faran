@@ -4,14 +4,14 @@ status: draft
 
 # Conventions
 
-Dimension symbols and array shapes used throughout the API.
+This page lists the dimension symbols and array shapes that the API uses.
 
 ## Index Dimensions
 
 | Symbol | Meaning                         |
 |--------|---------------------------------|
 | $T$    | Time horizon (planning steps)   |
-| $M$    | Rollout count (samples)         |
+| $M$    | Rollout count                   |
 | $K$    | Obstacle count                  |
 | $N$    | Prediction samples per obstacle |
 

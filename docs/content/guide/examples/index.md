@@ -4,11 +4,9 @@ status: draft
 
 # Examples
 
-Complete [MPCC](../concepts/mpcc.md) planning scenarios, each building on the [Getting Started](../getting-started.md) example. Expand **Full example** for the entire runnable script.
+Each example is a complete [MPCC](../concepts/mpcc.md) planning scenario that builds on the [Getting Started](../getting-started.md) example. The replay on each example page has a **Show code** button, which shows the whole script, and a **Run on Binder** button, which runs the example as a Jupyter notebook.
 
-Each example can also be run as a Jupyter notebook with the **Run on Binder** button under its replay.
-
-| Example                                                                       | What it adds                                      |
+| Example                                                                       | What the example adds                             |
 |-------------------------------------------------------------------------------|---------------------------------------------------|
 | [Path Following with Boundaries](path-following-with-boundaries.md)           | Fixed-width corridor, boundary cost               |
 | [Obstacle Avoidance](obstacle-avoidance.md)                                   | Static obstacles, circle distance, collision cost |

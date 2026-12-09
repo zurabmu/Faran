@@ -4,11 +4,11 @@ status: draft
 
 # Kinematic Bicycle Model
 
-Four-state model representing a wheeled vehicle with acceleration and steering control[@Kong2015]. Discretized via Euler integration.
+The kinematic bicycle model[@Kong2015] describes a wheeled vehicle that is controlled by acceleration and steering.
 
 ## Dynamics
 
-The state is $[x, y, \theta, v]$ (position, heading and speed), and the control input is $[a, \delta]$ (acceleration and steering angle). Equation [](#equation-slip-angle) gives the slip angle $\beta$ at the reference point, and equation [](#equation-bicycle-transition) gives the state transition.
+The state $[x, y, \theta, v]$ holds the position, heading and speed of the vehicle. A control input $[a, \delta]$ sets the acceleration and the steering angle. The slip angle $\beta$ at the reference point follows from equation [](#equation-slip-angle), and equation [](#equation-bicycle-transition) gives the state transition.
 
 /// equation | equation-slip-angle
 
@@ -73,9 +73,9 @@ When $l_r = 0$, equation [](#equation-slip-angle) gives $\beta = 0$, and equatio
 
 ## Obstacle Model
 
-Propagates obstacle states forward using bicycle kinematics. Paired with a [state estimator](../estimation/index.md) and [predictor](../predictor/index.md) for obstacle tracking.
+A [predictor](../predictor/index.md) uses the obstacle model together with a [state estimator](../estimation/index.md) to predict how obstacles move.
 
-The obstacle model follows the CSAA (Constant Steering Angle & Acceleration) assumption[@Schubert2008]: state $\mathsf{x} = [x, y, \theta, v, a, \delta]$ with $a$ and $\delta$ held constant over the prediction horizon.
+The obstacle model assumes a constant steering angle and acceleration (CSAA)[@Schubert2008]. The state of the obstacle model is $\mathsf{x} = [x, y, \theta, v, a, \delta]$, and $a$ and $\delta$ stay constant over the prediction horizon.
 
 /// backends
 
@@ -84,14 +84,14 @@ The obstacle model follows the CSAA (Constant Steering Angle & Acceleration) ass
       show_root_heading: true
       heading_level: 3
       members:
-        - create
+        - unscented
 
 ::: faran.models.bicycle.accelerated.JaxBicycleObstacleModel
     options:
       show_root_heading: true
       heading_level: 3
       members:
-        - create
+        - unscented
 
 ///
 

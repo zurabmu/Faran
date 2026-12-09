@@ -8,12 +8,12 @@ MPPI (Model Predictive Path Integral) is a sampling-based [MPC](../../guide/conc
 
 ## Algorithm
 
-Given a dynamical model $f$, cost function $\mathbf{J}$, sampling distribution $\boldsymbol{\mathcal{Z}}$, time horizon $T$, rollout count $M$, planning period $P$, and temperature $\lambda$:
+A planner step uses a dynamical model $f$, a cost function $\mathbf{J}$, a sampling distribution $\boldsymbol{\mathcal{Z}}$, a time horizon $T$, a rollout count $M$, a planning interval $P$ and a temperature $\lambda$. The planner step then proceeds in four stages.
 
 1. Sample $M$ control perturbations around the nominal sequence: $\mathbf{u}_m = \text{sample}(\mathbf{u}, \boldsymbol{\mathcal{Z}})$
-2. Simulate each through the dynamics: $\mathbf{x}_m = \text{simulate}(\mathbf{u}_m, \mathsf{x}_0, f)$
-3. Evaluate costs: $\mathbf{J}_m = \mathbf{J}(\mathbf{u}_m, \mathbf{x}_m)$
-4. Compute the softmax weights with equation [](#equation-mppi-weights) and the optimal control as their weighted average with equation [](#equation-mppi-control).
+2. Simulate each sampled control sequence with the model: $\mathbf{x}_m = \text{simulate}(\mathbf{u}_m, \mathsf{x}_0, f)$
+3. Evaluate the cost of each rollout: $\mathbf{J}_m = \mathbf{J}(\mathbf{u}_m, \mathbf{x}_m)$
+4. Compute the softmax weight of each rollout with equation [](#equation-mppi-weights), and the optimal control as the weighted average of the sampled control sequences with equation [](#equation-mppi-control).
 
 /// equation | equation-mppi-weights
 
@@ -24,10 +24,10 @@ w_m &= \frac{1}{\eta} \exp\!\left(-\frac{1}{\lambda}(\mathbf{J}_m - \mathbf{J}_{
 \end{aligned}
 $$
 
-- $w_m$ is the importance weight of rollout $m$.
+- $w_m$ is the softmax weight of rollout $m$.
 - $\mathbf{J}_m$ is the cost of rollout $m$.
 - $\mathbf{J}_{\min}$ is the minimum cost across all rollouts.
-- $\lambda$ is the temperature, which sets how strongly the weights favor low-cost rollouts.
+- $\lambda$ is the temperature. A lower temperature gives more weight to the rollouts with a low cost.
 - $\eta$ is the normalization constant.
 
 ///
@@ -44,7 +44,7 @@ $$
 
 ///
 
-After computing $\mathbf{u}_{\text{opt}}$, the nominal sequence is updated, the first $P$ actions are executed, and the sequence is shifted forward with zero-padding.
+Once $\mathbf{u}_{\text{opt}}$ is computed, the nominal sequence is updated and shifted forward by $P$ time steps, and the time steps at the end are filled with zeros. The first $P$ control inputs of $\mathbf{u}_{\text{opt}}$ are then executed.
 
 ## Configuration Levels
 
@@ -52,7 +52,7 @@ Three factory functions provide increasing levels of abstraction.
 
 ### `mppi.base`
 
-Assembles a planner from a [model](../model/index.md), [cost function](../costs/index.md), and [sampler](../sampler/index.md). [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create) documents its parameters.
+`mppi.base` creates a planner from a [model](../model/index.md), a [cost function](../costs/index.md) and a [sampler](../sampler/index.md). [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create) documents the parameters.
 
 ```python
 from faran.numpy import mppi, model, sampler, costs, types
@@ -72,7 +72,7 @@ planner = mppi.base(
 
 ### `mppi.augmented`
 
-Composes separate physical and virtual models into a single augmented planner. Used when the state space needs extension (e.g. adding a path parameter for [MPCC](../../guide/concepts/mpcc.md)). [`NumPyAugmentedMppi.create`](planner.md#faran.states.augmented.mppi.basic.NumPyAugmentedMppi.create) documents its parameters.
+`mppi.augmented` creates a planner whose state joins the states of a physical and a virtual model. The virtual model extends the state, for example with the path parameter of [MPCC](../../guide/concepts/mpcc.md). The parameters are listed under [`NumPyAugmentedMppi.create`](planner.md#faran.states.augmented.mppi.basic.NumPyAugmentedMppi.create).
 
 ```python
 from faran.numpy import mppi, model, sampler, costs, types
@@ -92,9 +92,7 @@ planner = setup.mppi
 
 ### `mppi.mpcc`
 
-Highest-level factory for [MPCC](../../guide/concepts/mpcc.md) path following. Automatically constructs the augmented state space with a virtual path parameter $\phi$, and configures [contouring, lag, and progress costs](../costs/tracking.md).
-
-Returns a `NamedTuple` of `(mppi, model, contouring_cost, lag_cost)`. [`NumPyMpccMppi.create`](planner.md#faran.mpcc.basic.NumPyMpccMppi.create) documents its parameters.
+`mppi.mpcc` is the factory with the highest level of abstraction, for [MPCC](../../guide/concepts/mpcc.md) path following. The planner that `mppi.mpcc` creates augments the state with the path parameter $\phi$ and adds the [contouring, lag and progress costs](../costs/tracking.md) to the given costs. For the parameters and the return value, see [`NumPyMpccMppi.create`](planner.md#faran.mpcc.basic.NumPyMpccMppi.create).
 
 ```python
 from faran.numpy import mppi, model, sampler, costs, types, extract, filters
@@ -127,7 +125,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 
 #### MPCC Configuration Defaults
 
-The `config` dict is deep-merged with the defaults that [`NumPyMpccWeightConfig`](planner.md#faran.mpcc.basic.NumPyMpccWeightConfig) and [`NumPyMpccVirtualStateConfig`](planner.md#faran.mpcc.basic.NumPyMpccVirtualStateConfig) list.
+[`NumPyMpccWeightConfig`](planner.md#faran.mpcc.basic.NumPyMpccWeightConfig) and [`NumPyMpccVirtualStateConfig`](planner.md#faran.mpcc.basic.NumPyMpccVirtualStateConfig) describe the keys of the `config` dictionary.
 
 ## Planning Loop
 
@@ -143,7 +141,7 @@ for step in range(max_steps):
     nominal = control.nominal
 ```
 
-`planner.step()` returns a [`Control`](planner.md#faran.types.Control) with the optimal and the nominal control sequence and the rollout weights.
+`planner.step()` returns a [`Control`](planner.md#faran.types.Control).
 
 ## Mppi Protocol
 
