@@ -9,7 +9,6 @@ NOTEBOOK_VIEWER_HEIGHT: Final = 600
 
 
 def show(visualization: Visualization) -> None:
-    """Shows the visualization in the output of the current Jupyter notebook cell."""
     from IPython.display import HTML, display
 
     display(

@@ -49,8 +49,8 @@ class Patterns:
 
 
 def log_scene_frame(stream: rr.RecordingStream) -> None:
-    """Flips the scene so the y axis points up in the 2D view. Logged positions keep
-    their values."""
+    # NOTE: The scene is flipped so that the y axis points up in the 2D view, and the
+    # logged positions keep the original values.
     stream.log(entities.scene, rr.Transform3D(scale=[1.0, -1.0, 1.0]), static=True)
 
 
@@ -69,7 +69,6 @@ def log_frame_renderings(
     frame: VisualizationData.Frame,
     patterns: Patterns,
 ) -> None:
-    """Logs the renderings of the frame at the step that is set on the stream."""
     for order, rendering in enumerate(frame.renderings):
         log_rendering(
             stream,

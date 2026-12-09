@@ -4,7 +4,8 @@ from faran_visualizer.visualization import VisualizationData
 
 
 def plotted_sample(sample: float, *, chart: VisualizationData.Chart) -> float:
-    # NOTE: The plots of the viewer have no log axis, so log scales plot log10 samples.
+    # NOTE: The plots of the Rerun viewer have no log axis, so the samples of a chart
+    # with a log scale are plotted as log10 values.
     match chart.scale:
         case "linear":
             return sample

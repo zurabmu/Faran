@@ -17,8 +17,6 @@ DEFAULT_RENDERER: Final = CanvasRenderer()
 
 @dataclass
 class VisualizerConfig:
-    """Global configuration for the visualizer."""
-
     output_directory: Path = Path.cwd() / "visualizations"
     theme: Theme = field(default_factory=Theme.default)
     renderer: Renderer = DEFAULT_RENDERER
@@ -32,14 +30,14 @@ class VisualizerConfig:
         renderer: Renderer = DEFAULT_RENDERER,
         view: bool = False,
     ) -> None:
-        """Configure the visualizer globally. Every setting is replaced, so a setting
-        that is not passed returns to its default.
+        """Configures every visualizer globally. Every setting is replaced, so a
+        setting that is not passed is reset to the default.
 
         Args:
-            output_directory: The directory where visualizations will be saved.
+            output_directory: The directory where visualizations are saved.
             theme: The colors of the visualizations.
-            renderer: The renderer used for generating the visualizations.
-            view: Whether visualizers open the renderer's viewer.
+            renderer: The renderer that saves the visualizations.
+            view: Whether visualizers open the viewer of the renderer.
         """
         self.output_directory = Path(output_directory)
         self.theme = theme

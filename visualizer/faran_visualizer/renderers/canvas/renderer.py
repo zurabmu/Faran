@@ -63,7 +63,8 @@ class CanvasRenderer:
         )
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
-        """Opens each visualization in `browser` and returns once they are open."""
+        """Opens each visualization in `browser`, and returns after every visualization
+        is open."""
         view(visualizations, browser=self.browser)
 
     def show(self, visualization: Visualization) -> None:
@@ -89,9 +90,9 @@ class CanvasRenderer:
         smoothing: bool = False,
         legend: bool = True,
     ) -> str:
-        """Returns a viewer of the visualizations that a forwarding connection sends.
-        With `smoothing=True`, the renderings move smoothly from one frame to the next.
-        With `legend=False`, the viewer shows no legend."""
+        """Returns an HTML page that shows the visualizations that a forwarding
+        connection sends. With `smoothing=True`, the renderings move smoothly from one
+        frame to the next. With `legend=False`, the page shows no legend."""
         return live_html(
             title=title,
             engine=engine,
@@ -103,19 +104,20 @@ class CanvasRenderer:
 
     @staticmethod
     def save_engine(directory: Path) -> Path:
-        """Saves the canvas engine in `directory` for pages that link to it, and
-        returns the path of the saved file."""
+        """Saves the canvas engine in `directory` for pages that load the engine with
+        `engine.linked`, and returns the path of the saved file."""
         return save_engine(directory)
 
     @staticmethod
     def steps(visualization: Visualization) -> list[int]:
-        """Returns the steps of the frames in a visualization that this renderer saved."""
+        """Returns the steps of the frames in a visualization that a canvas renderer
+        saved."""
         return steps_in(visualization.contents.decode("utf-8"))
 
     @staticmethod
     def data(visualization: Visualization) -> VisualizationData:
-        """Returns the visualization data of a visualization that this renderer saved.
-        The renderings have no labels, since labels are not saved."""
+        """Returns the visualization data of a visualization that a canvas renderer
+        saved. The renderings have no labels, since labels are not saved."""
         return data_from_lines(visualization.contents.decode("utf-8"))
 
     @staticmethod

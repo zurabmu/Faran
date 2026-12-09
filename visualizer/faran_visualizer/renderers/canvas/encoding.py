@@ -116,12 +116,10 @@ class DataJson(msgspec.Struct, rename="camel"):
 
 
 def data_lines(data: VisualizationData) -> str:
-    """Returns the visualization data in the form that the canvas engine renders."""
     return "".join([data_line(data), *(frame_line(it) for it in data.frames)])
 
 
 def data_line(data: VisualizationData) -> str:
-    """Returns the visualization data without its frames, as one line."""
     return line_of(
         DataJson(
             time_step_size=data.time_step_size,
@@ -135,7 +133,6 @@ def data_line(data: VisualizationData) -> str:
 
 
 def frame_line(frame: VisualizationData.Frame) -> str:
-    """Returns one frame as one JSON line."""
     return line_of(frame_of(frame))
 
 
@@ -236,8 +233,8 @@ def points_of(points: Points) -> PointsJson:
 
 
 def significant_samples(samples: Sequence[float]) -> list[float]:
-    # NOTE: Chart samples keep significant digits instead of decimals, so that small
-    # samples on a log scale stay above zero.
+    # NOTE: Chart samples are rounded to significant digits instead of decimals, so
+    # that small samples on a log scale stay above zero.
     array = checked_finite(np.asarray(samples, dtype=float))
     return [float(f"{sample:.{SIGNIFICANT_DIGITS}g}") for sample in array.tolist()]
 

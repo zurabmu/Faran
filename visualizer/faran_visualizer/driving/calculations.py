@@ -36,7 +36,7 @@ MARKING_PATTERNS: dict[Types.Marking, LinePattern] = {
 
 @dataclass(kw_only=True, frozen=True)
 class DrivingGeometry:
-    """Computes the positions and outlines that a driving simulation shows.
+    """Computes the positions and outlines that are rendered for a driving simulation.
 
     Attributes:
         confidence_scale: The length of the semi-axes of uncertainty ellipses, in
@@ -116,8 +116,8 @@ class DrivingGeometry:
         *,
         covariances: Float[Array, "H 2 2 K"],
     ) -> Strips:
-        """Returns the confidence ellipse of each forecast position with a finite
-        position and covariance."""
+        """Returns the confidence ellipse of each forecast position. A position whose
+        coordinates or covariance are not finite gets no ellipse."""
         centers = np.moveaxis(positions, 1, -1).reshape(-1, 2)
         flat_covariances = np.moveaxis(covariances, -1, 1).reshape(-1, 2, 2)
         is_present = np.isfinite(centers).all(axis=1) & np.isfinite(
@@ -130,13 +130,13 @@ class DrivingGeometry:
         )
 
     def lane_surface(self, lane: Road.Lane) -> Points:
-        """Returns the closed outline of the lane between its boundaries."""
+        """Returns the closed outline of the lane between the boundaries of the lane."""
         left, right = edges_of(lane)
         return closed_band(left=left, right=right)
 
     def marked_edges(self, network: Road.Network) -> dict[LinePattern, list[Points]]:
-        """Returns the marked lane edges, grouped by the pattern their marking is
-        rendered with. Unmarked edges are left out."""
+        """Returns the marked edges of the lanes, grouped by the pattern that each
+        marking is rendered with. Unmarked edges are left out."""
         return {
             pattern: [
                 edge

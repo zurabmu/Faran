@@ -63,7 +63,7 @@ class Styles:
 
     @staticmethod
     def of(theme: Theme) -> "Styles":
-        """Returns the styles that draw a driving scene in the colors of the theme."""
+        """Returns the styles of a driving scene in the colors of `theme`."""
         return Styles(
             road_surface=Stroke(color=theme.road, width=1.0),
             lane_marking=Stroke(color=theme.lane_markings, width=2.0),

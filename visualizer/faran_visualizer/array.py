@@ -10,5 +10,6 @@ if TYPE_CHECKING:
 
     type JaxArray = jax.Array
 else:
-    # NOTE: JAX is optional, so it is imported only when the alias is evaluated.
+    # NOTE: JAX is an optional dependency, and is imported only when the alias is
+    # evaluated.
     type JaxArray = import_module("jax").Array

@@ -5,13 +5,14 @@ from dataclasses import dataclass
 @dataclass(kw_only=True, frozen=True)
 class Theme:
     """The colors of a visualization. Every color is a hex color (`#rgb`,
-    `#rrggbb` or `#rrggbbaa`) or a basic color name, as `render` accepts them.
+    `#rrggbb` or `#rrggbbaa`) or a basic color name, in the formats that `render`
+    accepts.
 
     Attributes:
         background: The background of the scene and of every chart.
-        lines: The colors of plot lines that have no color of their own, used in
-            order and repeated when a chart has more lines.
-        bands: The color of plot bands that have no color of their own.
+        lines: The colors of the plot lines that do not set a color. The colors are
+            used in order and repeated when a chart has more lines than colors.
+        bands: The color of the plot bands that do not set a color.
         road: The lane surfaces.
         lane_markings: The lane edges.
         reference: The reference path.
@@ -19,14 +20,14 @@ class Theme:
         traveled_path: The path the ego has traveled.
         ego: The outline of the ego.
         ego_heading: The heading line of the ego.
-        ghost: The point on the reference path at the ego's path parameter.
-        optimal_plan: The optimal plan and its points.
-        nominal_plan: The nominal plan and its points.
+        ghost: The point on the reference path at the path parameter of the ego.
+        optimal_plan: The line and the points of the optimal plan.
+        nominal_plan: The line and the points of the nominal plan.
         obstacles: The outlines of the obstacles.
         obstacle_headings: The heading lines of the obstacles.
-        observations: The observed obstacle positions.
+        observations: The observed positions of the obstacles.
         observation_headings: The heading lines of the observed obstacles.
-        forecasts: The forecast obstacle paths and their points.
+        forecasts: The forecast paths of the obstacles and the points of the paths.
         uncertainties: The uncertainty ellipses of the forecasts.
     """
 
@@ -52,7 +53,7 @@ class Theme:
 
     @staticmethod
     def default() -> "Theme":
-        """Returns the theme visualizations use unless another one is configured."""
+        """Returns the theme of visualizations when no other theme is configured."""
         return Theme(
             background="#1c1c1c",
             lines=(

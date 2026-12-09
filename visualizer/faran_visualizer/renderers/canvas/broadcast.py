@@ -11,8 +11,6 @@ class Batch(NamedTuple):
 
 @dataclass
 class VisualizationBroadcast:
-    """Sends an encoded visualization to every browser that connects."""
-
     data: bytes
     frames: deque[bytes]
     written: int = 0

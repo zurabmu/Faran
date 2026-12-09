@@ -6,7 +6,7 @@ from faran_visualizer.visualization.data import VisualizationData
 
 @dataclass(frozen=True)
 class Visualization:
-    """The final visualization, in the format of the renderer that saved it."""
+    """A visualization that a renderer saved, in the format of the renderer."""
 
     title: str
     contents: bytes
@@ -14,7 +14,7 @@ class Visualization:
 
 class FrameSink(Protocol):
     def write(self, data: VisualizationData) -> None:
-        """Brings the output up to date with `data`."""
+        """Updates the output to match `data`."""
         ...
 
     def close(self) -> None:
@@ -24,20 +24,23 @@ class FrameSink(Protocol):
 
 class Encoder(Protocol):
     def encode(self, data: VisualizationData) -> bytes:
-        """Returns the data with all of its frames, as the start of a visualization."""
+        """Returns `data` and every frame of `data`, encoded as the start of a
+        visualization."""
         ...
 
     def encode_frame(
         self, frame: VisualizationData.Frame, *, data: VisualizationData
     ) -> bytes:
-        """Returns one more frame of `data`, to append after the bytes returned before."""
+        """Returns `frame` encoded, to be appended after the bytes that the encoder
+        returned before."""
         ...
 
 
 class Renderer(Protocol):
     @property
     def name(self) -> str:
-        """The name that a visualization file stores to tell which renderer opens it."""
+        """The name of the renderer, which is stored in each visualization file that the
+        renderer saves, so that the file is opened with the same renderer."""
         ...
 
     def encoder(self, *, title: str) -> Encoder:
@@ -45,8 +48,8 @@ class Renderer(Protocol):
         ...
 
     def viewer(self, *, title: str) -> FrameSink:
-        """Opens a viewer that shows the frames written to the returned sink as they
-        are written."""
+        """Opens a viewer and returns a sink. The viewer shows each frame as soon as
+        the frame is written to the sink."""
         ...
 
     def view(self, visualizations: Sequence[Visualization]) -> None:

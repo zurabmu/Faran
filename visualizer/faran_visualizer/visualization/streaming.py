@@ -12,8 +12,6 @@ from faran_visualizer.theme import Theme
 
 @dataclass
 class RetainingSink:
-    """A frame sink with its own frame retention."""
-
     retention: FrameRetention
     sink: FrameSink
     kept: Sequence[VisualizationData.Frame] = field(default_factory=list)
@@ -29,11 +27,6 @@ async def stream(
     theme: Theme,
     sinks: Sequence[RetainingSink],
 ) -> None:
-    """Writes the visualization of the description to the sinks and closes them.
-
-    Raises:
-        InconsistentRenderingsError: If the frames hold different renderings.
-    """
     with closing(sinks):
         async for data, frame in resolved_frames_of(description, theme=theme):
             for sink in sinks:

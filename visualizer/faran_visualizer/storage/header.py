@@ -10,7 +10,8 @@ QUOTED_BYTES: Final = 80
 
 
 class UnknownVisualizationError(ValueError):
-    """Raised when a file is not a visualization that one of the renderers opens."""
+    """The error raised when a file is not a visualization file that one of the
+    renderers can open."""
 
 
 class Header(msgspec.Struct):

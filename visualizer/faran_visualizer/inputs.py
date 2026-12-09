@@ -39,7 +39,7 @@ class Plot:
     @dataclass(kw_only=True, frozen=True, eq=False)
     class Chart:
         """Plots rendered together in one chart, with one y axis. The unit and scale of
-        the chart apply to all of its plots.
+        the chart apply to every plot in the chart.
 
         Attributes:
             name: The title of the chart.
@@ -59,8 +59,8 @@ class Plot:
 
         Attributes:
             name: The heading shown above the plots of the group.
-            plots: The plots of the group. Each plot gets a chart of its own, and the
-                plots of a `Plot.Chart` share one chart.
+            plots: The plots of the group. Each `Plot` is rendered in a separate
+                chart, and the plots of a `Plot.Chart` share one chart.
         """
 
         name: str
@@ -78,9 +78,9 @@ class Plot:
         Attributes:
             label: The name of the band.
             lower_label: The name of the lower line in the legend, or
-                `"<label> (lower)"` if not given.
+                `"<label> (lower)"` when no name is given.
             upper_label: The name of the upper line in the legend, or
-                `"<label> (upper)"` if not given.
+                `"<label> (upper)"` when no name is given.
             color: The color of both lines.
         """
 
@@ -120,7 +120,6 @@ plots."""
 
 
 def plots_in(entry: Plot | Plot.Chart) -> Sequence[Plot]:
-    """Returns the plots of a chart, or the plot itself."""
     match entry:
         case Plot.Chart():
             return entry.plots

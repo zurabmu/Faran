@@ -40,14 +40,12 @@ class Cell:
 
 
 def legend_rows(legend: Sequence[VisualizationData.LegendEntry]) -> int:
-    """Returns the number of rows the legend takes in its view."""
     return math.ceil(len(legend) / columns_for(legend))
 
 
 def legend_bounds(
     legend: Sequence[VisualizationData.LegendEntry],
 ) -> tuple[list[float], list[float]]:
-    """Returns the x and y ranges that show every entry of the legend."""
     return (
         [0.0, columns_for(legend) * CELL_WIDTH],
         [-TOP_MARGIN, (legend_rows(legend) - 1) * CELL_HEIGHT + LABEL_HEIGHT],

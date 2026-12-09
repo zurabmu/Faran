@@ -26,15 +26,11 @@ class Loaded:
 
 
 def path_in(directory: Path, *, key: str) -> Path:
-    """Returns the path of the visualization file saved under `key` in `directory`."""
     return directory / f"{key}{EXTENSION}"
 
 
 @dataclass
 class FileSink:
-    """Keeps a visualization file of `renderer` up to date with the frames written to
-    the sink, titled with the file's name without its extension."""
-
     path: Path
     renderer: Renderer
     handled: HandledFrames = field(default_factory=HandledFrames)
@@ -78,12 +74,6 @@ class FileSink:
 
 
 def load(path: Path, *, renderers: Sequence[Renderer]) -> Loaded:
-    """Reads a visualization file together with the one of `renderers` that saved it.
-
-    Raises:
-        UnknownVisualizationError: If the file is not a visualization file, or none
-            of `renderers` saved it.
-    """
     stored = without_header(path.read_bytes(), path=path)
     return Loaded(
         renderer=renderer_named(stored.renderer, renderers=renderers, path=path),
@@ -92,7 +82,8 @@ def load(path: Path, *, renderers: Sequence[Renderer]) -> Loaded:
 
 
 def replace_contents(path: Path, *, contents: bytes) -> None:
-    # NOTE: Renaming a complete file over the old one means a reader never sees half a file.
+    # NOTE: The contents are written to a temporary file that then replaces the old
+    # file, so that a reader never sees a partly written file.
     temporary = path.with_name(f"{path.name}.partial")
     _ = temporary.write_bytes(contents)
     os.replace(temporary, path)

@@ -6,8 +6,6 @@ import numpy as np
 
 
 class ego_info:
-    """The info rows about the ego."""
-
     time: Final = Info(label="Time", unit="s")
     x: Final = Info(label="X", unit="m")
     y: Final = Info(label="Y", unit="m")
@@ -26,8 +24,6 @@ class ego_info:
         path_parameter: float,
         path_length: float,
     ) -> dict[Info, float]:
-        """Returns the sample of each row at one step. `heading` is in radians and is
-        shown in degrees."""
         return {
             ego_info.time: time,
             ego_info.x: x,

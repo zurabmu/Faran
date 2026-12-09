@@ -98,8 +98,10 @@ class MpccPlots:
     Attributes:
         progress: The path parameter, with the path length as a bound.
         tracking_errors: The chart of the contouring and lag errors.
-        contouring_error: The contouring error, bounded by its maximum if given.
-        lag_error: The lag error, bounded by its maximum if given.
+        contouring_error: The contouring error. The plot has bounds when the
+            description sets `max_contouring_error`.
+        lag_error: The lag error. The plot has bounds when the description sets
+            `max_lag_error`.
         risk: The risk of the selected and median rollouts. Every frame must hold a
             control and a risk when the risk plot is shown.
     """
@@ -157,25 +159,27 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
         reference: The reference path the ego follows.
         time_step_size: The time between two steps, in seconds.
         frames: Provides one frame per step.
-        path_parameter: Extracts the path parameter of an ego state, such as
+        path_parameter: Extracts the path parameter from a state of the ego, such as
             `extract.mpcc.path_parameters().of_state`.
         forecast_positions: Extracts the positions of a forecast, such as
             `extract.planar.obstacle_positions().of_states`. Required when the
             frames hold forecasts.
         forecast_position_covariances: Extracts the covariances of the positions of
             a forecast, such as `extract.planar.obstacle_position_covariances()`.
-            Uncertainty ellipses are rendered only when this extractor is given.
-        wheelbase: The length of the boxes rendered for the ego and obstacles, in
-            meters. Required when either is rendered as a box.
-        vehicle_width: The width of the boxes rendered for the ego and obstacles, in
-            meters. Required when either is rendered as a box.
-        max_contouring_error: Rendered as upper and lower bounds on the contouring
-            error plot.
-        max_lag_error: Rendered as upper and lower bounds on the lag error plot.
-        vehicle_type: `"car"` and `"triangle"` render the ego as a box, `"circle"` as
-            a circle.
-        obstacle_shape: `"rectangle"` renders obstacles as boxes, `"circle"` as
-            circles.
+            Uncertainty ellipses are rendered only when an extractor is given.
+        wheelbase: The length of the boxes rendered for the ego and the obstacles, in
+            meters. Required when the ego or the obstacles are rendered as boxes.
+        vehicle_width: The width of the boxes rendered for the ego and the obstacles,
+            in meters. Required when the ego or the obstacles are rendered as boxes.
+        max_contouring_error: The maximum contouring error, in meters. The contouring
+            error plot shows the maximum as an upper bound and the negated maximum as
+            a lower bound.
+        max_lag_error: The maximum lag error, in meters. The lag error plot shows the
+            maximum as an upper bound and the negated maximum as a lower bound.
+        vehicle_type: `"car"` and `"triangle"` render the ego as a box, and
+            `"circle"` renders the ego as a circle.
+        obstacle_shape: `"rectangle"` renders the obstacles as boxes, and `"circle"`
+            renders the obstacles as circles.
         vehicle_radius: The radius of the ego, in meters. Required when
             `vehicle_type` is `"circle"`.
         obstacle_radius: The radius of the obstacles, in meters. Required when
@@ -209,24 +213,25 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
 
     @dataclass(kw_only=True, frozen=True)
     class Frame[FrameStateT: AugmentedState, FrameForecastT = None]:
-        """A description of one simulation step. A rendered part must exist in every
-        frame, so it cannot disappear midway.
+        """A description of one simulation step. Each optional part that is rendered,
+        such as `optimal` or `obstacles`, must be given either in every frame or in no
+        frame.
 
         Attributes:
-            state: The ego state.
-            traveled: The ego states up to and including this step.
+            state: The state of the ego.
+            traveled: The states of the ego up to and including the step.
             contouring_error: The contouring error of the ego, in meters.
             lag_error: The lag error of the ego, in meters.
             optimal: The optimal plan of the step.
-            nominal: The nominal plan of the step. Rendered only together with
-                `optimal`.
-            obstacles: The obstacle poses at the step.
-            observations: The observed obstacle poses at the step. Rendered only
-                together with `obstacles`.
-            forecast: The forecast of the obstacle poses over the horizon. Rendered
-                only together with `obstacles`.
-            control: The control of the step. Its rollout weights are used for the
-                risk plot.
+            nominal: The nominal plan of the step. The nominal plan is rendered only
+                when `optimal` is given.
+            obstacles: The poses of the obstacles at the step.
+            observations: The observed poses of the obstacles at the step. The
+                observations are rendered only when `obstacles` is given.
+            forecast: The forecast of the poses of the obstacles over the horizon.
+                The forecast is rendered only when `obstacles` is given.
+            control: The control of the step. The risk plot uses the trajectory
+                weights of the control.
             risk: The risk of each rollout over the horizon, for the risk plot.
             lines: The sample of each line of the added plots.
             bands: The lower and upper sample of each band of the added plots.
@@ -251,8 +256,6 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
 
 @dataclass(kw_only=True, frozen=True)
 class PlotParts:
-    """The parts of the plots that `MpccVisualizer` creates."""
-
     plots: MpccPlots
     progress: Plot.Line
     path_length: Plot.Bound
@@ -324,7 +327,7 @@ class PlotParts:
 
 @dataclass(kw_only=True, frozen=True)
 class MpccVisualizer:
-    """Visualizer for MPCC simulations.
+    """A visualizer for MPCC simulations.
 
     Attributes:
         inner: The visualizer that saves the converted visualization description.
@@ -373,23 +376,24 @@ class MpccVisualizer:
     async def __call__(
         self, description: MpccVisualizationDescription, *, key: str
     ) -> None:
-        """Saves the simulation as the visualization file `<output>/<key>.frn`, writing
-        each frame as it is provided."""
+        """Saves the simulation in the directory `<output_directory>/<output>`, as a
+        visualization file named after `key`. Each frame is saved as soon as the frame
+        is provided."""
         await self.inner(self.description_of(description), key=key)
 
     async def can_visualize(self, data: object) -> bool:
         return isinstance(data, MpccVisualizationDescription)
 
     def plots_from(self, description: MpccVisualizationDescription) -> MpccPlots:
-        """Returns the plots `MpccVisualizer` creates for the visualization description."""
+        """Returns the plots that the visualizer creates for `description`."""
         return PlotParts.of(description).plots
 
     def description_of(
         self, description: MpccVisualizationDescription
     ) -> VisualizationDescription:
         """Converts the MPCC visualization description into the visualization
-        description that `SimulationVisualizer` shows. The frames are converted as
-        they are provided."""
+        description that `SimulationVisualizer` saves. Each frame is converted as soon
+        as the frame is provided."""
         parts = PlotParts.of(description)
         return VisualizationDescription(
             time_step_size=description.time_step_size,
@@ -581,8 +585,8 @@ class MpccVisualizer:
 
 @dataclass(frozen=True)
 class MpccFrames:
-    """Converts the MPCC frames of a description into frames of a visualization
-    description as they are provided."""
+    """Converts each MPCC frame of a description into a frame of a visualization
+    description as soon as the MPCC frame is provided."""
 
     visualizer: MpccVisualizer
     description: MpccVisualizationDescription
