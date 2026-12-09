@@ -95,8 +95,8 @@ type KalmanFilter = JaxExtendedKalmanFilter | JaxUnscentedKalmanFilter
 class JaxBicycleState(BicycleState, JaxState):
     """The state of a kinematic bicycle.
 
-    The array of the state consists of, in order, the x position, the y position, the heading and the
-    speed.
+    The array of the state consists of the x position, the y position, the heading and
+    the speed, in this order.
     """
 
     _array: StateArray
@@ -310,7 +310,8 @@ class JaxBicycleControlInputSequence(
 ):
     """A sequence of control inputs of a kinematic bicycle.
 
-    Each control input consists of, in order, the acceleration and the steering angle.
+    Each control input consists of the acceleration and the steering angle, in this
+    order.
     """
 
     _array: ControlInputSequenceArray
