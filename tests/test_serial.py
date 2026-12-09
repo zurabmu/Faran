@@ -1136,7 +1136,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
         assert angles[period_steps - 1] == approx(expected_angle_after_period, abs=5e-4)
 
 
-class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
+class test_that_mount_pose_follows_mount_motion:
     @staticmethod
     def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
         def uniformly_accelerated_positions(
@@ -1147,6 +1147,7 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
             return initial + velocity * times + 0.5 * acceleration * times**2
 
         return [
+            # Mount with a constant acceleration
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links()[2:],
@@ -1187,6 +1188,30 @@ class test_that_mount_pose_follows_mount_motion_with_constant_acceleration:
                     velocity=angular_velocity,
                     acceleration=angular_acceleration,
                 ),
+            ),
+            # Mount at rest at a pose
+            (
+                model := serial.upper_body(
+                    links=serial.triple_pendulum_links()[2:],
+                    mount_motion=create_serial.provider.external_motion(
+                        serial_types.motion.at_rest(
+                            horizon=(horizon := 3),
+                            pose=serial_types.pose.of(
+                                x=(x := 0.3), y=(y := -0.6), angle=(angle := 0.4)
+                            ),
+                        )
+                    ),
+                    gravity=9.81,
+                    time_step_size=0.1,
+                    substep_count=1,
+                ),
+                inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0]), velocities=np.array([0.0])
+                ),
+                expected_x := np.full((horizon, 1), x),
+                expected_y := np.full((horizon, 1), y),
+                expected_angle := np.full((horizon, 1), angle),
             ),
         ]
 

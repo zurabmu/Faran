@@ -97,14 +97,17 @@ class JaxSerialMotion:
         )
 
     @staticmethod
-    def at_rest(*, horizon: int) -> "JaxSerialMotion":
-        """Returns a motion that stays at the origin for the given horizon."""
+    def at_rest(
+        *, horizon: int, pose: PlanarPose = PlanarPose.origin()
+    ) -> "JaxSerialMotion":
+        """Returns the motion of a link at rest at the pose."""
         zeros = jnp.zeros(horizon)
 
         return JaxSerialMotion.create(
+            pose=pose,
             accelerations=JaxSerialAccelerationSequence.create(
                 x=zeros, y=zeros, angular=zeros
-            )
+            ),
         )
 
     @property
