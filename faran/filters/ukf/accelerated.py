@@ -19,12 +19,12 @@ import jax.numpy as jnp
 @runtime_checkable
 class StateTransitionFunction(Protocol):
     def __call__(self, state: Float[JaxArray, "D_x K"]) -> Float[JaxArray, "D_x K"]:
-        """Applies the state transition function to the state."""
+        """Returns the state of each obstacle at the next time step."""
         ...
 
 
 class JaxUnscentedKalmanFilter(eqx.Module):
-    """Unscented Kalman Filter for nonlinear systems with linear observations."""
+    """An unscented Kalman filter for nonlinear systems with linear observations."""
 
     alpha: float = eqx.field(static=True)
     beta: float = eqx.field(static=True)
@@ -37,12 +37,15 @@ class JaxUnscentedKalmanFilter(eqx.Module):
         beta: float = 2.0,
         noise_model: JaxNoiseModelProvider | None = None,
     ) -> "JaxUnscentedKalmanFilter":
-        """Create an Unscented Kalman Filter.
+        """Creates an unscented Kalman filter.
 
         Args:
-            alpha: Controls the spread of sigma points around the mean.
-            beta: Incorporates prior knowledge (2 is used for Gaussian).
-            noise_model: An optional noise model provider for adaptive noise estimation.
+            alpha: The factor by which the distances of the sigma points from the mean are
+                scaled.
+            beta: A term that is added to the weight of the central sigma point in the
+                covariance. The default is optimal for a Gaussian distribution of the state.
+            noise_model: The provider of the noise model that adapts the noise covariances.
+                When omitted, the noise covariances are not adapted.
         """
         return JaxUnscentedKalmanFilter(
             alpha=alpha,
@@ -64,15 +67,19 @@ class JaxUnscentedKalmanFilter(eqx.Module):
         observation_noise_covariance: Float[JaxArray, "D_z D_z"],
         observation_matrix: Float[JaxArray, "D_z D_x"],
     ) -> JaxGaussianBelief:
-        """Run the UKF over a sequence of observations.
+        """Runs the unscented Kalman filter over the observations and returns the belief
+        after the last observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Σ₀ matrix representing initial state uncertainty.
-            state_transition: Nonlinear state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            observation_matrix: H matrix mapping state to observation space.
+            observations: The observation of each obstacle at each time step, with NaN for
+                missing observations.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            observation_matrix: The matrix H that maps a state to an observation.
         """
         belief = self.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
@@ -123,12 +130,13 @@ class JaxUnscentedKalmanFilter(eqx.Module):
         state_transition: StateTransitionFunction,
         process_noise_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Performs the prediction step of the UKF using the unscented transform.
+        """Predicts the belief at the next time step with the unscented transform.
 
         Args:
-            belief: The current belief about the state.
-            state_transition: Nonlinear state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
+            belief: The belief at the current time step.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
         """
         R = process_noise_covariance
         mu, sigma = belief
@@ -226,14 +234,16 @@ class JaxUnscentedKalmanFilter(eqx.Module):
         observation_noise_covariance: Float[JaxArray, "D_z D_z"],
         initial_state_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Performs the update step of the UKF using a linear observation model.
+        """Updates a predicted belief with an observation.
 
         Args:
-            observation: The newly observed state.
-            prediction: The predicted belief from the prediction step.
-            observation_matrix: H matrix mapping state to observation space.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observation: The observation of each obstacle, with NaN for missing
+                observations.
+            prediction: The belief that `predict` returned.
+            observation_matrix: The matrix H that maps a state to an observation.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return jax_kalman_filter.update(
             observation=observation,
@@ -251,18 +261,23 @@ class JaxUnscentedKalmanFilter(eqx.Module):
         *,
         initial_state_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Initializes the belief state from the first observation using a pseudo-inverse.
+        """Creates the belief before the first observation, with a NaN mean and covariance
+        for every obstacle. `update` initializes the belief of an obstacle from the first
+        observation of the obstacle.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observations: The observations, from which the number of obstacles is taken.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed, from which the state dimension is taken.
         """
         return jax_kalman_filter.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
         )
 
     def scaling_parameter_for(self, state_dimension: int) -> float:
-        """Returns the scaling parameter for the given state dimension."""
+        """Returns the scaling parameter λ of the unscented transform for the given state
+        dimension.
+        """
         return (self.alpha**2 - 1) * state_dimension
 
     def _compute_weights(self, state_dimension: int) -> tuple[JaxArray, JaxArray]:
@@ -295,12 +310,13 @@ class JaxUnscentedKalmanFilter(eqx.Module):
 
         scaled_covariance = (n + lambda_) * covariance
 
-        # NOTE: This is to ensure the scaled covariance is positive definite.
+        # NOTE: The scaled covariance is made symmetric and positive definite, so that the
+        # Cholesky decomposition succeeds.
         scaled_covariance = (scaled_covariance + scaled_covariance.T) / 2
         eigenvalues, eigenvectors = jnp.linalg.eigh(scaled_covariance)
 
-        # NOTE: The eigenvalue floor must be large enough to survive the float32
-        # round-trip through V @ D @ V^T without losing positive-definiteness.
+        # NOTE: The eigenvalue floor must be large enough that V @ D @ V^T is still positive
+        # definite after rounding to float32.
         eigenvalue_floor = jnp.maximum(1e-10, jnp.max(eigenvalues) * 1e-6)
         eigenvalues = jnp.maximum(eigenvalues, eigenvalue_floor)
         scaled_covariance = eigenvectors @ jnp.diag(eigenvalues) @ eigenvectors.T

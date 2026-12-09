@@ -28,7 +28,8 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting initial states passed to each MPPI step."""
+    """The state collector decorates an MPPI planner and collects the initial state of
+    each planning step."""
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[StateT, Any]
@@ -74,7 +75,8 @@ class ControlCollector[
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting control outputs from each MPPI step."""
+    """The control collector decorates an MPPI planner and collects the control that
+    each planning step returns."""
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[Control[InputSequenceT, WeightsT]]
@@ -118,7 +120,9 @@ class TrajectoryCollector[
     InputSequenceT = Any,
     WeightsT = Any,
 ](Mppi[StateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
-    """Decorator lazily collecting optimal and nominal trajectories from each MPPI step."""
+    """The trajectory collector decorates an MPPI planner and collects the optimal and
+    nominal trajectories of each planning step. The trajectories are simulated with the
+    model when the trajectories are first read."""
 
     @dataclass(frozen=True)
     class LazyTrajectories[T]:

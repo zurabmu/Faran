@@ -32,12 +32,13 @@ class NumPyNoiseModel[StateT = Any](Protocol):
         observation: Float[Array, "D_z K"],
         state: StateT,
     ) -> tuple[NumPyNoiseCovariances, StateT]:
-        """Returns the updated noise covariances and updated state."""
+        """Returns the noise covariances and the state of the noise model, updated with
+        `prediction` and `observation`."""
         ...
 
     @property
     def state(self) -> StateT:
-        """Returns the initial state for this noise model."""
+        """Returns the initial state of the noise model."""
         ...
 
 
@@ -50,6 +51,6 @@ class NumPyNoiseModelProvider[StateT = Any](Protocol):
         observation_matrix: Float[Array, "D_z D_x"],
         noise: NumPyNoiseCovariances,
     ) -> NumPyNoiseModel[StateT]:
-        """Creates a noise model using the specified observation matrix and
-        initial noise covariances."""
+        """Creates a noise model for `observation_matrix`, starting with the noise
+        covariances `noise`."""
         ...

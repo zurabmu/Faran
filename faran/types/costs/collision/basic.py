@@ -36,7 +36,7 @@ class NumPyObstacleStatesForTimeStep[ObstacleStatesT](
 ):
     @property
     def array(self) -> Float[Array, "D_o K"]:
-        """Returns the states of obstacles at a specific time step as a NumPy array."""
+        """Returns the states of obstacles at the time step as a NumPy array."""
         ...
 
 
@@ -189,5 +189,6 @@ class NumPyRiskMetric[StateBatchT, ObstacleStatesT, SampledObstacleStatesT](
         obstacle_states: ObstacleStatesT,
         sampler: NumPyObstacleStateSampler[ObstacleStatesT, SampledObstacleStatesT],
     ) -> NumPyRisk:
-        """Computes the risk metric based on the provided cost function and returns it as a NumPy array."""
+        """Computes the risk of `cost_function` for `states`, with samples of the obstacle
+        states that `sampler` draws."""
         ...

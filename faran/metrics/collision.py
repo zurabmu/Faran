@@ -21,11 +21,13 @@ import numpy as np
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class CollisionMetricResult:
-    """Results of the collision metric, including distances and collision flags.
+    """Results of the collision metric.
 
     Attributes:
-        distances: Distance between the ego vehicle and each obstacle at each time step.
-        distance_threshold: Distance at or below which a collision is registered.
+        distances: Signed distance between each ego part and the nearest obstacle at
+            each time step, in meters.
+        distance_threshold: Distance at or below which a collision is registered, in
+            meters.
     """
 
     distances: Float[Array, "T V"]
@@ -51,7 +53,8 @@ class CollisionMetricResult:
 class CollisionMetric[StateBatchT, SampledObstacleStatesT](
     Metric[CollisionMetricResult]
 ):
-    """Metric evaluating minimum distances between the ego vehicle and obstacles."""
+    """The collision metric measures the distance between each ego part and the
+    nearest obstacle at each time step."""
 
     distance: DistanceExtractor[StateBatchT, SampledObstacleStatesT, Distance]
     distance_threshold: float
@@ -62,8 +65,8 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
         distance_threshold: float,
         distance: DistanceExtractor[S, SOS, Distance],
     ) -> "CollisionMetric":
-        """Creates a metric that records the distances between the ego vehicle and the
-        obstacles and flags collisions.
+        """Creates a metric that measures the distances between the ego parts and the
+        obstacles, and detects collisions.
 
         Args:
             distance_threshold: Distance at or below which a collision is

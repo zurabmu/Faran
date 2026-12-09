@@ -25,7 +25,7 @@ import numpy as np
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class MpccErrorMetricResult:
-    """Results of the MPCC error metric, including contouring and lag errors.
+    """Results of the MPCC error metric.
 
     Attributes:
         contouring: Contouring error at each time step.
@@ -37,18 +37,19 @@ class MpccErrorMetricResult:
 
     @cached_property
     def max_contouring(self) -> float:
-        """Returns the maximum absolute contouring error detected."""
+        """Largest absolute contouring error over all time steps."""
         return float(np.abs(self.contouring).max())
 
     @cached_property
     def max_lag(self) -> float:
-        """Returns the maximum absolute lag error detected."""
+        """Largest absolute lag error over all time steps."""
         return float(np.abs(self.lag).max())
 
 
 @dataclass(kw_only=True, frozen=True)
 class MpccErrorMetric[StateBatchT](Metric[MpccErrorMetricResult]):
-    """Metric evaluating contouring and lag errors in MPCC tracking."""
+    """The MPCC error metric computes the contouring and lag errors of the collected
+    states."""
 
     contouring: ContouringCost[Any, StateBatchT]
     lag: LagCost[Any, StateBatchT]
@@ -90,9 +91,9 @@ class PlanarPoseTrackingErrorMetricResult:
     """Results of the planar pose tracking error metric.
 
     Attributes:
-        position: Distance between the tracked frame and the target at each time
-            step, in m.
-        target: The pose of the reference trajectory at each time step.
+        position: Distance between the tracked frame and the reference trajectory at
+            each time step, in meters.
+        target: Pose of the reference trajectory at each time step.
     """
 
     position: Float[Array, " T"]
@@ -103,8 +104,8 @@ class PlanarPoseTrackingErrorMetricResult:
 class PlanarPoseTrackingErrorMetric[StateBatchT](
     Metric[PlanarPoseTrackingErrorMetricResult]
 ):
-    """Metric evaluating how far a tracked planar frame is from the trajectory that
-    the frame tracks."""
+    """The planar pose tracking error metric measures the distance between a planar
+    frame of the states and the reference trajectory that the frame tracks."""
 
     reference: PlanarPoseTrajectory[PlanarPoseReference]
     frame: PlanarFramePoseExtractor[StateBatchT]
@@ -118,10 +119,10 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
         time_step_size: float,
     ) -> "PlanarPoseTrackingErrorMetric[S]":
         """Creates a metric that reports the distance between a frame and the
-        trajectory that the frame tracks.
+        reference trajectory that the frame tracks.
 
         Args:
-            reference: The trajectory that the frame tracks.
+            reference: Reference trajectory that the frame tracks.
             frame: Extracts the tracked frame from the collected states, such as
                 `extract.serial.frame`.
             time_step_size: Time between consecutive states, in seconds.

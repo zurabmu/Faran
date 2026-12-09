@@ -17,7 +17,8 @@ class SampleCollector[InputSequenceT, InputBatchT](
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting the control input batch of each sampling."""
+    """The sample collector decorates a sampler and collects the control input batch
+    of each sampling."""
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]

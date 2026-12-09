@@ -35,15 +35,15 @@ class NumPyGaussianSampler[
         to_batch: NumPyControlInputBatchCreator[B],
         seed: int,
     ) -> "NumPyGaussianSampler[B]":
-        """Creates a sampler generating Gaussian noise around the specified control input
+        """Creates a sampler that adds zero-mean Gaussian noise to a nominal control input
         sequence.
 
         Args:
-            standard_deviation: Standard deviation of the perturbations, as one
-                value for all control dimensions or one value per dimension.
-            rollout_count: Number of rollouts M.
+            standard_deviation: The standard deviation of the noise in each dimension of
+                the control inputs.
+            rollout_count: The number of rollouts M.
             to_batch: Wraps the sampled array in a control input batch.
-            seed: Seed of the random number generator.
+            seed: The seed of the random number generator.
         """
         return NumPyGaussianSampler(
             standard_deviation=standardize.std(standard_deviation),

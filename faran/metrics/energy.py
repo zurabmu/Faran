@@ -16,7 +16,7 @@ from jaxtyping import Float
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class EnergyMetricResult:
-    """Energy of the simulated system at each collected time step, in J.
+    """Energy of the simulated system at each collected time step, in joules.
 
     Attributes:
         kinetic: Kinetic energy at each time step.
@@ -31,7 +31,8 @@ class EnergyMetricResult:
 
 @dataclass(kw_only=True, frozen=True)
 class EnergyMetric[StateBatchT](Metric[EnergyMetricResult]):
-    """Metric reporting the energy of the collected states, as the model measures it."""
+    """The energy metric reports the energy of the collected states, as measured by
+    the model that the metric is created with."""
 
     model: EnergyModel[StateBatchT]
 

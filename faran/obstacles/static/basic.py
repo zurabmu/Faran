@@ -14,7 +14,8 @@ import numpy as np
 class NumPyStaticObstacleSimulator(
     NumPyObstacleSimulator[NumPyPlanarObstaclePosesForTimeStep]
 ):
-    """Simulates stationary obstacles by replicating fixed positions over the horizon."""
+    """The static obstacle simulator returns the same pose of each obstacle at every
+    step."""
 
     positions: Float[Array, "K 2"]
     headings: Float[Array, " K"]

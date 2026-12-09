@@ -107,8 +107,8 @@ class JaxSerialModel(
     """Planar serial chain of links on a mount, with gravity along -y.
 
     Each link is attached to the previous link by a revolute or prismatic joint. The
-    inputs hold one effort per joint, as `JaxSerialControlInputSequence` does, and are
-    clipped to their limits.
+    inputs hold one effort per joint, as `JaxSerialControlInputSequence` does, and
+    each effort is clipped to the effort limits of the joint.
     """
 
     mount: JaxSerialMount
@@ -350,8 +350,10 @@ class JaxSerialModel(
     def split(
         self, *descriptions: JaxSerialSplitDescription
     ) -> JaxSerialSplit["JaxSerialModel"]:
-        """Splits the chain at the joints of the descriptions into subchains. Each joint
-        can be split once."""
+        """Splits the chain into subchains at the joints of the descriptions.
+
+        Each joint can be split once.
+        """
         ordered = sorted(descriptions, key=lambda description: description.joint)
         joints = [description.joint for description in ordered]
         self._assert_are_split_joints(joints)

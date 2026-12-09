@@ -23,15 +23,17 @@ class JaxPredictingObstacleStateProvider[
     HistoryT,
     PredictionT,
 ](ObstacleStateProvider[PredictionT]):
-    """Provides obstacle state predictions by maintaining a running history and forwarding to a
-    predictor. Inside compiled planner steps, it predicts from the history as of the last
-    observation.
+    """The predicting obstacle state provider keeps a running history of the observed
+    obstacle states. When called, the provider returns the prediction of a motion
+    predictor for the history. Inside compiled planner steps, the prediction uses the
+    history as of the last observation.
     """
 
     predictor: ObstacleMotionPredictor[HistoryT, PredictionT]
     id_assignment: ObstacleIdAssignment[ObstacleStatesForTimeStepT, IdT, HistoryT]
-    # NOTE: The running history is updated outside of compiled planner steps, so it is not
-    # traced. The provider reads the states of the history from `states` instead.
+    # NOTE: The running history is updated outside of compiled planner steps, so the
+    # history is not traced. The provider reads the states of the history from `states`
+    # instead.
     history: CurrentHistory[ObstacleStatesForTimeStepT, IdT, HistoryT] = (
         pytree.static_field()
     )
@@ -44,6 +46,15 @@ class JaxPredictingObstacleStateProvider[
         history: ObstacleStatesRunningHistory[O, I, H],
         id_assignment: ObstacleIdAssignment[O, I, H] | None = None,
     ) -> "JaxPredictingObstacleStateProvider[O, I, H, P]":
+        """Creates a provider that predicts the obstacle states from a running history.
+
+        Args:
+            predictor: Predicts the obstacle states from the history.
+            history: Running history that the observed states are appended to.
+            id_assignment: Assigns the IDs of the obstacles in each observation. Without
+                an ID assignment, the obstacles must be in the same order in every
+                observation.
+        """
         return JaxPredictingObstacleStateProvider(
             predictor=predictor,
             id_assignment=id_assignment
@@ -57,6 +68,8 @@ class JaxPredictingObstacleStateProvider[
         return self.predictor.predict(history=self.states.get())
 
     def observe(self, states: ObstacleStatesForTimeStepT) -> None:
+        """Appends `states` to the running history, with the IDs that the ID assignment
+        gives the obstacles."""
         history = self.history.value
         self.history.value = history.append(
             states,

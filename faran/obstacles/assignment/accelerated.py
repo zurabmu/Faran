@@ -44,8 +44,6 @@ type JaxOrientationsExtractor[StatesT, HistoryT] = JaxObstacleOrientationExtract
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyAdaptedObstaclePositionsForTimeStep(NumPyObstaclePositionsForTimeStep):
-    """Adapts JAX obstacle positions to NumPy for a single time step."""
-
     _array: Float[Array, "D_p K"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "D_p K"]:
@@ -67,8 +65,6 @@ class NumPyAdaptedObstaclePositionsForTimeStep(NumPyObstaclePositionsForTimeStep
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyAdaptedObstaclePositions(NumPyObstaclePositions):
-    """Adapts JAX obstacle positions to NumPy across time steps."""
-
     _array: Float[Array, "T D_p K"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_p K"]:
@@ -94,8 +90,6 @@ class NumPyAdaptedObstaclePositions(NumPyObstaclePositions):
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyAdaptedObstacleOrientationsForTimeStep(NumPyObstacleOrientationsForTimeStep):
-    """Adapts JAX obstacle orientations to NumPy for a single time step."""
-
     _array: Float[Array, "D_o K"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "D_o K"]:
@@ -117,8 +111,6 @@ class NumPyAdaptedObstacleOrientationsForTimeStep(NumPyObstacleOrientationsForTi
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyAdaptedObstacleOrientations(NumPyObstacleOrientations):
-    """Adapts JAX obstacle orientations to NumPy across time steps."""
-
     _array: Float[Array, "T D_o K"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_o K"]:
@@ -147,8 +139,6 @@ class PositionExtractorAdapter[StatesT, HistoryT](
         StatesT, HistoryT, NumPyObstaclePositionsForTimeStep, NumPyObstaclePositions
     ]
 ):
-    """Adapts a JAX position extractor to the NumPy interface for obstacle assignment."""
-
     inner: JaxObstaclePositionExtractor[
         StatesT, HistoryT, JaxObstaclePositionsForTimeStep, JaxObstaclePositions
     ]
@@ -179,8 +169,6 @@ class OrientationExtractorAdapter[StatesT, HistoryT](
         NumPyObstacleOrientations,
     ]
 ):
-    """Adapts a JAX orientation extractor to the NumPy interface for obstacle assignment."""
-
     inner: JaxObstacleOrientationExtractor[
         StatesT,
         HistoryT,
@@ -212,10 +200,12 @@ class JaxHungarianObstacleIdAssignment[
     StatesT: ObstacleStatesForTimeStep,
     HistoryT: ObstacleStatesHistory,
 ](ObstacleIdAssignment[StatesT, JaxObstacleIds, HistoryT]):
-    """Matches detected obstacles to tracked IDs using the Hungarian algorithm
-    on pose differences."""
+    """The Hungarian ID assignment matches the observed obstacles to the obstacles of
+    the history with the Hungarian algorithm. Each observed obstacle gets the ID of the
+    matched obstacle, or a new ID when no obstacle matches."""
 
-    # NOTE: Internally the Hungarian assignment is still done using SciPy and NumPy.
+    # NOTE: The NumPy implementation is used, because the Hungarian algorithm is
+    # computed with SciPy.
     inner: NumPyHungarianObstacleIdAssignment[StatesT, HistoryT]
 
     @staticmethod
@@ -227,18 +217,20 @@ class JaxHungarianObstacleIdAssignment[
         orientation_cutoff: float | None = None,
         start_id: int = 0,
     ) -> "JaxHungarianObstacleIdAssignment":
-        """Creates an ID assignment that matches detected obstacles to tracked obstacles
-        with the Hungarian algorithm.
+        """Creates an ID assignment that matches observed obstacles to the obstacles of
+        the history with the Hungarian algorithm.
 
         Args:
-            position_extractor: Extracts the obstacle positions from detections and
-                history.
-            orientation_extractor: Extracts the obstacle orientations, which the
-                assignment then also matches. Requires `orientation_cutoff`.
-            cutoff: Largest position distance at which a detection matches a tracked
-                obstacle, in meters. Detections farther away get new IDs.
-            orientation_cutoff: Largest orientation difference at which a detection
-                matches, in radians. Requires `orientation_extractor`.
+            position_extractor: Extracts the obstacle positions from the observed states
+                and from the history.
+            orientation_extractor: Extracts the obstacle orientations. With an
+                orientation extractor, the orientations must also be within
+                `orientation_cutoff` for a match. Requires `orientation_cutoff`.
+            cutoff: Largest distance between the positions at which an observed
+                obstacle matches an obstacle of the history, in meters. Observed
+                obstacles farther away get new IDs.
+            orientation_cutoff: Largest orientation difference at which an observed
+                obstacle matches, in radians. Requires `orientation_extractor`.
             start_id: ID given to the first new obstacle.
         """
         return JaxHungarianObstacleIdAssignment(

@@ -31,7 +31,9 @@ class RolloutCollector[
     InputSequenceT = Any,
     WeightsT = Any,
 ](Mppi[PlannerStateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
-    """Decorator lazily simulating the rollouts of each MPPI step from its samples."""
+    """The rollout collector decorates an MPPI planner and collects the rollouts of
+    each planning step. The rollouts are simulated from the collected samples when the
+    rollouts are first read."""
 
     @dataclass(frozen=True)
     class LazyRollouts[T]:
@@ -61,7 +63,7 @@ class RolloutCollector[
         """Creates a rollout collector for `mppi`.
 
         Args:
-            samples: The collector of the samples that `mppi` draws in each step.
+            samples: Collector of the samples that `mppi` draws in each step.
             model_state: Converts the state that `mppi` plans from into a state of
                 `model`, such as the physical part of an augmented state.
         """

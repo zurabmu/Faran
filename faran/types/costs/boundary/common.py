@@ -8,12 +8,11 @@ from jaxtyping import Float
 type BoundaryPoints = Float[Array, "L 2"]
 type Breakpoint = float
 type BoundaryWidthsDescription = Mapping[Breakpoint, "BoundaryWidths"]
-"""A mapping describing the widths of the boundary at various segments
-along a reference path.
+"""Maps breakpoints, which are longitudinal positions along the path, to the widths of the
+corridor. The widths at a breakpoint apply up to the next breakpoint.
 
 Example:
-    If the corridor width changes at longitudinal positions 0.0, 10.0, and 20.0
-    along the reference path, the mapping could be defined as:
+    A corridor whose widths change at the longitudinal positions 0, 10 and 20:
     {
         0.0: {"left": 2.0, "right": 2.0},
         10.0: {"left": 1.5, "right": 2.5},
@@ -24,15 +23,16 @@ Example:
 
 class BoundaryWidths(TypedDict):
     left: float
-    """Distance to the left boundary at a breakpoint."""
+    """Distance from the path to the left boundary."""
 
     right: float
-    """Distance to the right boundary at a breakpoint."""
+    """Distance from the path to the right boundary."""
 
 
 class BoundaryDistance(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:
-        """Returns the distances between the ego and the nearest boundary as a NumPy array."""
+        """Returns the distances between the ego vehicle and the nearest boundary as a NumPy
+        array."""
         ...
 
     @property
@@ -48,15 +48,17 @@ class BoundaryDistance(Protocol):
 
 class BoundaryDistanceExtractor[StateBatchT, DistanceT](Protocol):
     def __call__(self, *, states: StateBatchT) -> DistanceT:
-        """Computes the distances between the ego and the nearest boundary."""
+        """Computes the distances between the ego vehicle and the nearest boundary."""
         ...
 
 
 class ExplicitBoundary(Protocol):
     def left(self, *, sample_count: int = 100) -> BoundaryPoints:
-        """Returns the left boundary points as a NumPy array."""
+        """Returns `sample_count` points of the left boundary, evenly spaced in the path
+        parameter."""
         ...
 
     def right(self, *, sample_count: int = 100) -> BoundaryPoints:
-        """Returns the right boundary points as a NumPy array."""
+        """Returns `sample_count` points of the right boundary, evenly spaced in the path
+        parameter."""
         ...

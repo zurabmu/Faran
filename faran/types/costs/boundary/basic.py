@@ -19,7 +19,6 @@ class NumPyBoundaryDistance:
 
     @staticmethod
     def create(*, array: Float[Array, "T M"]) -> "NumPyBoundaryDistance":
-        """Creates a NumPy boundary distance from the given array."""
         return NumPyBoundaryDistance(array)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:

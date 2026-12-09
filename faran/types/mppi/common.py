@@ -19,7 +19,7 @@ class State(Protocol):
 
 class StateSequence[StateBatchT = Any](Protocol):
     def step(self, index: int) -> State:
-        """Returns the state at the given time step index."""
+        """Returns the state at time step `index`."""
         ...
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_x"]:
@@ -103,18 +103,18 @@ class DynamicalModel[StateT, StateSequenceT, StateBatchT, InputSequenceT, InputB
     Protocol
 ):
     def simulate(self, inputs: InputBatchT, initial_state: StateT) -> StateBatchT:
-        """Simulates the dynamical model over the given control inputs starting from the
-        provided initial state."""
+        """Simulates the dynamical model for each rollout of `inputs`, starting from
+        `initial_state`."""
         ...
 
     def step(self, inputs: InputSequenceT, state: StateT) -> StateT:
-        """Simulates a single time step of the dynamical model given the control input and current
-        state."""
+        """Simulates one time step of the dynamical model from `state`, with the first control
+        input of `inputs`."""
         ...
 
     def forward(self, inputs: InputSequenceT, state: StateT) -> StateSequenceT:
-        """Simulates the dynamical model over the given control input sequence starting from the
-        provided initial state."""
+        """Simulates the dynamical model with the control input sequence `inputs`, starting from
+        `state`."""
         ...
 
     @property
@@ -129,7 +129,7 @@ class Costs(Protocol):
         ...
 
     def zero(self) -> Self:
-        """Returns zero costs similar to this one."""
+        """Returns costs of the same type and shape, with every cost set to zero."""
         ...
 
     @property
@@ -151,7 +151,8 @@ class CostFunction[InputBatchT, StateBatchT, CostsT](Protocol):
 
 class Sampler[InputSequenceT, InputBatchT](Protocol):
     def sample(self, *, around: InputSequenceT) -> InputBatchT:
-        """Samples a batch of control input sequences around the given nominal input."""
+        """Samples a batch of control input sequences around the nominal control input sequence
+        `around`."""
         ...
 
     @property
@@ -184,11 +185,11 @@ class DebugData[WeightsT]:
 
 @dataclass(frozen=True)
 class Control[InputSequenceT, WeightsT]:
-    """Control sequences that a planner step returns.
+    """Control input sequences that a planner step returns.
 
     Attributes:
-        optimal: Weighted average of the sampled control sequences, after filtering.
-        nominal: Control sequence that the next planner step samples around.
+        optimal: Weighted average of the sampled control input sequences, after filtering.
+        nominal: Control input sequence that the next planner step samples around.
         debug: Data for inspecting the planner step.
     """
 
@@ -206,7 +207,7 @@ class Mppi[StateT, InputSequenceT, WeightsT = Any](Protocol):
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
         """Runs one iteration of the MPPI algorithm to compute the next optimal and nominal
-        control sequences.
+        control input sequences.
         """
         ...
 
@@ -215,19 +216,20 @@ class UpdateFunction[InputSequenceT](Protocol):
     def __call__(
         self, *, nominal_input: InputSequenceT, optimal_input: InputSequenceT
     ) -> InputSequenceT:
-        """Updates the nominal control input sequence based on the optimal control input
-        sequence.
+        """Returns the nominal control input sequence for the next planner step, computed from
+        the optimal control input sequence.
         """
         ...
 
 
 class PaddingFunction[NominalT, PaddingT](Protocol):
     def __call__(self, *, nominal_input: NominalT, padding_size: int) -> PaddingT:
-        """Generates padding values for the shifted nominal control input sequence."""
+        """Returns `padding_size` time steps of control inputs, which are appended to the
+        shifted nominal control input sequence."""
         ...
 
 
 class FilterFunction[InputSequenceT](Protocol):
     def __call__(self, *, optimal_input: InputSequenceT) -> InputSequenceT:
-        """Filters the optimal control input after it is computed."""
+        """Filters the optimal control input sequence."""
         ...

@@ -2,7 +2,8 @@ from typing import NamedTuple
 
 
 class MpccMppiSetup[MppiT, ModelT, ContouringCostT, LagCostT](NamedTuple):
-    """Named tuple bundling an MPCC-configured MPPI planner with its model and cost components."""
+    """An MPPI planner for MPCC, together with the augmented model and the contouring
+    and lag costs that the planner uses."""
 
     mppi: MppiT
     model: ModelT

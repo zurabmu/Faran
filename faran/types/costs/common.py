@@ -26,8 +26,8 @@ class PositionExtractor[StateBatchT, PositionsT](Protocol):
 @runtime_checkable
 class TrajectoryPreferenceProvider[StateBatchT, PreferenceT](Protocol):
     def __call__(self, states: StateBatchT, /) -> PreferenceT:
-        """Provides a preference score for each state sequence in the batch, where higher
-        scores indicate more preferred trajectories."""
+        """Returns a preference for each rollout in the batch. A rollout with a higher
+        preference is preferred."""
         ...
 
 
@@ -45,8 +45,8 @@ class LagCost[InputBatchT, StateBatchT, ErrorT = Error](Protocol):
 
 class PoseReferenceProvider[PoseReferenceT](Protocol):
     def __call__(self) -> PoseReferenceT:
-        """Returns the poses, velocities and accelerations that the tracked frame should
-        have after each time step of the planning horizon."""
+        """Returns the reference pose, velocity and acceleration of the tracked frame after
+        each time step of the planning horizon."""
         ...
 
 
@@ -54,7 +54,7 @@ class ExternalPoseReference[PoseReferenceT](
     PoseReferenceProvider[PoseReferenceT], Protocol
 ):
     def replace(self, reference: PoseReferenceT) -> None:
-        """Replaces the reference that later calls return."""
+        """Replaces the reference that later calls of the provider return."""
         ...
 
 
@@ -85,7 +85,7 @@ class PlanarFramePoseExtractor[StateBatchT](Protocol):
 
 class PlanarPositionErrorWeights(TypedDict, total=False):
     """Weights of the squared position error along and across the x axis of a planar
-    reference pose. A weight left out is zero."""
+    reference pose. A weight that is left out is zero."""
 
     along: float
     across: float
@@ -93,7 +93,7 @@ class PlanarPositionErrorWeights(TypedDict, total=False):
 
 class PlanarPoseCoordinateWeights(TypedDict, total=False):
     """Weights of the squared x, y and angle coordinates of a planar velocity or
-    acceleration error. A weight left out is zero."""
+    acceleration error. A weight that is left out is zero."""
 
     x: float
     y: float

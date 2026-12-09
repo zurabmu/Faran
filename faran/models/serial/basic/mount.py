@@ -104,7 +104,7 @@ class NumPySerialMotion:
 
 @dataclass
 class NumPySerialExternalMotion(SerialExternalMotion[NumPySerialMotion]):
-    """Provides the motion given last."""
+    """Provides the motion that was set last, by `create` or `replace`."""
 
     motion: NumPySerialMotion
 

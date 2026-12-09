@@ -5,7 +5,7 @@ from faran.types.collectors import SimulationData
 
 class Metric[ResultT](Protocol):
     def compute(self, data: SimulationData) -> ResultT:
-        """Computes the metric based on the provided simulation data."""
+        """Computes the metric from the simulation data."""
         ...
 
     @property

@@ -24,7 +24,9 @@ import numpy as np
 class NumPyHaltonSplineSampler[
     BatchT: NumPyControlInputBatch,
 ](NumPySampler[NumPyControlInputSequence, BatchT]):
-    """Perturbs a nominal control sequence using Halton sequences interpolated through cubic splines."""
+    """Perturbs a nominal control sequence with noise that is drawn from a Halton sequence
+    at the knots of a cubic spline and interpolated between the knots.
+    """
 
     standard_deviation: Final[Float[Array, " D_u"]]
     to_batch: Final[NumPyControlInputBatchCreator[BatchT]]
@@ -43,17 +45,17 @@ class NumPyHaltonSplineSampler[
         to_batch: NumPyControlInputBatchCreator[B],
         seed: int,
     ) -> "NumPyHaltonSplineSampler[B]":
-        """Creates a sampler generating temporally smooth perturbations using Halton
-        sequences and cubic splines around the specified control input sequence.
+        """Creates a sampler that adds noise to a nominal control input sequence, where the
+        noise changes smoothly over time.
 
         Args:
-            standard_deviation: Standard deviation of the perturbations, as one
-                value for all control dimensions or one value per dimension.
-            rollout_count: Number of rollouts M.
+            standard_deviation: The standard deviation of the noise in each dimension of
+                the control inputs.
+            rollout_count: The number of rollouts M.
             to_batch: Wraps the sampled array in a control input batch.
-            knot_count: Number of spline knots over the horizon. Must be at least 2
-                and at most the horizon length.
-            seed: Seed of the Halton sequence's scrambling.
+            knot_count: The number of knots of the spline over the horizon. The number
+                must be at least 2 and at most the length of the horizon.
+            seed: The seed with which the Halton sequence is scrambled.
         """
         return NumPyHaltonSplineSampler(
             standard_deviation=standardize.std(standard_deviation),
@@ -106,7 +108,7 @@ class NumPyHaltonSplineSampler[
     ) -> Float[Array, "M N_knot D_u"]:
         rollout_count = halton_samples.shape[0]
 
-        # NOTE: Clip to avoid infinities from ppf at 0 and 1.
+        # NOTE: The samples are clipped because `norm.ppf` is infinite at 0 and 1.
         clipped = np.clip(halton_samples, 1e-10, 1 - 1e-10)
         gaussian_samples = norm.ppf(clipped)
 

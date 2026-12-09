@@ -80,8 +80,8 @@ type JaxMpccCostFunction[CB: JaxControlInputBatch, SB: JaxStateBatch, C: JaxCost
 
 
 class JaxMpccWeightConfig:
-    """Weights of the contouring, lag and progress costs. Keys left out of the `config`
-    of `mppi.mpcc` take their default values.
+    """Weights of the contouring, lag and progress costs. Keys that are left out of
+    the `config` of `mppi.mpcc` take default values.
 
     Attributes:
         contouring: Weight of the contouring cost.
@@ -101,17 +101,17 @@ class JaxMpccWeightConfig:
 
 
 class JaxMpccVirtualStateConfig:
-    """Settings of the path parameter, the virtual state of MPCC. Keys left out of the
-    `config` of `mppi.mpcc` take their default values.
+    """Settings of the path parameter, which is the virtual state of MPCC. Keys that
+    are left out of the `config` of `mppi.mpcc` take default values.
 
     Attributes:
         state_limits: Bounds of the path parameter.
         velocity_limits: Bounds of the path velocity.
-        sampling_standard_deviation: Standard deviation of the path velocity
-            perturbations.
-        sampling_seed: Seed of the path velocity sampler.
-        periodic: Whether the path parameter wraps around at its limits, for closed
-            paths.
+        sampling_standard_deviation: Standard deviation of the perturbations of the
+            path velocity.
+        sampling_seed: Seed of the sampler that perturbs the path velocity.
+        periodic: Whether the path parameter wraps around at the state limits, for
+            closed paths.
     """
 
     class Full(TypedDict):
@@ -130,8 +130,6 @@ class JaxMpccVirtualStateConfig:
 
 
 class JaxMpccConfig:
-    """Combined MPCC configuration grouping weight and virtual state settings."""
-
     class Full(TypedDict):
         weights: JaxMpccWeightConfig.Full
         virtual: JaxMpccVirtualStateConfig.Full
@@ -168,7 +166,7 @@ def fill_defaults(
 
 
 class JaxMpccMppi:
-    """Factory for JAX MPPI planners configured for model predictive contouring control."""
+    """Creates JAX MPPI planners for model predictive contouring control (MPCC)."""
 
     @staticmethod
     def create[
@@ -220,27 +218,32 @@ class JaxMpccMppi:
         JaxContouringCost[JaxMpccAugmentedStateBatch[SB]],
         JaxLagCost[JaxMpccAugmentedStateBatch[SB]],
     ]:
-        """Creates an MPPI planner for model predictive contouring control. The planner
-        augments the state of `model` with the path parameter and adds the contouring,
-        lag and progress costs.
+        """Creates an MPPI planner for model predictive contouring control. The state of
+        `model` is augmented with the path parameter, and the contouring, lag and progress
+        costs are added to `costs`.
 
         Args:
             model: Simulates the physical state of each rollout.
             sampler: Draws the perturbations of the physical control inputs.
-            costs: Cost terms added to the contouring, lag and progress costs.
-            reference: Reference path to follow.
+            costs: Cost functions that are added to the contouring, lag and progress
+                costs.
+            reference: The reference path to follow.
             position_extractor: Extracts the (x, y) positions from an augmented
                 state batch.
             config: Weights of the tracking costs and settings of the path
-                parameter. Keys that it leaves out take their defaults.
-            planning_interval: Number of time steps that the nominal sequence is
-                shifted by after each planner step. Must be positive.
+                parameter. Keys that are left out of `config` take default values.
+            planning_interval: The number of time steps by which the nominal
+                sequence is shifted after each planner step. The interval must be
+                positive.
             update_function: Computes the next nominal sequence from the optimal
-                one. Without one, the optimal sequence becomes the nominal sequence.
+                sequence. By default, the optimal sequence becomes the next nominal
+                sequence.
             padding_function: Fills the time steps at the end of the shifted nominal
-                sequence. Without one, they are filled with zeros.
-            filter_function: Smooths the optimal sequence, for example a
-                Savitzky-Golay filter. Without one, it is not filtered.
+                sequence. By default, the time steps are filled with zero control
+                inputs.
+            filter_function: Smooths the optimal sequence, for example with a
+                Savitzky-Golay filter. By default, the optimal sequence is not
+                filtered.
 
         Returns:
             The planner, the augmented model and the contouring and lag costs.

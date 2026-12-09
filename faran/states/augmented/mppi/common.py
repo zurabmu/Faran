@@ -27,8 +27,6 @@ class MppiCreator[
     InputBatchT,
     CostsT,
 ](Protocol):
-    """Protocol for callables that create an MPPI planner from model, sampler, and cost."""
-
     def __call__(
         self,
         model: DynamicalModel[
@@ -37,19 +35,18 @@ class MppiCreator[
         sampler: Sampler[InputSequenceT, InputBatchT],
         cost: CostFunction[InputBatchT, StateBatchT, CostsT],
     ) -> Mppi[StateT, InputSequenceT, WeightsT]:
-        """Creates an MPPI planner from the specified components."""
+        """Creates an MPPI planner that plans with `model`, `sampler` and `cost`."""
         ...
 
 
 class AugmentedMppiSetup[MppiT, ModelT](NamedTuple):
-    """Bundled result of augmented MPPI creation containing the planner and its model."""
-
     mppi: MppiT
     model: ModelT
 
 
 class AugmentedMppi:
-    """Generic factory for MPPI planners with augmented (physical + virtual) state spaces."""
+    """Factory for MPPI planners whose state joins a physical and a virtual state,
+    independent of the backend."""
 
     @staticmethod
     def create[

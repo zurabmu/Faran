@@ -27,12 +27,15 @@ class TaskCompletionMetricResult:
     """Results of the task completion metric.
 
     Attributes:
-        completion: Boolean array indicating whether the task was completed at each time step.
-        completion_time: Time at which the task was first completed, or inf if not completed.
-        stretch: Ratio of traversed distance to optimal distance.
-        completed_part: Proportion of the reference path completed, including lap count.
-            Progress within the current lap is clamped to [0, 1].
-            Laps are counted when longitudinal position wraps around (drops by >50% of path length).
+        completion: Whether the vehicle was within the distance threshold of the goal
+            at each time step.
+        completion_time: Time at which the goal was first reached, in seconds, or
+            infinity when the goal was never reached.
+        stretch: Ratio of the distance traveled to the length of the reference path.
+        completed_part: Number of completed laps along the reference path, plus the
+            completed fraction of the current lap, between 0 and 1. A new lap starts
+            when the longitudinal position drops by more than the lap detection
+            threshold of the metric.
     """
 
     completion: Bool[Array, " T"]
@@ -52,7 +55,8 @@ class TaskCompletionMetric[
     PositionsT: Positions,
     LongitudinalT: LongitudinalPositions,
 ](Metric[TaskCompletionMetricResult]):
-    """Metric evaluating whether the ego vehicle reached the goal position."""
+    """The task completion metric checks whether the vehicle reached the end of the
+    reference path, and measures the progress along the path."""
 
     reference: Path[Any, Any, PositionsT, Any, LongitudinalT]
     goal_position: Float[Array, "2"]
@@ -73,7 +77,7 @@ class TaskCompletionMetric[
         lap_detection_threshold: float = 0.5,
     ) -> "TaskCompletionMetric[S, P, L]":
         """Creates a metric that tracks the progress along the reference path and
-        whether the vehicle reached its end.
+        checks whether the vehicle reached the end of the path.
 
         Args:
             reference: Reference path, whose end is the goal. Must have a

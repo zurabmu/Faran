@@ -30,10 +30,8 @@ type RadiiArray = Float[Array, " N"]
 class NumPyCircleDistanceExtractor[StateT, SampledObstacleStatesT](
     DistanceExtractor[StateT, SampledObstacleStatesT, NumPyDistance]
 ):
-    """
-    Computes the distances between parts of the ego robot and obstacles. Both the ego
-    and the obstacles are represented as collections of circles.
-    """
+    """Computes the signed distance between each part of the ego vehicle and the nearest
+    obstacle, with the ego vehicle and the obstacles approximated by circles."""
 
     ego: Circles
     obstacle: Circles
@@ -54,18 +52,18 @@ class NumPyCircleDistanceExtractor[StateT, SampledObstacleStatesT](
         obstacle_position_extractor: NumPySampledObstaclePositionExtractor[SOS],
         obstacle_heading_extractor: NumPySampledObstacleHeadingExtractor[SOS],
     ) -> "NumPyCircleDistanceExtractor[S, SOS]":
-        """Creates an extractor of signed distances between the ego vehicle and sampled
-        obstacles, which approximates the geometry of the ego and obstacles using circles.
-        Negative distances indicate overlap.
+        """Creates a circle distance extractor implemented with NumPy. A negative
+        distance means that a part of the ego vehicle and an obstacle overlap.
 
         Args:
-            ego: Circles approximating the ego vehicle, relative to its reference
-                point.
-            obstacle: Circles approximating each obstacle, relative to the
-                obstacle's position.
-            position_extractor: Extracts the ego positions from a state batch.
-            heading_extractor: Extracts the ego headings from a state batch, in
-                radians.
+            ego: Circles that approximate the ego vehicle, relative to the reference
+                point of the ego vehicle.
+            obstacle: Circles that approximate each obstacle, relative to the
+                position of the obstacle.
+            position_extractor: Extracts the positions of the ego vehicle from a
+                state batch.
+            heading_extractor: Extracts the headings of the ego vehicle from a state
+                batch, in radians.
             obstacle_position_extractor: Extracts the positions of the sampled
                 obstacle states.
             obstacle_heading_extractor: Extracts the headings of the sampled

@@ -23,10 +23,8 @@ import jax.numpy as jnp
 class JaxCircleDistanceExtractor[StateT, SampledObstacleStatesT](
     DistanceExtractor[StateT, SampledObstacleStatesT, JaxDistance]
 ):
-    """
-    Computes the distances between parts of the ego robot and obstacles. Both the ego
-    and the obstacles are represented as collections of circles.
-    """
+    """Computes the signed distance between each part of the ego vehicle and the nearest
+    obstacle, with the ego vehicle and the obstacles approximated by circles."""
 
     ego_origins: Float[JaxArray, "V 2"]
     ego_radii: Float[JaxArray, " V"]
@@ -47,18 +45,18 @@ class JaxCircleDistanceExtractor[StateT, SampledObstacleStatesT](
         obstacle_position_extractor: JaxSampledObstaclePositionExtractor[SOS],
         obstacle_heading_extractor: JaxSampledObstacleHeadingExtractor[SOS],
     ) -> "JaxCircleDistanceExtractor[S, SOS]":
-        """Creates an extractor of signed distances between the ego vehicle and sampled
-        obstacles, which approximates the geometry of the ego and obstacles using circles.
-        Negative distances indicate overlap.
+        """Creates a circle distance extractor implemented with JAX. A negative
+        distance means that a part of the ego vehicle and an obstacle overlap.
 
         Args:
-            ego: Circles approximating the ego vehicle, relative to its reference
-                point.
-            obstacle: Circles approximating each obstacle, relative to the
-                obstacle's position.
-            position_extractor: Extracts the ego positions from a state batch.
-            heading_extractor: Extracts the ego headings from a state batch, in
-                radians.
+            ego: Circles that approximate the ego vehicle, relative to the reference
+                point of the ego vehicle.
+            obstacle: Circles that approximate each obstacle, relative to the
+                position of the obstacle.
+            position_extractor: Extracts the positions of the ego vehicle from a
+                state batch.
+            heading_extractor: Extracts the headings of the ego vehicle from a state
+                batch, in radians.
             obstacle_position_extractor: Extracts the positions of the sampled
                 obstacle states.
             obstacle_heading_extractor: Extracts the headings of the sampled
@@ -187,10 +185,10 @@ def min_distances_to_obstacle_circles(
     obstacle_y: Float[JaxArray, "CK T N"],
     obstacle_radii: Float[JaxArray, " CK"],
 ) -> Float[JaxArray, "V T M N"]:
-    # NOTE: XLA compiles a min reduction over the obstacle circle axis inefficiently, and
-    # much more so when it fuses the reduction with the cost that uses the distances.
-    # Scanning over the obstacle circles and keeping the running minimum avoids the
-    # reduction altogether.
+    # NOTE: XLA compiles a min reduction over the axis of the obstacle circles
+    # inefficiently, and much more so when XLA fuses the reduction with the cost that
+    # uses the distances. Scanning over the obstacle circles and keeping the running
+    # minimum avoids the reduction.
     def keep_closer(
         closest: Float[JaxArray, "V T M N"],
         circle: tuple[

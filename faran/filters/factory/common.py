@@ -8,7 +8,9 @@ if TYPE_CHECKING:
 
 
 class noise:
-    """Factory namespace for noise model providers."""
+    """Factory namespace for creating noise model providers, noise covariances and bounds
+    on the noise covariances.
+    """
 
     numpy = numpy_noise
 

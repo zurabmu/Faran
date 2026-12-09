@@ -19,7 +19,10 @@ type Rng = np.random.Generator
 class NumPyGaussianPlanarObstaclePoseSampler(
     NumPyObstacleStateSampler[NumPyPlanarObstaclePoses, NumPySampledPlanarObstaclePoses]
 ):
-    """Samples obstacle poses from a Gaussian distribution parameterized by predicted covariances."""
+    """The Gaussian obstacle pose sampler draws obstacle poses from Gaussian
+    distributions, with the predicted poses as the means and the predicted covariances
+    as the covariances. Without predicted covariances, the sampler returns the predicted
+    poses as the only sample."""
 
     rng: Rng
 
@@ -41,7 +44,7 @@ class NumPyGaussianPlanarObstaclePoseSampler(
 
         if (covariance := states.covariance()) is None:
             assert count == 1, (
-                "It's pointless to take multiple samples, when covariance information is not available."
+                f"Obstacle states without a covariance allow only one sample, but {count} samples were requested."
             )
             return cast(NumPySampledPlanarObstaclePoses, states.single())
 

@@ -91,7 +91,11 @@ type KalmanFilter = JaxExtendedKalmanFilter | JaxUnscentedKalmanFilter
 @pytree
 @dataclass(frozen=True)
 class JaxUnicycleState(UnicycleState, JaxState):
-    """Kinematic unicycle state: [x, y, heading]."""
+    """The state of a kinematic unicycle.
+
+    The array of the state holds the x position, the y position and the heading, in the
+    order listed.
+    """
 
     _array: StateArray
 
@@ -293,7 +297,11 @@ class JaxUnicyclePositions(UnicyclePositions):
 class JaxUnicycleControlInputSequence(
     UnicycleControlInputSequence, JaxControlInputSequence
 ):
-    """Control inputs: [linear velocity, angular velocity]."""
+    """A sequence of control inputs of a kinematic unicycle.
+
+    Each control input holds the linear velocity and the angular velocity, in the order
+    listed.
+    """
 
     _array: ControlInputSequenceArray
 
@@ -537,7 +545,7 @@ class JaxUnicycleObstacleStateSequences:
 
 @dataclass(frozen=True)
 class JaxUnicycleObstaclePredictionCreator:
-    """Creates planar pose predictions from predicted unicycle obstacle states."""
+    """Converts the predicted unicycle states of obstacles to planar poses with covariances."""
 
     def __call__(
         self, *, states: JaxUnicycleObstacleStateSequences
@@ -587,7 +595,7 @@ class JaxUnicycleObstacleInputs:
     def zeroed(
         self, *, linear_velocity: bool = False, angular_velocity: bool = False
     ) -> "JaxUnicycleObstacleInputs":
-        """Returns a version of the inputs with the specified elements zeroed out."""
+        """Returns new inputs in which the linear velocities, the angular velocities or both are zero."""
         return JaxUnicycleObstacleInputs(
             _linear_velocities=jnp.zeros_like(self.linear_velocities())
             if linear_velocity
@@ -632,7 +640,7 @@ class JaxUnicycleModel(
         JaxUnicycleControlInputBatch,
     ],
 ):
-    """Kinematic unicycle with direct velocity control, Euler-integrated with configurable limits."""
+    """A kinematic unicycle model with the linear and the angular velocity as control inputs."""
 
     _time_step_size: float
     time_step_size_scalar: Scalar
@@ -646,15 +654,15 @@ class JaxUnicycleModel(
         speed_limits: tuple[float, float] | None = None,
         angular_velocity_limits: tuple[float, float] | None = None,
     ) -> "JaxUnicycleModel":
-        """Creates a unicycle model, integrated with the explicit Euler method.
+        """Creates a kinematic unicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: Integration step, in seconds.
-            speed_limits: Bounds that the speed input is clamped to after each step,
-                in m/s. Without limits, the speed input is not clamped.
-            angular_velocity_limits: Bounds that the angular velocity input is
-                clamped to after each step, in rad/s. Without limits, the angular
-                velocity input is not clamped.
+            time_step_size: The duration of one integration step, in seconds.
+            speed_limits: The bounds that the linear velocity input is clamped to, in
+                m/s. Without limits, the linear velocity is not clamped.
+            angular_velocity_limits: The bounds that the angular velocity input is
+                clamped to, in rad/s. Without limits, the angular velocity is not
+                clamped.
         """
         return JaxUnicycleModel(
             _time_step_size=time_step_size,
@@ -714,8 +722,6 @@ class JaxUnicycleModel(
 
 
 class JaxUnicycleStateEstimationModel(NamedTuple):
-    """Kinematic unicycle model used for state estimation."""
-
     time_step_size: Scalar
     initial_state_covariance: EstimationStateCovarianceArray
 
@@ -741,7 +747,7 @@ class JaxUnicycleStateEstimationModel(NamedTuple):
 
     @staticmethod
     def default_initial_state_covariance() -> EstimationStateCovarianceArray:
-        # NOTE: Sure of pose, unsure of velocities.
+        # NOTE: The pose is observed, and the velocities are not.
         return jnp.diag(
             jnp.array(
                 [
@@ -805,7 +811,7 @@ class JaxUnicycleStateEstimationModel(NamedTuple):
         augmented = jnp.concatenate([states.array, inputs.array], axis=0)
 
         if covariances is None:
-            # NOTE: No covariance means we are "certain" about the states.
+            # NOTE: Without covariances, the given states are treated as almost certain.
             covariances = jnp.broadcast_to(
                 jnp.eye(UNICYCLE_ESTIMATION_D_X)[:, :, jnp.newaxis] * SMALL_UNCERTAINTY,
                 (UNICYCLE_ESTIMATION_D_X, UNICYCLE_ESTIMATION_D_X, states.count),
@@ -815,7 +821,7 @@ class JaxUnicycleStateEstimationModel(NamedTuple):
 
     @property
     def observation_matrix(self) -> ObservationMatrix:
-        # NOTE: We observe the pose directly.
+        # NOTE: Only the pose is observed.
         return jnp.array(
             [
                 [1.0, 0.0, 0.0, 0.0, 0.0],
@@ -835,7 +841,11 @@ class JaxUnicycleObstacleModel(
         JaxUnicycleObstacleStateSequences,
     ]
 ):
-    """Propagates unicycle kinematics forward given states and control inputs."""
+    """Predicts the states and state covariances of obstacles that move like a kinematic unicycle.
+
+    The linear and the angular velocity of each obstacle stay constant over the
+    prediction horizon.
+    """
 
     model: "JaxUnicycleStateEstimationModel"
     process_noise_covariance: ProcessNoiseCovarianceArray
@@ -849,19 +859,17 @@ class JaxUnicycleObstacleModel(
         sigma_point_spread: float = 1.0,
         prior_knowledge: float = 2.0,
     ) -> "JaxUnicycleObstacleModel":
-        """Creates a unicycle obstacle model for obstacle state prediction. This
-        model uses the unscented transform for propagating state information through
-        the nonlinear unicycle dynamics.
+        """Creates a unicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: Time step size for state propagation.
-            process_noise_covariance: The process noise covariance, either as a
-                full covariance array, a diagonal covariance vector, or a scalar
-                variance representing isotropic noise.
-            sigma_point_spread: Spread of sigma points (α) for the unscented
-                transform, controlling how far the sigma points are from the mean.
-            prior_knowledge: Prior knowledge (β) about the state distribution
-                for the unscented transform.
+            time_step_size: The duration of one prediction step, in seconds.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, linear velocity and angular velocity, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            sigma_point_spread: The parameter α of the unscented transform, which sets
+                how far the sigma points are from the mean.
+            prior_knowledge: The parameter β of the unscented transform, which encodes
+                prior knowledge about the distribution of the state.
         """
         standardized_covariance = jax_kalman_filter.standardize_noise_covariance(
             process_noise_covariance, dimension=UNICYCLE_ESTIMATION_D_X
@@ -926,20 +934,14 @@ class JaxFiniteDifferenceUnicycleStateEstimator(
     ) -> EstimatedObstacleStates[
         JaxUnicycleObstacleStates, JaxUnicycleObstacleInputs, None
     ]:
-        """Estimates current states and inputs from position/heading history using finite differences.
+        """Estimates the current states and inputs by finite differences of the observed poses.
 
-        Computes the following quantities from the unicycle model (requires T ≥ 2, otherwise returns zeros):
-
-        **Linear velocity**:
-            Projection of displacement onto the heading direction (negative for reverse):
-            $$v_t = \\frac{(x_t - x_{t-1}) \\cos(\\theta_t) + (y_t - y_{t-1}) \\sin(\\theta_t)}{\\Delta t}$$
-
-        **Angular velocity**:
-            Change in heading over time:
-            $$\\omega_t = \\frac{\\theta_t - \\theta_{t-1}}{\\Delta t}$$
+        The velocities need the last two poses. A velocity is zero when the history is
+        shorter, and NaN when one of the last two poses contains NaN. The linear
+        velocity is negative for an obstacle that moves backward.
 
         Args:
-            history: History of observed poses with at least one entry.
+            history: The observed poses of the obstacles, with at least one pose.
         """
         assert history.horizon > 0, "History must contain at least one state."
 
@@ -973,7 +975,7 @@ class JaxKfUnicycleStateEstimator(
         JaxUnicycleObstacleCovariances,
     ]
 ):
-    """Kalman Filter state estimator for unicycle model obstacles."""
+    """Estimates the states and inputs of obstacles with a Kalman filter for the kinematic unicycle model."""
 
     process_noise_covariance: ProcessNoiseCovarianceArray
     observation_noise_covariance: ObservationNoiseCovarianceArray
@@ -993,18 +995,21 @@ class JaxKfUnicycleStateEstimator(
         | None = None,
         noise_model: JaxNoiseModelProvider | None = None,
     ) -> "JaxKfUnicycleStateEstimator":
-        """Creates an EKF state estimator for the unicycle model with the specified noise
-        covariances.
+        """Creates a unicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time step size for the state transition model.
-            process_noise_covariance: The process noise covariance, either as a full
-                matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            observation_noise_covariance: The observation noise covariance, either as a
-                full matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            initial_state_covariance: The initial state covariance for the Kalman filter.
-                If not provided, low uncertainty will be assumed for observed states and high
-                uncertainty for unobserved velocities.
+            time_step_size: The time between consecutive observations, in seconds.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, linear velocity and angular velocity, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            observation_noise_covariance: The covariance of the noise of the observed
+                pose, as a full matrix, as the diagonal of the matrix, or as one
+                variance of isotropic noise.
+            initial_state_covariance: The covariance of the estimated state before the
+                first observation. By default, the pose variances are small, and the
+                velocity variances are large.
+            noise_model: Adapts the noise covariances from the observations at each
+                update. Without a noise model, the covariances stay fixed.
         """
         return JaxKfUnicycleStateEstimator(
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(
@@ -1033,18 +1038,21 @@ class JaxKfUnicycleStateEstimator(
         | None = None,
         noise_model: JaxNoiseModelProvider | None = None,
     ) -> "JaxKfUnicycleStateEstimator":
-        """Creates a UKF state estimator for the unicycle model with the specified noise
-        covariances.
+        """Creates a unicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time step size for the state transition model.
-            process_noise_covariance: The process noise covariance, either as a full
-                matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            observation_noise_covariance: The observation noise covariance, either as a
-                full matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            initial_state_covariance: The initial state covariance for the Kalman filter.
-                If not provided, low uncertainty will be assumed for observed states and high
-                uncertainty for unobserved velocities.
+            time_step_size: The time between consecutive observations, in seconds.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, linear velocity and angular velocity, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            observation_noise_covariance: The covariance of the noise of the observed
+                pose, as a full matrix, as the diagonal of the matrix, or as one
+                variance of isotropic noise.
+            initial_state_covariance: The covariance of the estimated state before the
+                first observation. By default, the pose variances are small, and the
+                velocity variances are large.
+            noise_model: Adapts the noise covariances from the observations at each
+                update. Without a noise model, the covariances stay fixed.
         """
         return JaxKfUnicycleStateEstimator(
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(

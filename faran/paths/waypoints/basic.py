@@ -47,7 +47,7 @@ class NumPyWaypointsPath(
         NumPyLongitudinalPositions,
     ]
 ):
-    """NumPy cubic spline path through a set of waypoints."""
+    """A reference path that interpolates waypoints with cubic splines."""
 
     reference_points: Float[Array, " N_ref"]
     spline_x: CubicSpline
@@ -67,20 +67,17 @@ class NumPyWaypointsPath(
         coarse_search_samples: int = 200,
         refining_iterations: int = 3,
     ) -> "NumPyWaypointsPath":
-        """Creates a waypoints path from a set of 2D points.
+        """Creates a cubic spline path through the waypoints `points`.
 
         Args:
-            points: Array of shape (N, 2) containing N waypoints with (x, y) coordinates.
-            path_length: Total length of the path. If omitted, it will be set to the natural length
-                of the path defined by the waypoints.
-            coarse_search_samples: Number of samples to use for the initial coarse nearest-point search.
-            refining_iterations: Number of iterations for local refinement of closest points.
-
-        Note:
-            This uses a KD-tree for efficient nearest-point queries under the hood. The `coarse_search_samples`
-            parameter controls the number of samples along the spline used to build the KD-tree for the initial guess
-            of the closest point. The `refining_iterations` parameter controls how many iterations of Newton's method
-            are used to refine the closest point after the initial guess from the KD-tree.
+            points: The x and y coordinates of each waypoint, in the order in which the path
+                passes through the waypoints.
+            path_length: The length of the path. When omitted, the length of the path is the
+                sum of the distances between consecutive waypoints.
+            coarse_search_samples: The number of points sampled along the path, among which
+                the point closest to a position is found first.
+            refining_iterations: The number of iterations of Newton's method that refine the
+                closest point after the first search.
         """
         points = standardize.points(points)
         x, y = points.T
@@ -170,7 +167,6 @@ class NumPyWaypointsPath(
         return self._refine(self._nearest_samples_to(positions), positions)
 
     def _nearest_samples_to(self, positions: NumPyPositions) -> Float[Array, "T M"]:
-        # Finds the nearest samples along the spline for given positions.
         T, M = positions.horizon, positions.rollout_count
         arc_lengths, tree = self._guess_samples
 
@@ -185,7 +181,6 @@ class NumPyWaypointsPath(
         arc_lengths: Float[Array, "T M"],
         positions: NumPyPositions,
     ) -> Float[Array, "T M"]:
-        # Refines the arc lengths using Newton's method.
         s_0 = arc_lengths
         x, y = positions.x(), positions.y()
 
@@ -200,8 +195,8 @@ class NumPyWaypointsPath(
             ddx, ddy = self.spline_x(s, 2), self.spline_y(s, 2)
             return -(dx**2 + dy**2) + (x - c_x) * ddx + (y - c_y) * ddy
 
-        # NOTE: Newton may not fully converge for points far from the path.
-        # This is fine, since we don't care about high precision for such points.
+        # NOTE: Newton's method may not converge for points far from the path. The warning
+        # is suppressed because such points do not need a precise closest point.
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", message="some failed to converge")
             result = newton(
@@ -212,7 +207,6 @@ class NumPyWaypointsPath(
 
     @cached_property
     def _guess_samples(self) -> tuple[Float[Array, " _"], cKDTree]:
-        # Computes samples along the spline and builds a KD-tree for fast lookup.
         s = np.linspace(0, self.path_length, self.kd_tree_samples)
 
         return s, cKDTree(np.column_stack([self.spline_x(s), self.spline_y(s)]))

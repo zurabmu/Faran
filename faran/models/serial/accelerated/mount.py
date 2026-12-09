@@ -116,8 +116,11 @@ class JaxSerialMotion:
 
 @dataclass(frozen=True)
 class JaxSerialExternalMotion(SerialExternalMotion[JaxSerialMotion]):
-    """Provides the motion given last. Inside compiled planner steps, it provides
-    the motion given before the step."""
+    """Provides the motion that was set last, by `create` or `replace`.
+
+    Inside a compiled planner step, the provider returns the motion that was set before
+    the step.
+    """
 
     motion: pytree.Variable[JaxSerialMotion]
 

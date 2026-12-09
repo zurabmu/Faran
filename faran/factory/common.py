@@ -29,7 +29,8 @@ class mppi:
 
 
 class update:
-    """Factory namespace for MPPI control sequence update strategies."""
+    """Factory namespace for the functions that update the nominal control input
+    sequence of an MPPI planner."""
 
     numpy = numpy_update
 
@@ -40,7 +41,8 @@ class update:
 
 
 class padding:
-    """Factory namespace for MPPI control sequence padding strategies."""
+    """Factory namespace for the functions that pad the shifted nominal control input
+    sequence of an MPPI planner."""
 
     numpy = numpy_padding
 
@@ -51,7 +53,8 @@ class padding:
 
 
 class filters:
-    """Factory namespace for MPPI control sequence filtering strategies."""
+    """Factory namespace for the filters of the optimal control input sequence of an
+    MPPI planner."""
 
     numpy = numpy_filters
 

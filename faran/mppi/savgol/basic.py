@@ -11,19 +11,20 @@ from scipy.ndimage import convolve1d
 @jaxtyped
 @dataclass(frozen=True)
 class NumPySavGolFilter:
-    """Savitzky-Golay smoothing filter for MPPI control sequences (NumPy)."""
+    """Smooths the optimal control sequence of an MPPI planner with a Savitzky-Golay
+    filter."""
 
     coefficients: Float[Array, " W"]
 
     @staticmethod
     def create(*, window_length: int, polynomial_order: int) -> "NumPySavGolFilter":
-        """Creates a Savitzky-Golay filter that smooths each control dimension of the
-        optimal control sequence.
+        """Creates a Savitzky-Golay filter implemented with NumPy, which smooths each
+        control input dimension separately.
 
         Args:
-            window_length: Number of time steps in each window. Must be odd.
-            polynomial_order: Degree of the fitted polynomial. Must be less than
-                `window_length`.
+            window_length: The number of time steps in each window, which must be odd.
+            polynomial_order: The degree of the fitted polynomial, which must be less
+                than `window_length`.
         """
         assert window_length % 2 == 1, f"Window length must be odd, got {window_length}"
         assert 0 <= polynomial_order < window_length, (

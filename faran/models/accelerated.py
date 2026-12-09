@@ -19,7 +19,7 @@ class HistoryWithArray(Protocol):
 @runtime_checkable
 class EstimationFilter(Protocol):
     def __call__(self, array: Float[JaxArray, " K"], /) -> Float[JaxArray, " K"]:
-        """Filters out invalid estimates from the given array."""
+        """Returns the array with NaN for every obstacle whose estimate is invalid."""
         ...
 
 
@@ -27,12 +27,6 @@ class EstimationFilter(Protocol):
 def invalid_obstacle_filter_from(
     *history: Float[JaxArray, "T K"] | Float[JaxArray, "T D_o K"], check_recent: int
 ) -> "EstimationFilter":
-    """Returns a filter for invalid estimates based on the given history.
-
-    Args:
-        history: The history to check for invalid estimates.
-        check_recent: The number of most recent time steps to check for invalid estimates.
-    """
     assert check_recent > 0, (
         "At least one time step must be checked for invalid estimates"
     )

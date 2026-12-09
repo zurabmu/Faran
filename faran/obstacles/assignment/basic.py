@@ -113,7 +113,9 @@ class NumPyHungarianObstacleIdAssignment[
     StatesT: ObstacleStatesForTimeStep,
     HistoryT: ObstacleStatesHistory,
 ](ObstacleIdAssignment[StatesT, NumPyObstacleIds, HistoryT]):
-    """Matches detected obstacles to tracked IDs using the Hungarian algorithm on pose differences."""
+    """The Hungarian ID assignment matches the observed obstacles to the obstacles of
+    the history with the Hungarian algorithm. Each observed obstacle gets the ID of the
+    matched obstacle, or a new ID when no obstacle matches."""
 
     positions: Final[WithCutoff[PositionsExtractor[StatesT, HistoryT]]]
     orientations: Final[WithCutoff[OrientationsExtractor[StatesT, HistoryT]]]
@@ -128,18 +130,20 @@ class NumPyHungarianObstacleIdAssignment[
         orientation_cutoff: float | None = None,
         start_id: int = 0,
     ) -> "NumPyHungarianObstacleIdAssignment":
-        """Creates an ID assignment that matches detected obstacles to tracked obstacles
-        with the Hungarian algorithm.
+        """Creates an ID assignment that matches observed obstacles to the obstacles of
+        the history with the Hungarian algorithm.
 
         Args:
-            position_extractor: Extracts the obstacle positions from detections and
-                history.
-            orientation_extractor: Extracts the obstacle orientations, which the
-                assignment then also matches. Requires `orientation_cutoff`.
-            cutoff: Largest position distance at which a detection matches a tracked
-                obstacle, in meters. Detections farther away get new IDs.
-            orientation_cutoff: Largest orientation difference at which a detection
-                matches, in radians. Requires `orientation_extractor`.
+            position_extractor: Extracts the obstacle positions from the observed states
+                and from the history.
+            orientation_extractor: Extracts the obstacle orientations. With an
+                orientation extractor, the orientations must also be within
+                `orientation_cutoff` for a match. Requires `orientation_cutoff`.
+            cutoff: Largest distance between the positions at which an observed
+                obstacle matches an obstacle of the history, in meters. Observed
+                obstacles farther away get new IDs.
+            orientation_cutoff: Largest orientation difference at which an observed
+                obstacle matches, in radians. Requires `orientation_extractor`.
             start_id: ID given to the first new obstacle.
         """
         assert (orientation_extractor is None) == (orientation_cutoff is None), (
@@ -204,7 +208,8 @@ class NumPyHungarianObstacleIdAssignment[
         last_positions = positions[-1, :, :id_count]
         last_orientations = orientations[-1, :, :id_count]
 
-        # NOTE: Checking just the first dimension for nan is sufficient
+        # NOTE: A missing position is NaN in every dimension, so checking the first
+        # dimension is enough.
         valid = ~np.isnan(last_positions[0])
 
         return last_positions[:, valid], last_orientations[:, valid], ids.array[valid]
@@ -223,10 +228,9 @@ class NumPyHungarianObstacleIdAssignment[
             current_orientations, last_orientations
         )
 
-        # NOTE: We set a large value for distances beyond the cutoff
-        # to prevent them from being matched.
-        # NOTE: We do an inverse mask here to account for missing values
-        # in the history or current states.
+        # NOTE: Distances beyond a cutoff get a large value, so that the obstacles are
+        # not matched. The masks negate the comparisons, so that the NaN distances of
+        # missing states also get the large value.
         distances = position_distances
         distances[~(position_distances <= self.positions.cutoff)] = large_value
         distances[~(orientation_distances <= self.orientations.cutoff)] = large_value

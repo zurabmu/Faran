@@ -26,17 +26,14 @@ def observation_dimension_from(
 
 
 def kf_state_dimension_for(observation_dimension: int) -> int:
-    # NOTE: For the integrator model, both the states and state velocities are combined
-    # into the estimated state vector.
+    # NOTE: The estimated state holds a velocity for each observed position.
     return 2 * observation_dimension
 
 
 def observation_dimension_for(kf_state_dimension: int) -> int:
     assert kf_state_dimension % 2 == 0, (
-        "KF state dimension must be even for the integrator model, "
-        "e.g. if you observe x and y positions, the KF state is [x, y, x_dot, y_dot] with dimension 4."
+        "The Kalman filter state of the integrator model holds a position and a velocity "
+        f"for each observed dimension, so the dimension of the state must be even, but the dimension is {kf_state_dimension}."
     )
 
-    # NOTE: For the integrator model, both the states and state velocities are combined
-    # into the estimated state vector.
     return kf_state_dimension // 2

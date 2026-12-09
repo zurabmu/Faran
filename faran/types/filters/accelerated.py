@@ -34,12 +34,13 @@ class JaxNoiseModel[StateT = Any](Protocol):
         observation: Float[JaxArray, "D_z K"],
         state: StateT,
     ) -> tuple[JaxNoiseCovariances, StateT]:
-        """Returns the updated noise covariances and updated state."""
+        """Returns the noise covariances and the state of the noise model, updated with
+        `prediction` and `observation`."""
         ...
 
     @property
     def state(self) -> StateT:
-        """Returns the initial state for this noise model."""
+        """Returns the initial state of the noise model."""
         ...
 
 
@@ -52,6 +53,6 @@ class JaxNoiseModelProvider[StateT = Any](Protocol):
         observation_matrix: Float[JaxArray, "D_z D_x"],
         noise: JaxNoiseCovariances,
     ) -> JaxNoiseModel[StateT]:
-        """Creates a noise model using the specified observation matrix and
-        initial noise covariances."""
+        """Creates a noise model for `observation_matrix`, starting with the noise
+        covariances `noise`."""
         ...

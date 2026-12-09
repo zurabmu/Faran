@@ -34,8 +34,7 @@ class NumPySerialJoint(Protocol):
         ...
 
     def motion_subspace(self, frame: Frame) -> MotionSubspace:
-        """Returns the motion that a unit rate of the joint coordinate causes, given the
-        moved frame."""
+        """Returns the motion that a unit joint velocity causes, given the moved frame."""
         ...
 
     def effort(self, wrench: Wrench, *, frame: Frame) -> RolloutValues:
@@ -46,8 +45,11 @@ class NumPySerialJoint(Protocol):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialRevoluteJoint(NumPySerialJoint):
-    """Turns the link about its origin. The coordinate is the angle from the
-    link's pose at joint position zero, counterclockwise, in radians."""
+    """Turns the link about the joint origin.
+
+    The joint position is the counterclockwise angle of the link relative to the joint
+    origin, in radians.
+    """
 
     _origin: PlanarPose
     _effort_limits: tuple[float, float]
@@ -99,8 +101,10 @@ class NumPySerialRevoluteJoint(NumPySerialJoint):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialPrismaticJoint(NumPySerialJoint):
-    """Slides the link along its x axis. The coordinate is the distance from the
-    link's pose at joint position zero, in meters."""
+    """Slides the link along the x axis of the joint origin.
+
+    The joint position is the distance of the link from the joint origin, in meters.
+    """
 
     _origin: PlanarPose
     _effort_limits: tuple[float, float]
@@ -174,9 +178,9 @@ class NumPySerialLink:
         """Creates a link.
 
         Args:
-            joint: Attaches the link to the previous link.
+            joint: The joint that attaches the link to the previous link.
             mass: Mass of the link, in kilograms.
-            center_of_mass: Position relative to the link's frame.
+            center_of_mass: The center of mass in the frame of the link, in meters.
             inertia: Moment of inertia about the center of mass, in kg m².
         """
         return NumPySerialLink(

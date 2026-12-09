@@ -37,12 +37,12 @@ class SimulationData:
 
     @overload
     def __call__[T](self, accessor: SimulationDataAccessor[T, Required]) -> T:
-        """Retrieves the data for the specified accessor, ensuring it is present."""
+        """Returns the data of `accessor`. The data must be present."""
         ...
 
     @overload
     def __call__[T](self, accessor: SimulationDataAccessor[T, NotRequired]) -> T | None:
-        """Retrieves the data for the specified accessor, returning None if not present."""
+        """Returns the data of `accessor`, or `None` when the data is missing."""
         ...
 
     def __call__(self, accessor: SimulationDataAccessor) -> Any | None:
@@ -55,7 +55,7 @@ class SimulationData:
 
 class StateSequenceCreator[StateT, StateSequenceT](Protocol):
     def __call__(self, states: Sequence[StateT]) -> StateSequenceT:
-        """Creates a state sequence from the provided sequence of states."""
+        """Creates a state sequence from `states`."""
         ...
 
 
@@ -66,11 +66,11 @@ class ObstacleStateSequencesCreator[
     def __call__(
         self, obstacle_states: Sequence[ObstacleStatesForTimeStepT]
     ) -> ObstacleStateSequencesT:
-        """Creates obstacle state sequences from the provided sequence of obstacle states."""
+        """Creates obstacle state sequences from the obstacle states of consecutive time steps."""
         ...
 
 
 class ObstacleStateObserver[ObstacleStatesForTimeStepT](Protocol):
     def observe(self, states: ObstacleStatesForTimeStepT) -> None:
-        """Observes the specified obstacle states for a given time step."""
+        """Observes the obstacle states of one time step."""
         ...

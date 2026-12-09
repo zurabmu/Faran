@@ -48,8 +48,6 @@ type NumPyIntegratorObstacleCovariances = Float[Array, "D_x D_x K"]
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyIntegratorObstacleStates:
-    """Arbitrary obstacle states with no semantic meaning attached."""
-
     _array: Float[Array, "D_o K"]
 
     @staticmethod
@@ -75,7 +73,11 @@ class NumPyIntegratorObstacleStates:
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyIntegratorObstacleStateSequences:
-    """Time-indexed obstacle state sequences for integrator model obstacles."""
+    """The predicted states and state covariances of obstacles that move at a constant velocity.
+
+    The state of an obstacle holds the position coordinates, followed by the velocity
+    of each coordinate.
+    """
 
     _array: Float[Array, "T D_x K"]
     _covariance: Float[Array, "T D_x D_x K"]
@@ -127,8 +129,6 @@ class NumPyIntegratorObstacleInputs:
         return self.array
 
     def zeroed(self, *, at: tuple[int, ...]) -> "NumPyIntegratorObstacleInputs":
-        """Returns new obstacle inputs with inputs at specified state dimensions zeroed out."""
-
         zeroed_array = self.array.copy()
         zeroed_array[at, :] = 0.0
 
@@ -157,7 +157,11 @@ class NumPyIntegratorModel(
         NumPyIntegratorControlInputBatch,
     ]
 ):
-    """Point-mass model with direct position control, used for obstacle prediction."""
+    """A single integrator model, whose control input is the velocity of the state.
+
+    The state is clamped to the state limits, or wraps around at the limits when the
+    model is periodic.
+    """
 
     _time_step_size: float
     state_limits: tuple[float, float]
@@ -172,16 +176,18 @@ class NumPyIntegratorModel(
         velocity_limits: tuple[float, float] | None = None,
         periodic: bool = False,
     ) -> "NumPyIntegratorModel":
-        """A NumPy integrator model where state = cumulative sum of controls.
+        """Creates a single integrator model.
 
-        This model represents a particle that moves according to velocity commands.
-        State dimension must equal control dimension (D_x == D_u).
+        The state and the control input have the same dimension.
 
         Args:
-            time_step_size: The time step size for the integrator.
-            state_limits: Optional tuple of (min, max) limits for the state values.
-            velocity_limits: Optional tuple of (min, max) limits for the velocity inputs.
-            periodic: Whether to apply periodic boundary conditions based on state_limits.
+            time_step_size: The duration of one time step, in seconds.
+            state_limits: The lower and upper bound of every state value. Without
+                limits, the state is not bounded.
+            velocity_limits: The bounds that every velocity input is clamped to.
+                Without limits, the velocity is not clamped.
+            periodic: Whether the state wraps around at the state limits instead of
+                being clamped. A periodic model needs finite state limits.
         """
         return NumPyIntegratorModel(
             _time_step_size=time_step_size,
@@ -262,8 +268,6 @@ class NumPyIntegratorModel(
 
 @dataclass(frozen=True)
 class NumPyIntegratorStateEstimationModel:
-    """Single integrator model used for obstacle state estimation."""
-
     time_step_size: float
     observation_dimension: int
     initial_state_covariance: Float[Array, "D_x D_x"]
@@ -292,7 +296,7 @@ class NumPyIntegratorStateEstimationModel:
     ) -> Float[Array, "D_x D_x"]:
         D_o_ = observation_dimension
 
-        # NOTE: We are sure of the observed states, unsure of the velocities.
+        # NOTE: The positions are observed, and the velocities are not.
         return np.diag(
             np.concatenate(
                 (np.full(D_o_, SMALL_UNCERTAINTY), np.full(D_o_, LARGE_UNCERTAINTY))
@@ -321,7 +325,7 @@ class NumPyIntegratorStateEstimationModel:
         D_x = 2 * self.observation_dimension
 
         if covariances is None:
-            # NOTE: No covariance means we are "certain" about the states.
+            # NOTE: Without covariances, the given states are treated as almost certain.
             covariances = np.broadcast_to(  # type: ignore
                 np.eye(D_x)[:, :, np.newaxis] * SMALL_UNCERTAINTY,
                 (D_x, D_x, states.count),
@@ -333,7 +337,7 @@ class NumPyIntegratorStateEstimationModel:
     def state_transition_matrix(self) -> Float[Array, "D_x D_x"]:
         D_o = self.observation_dimension
 
-        # NOTE: State transition matrix for constant velocity model.
+        # NOTE: The velocities stay constant.
         return np.block(
             [
                 [np.eye(D_o), self.time_step_size * np.eye(D_o)],
@@ -345,7 +349,7 @@ class NumPyIntegratorStateEstimationModel:
     def observation_matrix(self) -> Float[Array, "D_o D_x"]:
         D_o = self.observation_dimension
 
-        # NOTE: We have a velocity for each observed state.
+        # NOTE: Only the positions are observed, not the velocities.
         return np.hstack((np.eye(D_o), np.zeros((D_o, D_o))))
 
 
@@ -359,7 +363,7 @@ class NumPyIntegratorObstacleModel(
         NumPyIntegratorObstacleStateSequences,
     ]
 ):
-    """Propagates integrator dynamics forward with constant velocity."""
+    """Predicts the states and state covariances of obstacles that move at a constant velocity."""
 
     model: NumPyIntegratorStateEstimationModel
     process_noise_covariance: Float[Array, "D_x D_x"]
@@ -372,14 +376,15 @@ class NumPyIntegratorObstacleModel(
         state_dimension: int,
         process_noise_covariance: NumPyNoiseCovarianceDescription = 1e-3,
     ) -> "NumPyIntegratorObstacleModel":
-        """Creates a NumPy integrator obstacle model.
+        """Creates an obstacle model for obstacles that move at a constant velocity.
 
         Args:
-            time_step_size: The time step size for integration.
-            state_dimension: The dimension of the obstacle state (e.g., 2 for 2D position).
-            process_noise_covariance: The process noise covariance, either as a
-                full covariance array, a diagonal covariance vector, or a scalar
-                variance representing isotropic noise.
+            time_step_size: The duration of one prediction step, in seconds.
+            state_dimension: The number of position coordinates of an obstacle, such
+                as 2 for a position in the plane.
+            process_noise_covariance: The covariance of the process noise of the
+                positions and velocities, as a full matrix, as the diagonal of the
+                matrix, or as one variance of isotropic noise.
         """
         return NumPyIntegratorObstacleModel(
             model=NumPyIntegratorStateEstimationModel.create(
@@ -448,10 +453,10 @@ class NumPyFiniteDifferenceIntegratorStateEstimator(
         NumPyIntegratorObstacleInputs,
         None,
     ]:
-        """Estimates velocities from position history using finite differences.
+        """Estimates the velocities by finite differences of the last two observed positions.
 
-        **Velocity** (requires T ≥ 2):
-            $$v_t = (x_t - x_{t-1}) / (\\Delta t)$$
+        The velocities are zero when the history holds only one position, and NaN for
+        an obstacle with NaN in one of the last two positions.
         """
         assert history.horizon > 0, (
             "History must contain at least one state for estimation."
@@ -496,7 +501,7 @@ class NumPyKfIntegratorStateEstimator(
         NumPyIntegratorObstacleCovariances,
     ]
 ):
-    """Kalman Filter state estimator for integrator model obstacles."""
+    """Estimates the positions and velocities of obstacles with a Kalman filter for a constant velocity model."""
 
     process_noise_covariance: Float[Array, "D_x D_x"]
     observation_noise_covariance: Float[Array, "D_o D_o"]
@@ -513,25 +518,23 @@ class NumPyKfIntegratorStateEstimator(
         observation_dimension: int | None = None,
         noise_model: NumPyNoiseModelProvider | None = None,
     ) -> "NumPyKfIntegratorStateEstimator":
-        """Creates an integrator state estimator based on the Kalman Filter with the
-        specified noise covariances.
+        """Creates an integrator state estimator that uses the Kalman filter.
 
         Args:
-            time_step_size: The time step size for the integrator.
-            process_noise_covariance: The process noise covariance, either as a full
-                matrix, a vector of diagonal entries, or a single scalar
-                representing isotropic noise across all state dimensions.
-            observation_noise_covariance: The observation noise covariance, either
-                as a full matrix, a vector of diagonal entries, or a single scalar
-                representing isotropic noise across all state dimensions.
-            initial_state_covariance: The initial state covariance for the Kalman
-                filter. If not provided, low uncertainty will be assumed for
-                observed states and high uncertainty for unobserved velocities.
-            observation_dimension: The observation dimension for the Kalman filter.
-                Mandatory if noise/state covariances are not specified/specified as
-                scalars.
+            time_step_size: The time between consecutive observations, in seconds.
+            process_noise_covariance: The covariance of the process noise of the
+                positions and velocities, as a full matrix, as the diagonal of the
+                matrix, or as one variance of isotropic noise.
+            observation_noise_covariance: The covariance of the noise of the observed
+                positions, as a full matrix or as the diagonal of the matrix.
+            initial_state_covariance: The covariance of the estimated positions and
+                velocities before the first observation. By default, the position
+                variances are small, and the velocity variances are large.
+            observation_dimension: The number of position coordinates of an
+                obstacle. By default, the number is taken from the shape of
+                `observation_noise_covariance`.
             noise_model: Adapts the noise covariances from the observations at each
-                update. Without one, the covariances stay fixed.
+                update. Without a noise model, the covariances stay fixed.
         """
         observation_dimension = observation_dimension_from(
             process_noise_covariance=process_noise_covariance,
@@ -563,7 +566,7 @@ class NumPyKfIntegratorStateEstimator(
         NumPyIntegratorObstacleInputs,
         NumPyIntegratorObstacleCovariances,
     ]:
-        """Estimate states and velocities using Kalman filtering."""
+        """Estimates the positions, velocities and covariances of the obstacles with a Kalman filter."""
         assert history.horizon > 0, (
             "History must contain at least one state for estimation."
         )

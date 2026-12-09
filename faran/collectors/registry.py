@@ -9,73 +9,65 @@ type OnModifyCallback = Callable[[], None]
 
 
 class NoCollectedDataWarning(RuntimeWarning):
-    """Warning raised when no data has been collected by a registered collector."""
+    """Warning issued when a collector of a registry has collected no data."""
 
 
 class DataTransformer[InputT, OutputT = Any](Protocol):
-    """Protocol for transforming collected data before storage."""
-
     def __call__(self, data: Sequence[InputT], /) -> OutputT:
-        """Transforms the collected data into the desired output format."""
+        """Converts the collected items into the value that the simulation data
+        stores under the key of the collector."""
         ...
 
 
 class Collector[T](Protocol):
-    """Protocol for simulation data collectors with modification callbacks."""
+    """A collector collects data during a simulation, and calls the registered
+    callbacks whenever new data is collected."""
 
     def on_modified(self, callback: OnModifyCallback) -> None:
-        """Registers a callback to be invoked when new data is collected."""
+        """Registers `callback`, which is called whenever new data is collected."""
         ...
 
     def collected(self, *, take: int) -> Sequence[T]:
-        """Returns the first `take` collected data points."""
+        """Returns the first `take` collected items."""
         ...
 
     @property
     def count(self) -> int:
-        """Returns the number of collected data points."""
+        """Number of collected items."""
         ...
 
     @property
     def key(self) -> str:
-        """Returns the key of the data being collected."""
+        """Key under which the simulation data stores the collected data."""
         ...
 
     @property
     def transformer(self) -> DataTransformer[T, Any]:
-        """Returns the transformer function to be applied to the collected data."""
+        """Transformer that converts the collected items into the value that the
+        simulation data stores."""
         ...
 
 
 class HasCallbacks(Protocol):
-    """Protocol for objects holding a list of modification callbacks."""
-
     @property
     def _callbacks(self) -> list[OnModifyCallback]:
-        """Returns the list of registered modification callbacks."""
+        """Callbacks registered with `on_modified`."""
         ...
 
 
 class HasList[T](Protocol):
-    """Protocol for objects holding a list of collected items."""
-
     @property
     def _collected(self) -> list[T]:
-        """Returns the list of collected data."""
+        """Collected items, in the order of collection."""
         ...
 
 
 class IdentityTransformer[InputT]:
-    """Transformer that returns collected data unchanged."""
-
     def __call__(self, data: Sequence[InputT], /) -> Sequence[InputT]:
-        """Returns the input data unchanged."""
         return data
 
 
 class ModificationNotifierMixin:
-    """Mixin that invokes registered callbacks when data is modified."""
-
     def notify(self: HasCallbacks) -> None:
         for callback in self._callbacks:
             callback()
@@ -85,8 +77,6 @@ class ModificationNotifierMixin:
 
 
 class ListCollectorMixin:
-    """Mixin providing list-backed collected data access."""
-
     def collected[T](self: HasList[T], *, take: int) -> Sequence[T]:
         return self._collected[:take]
 
@@ -97,7 +87,8 @@ class ListCollectorMixin:
 
 @dataclass
 class CollectorRegistry:
-    """Registry aggregating multiple collectors and producing unified simulation data."""
+    """The collector registry combines the data of several collectors into one set of
+    simulation data."""
 
     collectors: tuple[Collector, ...]
     _data: SimulationData | None
@@ -121,8 +112,9 @@ class CollectorRegistry:
 
     @property
     def data(self) -> SimulationData:
-        """The collected data, keyed by collector key, and cut to the step count of the
-        collector with the fewest steps. Collectors without data are left out.
+        """Data of all collectors, stored under the key of each collector. The data of
+        every collector is cut to the number of items of the collector with the fewest
+        items. Collectors without data are left out.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.

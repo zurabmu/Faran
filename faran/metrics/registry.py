@@ -8,7 +8,9 @@ from faran.collectors import CollectorRegistry
 
 @dataclass
 class MetricRegistry:
-    """Registry computing and caching metric results from collected simulation data."""
+    """The metric registry computes the results of a metric from the collected data
+    when the results are first requested. The results are computed again after the
+    collectors collect new data."""
 
     metrics_by_name: Mapping[str, Metric]
     computed_metrics_by_name: dict[str, Any]
@@ -16,6 +18,7 @@ class MetricRegistry:
 
     @staticmethod
     def of(*metrics: Metric, collectors: CollectorRegistry) -> "MetricRegistry":
+        """Creates a registry that computes `metrics` from the data of `collectors`."""
         return MetricRegistry(
             metrics_by_name={metric.name: metric for metric in metrics},
             computed_metrics_by_name={},
@@ -27,12 +30,13 @@ class MetricRegistry:
 
     @overload
     def get[R](self, metric: Metric[R]) -> R:
-        """Retrieves results for the specified metric from the registry."""
+        """Returns the results of `metric`. The metric must be in the registry."""
         ...
 
     @overload
     def get(self, metric: str) -> Any:
-        """Retrieves results for the specified metric from the registry."""
+        """Returns the results of the metric named `metric`. The metric must be in the
+        registry."""
         ...
 
     def get[R](self, metric: Metric[R] | str) -> R | Any:
@@ -45,7 +49,7 @@ class MetricRegistry:
 
     @property
     def data(self) -> SimulationData:
-        """Retrieves the collected simulation data."""
+        """Data collected by the collectors of the registry."""
         return self.collectors.data
 
     def _modified(self) -> None:

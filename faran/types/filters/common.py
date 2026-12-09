@@ -24,12 +24,13 @@ class NoiseModel[NoiseT, BeliefT, ObservationT, StateT = Any](Protocol):
         observation: ObservationT,
         state: StateT,
     ) -> tuple[NoiseT, StateT]:
-        """Returns the updated noise covariances and updated state."""
+        """Returns the noise covariances and the state of the noise model, updated with
+        `prediction` and `observation`."""
         ...
 
     @property
     def state(self) -> StateT:
-        """Returns the initial state for this noise model."""
+        """Returns the initial state of the noise model."""
         ...
 
 
@@ -39,6 +40,6 @@ class NoiseModelProvider[NoiseT, BeliefT, ObservationT, MatrixT, StateT = Any](
     def __call__(
         self, *, observation_matrix: MatrixT, noise: NoiseT
     ) -> NoiseModel[NoiseT, BeliefT, ObservationT, StateT]:
-        """Creates a noise model using the specified observation matrix and
-        initial noise covariances."""
+        """Creates a noise model for `observation_matrix`, starting with the noise
+        covariances `noise`."""
         ...

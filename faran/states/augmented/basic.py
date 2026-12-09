@@ -35,7 +35,7 @@ import numpy as np
 class NumPyAugmentedState[P: NumPyState, V: NumPyState](
     AugmentedState[P, V], HasPhysical[P], HasVirtual[V], NumPyState
 ):
-    """NumPy augmented state pairing a physical and a virtual state."""
+    """The NumPy augmented state joins a physical and a virtual state."""
 
     inner: BaseAugmentedState[P, V]
 
@@ -76,7 +76,8 @@ class NumPyAugmentedStateSequence[P: NumPyStateSequence, V: NumPyStateSequence](
     HasVirtual[V],
     NumPyStateSequence,
 ):
-    """NumPy augmented state sequence pairing physical and virtual sequences."""
+    """The NumPy augmented state sequence joins a physical and a virtual state
+    sequence."""
 
     inner: BaseAugmentedStateSequence[P, V]
 
@@ -101,7 +102,8 @@ class NumPyAugmentedStateSequence[P: NumPyStateSequence, V: NumPyStateSequence](
     ) -> StateSequenceCreator[
         NumPyAugmentedState[PS, VS], "NumPyAugmentedStateSequence[PSS, VSS]"
     ]:
-        """Returns a state sequence creator for augmented states."""
+        """Returns a creator of augmented state sequences, which creates the physical
+        sequence with `physical` and the virtual sequence with `virtual`."""
 
         def creator(
             states: Sequence[NumPyAugmentedState[PS, VS]],
@@ -151,7 +153,7 @@ class NumPyAugmentedStateSequence[P: NumPyStateSequence, V: NumPyStateSequence](
 class NumPyAugmentedStateBatch[P: NumPyStateBatch, V: NumPyStateBatch](
     AugmentedStateBatch[P, V], HasPhysical[P], HasVirtual[V], NumPyStateBatch
 ):
-    """NumPy augmented state batch pairing physical and virtual batches."""
+    """The NumPy augmented state batch joins a physical and a virtual state batch."""
 
     inner: BaseAugmentedStateBatch[P, V]
 
@@ -203,7 +205,8 @@ class NumPyAugmentedControlInputSequence[
     HasVirtual[V],
     NumPyControlInputSequence,
 ):
-    """NumPy augmented control input sequence pairing physical and virtual inputs."""
+    """The NumPy augmented control input sequence joins a physical and a virtual
+    control input sequence."""
 
     inner: BaseAugmentedControlInputSequence[P, V]
 
@@ -266,7 +269,8 @@ class NumPyAugmentedControlInputBatch[
     HasVirtual[V],
     NumPyControlInputBatch,
 ):
-    """NumPy augmented control input batch pairing physical and virtual batches."""
+    """The NumPy augmented control input batch joins a physical and a virtual control
+    input batch."""
 
     inner: BaseAugmentedControlInputBatch[P, V]
 

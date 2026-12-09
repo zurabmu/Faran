@@ -13,20 +13,19 @@ type VerticesArray = Float[Array, "P 2"]
 @jaxtyped
 @dataclass(frozen=True)
 class ConvexPolygon:
-    """Describes a convex polygon for SAT-based distance computation.
-
-    Vertices must be in counter-clockwise order in the local frame.
-    """
+    """A convex polygon that approximates the shape of an object for the SAT distance
+    extractor."""
 
     vertices: VerticesArray
-    """The (x, y) coordinates of the polygon vertices in local frame, CCW order."""
+    """The (x, y) coordinates of the vertices in the frame of the object, in
+    counterclockwise order. Every edge must have a positive length."""
 
     def __post_init__(self) -> None:
         verify_positive_edge_lengths(self.vertices)
 
     @staticmethod
     def square(*, size: float = 1.0) -> "ConvexPolygon":
-        """A square centered at the origin, CCW order.
+        """Creates a square centered at the origin.
 
         Args:
             size: The length of each side of the square.
@@ -41,7 +40,7 @@ class ConvexPolygon:
 
     @staticmethod
     def rectangle(*, length: float = 1.0, width: float = 1.0) -> "ConvexPolygon":
-        """Rectangle centered at origin, CCW order. Length along x, width along y.
+        """Creates a rectangle centered at the origin.
 
         Args:
             length: The length of the rectangle along the x-axis.

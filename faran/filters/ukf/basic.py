@@ -17,12 +17,12 @@ import numpy as np
 @runtime_checkable
 class StateTransitionFunction(Protocol):
     def __call__(self, state: Float[Array, "D_x K"]) -> Float[Array, "D_x K"]:
-        """Applies the state transition function to the state."""
+        """Returns the state of each obstacle at the next time step."""
         ...
 
 
 class NumPyUnscentedKalmanFilter(NamedTuple):
-    """Unscented Kalman Filter for nonlinear systems with linear observations."""
+    """An unscented Kalman filter for nonlinear systems with linear observations."""
 
     alpha: float
     beta: float
@@ -35,12 +35,15 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         beta: float = 2.0,
         noise_model: NumPyNoiseModelProvider | None = None,
     ) -> "NumPyUnscentedKalmanFilter":
-        """Create an Unscented Kalman Filter.
+        """Creates an unscented Kalman filter.
 
         Args:
-            alpha: Controls the spread of sigma points around the mean.
-            beta: Incorporates prior knowledge (2 is optimal for Gaussian).
-            noise_model: An optional noise model provider for adaptive noise estimation.
+            alpha: The factor by which the distances of the sigma points from the mean are
+                scaled.
+            beta: A term that is added to the weight of the central sigma point in the
+                covariance. The default is optimal for a Gaussian distribution of the state.
+            noise_model: The provider of the noise model that adapts the noise covariances.
+                When omitted, the noise covariances are not adapted.
         """
         return NumPyUnscentedKalmanFilter(
             alpha=alpha,
@@ -60,15 +63,19 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         observation_noise_covariance: Float[Array, "D_z D_z"],
         observation_matrix: Float[Array, "D_z D_x"],
     ) -> NumPyGaussianBelief:
-        """Run the UKF over a sequence of observations.
+        """Runs the unscented Kalman filter over the observations and returns the belief
+        after the last observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Σ₀ matrix representing initial state uncertainty.
-            state_transition: Nonlinear state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            observation_matrix: H matrix mapping state to observation space.
+            observations: The observation of each obstacle at each time step, with NaN for
+                missing observations.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            observation_matrix: The matrix H that maps a state to an observation.
         """
         belief = self.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
@@ -114,12 +121,13 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         state_transition: StateTransitionFunction,
         process_noise_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Performs the prediction step of the UKF using the unscented transform.
+        """Predicts the belief at the next time step with the unscented transform.
 
         Args:
-            belief: The current belief about the state.
-            state_transition: Nonlinear state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
+            belief: The belief at the current time step.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
         """
         R = process_noise_covariance
         mu, sigma = belief
@@ -196,14 +204,16 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         observation_noise_covariance: Float[Array, "D_z D_z"],
         initial_state_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Performs the update step of the UKF using a linear observation model.
+        """Updates a predicted belief with an observation.
 
         Args:
-            observation: The newly observed state.
-            prediction: The predicted belief from the prediction step.
-            observation_matrix: H matrix mapping state to observation space.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observation: The observation of each obstacle, with NaN for missing
+                observations.
+            prediction: The belief that `predict` returned.
+            observation_matrix: The matrix H that maps a state to an observation.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return numpy_kalman_filter.update(
             observation=observation,
@@ -219,18 +229,23 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         *,
         initial_state_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Initializes the belief state from the first observation using a pseudo-inverse.
+        """Creates the belief before the first observation, with a NaN mean and covariance
+        for every obstacle. `update` initializes the belief of an obstacle from the first
+        observation of the obstacle.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observations: The observations, from which the number of obstacles is taken.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed, from which the state dimension is taken.
         """
         return numpy_kalman_filter.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
         )
 
     def scaling_parameter_for(self, state_dimension: int) -> float:
-        """Returns the scaling parameter for the given state dimension."""
+        """Returns the scaling parameter λ of the unscented transform for the given state
+        dimension.
+        """
         return (self.alpha**2 - 1) * state_dimension
 
     def _compute_weights(
@@ -266,7 +281,8 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         batched_covariance = covariances.transpose(2, 0, 1)
         scaled = (n + lambda_) * batched_covariance
 
-        # NOTE: To ensure symmetric positive definite
+        # NOTE: The scaled covariance is made symmetric and positive definite, so that the
+        # Cholesky decomposition succeeds.
         scaled = (scaled + scaled.transpose(0, 2, 1)) / 2
         eigenvalues, eigenvectors = np.linalg.eigh(scaled)
         eigenvalues = np.maximum(eigenvalues, 1e-10)
@@ -277,7 +293,8 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         sqrt_covariance = np.linalg.cholesky(scaled)
         means_t = means.T
 
-        # NOTE: Use columns of L (transposed to row-major) for sigma point offsets
+        # NOTE: The columns of the Cholesky factor are the offsets of the sigma points from
+        # the mean. The transpose turns each column into a row.
         sqrt_covariance_columns = sqrt_covariance.transpose(0, 2, 1)
 
         sigma_points = np.empty((obstacle_count, sigma_point_count, n))

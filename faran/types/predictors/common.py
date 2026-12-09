@@ -15,7 +15,7 @@ class EstimatedObstacleStates[StatesT, InputsT, CovarianceT]:
 
 class ObstacleStatesHistory[ObstacleStatesForTimeStepT = Any](Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_o K"]:
-        """Returns the obstacle history as a NumPy array."""
+        """Returns the history of obstacle states as a NumPy array."""
         ...
 
     def last(self) -> ObstacleStatesForTimeStepT:
@@ -24,7 +24,7 @@ class ObstacleStatesHistory[ObstacleStatesForTimeStepT = Any](Protocol):
 
     @property
     def horizon(self) -> int:
-        """The time horizon of the obstacle history."""
+        """The time horizon of the history of obstacle states."""
         ...
 
     @property
@@ -53,8 +53,8 @@ class ObstacleIdAssignment[ObstacleStatesForTimeStepT, IdT, HistoryT](Protocol):
     def __call__(
         self, states: ObstacleStatesForTimeStepT, /, *, history: HistoryT, ids: IdT
     ) -> IdT | None:
-        """Returns the IDs to be assigned to the given obstacle states. If no IDs are returned,
-        the obstacle states are assumed to be already ordered by their IDs.
+        """Returns the ID of each obstacle in `states`. `None` means that the obstacle states
+        are already in the order of `ids`.
 
         Args:
             states: The obstacle states at the current time step.
@@ -66,16 +66,16 @@ class ObstacleIdAssignment[ObstacleStatesForTimeStepT, IdT, HistoryT](Protocol):
 
 class ObstacleStatesRunningHistory[ObstacleStatesForTimeStepT, IdT, HistoryT](Protocol):
     def get(self) -> HistoryT:
-        """Returns the current full running history of obstacle states."""
+        """Returns the running history of obstacle states."""
         ...
 
     def ids(self) -> IdT:
-        """Returns the current obstacle IDs corresponding to the running history."""
+        """Returns the IDs of the obstacles in the running history."""
         ...
 
     def append(self, states: ObstacleStatesForTimeStepT, /, *, ids: IdT | None) -> Self:
-        """Appends new obstacle states at a time step to the running history. If the IDs are
-        provided, the states must be reordered to match the IDs before appending.
+        """Appends the obstacle states of one time step to the running history. When `ids`
+        is given, the obstacle states are reordered to match the IDs and then appended.
         """
         ...
 
@@ -84,13 +84,14 @@ class ObstacleStateEstimator[HistoryT, StatesT, InputsT, CovarianceT = None](Pro
     def estimate_from(
         self, history: HistoryT
     ) -> EstimatedObstacleStates[StatesT, InputsT, CovarianceT]:
-        """Estimates the current states and inputs of obstacles given their history."""
+        """Estimates the current states and inputs of obstacles from the history of obstacle
+        states."""
         ...
 
 
 class InputAssumptionProvider[InputsT](Protocol):
     def __call__(self, inputs: InputsT, /) -> InputsT:
-        """Applies assumptions to the given inputs and returns the modified inputs."""
+        """Returns the inputs of the obstacles, changed by the assumptions of the provider."""
         ...
 
 
@@ -105,12 +106,13 @@ class ObstacleModel[HistoryT, StatesT, InputsT, CovariancesT, StateSequencesT](
         covariances: CovariancesT | None,
         horizon: int,
     ) -> StateSequencesT:
-        """Simulates the objects forward in time given the current states, assumed inputs, and horizon.
+        """Simulates the obstacles forward in time.
 
         Args:
-            states: The current states of obstacles.
-            inputs: The assumed control inputs.
-            covariances: Uncertainty associated with the current states and inputs (if available).
+            states: The current states of the obstacles.
+            inputs: The assumed control inputs of the obstacles.
+            covariances: The covariances of the current states and inputs, or `None` when the
+                covariances are unknown.
             horizon: The number of time steps to simulate.
         """
         ...
@@ -122,11 +124,11 @@ class PredictionCreator[StateSequencesT, PredictionT](Protocol):
         ...
 
     def empty(self, *, horizon: int) -> PredictionT:
-        """Creates an empty obstacle state prediction with the specified horizon."""
+        """Creates a prediction for zero obstacles over `horizon` time steps."""
         ...
 
 
 class ObstacleMotionPredictor[HistoryT, PredictionT](Protocol):
     def predict(self, *, history: HistoryT) -> PredictionT:
-        """Predicts the future states of obstacles based on their state history."""
+        """Predicts the future states of obstacles from the history of obstacle states."""
         ...

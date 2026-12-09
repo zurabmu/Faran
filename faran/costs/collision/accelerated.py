@@ -33,7 +33,8 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxDistance(Distance):
-    """Pairwise distances between V vehicle parts and N obstacle samples over T time steps and M rollouts."""
+    """The signed distance between each of the V parts of the ego vehicle and the nearest
+    obstacle, for T time steps, M rollouts and N samples of the obstacle states."""
 
     _array: Float[JaxArray, "T V M N"]
 
@@ -41,7 +42,6 @@ class JaxDistance(Distance):
     def create(
         *, array: Float[Array, "T V M N"] | Float[JaxArray, "T V M N"]
     ) -> "JaxDistance":
-        """Creates a JAX distance from the given array."""
         return JaxDistance(jnp.asarray(array))
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T V M N"]:
@@ -73,7 +73,8 @@ class JaxDistance(Distance):
 
 
 class JaxNoMetric:
-    """Bypasses risk computation, evaluating collision cost with a single deterministic sample."""
+    """Computes the collision cost for a single sample that the sampler draws from the
+    obstacle states."""
 
     @staticmethod
     def create() -> "JaxNoMetric":
@@ -104,7 +105,8 @@ class JaxCollisionCost[
     SampledObstacleStatesT,
     DistanceT: JaxDistance,
 ](CostFunction[ControlInputBatch, StateT, JaxCosts]):
-    """Collision avoidance cost based on distance thresholds to sampled obstacle positions."""
+    """Penalizes rollouts in which a part of the ego vehicle comes closer to a sampled
+    obstacle than the distance threshold of the part."""
 
     obstacle_states: JaxObstacleStateProvider[ObstacleStatesT]
     sampler: JaxObstacleStateSampler[ObstacleStatesT, SampledObstacleStatesT]
@@ -123,21 +125,26 @@ class JaxCollisionCost[
         weight: float,
         metric: JaxRiskMetric[S, OS, SOS] | None = None,
     ) -> "JaxCollisionCost[S, OS, SOS, D]":
-        """Creates a hinge-loss collision cost that penalizes rollouts whose signed
-        distance to an obstacle falls below a threshold.
+        """Creates a collision cost implemented with JAX.
+
+        The cost of a part of the ego vehicle is the amount by which the distance of
+        the part to the nearest obstacle falls below the distance threshold of the
+        part. The costs of the parts are summed.
 
         Args:
             obstacle_states: Provides the predicted obstacle states over the
                 planning horizon.
-            sampler: Draws obstacle state samples from the predicted distribution
-                for the risk metric.
-            distance: Computes the signed distances between the ego parts and the
-                sampled obstacles. Negative distances mean overlap.
-            distance_threshold: Distance below which the cost of each ego part
-                activates, in meters.
-            weight: Scales the hinge loss.
-            metric: The risk metric to be used when aggregating the distribution
-                information about the future obstacle states into a single cost.
+            sampler: Draws samples of the obstacle states from the predicted
+                distribution.
+            distance: Computes the signed distance between each part of the ego
+                vehicle and the nearest sampled obstacle. A negative distance means
+                that the part and the obstacle overlap.
+            distance_threshold: For each part of the ego vehicle, the distance in
+                meters below which the part has a cost.
+            weight: The weight of the collision cost.
+            metric: Reduces the costs for the samples of the obstacle states to one
+                cost for each rollout and time step. When no metric is given, the
+                cost is computed for a single sample that `sampler` draws.
         """
         return JaxCollisionCost(
             obstacle_states=obstacle_states,

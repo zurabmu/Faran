@@ -11,14 +11,10 @@ type Device = Literal["cpu", "default"]
 
 
 def place(array: Array | JaxArray, *, device: Device) -> JaxArray:
-    """Place an array on the specified device.
+    """Places an array on a JAX device.
 
     Args:
-        array: The array to place.
-        device: The device to place the array on. Can be "cpu" or "default".
-
-    Returns:
-        The array placed on the specified device.
+        device: The device for the array. `default` is the default device of JAX.
     """
     match device:
         case "cpu":

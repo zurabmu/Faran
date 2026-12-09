@@ -10,13 +10,16 @@ BICYCLE_D_U: Final = 2
 BICYCLE_D_O: Final = 4
 
 type BicycleD_x = D[4]
-"""State dimension of the bicycle model, consisting of (x position, y position, heading, speed)."""
+"""The dimension of a bicycle state, which holds the x and y positions, the heading and the
+speed."""
 
 type BicycleD_u = D[2]
-"""Control input dimension of the bicycle model, consisting of (acceleration, steering angle)."""
+"""The dimension of a bicycle control input, which holds the acceleration and the steering
+angle."""
 
 type BicycleD_o = D[4]
-"""Obstacle state dimension of the bicycle model, consisting of (x position, y position, heading, speed)."""
+"""The dimension of a bicycle obstacle state, which holds the x and y positions, the heading
+and the speed."""
 
 
 class BicycleState(Protocol):
@@ -38,12 +41,12 @@ class BicycleState(Protocol):
 
     @property
     def heading(self) -> float:
-        """Orientation of the agent."""
+        """Heading of the agent."""
         ...
 
     @property
     def speed(self) -> float:
-        """Velocity of the agent."""
+        """Speed of the agent."""
         ...
 
     @property
@@ -54,7 +57,7 @@ class BicycleState(Protocol):
 
 class BicycleStateSequence(Protocol):
     def step(self, index: int) -> BicycleState:
-        """Returns the state at the given time step index."""
+        """Returns the state at time step `index`."""
         ...
 
 
@@ -66,7 +69,7 @@ class BicycleStateBatch(Protocol):
         ...
 
     def heading(self) -> Float[Array, "T M"]:
-        """Returns the headings (orientations) of the states in the batch."""
+        """Returns the headings of the states in the batch."""
         ...
 
     def speed(self) -> Float[Array, "T M"]:
@@ -74,7 +77,7 @@ class BicycleStateBatch(Protocol):
         ...
 
     def rollout(self, index: int) -> BicycleStateSequence:
-        """Returns a single rollout from the batch as a state sequence."""
+        """Returns the rollout at `index` as a state sequence."""
         ...
 
     @property

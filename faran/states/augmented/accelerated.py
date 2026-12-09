@@ -40,7 +40,7 @@ register_shared_types_as_pytrees()
 class JaxAugmentedState[P: JaxState, V: JaxState](
     AugmentedState[P, V], HasPhysical[P], HasVirtual[V], JaxState
 ):
-    """JAX augmented state pairing a physical and a virtual state."""
+    """The JAX augmented state joins a physical and a virtual state."""
 
     inner: BaseAugmentedState[P, V]
 
@@ -79,7 +79,8 @@ class JaxAugmentedState[P: JaxState, V: JaxState](
 class JaxAugmentedStateSequence[P: JaxStateSequence, V: JaxStateSequence](
     AugmentedStateSequence[P, V], HasPhysical[P], HasVirtual[V], JaxStateSequence
 ):
-    """JAX augmented state sequence pairing physical and virtual sequences."""
+    """The JAX augmented state sequence joins a physical and a virtual state
+    sequence."""
 
     inner: BaseAugmentedStateSequence[P, V]
 
@@ -104,7 +105,8 @@ class JaxAugmentedStateSequence[P: JaxStateSequence, V: JaxStateSequence](
     ) -> StateSequenceCreator[
         JaxAugmentedState[PS, VS], "JaxAugmentedStateSequence[PSS, VSS]"
     ]:
-        """Returns a state sequence creator for augmented states."""
+        """Returns a creator of augmented state sequences, which creates the physical
+        sequence with `physical` and the virtual sequence with `virtual`."""
 
         def creator(
             states: Sequence[JaxAugmentedState[PS, VS]],
@@ -155,7 +157,7 @@ class JaxAugmentedStateSequence[P: JaxStateSequence, V: JaxStateSequence](
 class JaxAugmentedStateBatch[P: JaxStateBatch, V: JaxStateBatch](
     AugmentedStateBatch[P, V], HasPhysical[P], HasVirtual[V], JaxStateBatch
 ):
-    """JAX augmented state batch pairing physical and virtual batches."""
+    """The JAX augmented state batch joins a physical and a virtual state batch."""
 
     inner: BaseAugmentedStateBatch[P, V]
 
@@ -208,7 +210,8 @@ class JaxAugmentedControlInputSequence[
     HasVirtual[V],
     JaxControlInputSequence,
 ):
-    """JAX augmented control input sequence pairing physical and virtual inputs."""
+    """The JAX augmented control input sequence joins a physical and a virtual
+    control input sequence."""
 
     inner: BaseAugmentedControlInputSequence[P, V]
 
@@ -290,7 +293,8 @@ class JaxAugmentedControlInputBatch[
     HasVirtual[V],
     JaxControlInputBatch,
 ):
-    """JAX augmented control input batch pairing physical and virtual batches."""
+    """The JAX augmented control input batch joins a physical and a virtual control
+    input batch."""
 
     inner: BaseAugmentedControlInputBatch[P, V]
 

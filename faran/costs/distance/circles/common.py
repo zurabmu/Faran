@@ -11,10 +11,11 @@ type RadiiArray = Float[Array, " V"]
 @jaxtyped
 @dataclass(frozen=True)
 class Circles:
-    """Describes circles approximating parts of an object for distance computation."""
+    """Circles that approximate the parts of an object."""
 
     origins: OriginsArray
-    """The local (x, y) offset of the circle center from the object center."""
+    """The (x, y) offset of the center of each circle from the position of the object,
+    in the frame of the object."""
 
     radii: RadiiArray
-    """The radius of the circle."""
+    """The radius of each circle."""

@@ -27,7 +27,6 @@ class JaxBoundaryDistance:
     def create(
         *, array: Float[Array, "T M"] | Float[JaxArray, "T M"]
     ) -> "JaxBoundaryDistance":
-        """Creates a JAX boundary distance from the given array."""
         return JaxBoundaryDistance(jnp.asarray(array))
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:

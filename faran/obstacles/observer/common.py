@@ -8,15 +8,18 @@ from jaxtyping import Float
 import numpy as np
 
 
-class ObstacleStateCreator[ObstacleStatesFormTimeStepT](Protocol):
-    def __call__(self, array: Float[Array, "D_o K"], /) -> ObstacleStatesFormTimeStepT:
-        """Wraps the specified array of observed obstacle states in an object of the
-        appropriate type."""
+class ObstacleStateCreator[ObstacleStatesForTimeStepT](Protocol):
+    def __call__(self, array: Float[Array, "D_o K"], /) -> ObstacleStatesForTimeStepT:
+        """Creates the obstacle states of one time step from an array of observed
+        states."""
         ...
 
 
 @dataclass(kw_only=True, frozen=True)
 class NoisyObstacleStateObserver[ObstacleStatesForTimeStepT: ObstacleStatesForTimeStep]:
+    """The noisy obstacle state observer adds zero-mean Gaussian noise to the observed
+    obstacle states, and passes the noisy states to another observer."""
+
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     to_states: ObstacleStateCreator[ObstacleStatesForTimeStepT]
     sigma: Float[Array, " D_o"]
@@ -30,14 +33,16 @@ class NoisyObstacleStateObserver[ObstacleStatesForTimeStepT: ObstacleStatesForTi
         sigma: Float[Array, " D_o"],
         seed: int = 0,
     ) -> "NoisyObstacleStateObserver[OS]":
-        """Creates an observer that adds zero-mean Gaussian noise to the observed states before delegating to
-        the underlying observer.
+        """Creates an observer that adds zero-mean Gaussian noise to the observed states
+        and passes the noisy states to `observer`.
 
         Args:
-            observer: The underlying observer to which the noisy observations will be delegated.
-            to_states: An object to create the appropriate type of obstacle states from the noisy state arrays.
-            sigma: The standard deviation of the Gaussian noise to be added to each element of the observed states.
-            seed: The seed for the random number generator used to generate the noise.
+            observer: Observer that receives the noisy states.
+            to_states: Creates the obstacle states that `observer` takes from an array of
+                noisy states.
+            sigma: Standard deviation of the noise for each dimension of the obstacle
+                states.
+            seed: Seed of the random number generator that draws the noise.
         """
         return NoisyObstacleStateObserver(
             inner=observer,
@@ -47,6 +52,7 @@ class NoisyObstacleStateObserver[ObstacleStatesForTimeStepT: ObstacleStatesForTi
         )
 
     def observe(self, states: ObstacleStatesForTimeStepT) -> None:
+        """Adds noise to `states` and passes the noisy states to the decorated observer."""
         self.inner.observe(
             self.to_states(
                 (array := np.asarray(states))

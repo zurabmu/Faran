@@ -42,8 +42,9 @@ def accelerations_of(
         velocities=list(velocities),
         accelerations=list(jnp.zeros_like(positions)),
     )
-    # NOTE: The barriers stop XLA from recomputing the kinematics inside every fusion
-    # that uses the mass matrix or the bias forces, which grows with the link count.
+    # NOTE: Without the barriers, XLA recomputes the kinematics inside every fusion
+    # that uses the mass matrix or the bias forces, and the cost of the recomputation
+    # grows with the link count.
     matrix, wrenches = jax.lax.optimization_barrier(
         (
             mass_matrix_lower_triangle(links=chain.links, frames=frames),
@@ -77,7 +78,8 @@ def mass_matrix_lower_triangle(
 def cholesky_solved(
     lower_triangle: Sequence[Sequence[RolloutValues]], right: Sequence[RolloutValues]
 ) -> list[RolloutValues]:
-    # NOTE: Unrolled over the entries, so every operation is elementwise over rollouts.
+    # NOTE: The solution is unrolled over the matrix entries, so that every operation
+    # is elementwise over the rollouts.
     factor = cholesky_factor(lower_triangle)
 
     return back_substituted(factor, forward_substituted(factor, right))

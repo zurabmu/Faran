@@ -37,16 +37,16 @@ class JaxGaussianSampler[BatchT: JaxControlInputBatch](
         key: PRNGKeyArray | None = None,
         seed: int | None = None,
     ) -> "JaxGaussianSampler[B]":
-        """Creates a sampler generating Gaussian noise around the specified control input
+        """Creates a sampler that adds zero-mean Gaussian noise to a nominal control input
         sequence.
 
         Args:
-            standard_deviation: Standard deviation of the perturbations, as one
-                value for all control dimensions or one value per dimension.
-            rollout_count: Number of rollouts M.
+            standard_deviation: The standard deviation of the noise in each dimension of
+                the control inputs.
+            rollout_count: The number of rollouts M.
             to_batch: Wraps the sampled array in a control input batch.
-            key: JAX random key. Takes precedence over `seed`.
-            seed: Seed of the random key, used when `key` is not given.
+            key: The JAX random key. When `key` is given, `seed` is ignored.
+            seed: The seed of the random key, which is used when `key` is not given.
         """
         return JaxGaussianSampler(
             standard_deviation=standardize.std(standard_deviation),

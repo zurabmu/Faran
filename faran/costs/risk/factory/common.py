@@ -8,7 +8,7 @@ if TYPE_CHECKING:
 
 
 class risk:
-    """Factory namespace for creating risk metrics with different risk measures."""
+    """Creates the risk metrics that the collision cost accepts."""
 
     numpy = numpy_risk
 

@@ -20,8 +20,8 @@ type Times = Float[Array, " T"] | Float[JaxArray, " T"]
 
 class JaxPlanarPoseTrajectory(PlanarPoseTrajectory[JaxPlanarPoseReference], Protocol):
     def query(self, times: Times) -> JaxPlanarPoseReference:
-        """Returns the poses, velocities and accelerations of the trajectory at the
-        given times, in s. The times can be NumPy or JAX arrays."""
+        """Returns the poses, velocities and accelerations of the trajectory at `times`,
+        which are in s and can be NumPy or JAX arrays."""
         ...
 
 
@@ -48,8 +48,8 @@ class JaxConstantPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
-    """A trajectory whose position moves counterclockwise around a circle at constant
-    speed, with the same absolute angle at all times."""
+    """A trajectory whose position travels counterclockwise around a circle at a constant
+    speed. The angle of the pose is the same at all times."""
 
     center: PlanarPoint
     radius: float
@@ -70,9 +70,9 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
         Args:
             center: The center of the circle.
-            radius: Radius of the circle, in m.
-            period: Duration of one revolution, in s.
-            phase: Position on the circle at time zero, as an angle counterclockwise
+            radius: The radius of the circle, in m.
+            period: The duration of one revolution, in s.
+            phase: The position on the circle at time zero, as an angle counterclockwise
                 from the x axis, in rad.
             angle: The absolute angle of the pose, counterclockwise from the x axis, in
                 rad.
@@ -133,7 +133,7 @@ class JaxCircularPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 @dataclass(kw_only=True, frozen=True)
 class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
     """A trajectory in which each coordinate of the pose changes from a start value to
-    an end value with a minimum-jerk profile, which starts and ends at rest."""
+    an end value with a minimum-jerk profile. The motion starts and ends at rest."""
 
     start: Float[JaxArray, " 3"]
     change: Float[JaxArray, " 3"]
@@ -154,8 +154,8 @@ class JaxMinimumJerkPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
         Args:
             start: The pose before the motion.
             end: The pose after the motion.
-            start_time: When the motion starts, in s.
-            duration: Duration of the motion, in s.
+            start_time: The time at which the motion starts, in s.
+            duration: The duration of the motion, in s.
         """
         assert duration > 0.0, f"The duration must be positive, found {duration}."
 
@@ -207,9 +207,9 @@ class JaxSinusoidalPlanarPoseTrajectory(JaxPlanarPoseTrajectory):
 
         Args:
             center: The pose that the trajectory oscillates about.
-            amplitude: Amplitude of each coordinate of the pose.
-            period: Duration of one oscillation, in s.
-            phase: Phase at time zero, in rad.
+            amplitude: The amplitude of each coordinate of the pose.
+            period: The duration of one oscillation, in s.
+            phase: The phase at time zero, in rad.
         """
         assert period > 0.0, f"The period must be positive, found {period}."
 

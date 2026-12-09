@@ -8,7 +8,7 @@ from numtypes import D
 POSE_D_O: Final = 3
 
 type PoseD_o = D[3]
-"""Dimension of a single obstacle pose state (x, y, heading)."""
+"""The dimension of an obstacle pose, which holds the x and y coordinates and the heading."""
 
 
 class SampledObstacleStates(Protocol):
@@ -117,12 +117,12 @@ class ObstacleStates[SingleSampleT](Protocol):
         ...
 
     def covariance(self) -> Float[Array, "T D_o D_o K"] | None:
-        """Returns the covariance matrices for the obstacle states x, y, heading over time, if
-        one exists."""
+        """Returns the covariance matrix of each obstacle state at each time step, or `None`
+        when the obstacle states have no covariance."""
         ...
 
     def single(self) -> SingleSampleT:
-        """Returns the single (mean) sample of the obstacle states."""
+        """Returns the mean of the obstacle states as a single sample."""
         ...
 
     @property
@@ -143,7 +143,7 @@ class ObstacleStates[SingleSampleT](Protocol):
 
 class ObstacleStateProvider[ObstacleStatesT](Protocol):
     def __call__(self) -> ObstacleStatesT:
-        """Provides a forecast of states over the time horizon for each obstacle."""
+        """Returns the predicted states of each obstacle over the planning horizon."""
         ...
 
 
@@ -151,13 +151,14 @@ class ObstacleStateSampler[ObstacleStatesT, SampledObstacleStatesT](Protocol):
     def __call__(
         self, states: ObstacleStatesT, *, count: int
     ) -> SampledObstacleStatesT:
-        """Samples the obstacle state forecasts."""
+        """Draws `count` samples from the predicted states of each obstacle."""
         ...
 
 
 class Distance(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T V M N"]:
-        """Returns the distances between ego parts and obstacles as a NumPy array."""
+        """Returns the distances between the parts of the ego vehicle and the obstacles as a
+        NumPy array."""
         ...
 
     @property
@@ -167,7 +168,7 @@ class Distance(Protocol):
 
     @property
     def vehicle_parts(self) -> int:
-        """The number of ego vehicle parts for which distances are computed."""
+        """The number of parts of the ego vehicle for which distances are computed."""
         ...
 
     @property
@@ -197,8 +198,8 @@ class DistanceExtractor[StateBatchT, SampledObstacleStatesT, DistanceT](Protocol
     def __call__(
         self, *, states: StateBatchT, obstacle_states: SampledObstacleStatesT
     ) -> DistanceT:
-        """Computes the distances between each part of the ego and the corresponding closest
-        obstacles."""
+        """Computes the distance from each part of the ego vehicle to the closest obstacle,
+        for each sample of the obstacle states."""
         ...
 
 
@@ -237,7 +238,8 @@ class RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT](
         obstacle_states: ObstacleStatesT,
         sampler: SamplerT,
     ) -> RiskT:
-        """Computes the risk metric based on the provided cost function."""
+        """Computes the risk of `cost_function` for `states`, with samples of the obstacle
+        states that `sampler` draws."""
         ...
 
     @property
