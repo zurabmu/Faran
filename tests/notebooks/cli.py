@@ -7,19 +7,16 @@ from .generate import generate, defaults
 import typer
 
 
-app = typer.Typer(
-    help="Generate Jupyter notebooks from documentation example scripts.",
-    no_args_is_help=False,
-)
+app = typer.Typer(help="Generate Jupyter notebooks from documentation example scripts.")
 
 
 @app.command()
 def run(
-    examples_dir: Annotated[
+    examples_directory: Annotated[
         Path,
         typer.Option("--examples", "-e", help="Directory containing example .py files"),
     ] = defaults.examples_directory,
-    output_dir: Annotated[
+    output_directory: Annotated[
         Path,
         typer.Option("--output", "-o", help="Directory for generated .ipynb files"),
     ] = defaults.output_directory,
@@ -30,8 +27,8 @@ def run(
 ) -> None:
     generated = asyncio.run(
         generate(
-            examples_dir=examples_dir,
-            output_dir=output_dir,
+            examples_directory=examples_directory,
+            output_directory=output_directory,
             install_command=install_command,
         )
     )

@@ -1,7 +1,6 @@
-"""MPCC path following with a fixed-width corridor boundary.
+"""MPCC path following inside a corridor of fixed width.
 
-Extends the basic path following example by adding a boundary cost that
-penalises the vehicle when it approaches the corridor edge.
+A boundary cost penalizes the vehicle for coming close to the edge of the corridor.
 """
 
 from dataclasses import dataclass
@@ -32,7 +31,7 @@ type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 HORIZON = 30
-DT = 0.1
+TIME_STEP_SIZE = 0.1
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
@@ -56,14 +55,14 @@ REFERENCE = path.waypoints(
     ),
     path_length=50.0,
 )
+GOAL_FRACTION = 0.9
+GOAL_PROGRESS = REFERENCE.path_length * GOAL_FRACTION
 
 # ── Result ────────────────────────────────────────────────────────────────── #
 
 
 @dataclass(frozen=True)
 class Result:
-    """Outcome of a planning simulation with boundaries."""
-
     final_state: AugmentedState
     visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
@@ -75,7 +74,7 @@ class Result:
 
     @property
     def reached_goal(self) -> bool:
-        return self.progress >= REFERENCE.path_length * 0.9
+        return self.progress >= GOAL_PROGRESS
 
 
 # ── Setup & run ───────────────────────────────────────────────────────────── #
@@ -94,7 +93,7 @@ def create():
 
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         model=model.bicycle.dynamical(
-            time_step_size=DT,
+            time_step_size=TIME_STEP_SIZE,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -172,23 +171,23 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
             inputs=control.optimal, state=current_state
         )
 
-        if current_state.virtual.array[0] >= REFERENCE.path_length * 0.9:
+        if current_state.virtual.array[0] >= GOAL_PROGRESS:
             bar.write(f"Reached goal at step {step + 1}.")
             break
 
-        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
+        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}")
     # --8<-- [end:loop]
 
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     state_sequence = registry.data(access.states.require())
-    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
+    states = [state_sequence.step(index) for index in range(state_sequence.horizon)]
 
     return Result(
         final_state=current_state,
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
-            time_step_size=DT,
+            time_step_size=TIME_STEP_SIZE,
             path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
@@ -215,7 +214,6 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
 SEED = "doc-path-following-with-boundary"
 MAX_CONTOURING_ERROR = 2.5
 MAX_LAG_ERROR = 5.0
-GOAL_FRACTION = 0.9
 
 
 # ── Visualization ──────────────────────────────────────────────────────────────────────────── #

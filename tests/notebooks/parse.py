@@ -1,7 +1,7 @@
 import re
 import textwrap
 from typing import Final, Sequence, NamedTuple
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from .cells import Cell, cell
 from .notebook import Notebook
@@ -10,7 +10,7 @@ from .notebook import Notebook
 SECTION_PATTERN: Final = re.compile(r"^#\s*──\s*(.+?)\s*─+\s*#\s*$")
 SNIPPET_MARKER: Final = re.compile(r"^\s*#\s*--8<--\s*\[(?:start|end):\w+\]\s*$")
 MAIN_GUARD: Final = re.compile(r'^if\s+__name__\s*==\s*["\']__main__["\']\s*:\s*$')
-TEST_CONSTANT: Final = re.compile(r"^(?:SEED|MAX_\w+|HAS_\w+|GOAL_FRACTION)\s*=\s*")
+TEST_CONSTANT: Final = re.compile(r"^(?:SEED|MAX_\w+)\s*=\s*")
 ASYNCIO_RUN: Final = re.compile(r"^(\s*)asyncio\.run\((.+)\)\s*$")
 
 
@@ -30,7 +30,7 @@ class MainBlockParseResult(NamedTuple):
 
 
 class Section(NamedTuple):
-    header: str | None
+    name: str | None
     lines: list[str]
 
 
@@ -71,14 +71,11 @@ class transform:
 class parse:
     @staticmethod
     def docstring(lines: list[str]) -> DocstringParseResult:
-        def is_empty_docstring() -> bool:
+        def has_no_docstring() -> bool:
             return len(lines) == 0 or not lines[0].strip().startswith('"""')
 
         def is_single_line_docstring() -> bool:
             return lines[0].count('"""') >= 2
-
-        def extract_empty_docstring() -> DocstringParseResult:
-            return DocstringParseResult(docstring="", remaining_lines=lines[1:])
 
         def extract_single_line_docstring() -> DocstringParseResult:
             docstring = lines[0].strip().strip('"""').strip()
@@ -98,7 +95,7 @@ class parse:
                 docstring=docstring, remaining_lines=lines[index + 1 :]
             )
 
-        if is_empty_docstring():
+        if has_no_docstring():
             return DocstringParseResult(docstring="", remaining_lines=lines)
 
         if is_single_line_docstring():
@@ -112,7 +109,7 @@ class parse:
             return HeaderParseResult(title="Untitled", description="")
 
         title = lines[0].strip()
-        description = "\n".join(lines[1:]).strip() if len(lines) > 1 else ""
+        description = "\n".join(lines[1:]).strip()
 
         return HeaderParseResult(title=title, description=description)
 
@@ -120,7 +117,8 @@ class parse:
     def main_block(lines: list[str]) -> MainBlockParseResult:
         if (
             main_start := next(
-                (i for i, line in enumerate(lines) if MAIN_GUARD.match(line)), None
+                (index for index, line in enumerate(lines) if MAIN_GUARD.match(line)),
+                None,
             )
         ) is None:
             return MainBlockParseResult(before_main=lines, main_body="")
@@ -134,17 +132,17 @@ class parse:
     @staticmethod
     def sections(lines: list[str]) -> list[Section]:
         sections: list[Section] = []
-        current_header: str | None = None
+        current_name: str | None = None
         current_lines: list[str] = []
 
         def flush() -> None:
-            if len(current_lines) > 0 or current_header is not None:
-                sections.append(Section(header=current_header, lines=current_lines))
+            if len(current_lines) > 0 or current_name is not None:
+                sections.append(Section(name=current_name, lines=current_lines))
 
         for line in lines:
             if match := SECTION_PATTERN.match(line):
                 flush()
-                current_header = match.group(1).strip()
+                current_name = match.group(1).strip()
                 current_lines = []
             else:
                 current_lines.append(line)
@@ -156,10 +154,10 @@ class parse:
 @dataclass(kw_only=True, frozen=True)
 class NotebookParser:
     install_command: str
-    trailing_cells: Sequence[Cell] = field(default_factory=tuple)
+    trailing_cells: Sequence[Cell]
 
     def parse(self, source: str) -> Notebook:
-        """Build a notebook from a Python example source file."""
+        """Builds a notebook from the source code of an example."""
         dedented = textwrap.dedent(source)
         docstring, remaining = parse.docstring(transform.clean(dedented.splitlines()))
         title, description = parse.header(docstring.splitlines())

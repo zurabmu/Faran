@@ -10,17 +10,18 @@ from faran_visualizer import (
     visualizer,
 )
 
-STEERING_ANGLE = 0.3  # Radians. Try -0.3 or 0.0.
-REAR_AXLE_DISTANCE = 1.0  # Meters from the reference point. Try 0.0.
+STEERING_ANGLE = 0.3  # Try -0.3 or 0.0 radians.
+REAR_AXLE_DISTANCE = 1.0  # Try 0.0 meters.
 STEPS = 80
+TIME_STEP_SIZE = 0.1
 
 bicycle = model.bicycle.dynamical(
-    time_step_size=0.1,
+    time_step_size=TIME_STEP_SIZE,
     wheelbase=2.5,
     rear_axle_distance=REAR_AXLE_DISTANCE,
     steering_limits=(-0.5, 0.5),
 )
-time = np.arange(STEPS) * 0.1
+time = np.arange(STEPS) * TIME_STEP_SIZE
 inputs = types.bicycle.control_input_sequence.zeroes(horizon=STEPS).similar(
     array=np.stack(
         [np.where(time < 3.0, 1.0, 0.0), np.full(STEPS, STEERING_ANGLE)], axis=1
@@ -35,7 +36,7 @@ path = np.column_stack([states.x(), states.y()])
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=0.1,
+            time_step_size=TIME_STEP_SIZE,
             plots=[
                 Plot(
                     name="Speed", lines=[speed := Plot.Line(label="Speed")], unit="m/s"

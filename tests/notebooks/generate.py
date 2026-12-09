@@ -24,15 +24,16 @@ class defaults:
 
 async def generate(
     *,
-    examples_dir: Path = defaults.examples_directory,
-    output_dir: Path = defaults.output_directory,
+    examples_directory: Path = defaults.examples_directory,
+    output_directory: Path = defaults.output_directory,
     install_command: str = defaults.install_command,
     trailing_cells: Sequence[Cell] = defaults.visualization_cells,
 ) -> Sequence[Path]:
-    """Generate notebooks for every example and return the output paths."""
-    await anyio.Path(output_dir).mkdir(parents=True, exist_ok=True)
+    """Saves a notebook for each example in `examples_directory` whose file name starts
+    with a digit, and returns the paths of the notebooks."""
+    await anyio.Path(output_directory).mkdir(parents=True, exist_ok=True)
 
-    example_files = sorted(examples_dir.glob("[0-9]*.py"))
+    example_files = sorted(examples_directory.glob("[0-9]*.py"))
     parser = NotebookParser(
         install_command=install_command, trailing_cells=trailing_cells
     )
@@ -40,7 +41,7 @@ async def generate(
     async def process(source_path: Path) -> Path:
         source = await anyio.Path(source_path).read_text(encoding="utf-8")
         notebook = parser.parse(source)
-        output_path = output_dir / (source_path.stem + ".ipynb")
+        output_path = output_directory / (source_path.stem + ".ipynb")
         await anyio.Path(output_path).write_text(notebook.json(), encoding="utf-8")
         return output_path
 
