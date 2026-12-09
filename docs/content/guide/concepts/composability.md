@@ -4,7 +4,7 @@ status: draft
 
 # Composability
 
-Faran components can be combined freely, because no component depends on the **state representation** or the **data layout** of another component.
+A component of Faran can be combined with any other component whose types fit, because no component depends on the **state representation** or the **data layout** of another component.
 
 ## Decoupled Components
 
