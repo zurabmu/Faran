@@ -22,7 +22,7 @@ A visualization can only be opened with the version of `faran-visualizer` that w
 2. You create a visualizer with a factory such as `visualizer.simulation()` or `visualizer.mpcc()`.
 3. The visualizer creates a visualization from the description.
 
-The visualizer saves the visualization as a `<key>.frn` file in the output directory of the visualizer, which is set when the visualizer is created with [`SimulationVisualizer.create`](../api/visualizer/index.md#faran_visualizer.SimulationVisualizer.create). Open the file with `faran-visualizer view <key>.frn`. In a Jupyter notebook, `faran_visualizer.show("<key>.frn")` shows the visualization in the cell output. The output directory of every visualizer is set with `configure`:
+The visualizer saves the visualization as a `<key>.frn` file. For the directory of the file, see [`SimulationVisualizer.create`](../api/visualizer/index.md#faran_visualizer.SimulationVisualizer.create). Open the file with `faran-visualizer view <key>.frn`. In a Jupyter notebook, `faran_visualizer.show("<key>.frn")` shows the visualization in the cell output. The output directory of every visualizer is set with `configure`:
 
 ```python
 from faran_visualizer import configure
