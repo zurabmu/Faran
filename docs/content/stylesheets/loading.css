@@ -19,14 +19,14 @@ html:not([data-faran-loaded]) :is(.md-content, .md-sidebar--secondary, .md-foote
 }
 
 /* The spinner fades in when loading takes longer than 0.3 s, and fades out once the page is ready. */
-.md-main {
+.md-main__inner {
   position: relative;
 }
 
-.md-main::before {
+.md-main__inner::before {
   content: "";
   position: absolute;
-  top: 6rem;
+  top: 4.5rem;
   left: 50%;
   width: 2.8rem;
   height: 2.8rem;
@@ -37,14 +37,14 @@ html:not([data-faran-loaded]) :is(.md-content, .md-sidebar--secondary, .md-foote
   transition: opacity 0.4s var(--faran-ease-water);
 }
 
-html:not([data-faran-loaded]) .md-main::before {
+html:not([data-faran-loaded]) .md-main__inner::before {
   opacity: 1;
   transition-delay: 0.3s;
   animation: faran-hide-without-script 0s 2s forwards;
 }
 
 @starting-style {
-  html:not([data-faran-loaded]) .md-main::before {
+  html:not([data-faran-loaded]) .md-main__inner::before {
     opacity: 0;
   }
 }
