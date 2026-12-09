@@ -1,8 +1,5 @@
 from typing import Any, Sequence, Callable
 
-import gc
-import weakref
-
 from faran import (
     CollectorRegistry,
     Mppi,
@@ -21,7 +18,7 @@ from numtypes import array
 
 import numpy as np
 
-from tests.dsl import stubs, costs, planners, mppi as data
+from tests.dsl import stubs, costs, planners, memory, mppi as data
 from pytest import mark, warns
 from pytest_subtests import SubTests
 from tests.dsl import backends
@@ -621,9 +618,8 @@ class test_that_collected_samples_are_released_when_the_planner_is_no_longer_use
     def test(self, create: Callable[[], Any]) -> None:
         planner = create()
         planner.step()
-        samples = weakref.ref(planner.sampler.collected(take=1)[0])
+        samples = memory.weak_reference(planner.sampler.collected(take=1)[0])
 
         del planner
-        gc.collect()
 
-        assert samples() is None
+        assert samples.is_released()

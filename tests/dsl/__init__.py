@@ -4,6 +4,7 @@ from . import (
     costs as costs,
     stubs as stubs,
     planners as planners,
+    memory as memory,
 )
 from .numeric import (
     ArrayConvertible as ArrayConvertible,
