@@ -5,16 +5,34 @@ from dataclasses import dataclass, replace
 from faran.types import (
     Array,
     NumPyControlInputBatch,
+    NumPyPlanarPoseCoordinates,
     SerialModel,
+    SerialPointQuantity,
+    SerialChainQuantity,
+    PlanarPose,
+    PlanarVelocity,
+    PlanarMomentum,
+    Energy,
     PlanarPoint,
 )
 from faran.states import NumPySimpleControlInputBatch
 from faran.models.serial.common import (
+    PointQuantity,
+    ChainQuantity,
+    pose_from,
+    velocity_from,
+    energy_from,
+    momentum_from,
     joint_ranges_split_at,
 )
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
 from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
-from faran.models.serial.basic.energy import NumPySerialEnergy, energy_of
+from faran.models.serial.basic.energy import (
+    NumPyEnergyBatch,
+    NumPyEnergySequence,
+    energy_of,
+    energy_sequence_from,
+)
 from faran.models.serial.basic.frames import (
     Frame,
     MountFrames,
@@ -27,7 +45,12 @@ from faran.models.serial.basic.integration import (
 )
 from faran.models.serial.basic.joints import NumPySerialLink
 from faran.models.serial.basic.kinematics import mount_and_link_frames
-from faran.models.serial.basic.momentum import NumPySerialMomentum, momentum_of
+from faran.models.serial.basic.momentum import (
+    NumPyPlanarMomentumBatch,
+    NumPyPlanarMomentumSequence,
+    momentum_of,
+    momentum_sequence_from,
+)
 from faran.models.serial.basic.mount import (
     NumPySerialMotion,
     NumPySerialMovingMount,
@@ -38,10 +61,15 @@ from faran.models.serial.basic.split import (
     NumPySerialSplitter,
     NumPySerialCombiner,
 )
-from faran.models.serial.basic.pose import NumPySerialPoses, poses_of
+from faran.models.serial.basic.pose import (
+    NumPySerialPoses,
+    poses_of,
+    pose_sequence_from,
+)
 from faran.models.serial.basic.velocity import (
     NumPySerialVelocities,
     velocities_of,
+    velocity_sequence_from,
 )
 from faran.models.serial.basic.spatial import wrench_at, Wrench
 from faran.models.serial.basic.states import (
@@ -136,16 +164,33 @@ class NumPySerialModel(
     ) -> NumPySerialStateSequence:
         return self.simulate(NumPySimpleControlInputBatch.of(inputs), state).rollout(0)
 
+    @property
     def pose(
+        self,
+    ) -> SerialPointQuantity[
+        NumPySerialState,
+        NumPySerialStateSequence,
+        NumPySerialStateBatch,
+        PlanarPose,
+        NumPyPlanarPoseCoordinates,
+        NumPySerialPoses,
+    ]:
+        """The pose of a point on a link, in the world frame."""
+        return PointQuantity(
+            measure=self._pose,
+            of_states=NumPySerialStateSequence.of_states,
+            batched=NumPySerialStateSequence.batched,
+            sequence_from=pose_sequence_from,
+            value_from=pose_from,
+        )
+
+    def _pose(
         self,
         states: NumPySerialStateBatch,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
+        point: PlanarPoint,
     ) -> NumPySerialPoses:
-        """Returns the pose of a point on a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount. The point is given in the
-        frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -157,16 +202,33 @@ class NumPySerialModel(
             point=point,
         )
 
+    @property
     def velocity(
+        self,
+    ) -> SerialPointQuantity[
+        NumPySerialState,
+        NumPySerialStateSequence,
+        NumPySerialStateBatch,
+        PlanarVelocity,
+        NumPyPlanarPoseCoordinates,
+        NumPySerialVelocities,
+    ]:
+        """The velocity of a point on a link, in the world frame."""
+        return PointQuantity(
+            measure=self._velocity,
+            of_states=NumPySerialStateSequence.of_states,
+            batched=NumPySerialStateSequence.batched,
+            sequence_from=velocity_sequence_from,
+            value_from=velocity_from,
+        )
+
+    def _velocity(
         self,
         states: NumPySerialStateBatch,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
+        point: PlanarPoint,
     ) -> NumPySerialVelocities:
-        """Returns the velocity of a point on a link after each time step, in the world
-        frame. Link 0 is the mount and link k is the k-th link from the mount. The
-        point is given in the frame of the link, in m."""
         self._assert_is_link(link)
         self._assert_matches(states)
 
@@ -179,9 +241,27 @@ class NumPySerialModel(
             point=point,
         )
 
-    def energy(self, states: NumPySerialStateBatch) -> NumPySerialEnergy:
-        """Returns the energy of the chain after each time step, including the motion
-        of a moving mount."""
+    @property
+    def energy(
+        self,
+    ) -> SerialChainQuantity[
+        NumPySerialState,
+        NumPySerialStateSequence,
+        NumPySerialStateBatch,
+        Energy,
+        NumPyEnergySequence,
+        NumPyEnergyBatch,
+    ]:
+        """The kinetic and potential energy of the chain."""
+        return ChainQuantity(
+            measure=self._energy,
+            of_states=NumPySerialStateSequence.of_states,
+            batched=NumPySerialStateSequence.batched,
+            sequence_from=energy_sequence_from,
+            value_from=energy_from,
+        )
+
+    def _energy(self, states: NumPySerialStateBatch) -> NumPyEnergyBatch:
         self._assert_matches(states)
 
         return energy_of(
@@ -191,9 +271,27 @@ class NumPySerialModel(
             velocities=per_coordinate(states.velocities()),
         )
 
-    def momentum(self, states: NumPySerialStateBatch) -> NumPySerialMomentum:
-        """Returns the linear momentum of the chain after each time step, including the
-        motion of a moving mount."""
+    @property
+    def momentum(
+        self,
+    ) -> SerialChainQuantity[
+        NumPySerialState,
+        NumPySerialStateSequence,
+        NumPySerialStateBatch,
+        PlanarMomentum,
+        NumPyPlanarMomentumSequence,
+        NumPyPlanarMomentumBatch,
+    ]:
+        """The linear momentum of the chain."""
+        return ChainQuantity(
+            measure=self._momentum,
+            of_states=NumPySerialStateSequence.of_states,
+            batched=NumPySerialStateSequence.batched,
+            sequence_from=momentum_sequence_from,
+            value_from=momentum_from,
+        )
+
+    def _momentum(self, states: NumPySerialStateBatch) -> NumPyPlanarMomentumBatch:
         self._assert_matches(states)
 
         return momentum_of(

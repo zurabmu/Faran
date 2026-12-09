@@ -1,7 +1,12 @@
 from typing import Sequence
 from dataclasses import dataclass
 
-from faran.types import jaxtyped, Array, SerialMomentum
+from faran.types import (
+    jaxtyped,
+    Array,
+    PlanarMomentumBatch,
+    PlanarMomentumSequence,
+)
 from faran.models.serial.basic.chain import NumPySerialChain
 from faran.models.serial.basic.frames import RolloutValues, Frame
 from faran.models.serial.basic.kinematics import moving_bodies
@@ -13,24 +18,54 @@ import numpy as np
 
 @jaxtyped
 @dataclass(frozen=True)
-class NumPySerialMomentum(SerialMomentum):
+class NumPyPlanarMomentumBatch(PlanarMomentumBatch):
     """Linear momentum of a serial chain per time step and rollout, in kg m/s, in the
     world frame."""
 
-    _horizontal: Float[Array, "T M"]
-    _vertical: Float[Array, "T M"]
+    _x: Float[Array, "T M"]
+    _y: Float[Array, "T M"]
 
     @staticmethod
     def create(
-        *, horizontal: Float[Array, "T M"], vertical: Float[Array, "T M"]
-    ) -> "NumPySerialMomentum":
-        return NumPySerialMomentum(_horizontal=horizontal, _vertical=vertical)
+        *, x: Float[Array, "T M"], y: Float[Array, "T M"]
+    ) -> "NumPyPlanarMomentumBatch":
+        return NumPyPlanarMomentumBatch(_x=x, _y=y)
 
-    def horizontal(self) -> Float[Array, "T M"]:
-        return self._horizontal
+    def x(self) -> Float[Array, "T M"]:
+        return self._x
 
-    def vertical(self) -> Float[Array, "T M"]:
-        return self._vertical
+    def y(self) -> Float[Array, "T M"]:
+        return self._y
+
+
+@jaxtyped
+@dataclass(frozen=True)
+class NumPyPlanarMomentumSequence(PlanarMomentumSequence):
+    """Linear momentum of a serial chain per time step, in kg m/s, in the world
+    frame."""
+
+    _x: Float[Array, " T"]
+    _y: Float[Array, " T"]
+
+    @staticmethod
+    def create(
+        *, x: Float[Array, " T"], y: Float[Array, " T"]
+    ) -> "NumPyPlanarMomentumSequence":
+        return NumPyPlanarMomentumSequence(_x=x, _y=y)
+
+    def x(self) -> Float[Array, " T"]:
+        return self._x
+
+    def y(self) -> Float[Array, " T"]:
+        return self._y
+
+
+def momentum_sequence_from(
+    momentum: NumPyPlanarMomentumBatch,
+) -> NumPyPlanarMomentumSequence:
+    return NumPyPlanarMomentumSequence.create(
+        x=momentum.x()[:, 0], y=momentum.y()[:, 0]
+    )
 
 
 def momentum_of(
@@ -39,17 +74,17 @@ def momentum_of(
     mount: Frame,
     positions: Sequence[RolloutValues],
     velocities: Sequence[RolloutValues],
-) -> NumPySerialMomentum:
+) -> NumPyPlanarMomentumBatch:
     bodies = moving_bodies(
         chain=chain, mount=mount, positions=positions, velocities=velocities
     )
     rollout_shape = np.shape(positions[0])
 
-    return NumPySerialMomentum.create(
-        horizontal=np.broadcast_to(
+    return NumPyPlanarMomentumBatch.create(
+        x=np.broadcast_to(
             sum(body.mass * body.center.velocity_x for body in bodies), rollout_shape
         ),
-        vertical=np.broadcast_to(
+        y=np.broadcast_to(
             sum(body.mass * body.center.velocity_y for body in bodies), rollout_shape
         ),
     )

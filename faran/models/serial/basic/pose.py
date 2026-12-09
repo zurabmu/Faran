@@ -2,7 +2,14 @@ from typing import Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
-from faran.types import jaxtyped, Array, DataType, SerialPoses, PlanarPoint
+from faran.types import (
+    jaxtyped,
+    Array,
+    DataType,
+    SerialPoses,
+    PlanarPoint,
+    NumPyPlanarPoseCoordinates,
+)
 from faran.models.serial.basic.chain import NumPySerialChain
 from faran.models.serial.basic.frames import RolloutValues, Frame, offset_by
 from faran.models.serial.basic.kinematics import mount_and_link_frames
@@ -50,6 +57,12 @@ class NumPySerialPoses(SerialPoses):
     @cached_property
     def array(self) -> Float[Array, "T 3 M"]:
         return np.stack([self._x, self._y, self._angle], axis=1)
+
+
+def pose_sequence_from(poses: NumPySerialPoses) -> NumPyPlanarPoseCoordinates:
+    return NumPyPlanarPoseCoordinates.create(
+        x=poses.x()[:, 0], y=poses.y()[:, 0], angle=poses.angle()[:, 0]
+    )
 
 
 def poses_of(

@@ -38,10 +38,12 @@ from .velocity import (
     NumPySerialVelocities as NumPySerialVelocities,
 )
 from .energy import (
-    NumPySerialEnergy as NumPySerialEnergy,
+    NumPyEnergyBatch as NumPyEnergyBatch,
+    NumPyEnergySequence as NumPyEnergySequence,
 )
 from .momentum import (
-    NumPySerialMomentum as NumPySerialMomentum,
+    NumPyPlanarMomentumBatch as NumPyPlanarMomentumBatch,
+    NumPyPlanarMomentumSequence as NumPyPlanarMomentumSequence,
 )
 from .model import (
     NumPySerialModel as NumPySerialModel,

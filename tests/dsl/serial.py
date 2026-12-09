@@ -245,11 +245,11 @@ class numpy:
         inputs: NumPySerialControlInputSequence,
         initial_state: NumPySerialState,
     ) -> float:
-        """Returns the largest change of the horizontal momentum from its initial value
+        """Returns the largest change of the momentum along x from its initial value
         over the simulated inputs, in kg m/s."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(model.momentum(states).horizontal()[:, 0])
+        return largest_change(model.momentum(states).x()[:, 0])
 
 
 class jax:
@@ -418,8 +418,8 @@ class jax:
         inputs: JaxSerialControlInputSequence,
         initial_state: JaxSerialState,
     ) -> float:
-        """Returns the largest change of the horizontal momentum from its initial value
+        """Returns the largest change of the momentum along x from its initial value
         over the simulated inputs, in kg m/s."""
         states = model.forward(inputs, initial_state).batched()
 
-        return largest_change(model.momentum(states).horizontal()[:, 0])
+        return largest_change(model.momentum(states).x()[:, 0])

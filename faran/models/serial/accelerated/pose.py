@@ -1,7 +1,15 @@
 from dataclasses import dataclass
 from functools import cached_property
 
-from faran.types import jaxtyped, pytree, Array, DataType, SerialPoses, PlanarPoint
+from faran.types import (
+    jaxtyped,
+    pytree,
+    Array,
+    DataType,
+    SerialPoses,
+    PlanarPoint,
+    JaxPlanarPoseCoordinates,
+)
 from faran.models.serial.accelerated.chain import JaxSerialChain
 from faran.models.serial.accelerated.frames import Frame, offset_by
 from faran.models.serial.accelerated.kinematics import mount_and_link_frames
@@ -59,6 +67,12 @@ class JaxSerialPoses(SerialPoses):
     @cached_property
     def _numpy_array(self) -> Float[Array, "T 3 M"]:
         return np.asarray(self.array)
+
+
+def pose_sequence_from(poses: JaxSerialPoses) -> JaxPlanarPoseCoordinates:
+    return JaxPlanarPoseCoordinates.create(
+        x=poses.x_array[:, 0], y=poses.y_array[:, 0], angle=poses.angle_array[:, 0]
+    )
 
 
 @jax.jit(static_argnames=("chain", "link", "point"))

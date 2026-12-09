@@ -15,7 +15,12 @@ from faran import (
     PlanarPose,
     PlanarVelocity,
 )
-from faran.types import EnergyModel, MomentumModel
+from faran.types import (
+    EnergyModel,
+    MomentumModel,
+    Energy,
+    PlanarMomentum,
+)
 
 from numtypes import Array
 
@@ -550,10 +555,8 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ]
                 ).batched(),
                 # (M + m) v, since the link moves with the cart
-                expected_horizontal := np.array(
-                    [[(cart_mass + link_mass) * cart_velocity]]
-                ),
-                expected_vertical := np.array([[0.0]]),
+                expected_x := np.array([[(cart_mass + link_mass) * cart_velocity]]),
+                expected_y := np.array([[0.0]]),
             ),
             # Upright link turning counterclockwise
             (
@@ -582,15 +585,13 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ]
                 ).batched(),
                 # The center of mass moves along negative x at c ω: -m c ω
-                expected_horizontal := np.array(
-                    [[-mass * center_of_mass * angular_velocity]]
-                ),
-                expected_vertical := np.array([[0.0]]),
+                expected_x := np.array([[-mass * center_of_mass * angular_velocity]]),
+                expected_y := np.array([[0.0]]),
             ),
         ]
 
     @backends.parametrize(
-        ["model", "states", "expected_horizontal", "expected_vertical"],
+        ["model", "states", "expected_x", "expected_y"],
         numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
         jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
     )
@@ -598,13 +599,13 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
         self,
         model: MomentumModel[StateBatchT],
         states: StateBatchT,
-        expected_horizontal: Array,
-        expected_vertical: Array,
+        expected_x: Array,
+        expected_y: Array,
     ) -> None:
         momentum = model.momentum(states)
 
-        assert np.allclose(momentum.horizontal(), expected_horizontal, atol=1e-6)
-        assert np.allclose(momentum.vertical(), expected_vertical, atol=1e-6)
+        assert np.allclose(momentum.x(), expected_x, atol=1e-6)
+        assert np.allclose(momentum.y(), expected_y, atol=1e-6)
 
 
 class test_that_simulating_individual_steps_matches_horizon_simulation:
@@ -1636,7 +1637,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                     ),
                 ],
                 # (M + m) v for each state
-                expected_horizontal := (cart_mass + link_mass)
+                expected_x := (cart_mass + link_mass)
                 * np.array([first_velocity, second_velocity]),
             ),
         ]
@@ -1648,7 +1649,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
             "mppi",
             "nominal_input",
             "states",
-            "expected_horizontal",
+            "expected_x",
         ],
         numpy=cases(
             serial_types=types.numpy.serial,
@@ -1668,14 +1669,14 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
         mppi: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         states: Sequence[StateT],
-        expected_horizontal: Array,
+        expected_x: Array,
     ) -> None:
         for state in states:
             mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
 
         result = registry.get(metric)
 
-        assert np.allclose(result.horizontal, expected_horizontal)
+        assert np.allclose(result.x, expected_x)
 
 
 class test_that_split_chain_reproduces_full_chain:
@@ -2272,3 +2273,143 @@ class test_that_point_on_link_moves_with_link:
         assert PlanarVelocity.of(
             x=velocity.x()[0, 0], y=velocity.y()[0, 0], angular=velocity.angular()[0, 0]
         ) == approx(expected_velocity)
+
+
+class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_a_batch:
+    @staticmethod
+    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+        return [
+            (
+                model := serial.upper_body(
+                    links=serial.triple_pendulum_links()[:2],
+                    mount_motion=create_serial.provider.external_motion(
+                        serial_types.motion.create(
+                            pose=serial_types.pose.of(x=1.0, y=0.5, angle=0.2),
+                            velocity=serial_types.velocity.of(x=0.5, angular=0.3),
+                            accelerations=serial_types.acceleration_sequence.create(
+                                x=np.array([0.4, -0.2, 0.1]),
+                                y=np.array([0.0, 0.3, -0.1]),
+                                angular=np.array([0.2, 0.0, -0.4]),
+                            ),
+                        )
+                    ),
+                    gravity=9.81,
+                    time_step_size=0.1,
+                    substep_count=1,
+                ),
+                states := serial_types.state_sequence.of_states(
+                    [
+                        serial_types.state.create(
+                            positions=np.array(positions),
+                            velocities=np.array(velocities),
+                        )
+                        for positions, velocities in [
+                            ([0.1, -0.4], [0.5, 0.2]),
+                            ([0.2, -0.3], [0.4, 0.6]),
+                            ([0.4, -0.1], [0.1, 0.9]),
+                        ]
+                    ]
+                ),
+                batch := states.batched(),
+                state := states.step(0),
+                link := 2,
+                point := PlanarPoint.of(x=0.3, y=0.1),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["model", "states", "batch", "state", "link", "point"],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT,
+        WrenchSequenceT,
+    ](
+        self,
+        subtests: SubTests,
+        model: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        states: StateSequenceT,
+        batch: StateBatchT,
+        state: StateT,
+        link: int,
+        point: PlanarPoint,
+    ) -> None:
+        with subtests.test("Pose"):
+            pose = model.pose.sequence(states, link=link, point=point)
+            batch_pose = model.pose(batch, link=link, point=point)
+
+            assert np.allclose(pose.x(), batch_pose.x()[:, 0])
+            assert np.allclose(pose.y(), batch_pose.y()[:, 0])
+            assert np.allclose(pose.angle(), batch_pose.angle()[:, 0])
+            assert model.pose.state(state, link=link, point=point) == approx(
+                PlanarPose.of(
+                    x=batch_pose.x()[0, 0],
+                    y=batch_pose.y()[0, 0],
+                    angle=batch_pose.angle()[0, 0],
+                )
+            )
+
+        with subtests.test("Velocity"):
+            velocity = model.velocity.sequence(states, link=link, point=point)
+            batch_velocity = model.velocity(batch, link=link, point=point)
+
+            assert np.allclose(velocity.x(), batch_velocity.x()[:, 0])
+            assert np.allclose(velocity.y(), batch_velocity.y()[:, 0])
+            assert np.allclose(velocity.angle(), batch_velocity.angular()[:, 0])
+            assert model.velocity.state(state, link=link, point=point) == approx(
+                PlanarVelocity.of(
+                    x=batch_velocity.x()[0, 0],
+                    y=batch_velocity.y()[0, 0],
+                    angular=batch_velocity.angular()[0, 0],
+                )
+            )
+
+        with subtests.test("Energy"):
+            energy = model.energy.sequence(states)
+            batch_energy = model.energy(batch)
+
+            assert np.allclose(energy.kinetic(), batch_energy.kinetic()[:, 0])
+            assert np.allclose(energy.potential(), batch_energy.potential()[:, 0])
+            assert np.allclose(energy.total(), batch_energy.total()[:, 0])
+            assert model.energy.state(state) == approx(
+                Energy(
+                    kinetic=batch_energy.kinetic()[0, 0],
+                    potential=batch_energy.potential()[0, 0],
+                )
+            )
+            assert model.energy.state(state).total == approx(batch_energy.total()[0, 0])
+
+        with subtests.test("Momentum"):
+            momentum = model.momentum.sequence(states)
+            batch_momentum = model.momentum(batch)
+
+            assert np.allclose(momentum.x(), batch_momentum.x()[:, 0])
+            assert np.allclose(momentum.y(), batch_momentum.y()[:, 0])
+            assert model.momentum.state(state) == approx(
+                PlanarMomentum(
+                    x=batch_momentum.x()[0, 0],
+                    y=batch_momentum.y()[0, 0],
+                )
+            )

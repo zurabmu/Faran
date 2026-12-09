@@ -1,8 +1,9 @@
-from typing import Protocol
+from typing import Callable, NamedTuple, Protocol
 
 from faran.types.array import Array, DataType
 from faran.types.mppi import DynamicalModel
-from faran.types.planar import PlanarPoint
+from faran.types.planar import PlanarPoint, PlanarPose, PlanarVelocity, PlanarMomentum
+from faran.types.trajectories import PlanarPoseCoordinates
 
 from jaxtyping import Float
 
@@ -217,7 +218,7 @@ class SerialVelocities(Protocol):
         ...
 
 
-class SerialEnergy(Protocol):
+class EnergyBatch(Protocol):
     def kinetic(self) -> Float[Array, "T M"]:
         """Returns the kinetic energy per time step and rollout, in J."""
         ...
@@ -231,25 +232,133 @@ class SerialEnergy(Protocol):
         ...
 
 
-class SerialMomentum(Protocol):
-    def horizontal(self) -> Float[Array, "T M"]:
-        """Returns the horizontal linear momentum per time step and rollout, in kg m/s."""
+class PlanarMomentumBatch(Protocol):
+    def x(self) -> Float[Array, "T M"]:
+        """Returns the x elements of the linear momentum per time step and rollout, in
+        kg m/s."""
         ...
 
-    def vertical(self) -> Float[Array, "T M"]:
-        """Returns the vertical linear momentum per time step and rollout, in kg m/s."""
+    def y(self) -> Float[Array, "T M"]:
+        """Returns the y elements of the linear momentum per time step and rollout, in
+        kg m/s."""
+        ...
+
+
+class EnergySequence(Protocol):
+    def kinetic(self) -> Float[Array, " T"]:
+        """Returns the kinetic energy per time step, in J."""
+        ...
+
+    def potential(self) -> Float[Array, " T"]:
+        """Returns the potential energy per time step, in J."""
+        ...
+
+    def total(self) -> Float[Array, " T"]:
+        """Returns the total energy per time step, in J."""
+        ...
+
+
+class PlanarMomentumSequence(Protocol):
+    def x(self) -> Float[Array, " T"]:
+        """Returns the x elements of the linear momentum per time step, in kg m/s."""
+        ...
+
+    def y(self) -> Float[Array, " T"]:
+        """Returns the y elements of the linear momentum per time step, in kg m/s."""
+        ...
+
+
+class Energy(NamedTuple):
+    """Kinetic and potential energy in the world frame, in J. Potential energy is zero
+    at y = 0."""
+
+    kinetic: float
+    potential: float
+
+    @property
+    def total(self) -> float:
+        """The sum of the kinetic and potential energy, in J."""
+        return self.kinetic + self.potential
+
+
+class SerialPointQuantity[
+    StateT,
+    StateSequenceT,
+    StateBatchT,
+    ValueT,
+    SequenceT,
+    BatchT,
+](Protocol):
+    """A quantity of a point on a link of a serial chain, such as the pose of the
+    point. Link 0 is the mount and link k is the k-th link from the mount. The point
+    is given in the frame of the link, in m."""
+
+    def __call__(
+        self,
+        states: StateBatchT,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> BatchT:
+        """Returns the quantity after each time step of each rollout."""
+        ...
+
+    def sequence(
+        self,
+        states: StateSequenceT,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> SequenceT:
+        """Returns the quantity after each time step."""
+        ...
+
+    def state(
+        self,
+        state: StateT,
+        *,
+        link: int,
+        point: PlanarPoint = PlanarPoint.origin(),
+    ) -> ValueT:
+        """Returns the quantity in a single state after the first time step."""
+        ...
+
+
+class SerialChainQuantity[
+    StateT,
+    StateSequenceT,
+    StateBatchT,
+    ValueT,
+    SequenceT,
+    BatchT,
+](Protocol):
+    """A quantity of a whole serial chain, such as the energy of the chain. The
+    quantity includes the motion of a moving mount."""
+
+    def __call__(self, states: StateBatchT) -> BatchT:
+        """Returns the quantity after each time step of each rollout."""
+        ...
+
+    def sequence(self, states: StateSequenceT) -> SequenceT:
+        """Returns the quantity after each time step."""
+        ...
+
+    def state(self, state: StateT) -> ValueT:
+        """Returns the quantity in a single state after the first time step."""
         ...
 
 
 class EnergyModel[StateBatchT](Protocol):
-    def energy(self, states: StateBatchT) -> SerialEnergy:
-        """Returns the energy of each state in the batch."""
+    @property
+    def energy(self) -> Callable[[StateBatchT], EnergyBatch]:
+        """The energy of each state in a batch."""
         ...
 
 
 class MomentumModel[StateBatchT](Protocol):
-    def momentum(self, states: StateBatchT) -> SerialMomentum:
-        """Returns the linear momentum of each state in the batch."""
+    @property
+    def momentum(self) -> Callable[[StateBatchT], PlanarMomentumBatch]:
+        """The linear momentum of each state in a batch."""
         ...
 
 
@@ -267,28 +376,60 @@ class SerialModel[
     MomentumModel[StateBatchT],
     Protocol,
 ):
+    @property
     def pose(
         self,
-        states: StateBatchT,
-        *,
-        link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
-    ) -> SerialPoses:
-        """Returns the pose of a point on a link after each time step. Link 0 is the
-        mount and link k is the k-th link from the mount. The point is given in the
-        frame of the link, in m."""
+    ) -> SerialPointQuantity[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        PlanarPose,
+        PlanarPoseCoordinates,
+        SerialPoses,
+    ]:
+        """The pose of a point on a link, in the world frame."""
         ...
 
+    @property
     def velocity(
         self,
-        states: StateBatchT,
-        *,
-        link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
-    ) -> SerialVelocities:
-        """Returns the velocity of a point on a link after each time step, in the world
-        frame. Link 0 is the mount and link k is the k-th link from the mount. The
-        point is given in the frame of the link, in m."""
+    ) -> SerialPointQuantity[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        PlanarVelocity,
+        PlanarPoseCoordinates,
+        SerialVelocities,
+    ]:
+        """The velocity of a point on a link, in the world frame."""
+        ...
+
+    @property
+    def energy(
+        self,
+    ) -> SerialChainQuantity[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        Energy,
+        EnergySequence,
+        EnergyBatch,
+    ]:
+        """The kinetic and potential energy of the chain."""
+        ...
+
+    @property
+    def momentum(
+        self,
+    ) -> SerialChainQuantity[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        PlanarMomentum,
+        PlanarMomentumSequence,
+        PlanarMomentumBatch,
+    ]:
+        """The linear momentum of the chain."""
         ...
 
     def motion(
