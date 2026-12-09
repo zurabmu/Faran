@@ -48,7 +48,7 @@ Once $\mathbf{u}_{\text{opt}}$ is computed, the nominal sequence is updated and 
 
 ## Configuration Levels
 
-Three factory functions provide increasing levels of abstraction.
+The factory functions provide increasing levels of abstraction.
 
 ### `mppi.base`
 

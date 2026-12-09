@@ -26,7 +26,7 @@ areas:
   features:
   - name: MPPI
     status: available
-    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages the sequences, weighted by the cost of each sequence. MPPI needs neither gradients nor a convex problem, which lets the algorithm solve many different MPC formulations. The rollouts can be evaluated in parallel. Three factories configure an MPPI planner: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
+    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages the sequences, weighted by the cost of each sequence. MPPI needs neither gradients nor a convex problem, which lets the algorithm solve many different MPC formulations. The rollouts can be evaluated in parallel. These factories configure an MPPI planner: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
     links:
     - text: MPPI
       href: ../api/mppi/index.md
@@ -212,7 +212,7 @@ areas:
       href: ../api/visualizer/index.md
   - name: Renderers
     status: available
-    description: Both renderers save `.frn` files. The default renderer is the canvas renderer, which needs no extra packages and saves visualizations that the canvas engine draws in the browser. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of both renderers, and `faran_visualizer.show` shows a file in a Jupyter notebook.
+    description: Every renderer saves `.frn` files. The default renderer is the canvas renderer, which needs no extra packages and saves visualizations that the canvas engine draws in the browser. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of every renderer, and `faran_visualizer.show` shows a file in a Jupyter notebook.
     links:
     - text: Renderers
       href: visualizer.md#renderers

@@ -34,7 +34,7 @@ from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-Both namespaces offer the same API. See [Backends](../guide/backends.md).
+The namespaces of all backends offer the same API. See [Backends](../guide/backends.md).
 
 ## Conventions
 

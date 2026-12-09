@@ -69,7 +69,7 @@ Set up your planner with NumPy, then switch to JAX by changing one import line.
 
 ### Tested
 
-An extensive test suite covers both backends. The whole code is statically type checked, and `jaxtyping` with `beartype` checks the shapes of arrays at runtime. A planner that is configured wrongly fails early, with an error message that says what is wrong.
+An extensive test suite covers every backend. The whole code is statically type checked, and `jaxtyping` with `beartype` checks the shapes of arrays at runtime. A planner that is configured wrongly fails early, with an error message that says what is wrong.
 
 ```python
 type StateBatchArray = Float[Array, "T UnicycleD_x M"]
@@ -129,7 +129,7 @@ Point at a section, and Faran's MPPI planner finds a path to the section. The pl
 
 /// columns
 
-Faran is designed so that you can focus on your research rather than on performance optimizations. All current and future backends have the same API, so you can prototype with any backend and switch to a faster backend later. [Backend Architecture](guide/backends.md) has the details. Faran has two backends:
+Faran is designed so that you can focus on your research rather than on performance optimizations. All current and future backends have the same API, so you can prototype with any backend and switch to a faster backend later. [Backend Architecture](guide/backends.md) has the details. These backends are available:
 
 | Backend   | Import                        | Best for                                                |
 |-----------|-------------------------------|---------------------------------------------------------|
@@ -186,7 +186,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 
 ////
 
-Only the highlighted import line differs. The rest of the code is the same for both backends.
+Only the highlighted import line differs. The rest of the code is the same for every backend.
 
 ///
 

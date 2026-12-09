@@ -31,7 +31,7 @@ configure(output_directory="./results")
 
 ## Renderers
 
-A renderer saves visualizations and opens the saved visualizations again. Every renderer saves `.frn` files. Each file records which renderer saved the file, and `faran-visualizer view` and `faran_visualizer.show` open the file with that renderer. `faran-visualizer` has two renderers:
+A renderer saves visualizations and opens the saved visualizations again. Every renderer saves `.frn` files. Each file records which renderer saved the file, and `faran-visualizer view` and `faran_visualizer.show` open the file with that renderer. These renderers are available:
 
 | Renderer | Opens visualizations in |
 |----------|-------------|

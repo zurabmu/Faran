@@ -26,7 +26,7 @@ Observation → Distance computation → Collision cost
 
 ## Distance Computation
 
-The signed distance between the ego vehicle and an obstacle is computed with one of two methods. A negative distance means that the ego vehicle and the obstacle overlap.
+The signed distance between the ego vehicle and an obstacle can be computed with different methods. A negative distance means that the ego vehicle and the obstacle overlap.
 
 ### Circle-to-Circle
 

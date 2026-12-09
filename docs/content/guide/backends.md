@@ -4,7 +4,7 @@ status: draft
 
 # Backends
 
-Faran has compatible APIs for two backends. To switch between the backends, change the import statements:
+The backends of Faran have compatible APIs. To switch between the backends, change the import statements:
 
 ```python
 # NumPy, for prototyping and debugging

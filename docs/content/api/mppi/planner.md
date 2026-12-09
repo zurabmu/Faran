@@ -4,7 +4,7 @@ status: draft
 
 # Planner Factories
 
-This page shows the classes of the [MPPI](index.md) planner and the `create` method of each class. The [MPPI page](index.md) describes the algorithm and the three configuration levels.
+This page shows the classes of the [MPPI](index.md) planner and the `create` method of each class. The [MPPI page](index.md) describes the algorithm and the configuration levels.
 
 /// backends
 

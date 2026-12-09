@@ -4,7 +4,7 @@ status: draft
 
 # predictor
 
-Faran has two predictors of obstacle motion:
+These predictors of obstacle motion are available:
 
 | Predictor | Factory |
 |-----------|---------|
