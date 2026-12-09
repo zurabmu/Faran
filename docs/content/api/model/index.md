@@ -4,7 +4,7 @@ status: draft
 
 # model
 
-A dynamical model defines how the state of a system changes under a control input. The [MPPI](../mppi/index.md) planner uses the dynamical model to simulate the rollouts.
+A dynamical model defines how a control input changes the state of a system. The [MPPI](../mppi/index.md) planner uses the dynamical model to simulate the rollouts.
 
 ## Available Models
 
