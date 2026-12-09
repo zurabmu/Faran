@@ -6,7 +6,7 @@ status: draft
 
 ## Collision Cost
 
-Equation [](#equation-collision) gives the collision cost, a hinge loss on the signed distance of each ego part[@Schulman2013].
+Equation [](#equation-collision) shows the collision cost, a hinge loss on the signed distance of each ego part[@Schulman2013].
 
 /// equation | equation-collision
 

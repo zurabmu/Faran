@@ -4,7 +4,7 @@ status: draft
 
 # Single Integrator Model
 
-Equation [](#equation-integrator) gives the state transition of the single integrator model.
+Equation [](#equation-integrator) shows the state transition of the single integrator model.
 
 /// equation | equation-integrator
 

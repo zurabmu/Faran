@@ -4,7 +4,7 @@ status: draft
 
 # Goal Cost
 
-Equation [](#equation-goal) gives the goal cost, which adds a terminal cost at the last time step[@Williams2017][@Mayne2000].
+Equation [](#equation-goal) shows the goal cost, which adds a terminal cost at the last time step[@Williams2017][@Mayne2000].
 
 /// equation | equation-goal
 

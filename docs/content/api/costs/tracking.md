@@ -117,7 +117,7 @@ $$
 
 ## Planar Pose Tracking Cost
 
-Equation [](#equation-pose-tracking) gives the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
+Equation [](#equation-pose-tracking) shows the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
 
 /// equation | equation-pose-tracking
 

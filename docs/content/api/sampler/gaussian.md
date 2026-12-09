@@ -4,7 +4,7 @@ status: draft
 
 # Gaussian Sampler
 
-The Gaussian sampler draws the perturbations at each time step independently, as the original MPPI[@Williams2017] does. Equation [](#equation-gaussian-perturbation) gives the distribution of the perturbations.
+The Gaussian sampler draws the perturbations at each time step independently, as the original MPPI[@Williams2017] does. Equation [](#equation-gaussian-perturbation) shows the distribution of the perturbations.
 
 /// equation | equation-gaussian-perturbation
 

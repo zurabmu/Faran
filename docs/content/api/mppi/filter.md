@@ -10,7 +10,7 @@ A filter is applied to the optimal control sequence, which the [MPPI](index.md) 
 
 The Savitzky-Golay filter fits a polynomial of low degree to each window of the optimal control sequence by least squares[@Savitzky1964][@Williams2018]. The value of the fitted polynomial at the center of the window is the smoothed value.
 
-For a window of $2w + 1$ time steps and a polynomial of degree $p$, equation [](#equation-savitzky-golay) gives the smoothed value at time step $t$.
+For a window of $2w + 1$ time steps and a polynomial of degree $p$, equation [](#equation-savitzky-golay) shows the smoothed value at time step $t$.
 
 /// equation | equation-savitzky-golay
 

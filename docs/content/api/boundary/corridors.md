@@ -6,7 +6,7 @@ status: draft
 
 ## Fixed-Width Boundary
 
-Equation [](#equation-fixed-width-distance) gives the signed distance to a corridor whose width on each side of the reference path is constant.
+Equation [](#equation-fixed-width-distance) shows the signed distance to a corridor whose width on each side of the reference path is constant.
 
 /// equation | equation-fixed-width-distance
 

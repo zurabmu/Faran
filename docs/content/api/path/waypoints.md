@@ -4,7 +4,7 @@ status: draft
 
 # Waypoints Path
 
-The cumulative arc length at each waypoint is computed first. Natural cubic splines[@deBoor1978] through the waypoints then give $x(\phi)$ and $y(\phi)$ as functions of the arc length $\phi$, and equation [](#equation-waypoints-heading) gives the heading from the tangent of the splines.
+The cumulative arc length at each waypoint is computed first. Natural cubic splines[@deBoor1978] through the waypoints then describe $x(\phi)$ and $y(\phi)$ as functions of the arc length $\phi$, and equation [](#equation-waypoints-heading) shows the heading from the tangent of the splines.
 
 /// equation | equation-waypoints-heading
 

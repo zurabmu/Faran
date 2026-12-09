@@ -4,7 +4,7 @@ status: draft
 
 # Line Path
 
-Equation [](#equation-line-heading) gives the heading of a line path, which is the same at every point of the path.
+Equation [](#equation-line-heading) shows the heading of a line path, which is the same at every point of the path.
 
 /// equation | equation-line-heading
 

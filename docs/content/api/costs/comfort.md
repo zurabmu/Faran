@@ -6,7 +6,7 @@ status: draft
 
 ## Control Smoothing Cost
 
-Equation [](#equation-control-smoothing) gives the control smoothing cost[@Liniger2015].
+Equation [](#equation-control-smoothing) shows the control smoothing cost[@Liniger2015].
 
 /// equation | equation-control-smoothing
 
