@@ -1,13 +1,29 @@
-from typing import Callable, Concatenate
+from typing import Protocol
 
 import weakref
 
 import jax
 
 
+class ValueOfOwner[OwnerT, ValueT](Protocol):
+    def __call__(self, owner: OwnerT, /) -> ValueT:
+        """Returns the value that belongs to `owner`."""
+        ...
+
+
+class FunctionWithStaticArgument[StaticT, **P, R](Protocol):
+    def __call__(
+        self, static_argument: StaticT, /, *args: P.args, **kwargs: P.kwargs
+    ) -> R:
+        """Returns the result of the function for `static_argument` and the other
+        arguments.
+        """
+        ...
+
+
 def cached_per_object[OwnerT, ValueT](
-    create: Callable[[OwnerT], ValueT],
-) -> Callable[[OwnerT], ValueT]:
+    create: ValueOfOwner[OwnerT, ValueT],
+) -> ValueOfOwner[OwnerT, ValueT]:
     values_by_owner: dict[int, ValueT] = {}
 
     def cached(owner: OwnerT) -> ValueT:
@@ -23,8 +39,8 @@ def cached_per_object[OwnerT, ValueT](
 
 
 def jit_with_local_static_argument[StaticT, **P, R](
-    function: Callable[Concatenate[StaticT, P], R],
-) -> Callable[Concatenate[StaticT, P], R]:
+    function: FunctionWithStaticArgument[StaticT, P, R],
+) -> FunctionWithStaticArgument[StaticT, P, R]:
     static_arguments: list[StaticT] = []
 
     # JAX keeps static arguments in global caches, so `run` takes the number of a

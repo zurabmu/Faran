@@ -1,4 +1,4 @@
-from typing import Any, Callable, Concatenate
+from typing import Any, Protocol
 from dataclasses import dataclass, fields, is_dataclass
 
 from faran.types import Receiver, pytree, recording
@@ -20,16 +20,20 @@ class SameObject:
         return id(self.value)
 
 
-def compiled[OwnerT, **P, R](
-    method: Callable[Concatenate[OwnerT, P], R],
-) -> Callable[Concatenate[OwnerT, P], R]:
+class Method[OwnerT, **P, R](Protocol):
+    def __call__(self, owner: OwnerT, /, *args: P.args, **kwargs: P.kwargs) -> R:
+        """Runs the method on `owner` with the other arguments."""
+        ...
+
+
+def compiled[OwnerT, **P, R](method: Method[OwnerT, P, R]) -> Method[OwnerT, P, R]:
     """Compiles `method` as one JAX graph. Flax variables of the owner and of every dataclass
     it references keep their values from one call to the next, and values recorded during the
     call are delivered to their receivers after it.
     """
 
     @cached_per_object
-    def compilation_for(owner: OwnerT) -> Callable[Concatenate[OwnerT, P], R]:
+    def compilation_for(owner: OwnerT) -> Method[OwnerT, P, R]:
         return compilation_of(method)
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
@@ -39,8 +43,8 @@ def compiled[OwnerT, **P, R](
 
 
 def compilation_of[OwnerT, **P, R](
-    method: Callable[Concatenate[OwnerT, P], R],
-) -> Callable[Concatenate[OwnerT, P], R]:
+    method: Method[OwnerT, P, R],
+) -> Method[OwnerT, P, R]:
     receivers_by_graph: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
 
     @jit_with_local_static_argument
