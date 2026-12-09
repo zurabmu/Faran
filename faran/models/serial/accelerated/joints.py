@@ -1,5 +1,5 @@
 from typing import Final, Protocol
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 from faran.types import PlanarPose, PlanarPoint
 from faran.models.serial.accelerated.frames import (
@@ -20,11 +20,6 @@ class JaxSerialJoint(Protocol):
     def origin(self) -> PlanarPose:
         """Pose of the link relative to its parent's link frame when the joint position
         is zero."""
-        ...
-
-    def relocated(self, origin: PlanarPose) -> "JaxSerialJoint":
-        """Returns a copy of the joint at the given origin. Every other property of the
-        joint is unchanged."""
         ...
 
     @property
@@ -81,9 +76,6 @@ class JaxSerialRevoluteJoint(JaxSerialJoint):
     @property
     def origin(self) -> PlanarPose:
         return self._origin
-
-    def relocated(self, origin: PlanarPose) -> "JaxSerialRevoluteJoint":
-        return replace(self, _origin=origin)
 
     @property
     def effort_limits(self) -> tuple[float, float]:
@@ -143,9 +135,6 @@ class JaxSerialPrismaticJoint(JaxSerialJoint):
     @property
     def origin(self) -> PlanarPose:
         return self._origin
-
-    def relocated(self, origin: PlanarPose) -> "JaxSerialPrismaticJoint":
-        return replace(self, _origin=origin)
 
     @property
     def effort_limits(self) -> tuple[float, float]:

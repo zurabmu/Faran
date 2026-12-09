@@ -6,7 +6,6 @@ from faran.types import (
     JaxControlInputBatch,
     SerialModel,
     PlanarPoint,
-    PlanarPose,
 )
 from faran.states import JaxSimpleControlInputBatch
 from faran.models.serial.common import (
@@ -23,7 +22,6 @@ from faran.models.serial.accelerated.frames import (
     Frame,
     MountFrames,
     RolloutValues,
-    offset_by,
 )
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
@@ -214,11 +212,9 @@ class JaxSerialModel(
         initial_state: JaxSerialState,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
     ) -> JaxSerialMotion:
-        """Returns the motion of a point on a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount. The point is given
-        in the frame of the link, in m."""
+        """Returns the motion of the mount or a link over the simulated inputs. Link 0
+        is the mount and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -227,7 +223,6 @@ class JaxSerialModel(
             chain=self._chain,
             integration_scheme=self.integration_scheme,
             link=link,
-            point=point,
         )
 
     def joint_wrenches(
@@ -239,8 +234,8 @@ class JaxSerialModel(
     ) -> JaxSerialWrenchSequence:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
         simulated inputs. Link 0 is the mount. The moment is about the origin of link
-        k + 1 at joint position zero, which is fixed relative to link k. The wrench of each time step is the integration scheme's mean
-        over the time step."""
+        k + 1 at joint position zero, which is fixed relative to link k. The wrench of
+        each time step is the integration scheme's mean over the time step."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -266,7 +261,7 @@ class JaxSerialModel(
             replace(
                 self,
                 mount=mount,
-                links=self._subchain_links(start=start, end=end),
+                links=self.links[start:end],
                 tip_wrench=tip_wrench,
             )
             for (start, end), mount, tip_wrench in zip(
@@ -351,18 +346,6 @@ class JaxSerialModel(
 
         return PlanarPoint.of(x=origin.x, y=origin.y)
 
-    def _subchain_links(self, *, start: int, end: int) -> tuple[JaxSerialLink, ...]:
-        if start == 0:
-            return self.links[:end]
-
-        first = self.links[start]
-        mounted_first = replace(
-            first,
-            joint=first.joint.relocated(PlanarPose.of(angle=first.joint.origin.angle)),
-        )
-
-        return (mounted_first, *self.links[start + 1 : end])
-
     def _assert_are_split_joints(self, ordered_joints: Sequence[int]) -> None:
         distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
         inside_chain = all(0 < joint < len(self.links) for joint in ordered_joints)
@@ -420,7 +403,7 @@ def integrated_chain(
     )
 
 
-@jax.jit(static_argnames=("chain", "integration_scheme", "link", "point"))
+@jax.jit(static_argnames=("chain", "integration_scheme", "link"))
 def motion_of(
     integration: Integration,
     mount: Frame,
@@ -428,16 +411,14 @@ def motion_of(
     chain: JaxSerialChain,
     integration_scheme: JaxSerialIntegrationScheme,
     link: int,
-    point: PlanarPoint,
 ) -> JaxSerialMotion:
-    link_frame = mount_and_link_frames(
+    motion = mount_and_link_frames(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
         velocities=per_coordinate(integration.velocities),
         accelerations=per_coordinate(integration.accelerations),
     )[link]
-    motion = offset_by(link_frame, offset=point)
 
     return JaxSerialMotion(
         x=initial_value(motion.x),

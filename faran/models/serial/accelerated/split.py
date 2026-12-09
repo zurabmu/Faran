@@ -24,7 +24,7 @@ class JaxSerialSplitDescription:
         joint: The joint at which the chain is split, from 1 to the last joint.
         tip_wrench: Provides the tip wrench of the subchain that ends at the joint.
         mount_motion: Provides the motion of the mount of the subchain that starts at
-            the joint.
+            the joint. For joint k, the mount is link k of the chain.
     """
 
     joint: int

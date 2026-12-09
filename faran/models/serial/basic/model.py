@@ -7,7 +7,6 @@ from faran.types import (
     NumPyControlInputBatch,
     SerialModel,
     PlanarPoint,
-    PlanarPose,
 )
 from faran.states import NumPySimpleControlInputBatch
 from faran.models.serial.common import (
@@ -21,7 +20,6 @@ from faran.models.serial.basic.frames import (
     MountFrames,
     RolloutValues,
     frame_at,
-    offset_by,
 )
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
@@ -211,11 +209,9 @@ class NumPySerialModel(
         initial_state: NumPySerialState,
         *,
         link: int,
-        point: PlanarPoint = PlanarPoint.origin(),
     ) -> NumPySerialMotion:
-        """Returns the motion of a point on a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount. The point is given
-        in the frame of the link, in m."""
+        """Returns the motion of the mount or a link over the simulated inputs. Link 0
+        is the mount and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -224,7 +220,6 @@ class NumPySerialModel(
             mount=self._mount_frames(horizon=inputs.horizon).evaluations,
             integration_scheme=self.integration_scheme,
             link=link,
-            point=point,
         )
 
     def joint_wrenches(
@@ -236,8 +231,8 @@ class NumPySerialModel(
     ) -> NumPySerialWrenchSequence:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
         simulated inputs. Link 0 is the mount. The moment is about the origin of link
-        k + 1 at joint position zero, which is fixed relative to link k. The wrench of each time step is the integration scheme's mean
-        over the time step."""
+        k + 1 at joint position zero, which is fixed relative to link k. The wrench of
+        each time step is the integration scheme's mean over the time step."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -263,7 +258,7 @@ class NumPySerialModel(
             replace(
                 self,
                 mount=mount,
-                links=self._subchain_links(start=start, end=end),
+                links=self.links[start:end],
                 tip_wrench=tip_wrench,
             )
             for (start, end), mount, tip_wrench in zip(
@@ -347,18 +342,6 @@ class NumPySerialModel(
 
         return PlanarPoint.of(x=origin.x, y=origin.y)
 
-    def _subchain_links(self, *, start: int, end: int) -> tuple[NumPySerialLink, ...]:
-        if start == 0:
-            return self.links[:end]
-
-        first = self.links[start]
-        mounted_first = replace(
-            first,
-            joint=first.joint.relocated(PlanarPose.of(angle=first.joint.origin.angle)),
-        )
-
-        return (mounted_first, *self.links[start + 1 : end])
-
     def _assert_are_split_joints(self, ordered_joints: Sequence[int]) -> None:
         distinct = all(earlier < later for earlier, later in pairwise(ordered_joints))
         inside_chain = all(0 < joint < len(self.links) for joint in ordered_joints)
@@ -423,16 +406,14 @@ def motion_of(
     mount: Frame,
     integration_scheme: NumPySerialIntegrationScheme,
     link: int,
-    point: PlanarPoint,
 ) -> NumPySerialMotion:
-    link_frame = mount_and_link_frames(
+    motion = mount_and_link_frames(
         chain=chain,
         mount=mount,
         positions=per_coordinate(integration.positions),
         velocities=per_coordinate(integration.velocities),
         accelerations=per_coordinate(integration.accelerations),
     )[link]
-    motion = offset_by(link_frame, offset=point)
 
     return NumPySerialMotion(
         x=initial_value(motion.x),

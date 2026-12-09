@@ -1736,17 +1736,9 @@ class test_that_split_chain_reproduces_full_chain:
         for joint, tip_wrench, mount_motion in zip(
             split_joints, tip_wrenches, mount_motions
         ):
-            origin = full.links[joint].joint.origin
             tip_wrench.replace(full.joint_wrenches(inputs, initial_state, joint=joint))
             # Link 0 is the mount, so joint k is mounted on link k
-            mount_motion.replace(
-                full.motion(
-                    inputs,
-                    initial_state,
-                    link=joint,
-                    point=PlanarPoint.of(x=origin.x, y=origin.y),
-                )
-            )
+            mount_motion.replace(full.motion(inputs, initial_state, link=joint))
 
         for index, (subchain, inputs_of_subchain, state, joints) in enumerate(
             zip(
