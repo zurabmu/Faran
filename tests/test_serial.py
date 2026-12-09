@@ -92,11 +92,14 @@ class test_that_constant_wrench_sequence_has_the_given_wrench_at_every_time_step
         return [
             (
                 sequence := serial_types.wrench_sequence.constant(
-                    horizon=3, force_x=2.0, force_y=-3.0, moment=0.5
+                    horizon=3,
+                    force_x=(force_x := 2.0),
+                    force_y=(force_y := -3.0),
+                    moment=(moment := 0.5),
                 ),
-                expected_force_x := np.array([2.0, 2.0, 2.0]),
-                expected_force_y := np.array([-3.0, -3.0, -3.0]),
-                expected_moment := np.array([0.5, 0.5, 0.5]),
+                expected_force_x := np.array([force_x, force_x, force_x]),
+                expected_force_y := np.array([force_y, force_y, force_y]),
+                expected_moment := np.array([moment, moment, moment]),
             ),
         ]
 
@@ -1694,7 +1697,9 @@ class test_that_split_chain_reproduces_full_chain:
                 split_joints := (2, 3),
                 inputs := serial_types.control_input_sequence.create(
                     efforts=(
-                        efforts := rng.normal(scale=[5.0, 3.0, 2.0, 1.0], size=(50, 4))
+                        efforts := rng.normal(
+                            scale=[5.0, 3.0, 2.0, 1.0], size=(horizon := 50, 4)
+                        )
                     ),
                 ),
                 subchain_joints := [slice(0, 2), slice(2, 3), slice(3, 4)],
@@ -1710,13 +1715,13 @@ class test_that_split_chain_reproduces_full_chain:
                 ),
                 tip_wrenches := [
                     create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.constant(horizon=50)
+                        serial_types.wrench_sequence.constant(horizon=horizon)
                     )
                     for _ in split_joints
                 ],
                 mount_motions := [
                     create_serial.provider.external_motion(
-                        serial_types.motion.at_rest(horizon=50)
+                        serial_types.motion.at_rest(horizon=horizon)
                     )
                     for _ in split_joints
                 ],
@@ -1828,10 +1833,10 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                 create_serial.split.at(
                     joint=joint,
                     tip_wrench=create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.constant(horizon=1)
+                        serial_types.wrench_sequence.constant(horizon=(horizon := 1))
                     ),
                     mount_motion=create_serial.provider.external_motion(
-                        serial_types.motion.at_rest(horizon=1)
+                        serial_types.motion.at_rest(horizon=horizon)
                     ),
                 )
                 for joint in joints
