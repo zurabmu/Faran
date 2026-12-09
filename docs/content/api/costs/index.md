@@ -9,7 +9,7 @@ MPPI sums the costs of each rollout over the horizon and weights the rollouts wi
 | Category | Functions | Purpose |
 |----------|-----------|---------|
 | [Tracking](tracking.md) | Contouring, Lag, Progress, Planar Pose Tracking | Follow a reference path (MPCC) or a pose trajectory |
-| [Safety](safety.md) | Collision, Boundary | Avoid obstacles and stay inside a corridor |
+| [Safety](safety.md) | Collision, Boundary | Avoid collisions with obstacles and stay inside a corridor |
 | [Comfort](comfort.md) | Control Smoothing, Control Effort | Keep the control inputs smooth and small |
 | [Goal](goal.md) | Goal | Reach a goal position |
 

@@ -133,5 +133,5 @@ The [Model Predictive Contouring Control](concepts/mpcc.md) page describes the a
 - **[Concepts](concepts/mpcc.md)**: Understand the MPCC formulation of an optimization problem.
 - **[MPPI Planning](../api/mppi/index.md#mppi)**: Learn how MPPI solves MPC problems such as MPCC.
 - **[Cost Functions](../api/costs/index.md)**: Add safety, comfort, or custom objectives beyond basic path tracking.
-- **[Obstacles](../api/obstacles/index.md)**: Predict the motion of moving obstacles, and avoid the obstacles.
+- **[Obstacles](../api/obstacles/index.md)**: Predict the motion of moving obstacles, and avoid collisions with the obstacles.
 - **[Examples](examples/index.md)**: See complete example scenarios with interactive visualizations.

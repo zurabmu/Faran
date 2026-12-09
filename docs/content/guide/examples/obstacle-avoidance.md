@@ -85,6 +85,6 @@ The visualization shows the obstacles along the reference path, and the corridor
 
 ## Next Steps
 
-- **[Obstacle Avoidance with Uncertainty](obstacle-avoidance-with-uncertainty.md)**: Avoid moving obstacles with uncertain predictions, using a risk metric.
+- **[Obstacle Avoidance with Uncertainty](obstacle-avoidance-with-uncertainty.md)**: Avoid collisions with moving obstacles whose predictions are uncertain, using a risk metric.
 - **[Collision Cost](../../api/costs/safety.md#collision-cost)**: The API reference of the collision cost.
 - **[Obstacles](../../api/obstacles/index.md)**: Distance functions, obstacle state providers and motion predictors.

@@ -26,7 +26,7 @@ $$
 
 !!! note "$J$ vs $\ell$ and $V$"
 
-    Faran does not separate the stage and terminal costs of equation [](#equation-mpc). A single cost function $J$ takes the whole trajectory and control sequence.
+    The cost functions of Faran do not separate the stage and terminal costs of equation [](#equation-mpc). A single cost function $J$ takes the whole trajectory and control sequence.
 
 !!! note "Mathematical formulation"
 

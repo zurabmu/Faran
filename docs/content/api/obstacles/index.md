@@ -4,7 +4,7 @@ status: draft
 
 # obstacles
 
-The obstacles module contains the components that Faran uses to avoid obstacles. When the obstacle positions are uncertain, the collision cost is evaluated for sampled obstacle poses, and a [risk metric](../costs/risk.md) reduces the sampled costs to one value.
+The obstacles module contains components for avoiding collisions with obstacles. When the obstacle positions are uncertain, the collision cost is evaluated for sampled obstacle poses, and a [risk metric](../costs/risk.md) reduces the sampled costs to one value.
 
 ## Pipeline
 
