@@ -102,7 +102,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                         ),
                         serial_types.link.create(
                             joint=serial_types.joint.revolute(
-                                # Pose in the parent's link frame at joint angle zero
+                                # Pose of the joint in the frame of the previous link
                                 origin=serial_types.pose.of(
                                     x=(origin_x := 1.0),
                                     y=(origin_y := 0.5),
@@ -124,8 +124,8 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                         serial_types.state.create(
                             positions=np.array(
                                 [
-                                    # Each joint angle is relative to the parent link
-                                    parent_angle := np.pi / 2,
+                                    # Each joint angle is relative to the previous link
+                                    previous_angle := np.pi / 2,
                                     joint_angle := 0.3,
                                 ]
                             ),
@@ -135,10 +135,10 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                 ).batched(),
                 # Link 0 is the mount, so link 2 is the second link
                 link := 2,
-                # The parent link turns the origin (x, y) a quarter turn to (-y, x)
+                # The previous link turns the origin (x, y) a quarter turn to (-y, x)
                 expected_x := -origin_y,
                 expected_y := origin_x,
-                expected_angle := parent_angle + origin_angle + joint_angle,
+                expected_angle := previous_angle + origin_angle + joint_angle,
             ),
         ]
 
@@ -211,7 +211,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                     [
                         serial_types.state.create(
                             positions=np.array(
-                                [parent_angle := np.pi / 2, distance := 0.3]
+                                [previous_angle := np.pi / 2, distance := 0.3]
                             ),
                             velocities=np.array([0.0, 0.0]),
                         )
@@ -222,7 +222,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                 # The origin turns to (-y, x), and the link's x axis points along -x
                 expected_x := -origin_y - distance,
                 expected_y := origin_x,
-                expected_angle := parent_angle + origin_angle,
+                expected_angle := previous_angle + origin_angle,
             ),
         ]
 
