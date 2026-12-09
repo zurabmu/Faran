@@ -4,7 +4,7 @@ status: draft
 
 # Unscented Kalman Filter
 
-The unscented Kalman filter (UKF) estimates the state of the nonlinear [bicycle](../model/bicycle.md) and [unicycle](../model/unicycle.md) models[@Julier1996][@Wan2000]. The UKF passes $2n + 1$ sigma points through the nonlinear dynamics and computes the mean and covariance of the prediction from the transformed points. The mean and covariance are accurate to second order, while the [EKF](ekf.md) is accurate to first order.
+The unscented Kalman filter (UKF) estimates the state of a nonlinear model[@Julier1996][@Wan2000]. Faran has a UKF for the [bicycle](../model/bicycle.md) and the [unicycle](../model/unicycle.md) model. The UKF passes $2n + 1$ sigma points through the nonlinear dynamics and computes the mean and covariance of the prediction from the transformed points. The mean and covariance are accurate to second order, while the [EKF](ekf.md) is accurate to first order.
 
 ## Sigma Points
 

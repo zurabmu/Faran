@@ -4,7 +4,7 @@ status: draft
 
 # Kalman Filter
 
-The Kalman filter is a linear state estimator for the [integrator](../model/integrator.md) model[@Thrun2005]. The filter keeps a Gaussian belief $(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ of the state.
+The Kalman filter estimates the state of a linear model[@Thrun2005]. Faran has a Kalman filter for the [integrator](../model/integrator.md) model. The filter keeps a Gaussian belief $(\boldsymbol{\mu}, \boldsymbol{\Sigma})$ of the state.
 
 ## Equations
 
