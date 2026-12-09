@@ -221,17 +221,15 @@ class test_that_position_covariances_of_planar_obstacles_are_extracted:
                     covariance=array(
                         [
                             [
-                                [[1.0], [0.1], [0.2]],
-                                [[0.1], [2.0], [0.3]],
+                                [[xx := 1.0], [xy := 0.1], [0.2]],
+                                [[xy], [yy := 2.0], [0.3]],
                                 [[0.2], [0.3], [3.0]],
                             ]
                         ],
                         shape=(T, 3, 3, K),
                     ),
                 ),
-                expected := array(
-                    [[[[1.0], [0.1]], [[0.1], [2.0]]]], shape=(T, 2, 2, K)
-                ),
+                expected := array([[[[xx], [xy]], [[xy], [yy]]]], shape=(T, 2, 2, K)),
             ),
         ]
 
@@ -470,7 +468,7 @@ class test_that_path_parameters_of_mpcc_states_are_extracted:
         assert np.allclose(extractor(states), expected)
 
 
-class test_that_the_path_parameter_of_an_mpcc_state_is_extracted:
+class test_that_the_path_parameter_is_extracted_when_only_one_mpcc_state_is_provided:
     @staticmethod
     def cases(extract, types) -> Sequence[tuple]:
         return [
