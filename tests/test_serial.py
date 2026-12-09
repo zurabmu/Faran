@@ -1797,26 +1797,49 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                 ),
                 descriptions := split_at(joints),
                 state := serial_types.state.create(
-                    positions=np.array([0.2, 0.9, -0.4, 0.6]),
-                    velocities=np.array([0.1, -0.3, 0.8, 0.0]),
+                    positions=np.array(
+                        [
+                            cart_position := 0.2,
+                            first_angle := 0.9,
+                            second_angle := -0.4,
+                            third_angle := 0.6,
+                        ]
+                    ),
+                    velocities=np.array(
+                        [
+                            cart_velocity := 0.1,
+                            first_angular_velocity := -0.3,
+                            second_angular_velocity := 0.8,
+                            third_angular_velocity := 0.0,
+                        ]
+                    ),
                 ),
                 subchain_inputs := [
                     serial_types.control_input_sequence.create(
-                        efforts=np.array([[5.0, 3.0]])
+                        efforts=np.array([[cart_force := 5.0, first_torque := 3.0]])
                     ),
                     serial_types.control_input_sequence.create(
-                        efforts=np.array([[2.0]])
+                        efforts=np.array([[second_torque := 2.0]])
                     ),
                     serial_types.control_input_sequence.create(
-                        efforts=np.array([[1.0]])
+                        efforts=np.array([[third_torque := 1.0]])
                     ),
                 ],
                 expected_states := [
-                    np.array([0.2, 0.9, 0.1, -0.3]),
-                    np.array([-0.4, 0.8]),
-                    np.array([0.6, 0.0]),
+                    np.array(
+                        [
+                            cart_position,
+                            first_angle,
+                            cart_velocity,
+                            first_angular_velocity,
+                        ]
+                    ),
+                    np.array([second_angle, second_angular_velocity]),
+                    np.array([third_angle, third_angular_velocity]),
                 ],
-                expected_inputs := np.array([[5.0, 3.0, 2.0, 1.0]]),
+                expected_inputs := np.array(
+                    [[cart_force, first_torque, second_torque, third_torque]]
+                ),
             )
             for joints in [(2, 3), (3, 2)]
         ]
