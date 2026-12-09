@@ -30,20 +30,20 @@ def compiled[OwnerT, **P, R](
     it references keep their values from one call to the next, and values recorded during the
     call are delivered to their receivers after it.
     """
-    compilations: dict[int, Callable[Concatenate[OwnerT, P], R]] = {}
+    compilations_by_owner: dict[int, Callable[Concatenate[OwnerT, P], R]] = {}
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
         key = id(owner)
 
-        if key not in compilations:
+        if key not in compilations_by_owner:
             # The graph of an owner holds the static fields of every component of the
             # owner, such as the values that a collector collected. A compilation keeps
             # the graphs of all owners that it was called with, so each owner gets a
             # compilation that is removed when the owner is garbage collected.
-            compilations[key] = compilation_of(method)
-            weakref.finalize(owner, compilations.pop, key)
+            compilations_by_owner[key] = compilation_of(method)
+            weakref.finalize(owner, compilations_by_owner.pop, key)
 
-        return compilations[key](owner, *args, **kwargs)
+        return compilations_by_owner[key](owner, *args, **kwargs)
 
     return call
 
@@ -55,7 +55,7 @@ def compilation_of[OwnerT, **P, R](
     # graph would stay in memory after the compilation is removed. `run` therefore
     # receives the number of a graph instead of the graph.
     graphs: list[nnx.graph.GraphDef[OwnerT]] = []
-    receivers: dict[int, list[Receiver[Any]]] = {}
+    receivers_by_number: dict[int, list[Receiver[Any]]] = {}
 
     @jax.jit(static_argnums=0)
     def run(
@@ -69,7 +69,7 @@ def compilation_of[OwnerT, **P, R](
         with recording() as records:
             result = method(owner, *args, **kwargs)
 
-        receivers[number] = records.receivers
+        receivers_by_number[number] = records.receivers
         return result, tuple(records.values), nnx.state(owner, nnx.Variable)
 
     def store(graph: nnx.graph.GraphDef[OwnerT]) -> int:
@@ -85,7 +85,7 @@ def compilation_of[OwnerT, **P, R](
         result, values, variables = run(number, state, *args, **kwargs)
         nnx.update(owner, variables)
 
-        for receiver, value in zip(receivers[number], values, strict=True):
+        for receiver, value in zip(receivers_by_number[number], values, strict=True):
             receiver.receive(value)
 
         return result
