@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The Gaussian and Halton sampler factories losing the type of the control input batch they create in type checking.
 - The replays on the documentation site failing to load, because the `.rrd` files of the replays were not built for the deployed site.
+- The values that the collectors of a JAX planner collected, such as the samples of every step, staying in memory after the planner was no longer used.
 
 ## [0.4.0] — 2026-11-26
 

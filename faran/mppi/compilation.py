@@ -1,6 +1,8 @@
 from typing import Any, Callable, Concatenate
 from dataclasses import dataclass, fields, is_dataclass
 
+import weakref
+
 from faran.types import Receiver, pytree, recording
 
 from flax import nnx
@@ -28,30 +30,62 @@ def compiled[OwnerT, **P, R](
     it references keep their values from one call to the next, and values recorded during the
     call are delivered to their receivers after it.
     """
-    receivers: dict[nnx.graph.GraphDef[OwnerT], list[Receiver[Any]]] = {}
+    compilations: dict[int, Callable[Concatenate[OwnerT, P], R]] = {}
+
+    def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
+        key = id(owner)
+
+        if key not in compilations:
+            # The graph of an owner holds the static fields of every component of the
+            # owner, such as the values that a collector collected. A compilation keeps
+            # the graphs of all owners that it was called with, so each owner gets a
+            # compilation that is removed when the owner is garbage collected.
+            compilations[key] = compilation_of(method)
+            weakref.finalize(owner, compilations.pop, key)
+
+        return compilations[key](owner, *args, **kwargs)
+
+    return call
+
+
+def compilation_of[OwnerT, **P, R](
+    method: Callable[Concatenate[OwnerT, P], R],
+) -> Callable[Concatenate[OwnerT, P], R]:
+    # JAX stores the static arguments of compiled functions in global caches, where a
+    # graph would stay in memory after the compilation is removed. `run` therefore
+    # receives the number of a graph instead of the graph.
+    graphs: list[nnx.graph.GraphDef[OwnerT]] = []
+    receivers: dict[int, list[Receiver[Any]]] = {}
 
     @jax.jit(static_argnums=0)
     def run(
-        graph: nnx.graph.GraphDef[OwnerT],
+        number: int,
         state: nnx.State,
         *args: P.args,
         **kwargs: P.kwargs,
     ) -> tuple[R, tuple[Any, ...], nnx.State]:
-        owner = nnx.merge(graph, state)
+        owner = nnx.merge(graphs[number], state)
 
         with recording() as records:
             result = method(owner, *args, **kwargs)
 
-        receivers[graph] = records.receivers
+        receivers[number] = records.receivers
         return result, tuple(records.values), nnx.state(owner, nnx.Variable)
+
+    def store(graph: nnx.graph.GraphDef[OwnerT]) -> int:
+        if graph not in graphs:
+            graphs.append(graph)
+
+        return graphs.index(graph)
 
     def call(owner: OwnerT, *args: P.args, **kwargs: P.kwargs) -> R:
         register(owner)
         graph, state = nnx.split(owner)
-        result, values, variables = run(graph, state, *args, **kwargs)
+        number = store(graph)
+        result, values, variables = run(number, state, *args, **kwargs)
         nnx.update(owner, variables)
 
-        for receiver, value in zip(receivers[graph], values, strict=True):
+        for receiver, value in zip(receivers[number], values, strict=True):
             receiver.receive(value)
 
         return result

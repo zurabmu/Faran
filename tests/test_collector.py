@@ -1,5 +1,8 @@
 from typing import Any, Sequence, Callable
 
+import gc
+import weakref
+
 from faran import (
     CollectorRegistry,
     Mppi,
@@ -593,3 +596,34 @@ class test_that_collectors_collect_data:
             read(registry)
 
         assert np.allclose(read(registry), expected)
+
+
+class test_that_collected_samples_are_released_when_the_planner_is_no_longer_used:
+    @staticmethod
+    def cases(planners, costs, collectors) -> Sequence[tuple]:
+        return [
+            (
+                create := lambda: planners.stepping_with_sampler(
+                    costs.energy(), decorate=collectors.samples.decorating
+                ),
+            )
+        ]
+
+    @backends.parametrize(
+        ["create"],
+        numpy=cases(
+            planners=planners.numpy, costs=costs.numpy, collectors=collectors.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            planners=planners.jax, costs=costs.jax, collectors=collectors.jax
+        ),
+    )
+    def test(self, create: Callable[[], Any]) -> None:
+        planner = create()
+        planner.step()
+        samples = weakref.ref(planner.sampler.collected(take=1)[0])
+
+        del planner
+        gc.collect()
+
+        assert samples() is None
