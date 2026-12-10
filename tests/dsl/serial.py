@@ -79,6 +79,28 @@ def largest_change(values: Float[Array, " T"]) -> float:
     return float(np.abs(values - values[0]).max())
 
 
+def motion_coordinates(
+    motion: NumPySerialMotion | JaxSerialMotion,
+) -> Float[Array, " C"]:
+    return np.concatenate(
+        [
+            np.array(
+                [
+                    motion.x,
+                    motion.y,
+                    motion.angle,
+                    motion.velocity_x,
+                    motion.velocity_y,
+                    motion.angular_velocity,
+                ]
+            ),
+            motion.acceleration_x,
+            motion.acceleration_y,
+            motion.angular_acceleration,
+        ]
+    )
+
+
 class numpy:
     @staticmethod
     def triple_pendulum_links() -> list[NumPySerialLink]:

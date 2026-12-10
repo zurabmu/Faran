@@ -34,6 +34,7 @@ type State = types.serial.State
 type StateSequence = types.serial.StateSequence
 type ControlInputSequence = types.serial.ControlInputSequence
 type WrenchSequence = types.serial.WrenchSequence
+type Motion = models.NumPySerialMotion | models.JaxSerialMotion
 type SplitDescription = (
     models.NumPySerialSplitDescription | models.JaxSerialSplitDescription
 )
@@ -1340,6 +1341,45 @@ class test_that_mount_pose_follows_mount_motion:
                 expected_y := np.full((horizon, 1), y),
                 expected_angle := np.full((horizon, 1), angle),
             ),
+            # Mount that turns about the point (0.5, 0) of the mount by π/2 in each time
+            # step, with the motion given at the point
+            (
+                model := create_serial.dynamical(
+                    mount=create_serial.mount.moving(
+                        motion=create_serial.provider.external_motion(
+                            serial_types.motion.create(
+                                pose=serial_types.pose.of(x=1.0, y=2.0, angle=0.0),
+                                velocity=serial_types.velocity.of(
+                                    x=0.0, y=0.0, angular=np.pi
+                                ),
+                                accelerations=serial_types.acceleration_sequence.create(
+                                    x=np.zeros(horizon := 4),
+                                    y=np.zeros(horizon),
+                                    angular=np.zeros(horizon),
+                                ),
+                            )
+                        ),
+                        point=serial_types.point.of(x=0.5),
+                    ),
+                    links=serial.triple_pendulum_links()[2:],
+                    tip_wrench=create_serial.tip_wrench.none(),
+                    gravity=9.81,
+                    integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                        time_step_size=0.5, substep_count=1
+                    ),
+                ),
+                inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0]), velocities=np.array([0.0])
+                ),
+                # The origin of the mount is 0.5 m from the point (1, 2), opposite to
+                # the direction of the x axis of the mount
+                expected_x := np.array([[1.0], [1.5], [1.0], [0.5]]),
+                expected_y := np.array([[1.5], [2.0], [2.5], [2.0]]),
+                expected_angle := np.array(
+                    [[np.pi / 2], [np.pi], [3 * np.pi / 2], [2 * np.pi]]
+                ),
+            ),
         ]
 
     @backends.parametrize(
@@ -1396,6 +1436,134 @@ class test_that_mount_pose_follows_mount_motion:
         assert np.allclose(pose.x(), expected_x, atol=1e-3)
         assert np.allclose(pose.y(), expected_y, atol=1e-3)
         assert np.allclose(pose.angle(), expected_angle, atol=1e-3)
+
+
+class test_that_motion_of_chain_does_not_depend_on_point_at_which_mount_motion_is_given:
+    @staticmethod
+    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+        def chain_on_mount(*, motion, point):
+            return create_serial.dynamical(
+                mount=create_serial.mount.moving(
+                    motion=create_serial.provider.external_motion(motion), point=point
+                ),
+                links=serial.triple_pendulum_links(),
+                tip_wrench=create_serial.tip_wrench.none(),
+                gravity=9.81,
+                integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                    time_step_size=0.01, substep_count=1
+                ),
+            )
+
+        return [
+            (
+                # The mount is at the angle π/2 and turns about the origin of its frame,
+                # with an angular velocity of 2 rad/s and an angular acceleration of
+                # 3 rad/s²
+                at_point := chain_on_mount(
+                    motion=serial_types.motion.create(
+                        # The point (0.5, 0) of the mount is at r = (0, 0.5)
+                        pose=serial_types.pose.of(x=0.0, y=0.5, angle=np.pi / 2),
+                        # The velocity of the point is ω × r
+                        velocity=serial_types.velocity.of(x=-1.0, y=0.0, angular=2.0),
+                        # The acceleration of the point is α × r − ω² r
+                        accelerations=serial_types.acceleration_sequence.create(
+                            x=np.array([-1.5]),
+                            y=np.array([-2.0]),
+                            angular=np.array([3.0]),
+                        ),
+                    ),
+                    point=serial_types.point.of(x=0.5),
+                ),
+                at_origin := chain_on_mount(
+                    motion=serial_types.motion.create(
+                        pose=serial_types.pose.of(x=0.0, y=0.0, angle=np.pi / 2),
+                        velocity=serial_types.velocity.of(x=0.0, y=0.0, angular=2.0),
+                        accelerations=serial_types.acceleration_sequence.create(
+                            x=np.array([0.0]),
+                            y=np.array([0.0]),
+                            angular=np.array([3.0]),
+                        ),
+                    ),
+                    point=serial_types.point.origin(),
+                ),
+                # The acceleration of the point changes direction as the mount turns,
+                # so the two motions describe the same motion of the mount only at the
+                # start. With one time step of one substep, the joint accelerations are
+                # computed only at the start.
+                inputs := serial_types.control_input_sequence.create(
+                    efforts=np.array([[2.0, -1.0, 0.5]])
+                ),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.3, -0.8, 1.1]),
+                    velocities=np.array([0.5, -0.2, 0.4]),
+                ),
+                last_link := 3,
+            ),
+        ]
+
+    @backends.parametrize(
+        ["at_point", "at_origin", "inputs", "initial_state", "last_link"],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT: Motion,
+        WrenchSequenceT,
+    ](
+        self,
+        at_point: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        at_origin: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        inputs: InputSequenceT,
+        initial_state: StateT,
+        last_link: int,
+        subtests: SubTests,
+    ) -> None:
+        with subtests.test("joint states"):
+            assert np.allclose(
+                at_point.forward(inputs, initial_state),
+                at_origin.forward(inputs, initial_state),
+                atol=1e-5,
+            )
+
+        with subtests.test("motion of the last link"):
+            assert np.allclose(
+                serial.motion_coordinates(
+                    at_point.motion(inputs, initial_state, link=last_link)
+                ),
+                serial.motion_coordinates(
+                    at_origin.motion(inputs, initial_state, link=last_link)
+                ),
+                atol=1e-5,
+            )
 
 
 class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
