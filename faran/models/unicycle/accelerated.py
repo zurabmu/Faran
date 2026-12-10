@@ -926,11 +926,7 @@ class JaxFiniteDifferenceUnicycleStateEstimator(
     ) -> EstimatedObstacleStates[
         JaxUnicycleObstacleStates, JaxUnicycleObstacleInputs, None
     ]:
-        """Estimates the current states and inputs by finite differences of the observed poses.
-
-        The velocities need the last two poses. A velocity is zero when the history is
-        shorter, and NaN when one of the last two poses contains NaN. The linear
-        velocity is negative for an obstacle that moves backward.
+        """Estimates the current states and inputs of the obstacles from the observed poses.
 
         Args:
             history: The observed poses of the obstacles, with at least one pose.

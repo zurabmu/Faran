@@ -983,12 +983,7 @@ class JaxFiniteDifferenceBicycleStateEstimator(
     ) -> EstimatedObstacleStates[
         JaxBicycleObstacleStates, JaxBicycleObstacleInputs, None
     ]:
-        """Estimates the current states and inputs by finite differences of the observed poses.
-
-        The speed and the steering angle need the last two poses, and the acceleration
-        needs the last three. An estimate is zero when the history is shorter, and NaN
-        when one of the poses that the estimate needs contains NaN. The steering angle
-        is also zero when the speed is close to zero or too small for the heading rate.
+        """Estimates the current states and inputs of the obstacles from the observed poses.
 
         Args:
             history: The observed poses of the obstacles, with at least one pose.

@@ -449,11 +449,7 @@ class NumPyFiniteDifferenceIntegratorStateEstimator(
         NumPyIntegratorObstacleInputs,
         None,
     ]:
-        """Estimates the velocities by finite differences of the last two observed positions.
-
-        The velocities are zero when the history contains only one position, and NaN for
-        an obstacle with NaN in one of the last two positions.
-        """
+        """Estimates the velocities of the obstacles from the observed positions."""
         assert history.horizon > 0, (
             "History must contain at least one state for estimation."
         )
