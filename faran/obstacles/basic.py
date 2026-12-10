@@ -251,7 +251,8 @@ class NumPyPlanarObstaclePoses(
 
     @staticmethod
     def empty(*, horizon: int, obstacle_count: int = 0) -> "NumPyPlanarObstaclePoses":
-        """Creates obstacle states for zero obstacles over the given time horizon."""
+        """Creates obstacle states for `obstacle_count` obstacles over `horizon` time
+        steps, in which every pose is missing (NaN)."""
         empty = np.full((horizon, obstacle_count), fill_value=np.nan)
 
         return NumPyPlanarObstaclePoses.create(x=empty, y=empty, heading=empty)

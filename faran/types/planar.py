@@ -14,7 +14,7 @@ class PlanarPose(NamedTuple):
 
     @staticmethod
     def of(*, x: float = 0.0, y: float = 0.0, angle: float = 0.0) -> "PlanarPose":
-        """Creates a planar pose. Coordinates that are not given are zero."""
+        """Creates a planar pose."""
         return PlanarPose(x=x, y=y, angle=angle)
 
     @staticmethod
@@ -41,8 +41,8 @@ class PlanarPoint(NamedTuple):
     def of(
         point: Float[Array, "2"] | None = None, /, *, x: float = 0.0, y: float = 0.0
     ) -> "PlanarPoint":
-        """Creates a planar point from its coordinates, or from an array of its x and y
-        coordinates. Coordinates that are not given are zero."""
+        """Creates a planar point from the coordinates `x` and `y`, or from an array that
+        contains the x and y coordinates."""
         if point is None:
             return PlanarPoint(x=x, y=y)
 
@@ -63,7 +63,7 @@ class PlanarVelocity(NamedTuple):
 
     @staticmethod
     def of(*, x: float = 0.0, y: float = 0.0, angular: float = 0.0) -> "PlanarVelocity":
-        """Creates a planar velocity. Coordinates that are not given are zero."""
+        """Creates a planar velocity."""
         return PlanarVelocity(x=x, y=y, angular=angular)
 
     @staticmethod

@@ -4,15 +4,15 @@ status: draft
 
 # Noise Models
 
-All Kalman-family estimators ([KF](kalman.md), [EKF](ekf.md), [UKF](ukf.md)) require process and observation noise covariances.
+The Kalman filters ([KF](kalman.md), [EKF](ekf.md) and [UKF](ukf.md)) need a process noise covariance and an observation noise covariance.
 
 The process noise covariance $R$ describes how far the true dynamics deviate from the model, and the observation noise covariance $Q$ describes the sensor noise.
 
-Both accept a scalar (isotropic), 1D array (diagonal), or 2D array (full matrix).
+Each covariance can be given as a scalar for isotropic noise, as a 1D array of the diagonal entries or as a full 2D matrix.
 
 ## Covariance Helper
 
-Standardizes scalar/vector/matrix noise descriptions into full covariance matrices.
+`noise.covariances` converts covariances in any of the three forms into full covariance matrices.
 
 ```python
 from faran.numpy import noise
@@ -27,7 +27,7 @@ covariances = noise.covariances(
 
 ## Adaptive Noise
 
-Innovation-based Adaptive Estimation (IAE)[@Mohamed1999] adapts covariances online from the innovation sequence over a sliding window.
+Innovation-based adaptive estimation (IAE)[@Mohamed1999] adapts the noise covariances while the filter runs, from the innovations in a sliding window of recent observations.
 
 ```python
 from faran.numpy import noise
@@ -55,7 +55,7 @@ adaptive = noise.adaptive(window_size=10)
 
 ## Clamped Noise
 
-Decorator that clamps eigenvalues of an inner noise model's output to a floor and/or ceiling, preventing overconfidence.
+A floor on the noise covariances prevents the filter from becoming overconfident when an adaptive noise model makes the covariances too small.
 
 ```python
 clamped = noise.clamped(
@@ -84,7 +84,7 @@ clamped = noise.clamped(
 
 ## Identity Noise
 
-Default no-op provider. Returns the input covariances unchanged. Used when no `noise_model` is specified.
+The Kalman filters use the identity noise model when no `noise_model` is given.
 
 ::: faran.filters.noise.common.IdentityNoiseModelProvider
     options:

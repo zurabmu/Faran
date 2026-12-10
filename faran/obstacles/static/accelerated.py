@@ -14,7 +14,8 @@ import jax.numpy as jnp
 class JaxStaticObstacleSimulator(
     JaxObstacleSimulator[JaxPlanarObstaclePosesForTimeStep]
 ):
-    """Simulates stationary obstacles by replicating fixed positions over the horizon."""
+    """The static obstacle simulator returns the same pose of each obstacle at every
+    step."""
 
     positions: Float[JaxArray, "K 2"]
     headings: Float[JaxArray, " K"]

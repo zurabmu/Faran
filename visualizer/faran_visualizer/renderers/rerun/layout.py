@@ -21,8 +21,6 @@ LEGEND_SHARE_PER_ROW: Final = 0.45
 
 
 def blueprint_for(data: VisualizationData, *, timeline: Timeline) -> rrb.Blueprint:
-    """Returns the default layout: the scene on the left, and the legend and the info
-    table above one tab per chart on the right. The charts of a group share one tab."""
     return rrb.Blueprint(
         rrb.Horizontal(
             rrb.Spatial2DView(
@@ -55,7 +53,8 @@ def visual_bounds_of(region: Region) -> rrb.VisualBounds2D | None:
         case FittedRegion():
             return None
         case FixedRegion(left=left, bottom=bottom, right=right, top=top):
-            # NOTE: The scene is flipped so that y points up, so the view sees -y.
+            # NOTE: The scene is flipped so that the y axis points up, which negates the
+            # y range of the view.
             return rrb.VisualBounds2D(x_range=[left, right], y_range=[-top, -bottom])
 
 

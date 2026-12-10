@@ -10,35 +10,34 @@ import numpy as np
 
 
 class NumPyObstacleStateCreator[StatesT](Protocol):
-    """Protocol for creating obstacle state objects from NumPy arrays."""
-
     def wrap(self, states: Float[Array, "T D_o K"], /) -> StatesT:
-        """Wraps a NumPy array into the appropriate obstacle states type."""
+        """Creates obstacle states from an array of the state of each obstacle at each
+        time step."""
         ...
 
     def empty(self, *, horizon: int, obstacle_count: int) -> StatesT:
-        """Creates empty obstacle states with the given horizon and obstacle count."""
+        """Creates obstacle states for `obstacle_count` obstacles over `horizon` time
+        steps, in which every state is missing."""
         ...
 
 
 class HistoryEntry[StatesForTimeStepT](Protocol):
-    """Single entry in an obstacle state history, pairing states with optional IDs."""
-
     @property
     def states(self) -> StatesForTimeStepT:
-        """The obstacle states at this time step."""
+        """Obstacle states of the time step of the entry."""
         ...
 
     @property
     def ids(self) -> "NumPyObstacleIds | None":
-        """The obstacle IDs at this time step, if available."""
+        """IDs of the obstacles in the states of the entry, or `None` when the entry
+        has no IDs."""
         ...
 
 
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyObstacleIds:
-    """NumPy container for integer obstacle identifiers."""
+    """IDs of obstacles, as integers in a NumPy array."""
 
     _array: Int[Array, " K"]
 
@@ -67,7 +66,9 @@ class NumPyObstacleStatesRunningHistory[
     StatesT,
     StatesForTimeStepT: NumPyObstacleStatesForTimeStep,
 ]:
-    """NumPy sliding window history of obstacle states with ID-based alignment."""
+    """Running history of observed obstacle states, in NumPy arrays. With a fixed
+    horizon, the history keeps only the most recent observations. When the observations
+    have IDs, the states of each obstacle are aligned by ID across the time steps."""
 
     class Entry[STS: NumPyObstacleStatesForTimeStep](NamedTuple):
         states: STS
@@ -203,14 +204,15 @@ class NumPyObstacleStatesRunningHistory[
         # NOTE: A dict is used here to maintain insertion order while ensuring uniqueness.
         seen_ids: dict[int, None] = {}
 
-        # NOTE: We iterate in reverse to get most recent IDs first.
+        # NOTE: The entries are iterated in reverse, so that the most recent IDs come first.
         for entry in reversed(self.history):
             assert entry.ids is not None, (
                 f"Missing IDs in history entry {entry} while others have IDs."
             )
 
             for obstacle_id in entry.ids.array:
-                # NOTE: We do not overwrite existing IDs to maintain most recent occurrence.
+                # NOTE: An ID that is already present is not added again, so that the
+                # position of the most recent occurrence of the ID is kept.
                 if (typed_id := int(obstacle_id)) not in seen_ids:
                     seen_ids[typed_id] = None
 

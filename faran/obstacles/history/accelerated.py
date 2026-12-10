@@ -23,21 +23,19 @@ import jax.numpy as jnp
 
 
 class JaxObstacleStateCreator[StatesT](Protocol):
-    """Protocol for creating obstacle state objects from JAX arrays."""
-
     def wrap(self, states: Float[JaxArray, "T D_o K"], /) -> StatesT:
-        """Wraps a JAX array into the appropriate obstacle states type."""
+        """Creates obstacle states from an array of the state of each obstacle at each
+        time step."""
         ...
 
     def empty(self, *, horizon: int, obstacle_count: int) -> StatesT:
-        """Creates empty obstacle states with the given horizon and obstacle count."""
+        """Creates obstacle states for `obstacle_count` obstacles over `horizon` time
+        steps, in which every state is missing."""
         ...
 
 
 @dataclass(frozen=True)
 class JaxObstacleStateCreatorAdapter[StatesT]:
-    """Adapts a JAX obstacle state creator to accept NumPy arrays."""
-
     _creator: JaxObstacleStateCreator[StatesT]
 
     def wrap(self, states: Float[Array, "T D_o K"]) -> StatesT:
@@ -51,7 +49,7 @@ class JaxObstacleStateCreatorAdapter[StatesT]:
 @pytree
 @dataclass(kw_only=True, frozen=True)
 class JaxObstacleIds:
-    """JAX container for integer obstacle identifiers."""
+    """IDs of obstacles, as integers in a JAX array."""
 
     _ids: Int[JaxArray, " K"]
 
@@ -83,9 +81,12 @@ class JaxObstacleStatesRunningHistory[
     StatesT: JaxObstacleStates,
     StatesForTimeStepT: JaxObstacleStatesForTimeStep,
 ]:
-    """JAX sliding window history of obstacle states, delegating to NumPy internally."""
+    """Running history of observed obstacle states, in JAX arrays. With a fixed
+    horizon, the history keeps only the most recent observations. When the observations
+    have IDs, the states of each obstacle are aligned by ID across the time steps."""
 
-    # NOTE: Internally uses NumPy implementation, since it's faster in most cases.
+    # NOTE: The NumPy implementation is used, because NumPy updates the history faster
+    # than JAX in most cases.
     history: NumPyObstacleStatesRunningHistory[StatesT, NumPyObstacleStatesForTimeStep]
 
     @staticmethod

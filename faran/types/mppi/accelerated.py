@@ -30,7 +30,7 @@ class JaxState(State, Protocol):
 
 class JaxStateSequence[StateBatchT = Any](StateSequence[StateBatchT], Protocol):
     def step(self, index: int) -> JaxState:
-        """Returns the state at the given time step index."""
+        """Returns the state at time step `index`."""
         ...
 
     @property
@@ -48,9 +48,7 @@ class JaxStateBatch(StateBatch, Protocol):
 
 class JaxControlInputSequence(ControlInputSequence, Protocol):
     def similar(self, *, array: Float[JaxArray, "T D_u"]) -> Self:
-        """Creates a new control input sequence similar to this one but with the given
-        array as its data.
-        """
+        """Creates a control input sequence of the same type, with `array` as the data."""
         ...
 
     @property
@@ -68,7 +66,7 @@ class JaxControlInputBatch(ControlInputBatch, Protocol):
 
 class JaxCosts(Costs, Protocol):
     def similar(self, *, array: Float[JaxArray, "T M"]) -> Self:
-        """Creates new costs similar to this one but with the given array as its data."""
+        """Creates costs of the same type, with `array` as the data."""
         ...
 
     @property

@@ -27,11 +27,6 @@ class Method[OwnerT, **P, R](Protocol):
 
 
 def compiled[OwnerT, **P, R](method: Method[OwnerT, P, R]) -> Method[OwnerT, P, R]:
-    """Compiles `method` as one JAX graph. Flax variables of the owner and of every dataclass
-    it references keep their values from one call to the next, and values recorded during the
-    call are delivered to their receivers after it.
-    """
-
     @cached_per_object
     def compilation_for(owner: OwnerT) -> Method[OwnerT, P, R]:
         return compilation_of(method)
@@ -77,8 +72,9 @@ def compilation_of[OwnerT, **P, R](
 
 
 def register(component: Any) -> None:
-    """Registers `component`, and every component it references, as a Flax graph node. A
-    component must be registered before it is passed to a function compiled with `nnx.jit`.
+    """Registers `component` and every component that `component` references as Flax
+    graph nodes. Each component that is passed to a function compiled with `nnx.jit`
+    must be registered first.
     """
     if isinstance(component, (list, tuple)):
         for item in component:

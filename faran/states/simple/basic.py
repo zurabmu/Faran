@@ -22,18 +22,16 @@ from jaxtyping import Float
 
 
 class NumPyControlInputSequenceLike(ControlInputSequence, Protocol):
-    """Protocol for NumPy control input sequences exposing an array property."""
-
     @property
     def array(self) -> Float[Array, "T D_u"]:
-        """Returns the underlying NumPy array representing the control input sequence."""
+        """Array of the control input sequence."""
         ...
 
 
 @jaxtyped
 @dataclass(frozen=True)
 class NumPySimpleState(NumPyState):
-    """NumPy simple flat state vector."""
+    """State as a flat NumPy array."""
 
     _array: Float[Array, " D_x"]
 
@@ -68,7 +66,8 @@ class NumPySimpleStateSequence(NumPyStateSequence):
 
     @staticmethod
     def of_states(states: Sequence[NumPyState]) -> "NumPySimpleStateSequence":
-        """Creates a simple state sequence from a sequence of simple states."""
+        """Creates a state sequence from the state at each time step. `states` must not
+        be empty."""
         assert len(states) > 0, "States sequence must not be empty."
 
         array = np.stack([state.array for state in states], axis=0)
@@ -113,7 +112,8 @@ class NumPySimpleStateBatch(NumPyStateBatch):
 
     @staticmethod
     def of_states(states: Sequence[NumPySimpleState]) -> "NumPySimpleStateBatch":
-        """Creates a simple state batch from a sequence of simple states."""
+        """Creates a state batch with a single rollout from the state at each time step.
+        `states` must not be empty."""
         assert len(states) > 0, "States sequence must not be empty."
 
         array = np.stack([state.array for state in states], axis=0)[:, :, np.newaxis]
@@ -162,7 +162,8 @@ class NumPySimpleControlInputSequence(NumPyControlInputSequence):
     def constant(
         value: Float[Array, " D_u"], *, horizon: int
     ) -> "NumPySimpleControlInputSequence":
-        """Creates a constant control input sequence for the given horizon."""
+        """Creates a control input sequence that repeats `value` at each of `horizon`
+        time steps."""
         array = np.tile(value.reshape(1, -1), (horizon, 1))
 
         return NumPySimpleControlInputSequence(array)
@@ -216,7 +217,7 @@ class NumPySimpleControlInputBatch(NumPyControlInputBatch):
 
     @staticmethod
     def of(sequence: NumPyControlInputSequenceLike) -> "NumPySimpleControlInputBatch":
-        """Creates a simple control input batch from a single control input sequence."""
+        """Creates a control input batch with a single rollout from `sequence`."""
         return NumPySimpleControlInputBatch(sequence.array[..., np.newaxis])
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_u M"]:

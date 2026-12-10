@@ -33,8 +33,6 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyError(Error):
-    """Contouring or lag error between the state batch and reference path."""
-
     array: Float[Array, "T M"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:
@@ -183,7 +181,7 @@ class NumPyProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, NumPy
 
         Args:
             path_velocity_extractor: Extracts the path velocities from a control input batch.
-            time_step_size: The time step size between states.
+            time_step_size: The time between consecutive states.
             weight: The weight of the progress cost.
         """
         return NumPyProgressCost(
@@ -233,7 +231,7 @@ class NumPyControlSmoothingCost(
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class NumPyControlEffortCost(CostFunction[NumPyControlInputBatch, Any, NumPyCosts]):
-    """Penalizes large control input magnitudes."""
+    """Penalizes the weighted squares of the control inputs."""
 
     weights: Float[Array, " D_u"]
 
@@ -311,8 +309,7 @@ class NumPyPreferenceCost[StateBatchT: StateBatch](
         """Creates a preference cost implemented with NumPy.
 
         Args:
-            preference: Provides a preference score for each state sequence in the batch, where higher
-                scores indicate more preferred trajectories.
+            preference: Provides a preference score for each state sequence in the batch.
             weight: The weight of the preference cost.
         """
         return NumPyPreferenceCost(preference=preference, weight=weight)

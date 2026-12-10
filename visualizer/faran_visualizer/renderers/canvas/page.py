@@ -47,5 +47,5 @@ def resource(name: str) -> Traversable:
 
 
 def script_safe(text: str) -> str:
-    # NOTE: A "</" inside a script element would end it early.
+    # NOTE: A "</" inside a script element can end the script element early.
     return text.replace("</", r"<\/")

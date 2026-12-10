@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from tests.notebooks import NotebookParser, Notebook, CellType, generate
+from tests.notebooks import CodeCell, MarkdownCell, Notebook, NotebookParser, generate
 from pytest import mark
 
 
 def notebook_from_example() -> Notebook:
-    return NotebookParser(install_command="!pip install foo").parse(
+    return NotebookParser(install_command="!pip install foo", trailing_cells=()).parse(
         '''\
     """Title of the example.
 
@@ -25,21 +25,21 @@ def notebook_from_example() -> Notebook:
 
     # --8<-- [start:setup]
     def create():
-    return bar(X, Y)
+        return bar(X, Y)
     # --8<-- [end:setup]
 
     SEED = "test-seed"
     MAX_ERROR = 5.0
 
     if __name__ == "__main__":
-    result = create()
-    print(result)
+        result = create()
+        print(result)
     ''',
     )
 
 
 def notebook_from_async_example() -> Notebook:
-    return NotebookParser(install_command="!pip install foo").parse(
+    return NotebookParser(install_command="!pip install foo", trailing_cells=()).parse(
         """\
     \"\"\"Title.\"\"\"
 
@@ -60,19 +60,21 @@ def json_from_example() -> dict:
     return json.loads(notebook_from_example().json())
 
 
-def test_that_notebook_extracts_title_from_docstring() -> None:
+def test_that_title_is_read_from_the_docstring() -> None:
     assert notebook_from_example().title == "Title of the example."
 
 
-def test_that_notebook_extracts_description_from_docstring() -> None:
+def test_that_description_is_read_from_the_docstring() -> None:
     assert (
         notebook_from_example().description
         == "A longer description that spans\nmultiple lines."
     )
 
 
-def test_that_notebook_defaults_to_untitled_when_there_is_no_docstring() -> None:
-    notebook = NotebookParser(install_command="!pip install foo").parse("import foo\n")
+def test_that_notebook_is_untitled_when_the_example_has_no_docstring() -> None:
+    notebook = NotebookParser(
+        install_command="!pip install foo", trailing_cells=()
+    ).parse("import foo\n")
 
     assert notebook.title == "Untitled"
     assert notebook.description == ""
@@ -88,7 +90,7 @@ def test_that_notebook_includes_preamble_code() -> None:
     code_sources = [
         cell.content
         for cell in notebook_from_example().cells
-        if cell.type == CellType.CODE
+        if isinstance(cell, CodeCell)
     ]
 
     assert any("from foo import bar" in source for source in code_sources)
@@ -98,7 +100,7 @@ def test_that_notebook_includes_section_headers() -> None:
     headers = [
         cell.content
         for cell in notebook_from_example().cells
-        if cell.type == CellType.MARKDOWN
+        if isinstance(cell, MarkdownCell)
     ]
 
     assert "## Constants" in headers
@@ -113,7 +115,7 @@ def test_that_notebook_does_not_include_test_constants() -> None:
     code_sources = [
         cell.content
         for cell in notebook_from_example().cells
-        if cell.type == CellType.CODE
+        if isinstance(cell, CodeCell)
     ]
 
     assert not any("SEED =" in source for source in code_sources)
@@ -123,19 +125,17 @@ def test_that_notebook_does_not_include_test_constants() -> None:
 def test_that_notebook_includes_run_section_from_main_guard() -> None:
     cells = notebook_from_example().cells
     run_indices = [
-        i
-        for i, cell in enumerate(cells)
-        if cell.type == CellType.MARKDOWN and cell.content == "## Run"
+        index for index, cell in enumerate(cells) if cell == MarkdownCell("## Run")
     ]
 
     assert len(run_indices) == 1
     run_cell = cells[run_indices[0] + 1]
-    assert run_cell.type == CellType.CODE
+    assert isinstance(run_cell, CodeCell)
     assert "create()" in run_cell.content
     assert "print(" in run_cell.content
 
 
-def test_that_notebook_omits_main_guard_syntax() -> None:
+def test_that_notebook_does_not_include_the_main_guard() -> None:
     assert all("__name__" not in cell.content for cell in notebook_from_example().cells)
 
 
@@ -176,19 +176,19 @@ def test_that_notebook_json_code_cells_have_empty_outputs() -> None:
 async def test_that_generate_writes_notebooks_for_example_files(
     tmp_path: Path,
 ) -> None:
-    examples_dir = tmp_path / "examples"
-    examples_dir.mkdir()
+    examples_directory = tmp_path / "examples"
+    examples_directory.mkdir()
 
-    (examples_dir / "01_demo.py").write_text(
+    (examples_directory / "01_demo.py").write_text(
         '"""Demo.\n\nA demo example.\n"""\n\nimport math\n\nX = math.pi\n',
         encoding="utf-8",
     )
 
-    output_dir = tmp_path / "output"
+    output_directory = tmp_path / "output"
 
     generated = await generate(
-        examples_dir=examples_dir,
-        output_dir=output_dir,
+        examples_directory=examples_directory,
+        output_directory=output_directory,
         install_command="!pip install demo",
     )
 
@@ -199,19 +199,19 @@ async def test_that_generate_writes_notebooks_for_example_files(
 
 @mark.asyncio
 async def test_that_generate_produces_valid_notebook_json(tmp_path: Path) -> None:
-    examples_dir = tmp_path / "examples"
-    examples_dir.mkdir()
+    examples_directory = tmp_path / "examples"
+    examples_directory.mkdir()
 
-    (examples_dir / "01_demo.py").write_text(
+    (examples_directory / "01_demo.py").write_text(
         '"""Demo.\n\nA demo example.\n"""\n\nimport math\n\nX = math.pi\n',
         encoding="utf-8",
     )
 
-    output_dir = tmp_path / "output"
+    output_directory = tmp_path / "output"
 
     generated = await generate(
-        examples_dir=examples_dir,
-        output_dir=output_dir,
+        examples_directory=examples_directory,
+        output_directory=output_directory,
         install_command="!pip install demo",
     )
 
@@ -227,22 +227,22 @@ async def test_that_generate_produces_valid_notebook_json(tmp_path: Path) -> Non
 
 
 @mark.asyncio
-async def test_that_generate_processes_multiple_examples_concurrently(
+async def test_that_a_notebook_is_generated_for_each_example(
     tmp_path: Path,
 ) -> None:
-    examples_dir = tmp_path / "examples"
-    examples_dir.mkdir()
+    examples_directory = tmp_path / "examples"
+    examples_directory.mkdir()
 
-    for i in range(1, 4):
-        (examples_dir / f"0{i}_example.py").write_text(
-            f'"""Example {i}."""\n\nX = {i}\n', encoding="utf-8"
+    for number in range(1, 4):
+        (examples_directory / f"0{number}_example.py").write_text(
+            f'"""Example {number}."""\n\nX = {number}\n', encoding="utf-8"
         )
 
-    output_dir = tmp_path / "output"
+    output_directory = tmp_path / "output"
 
     generated = await generate(
-        examples_dir=examples_dir,
-        output_dir=output_dir,
+        examples_directory=examples_directory,
+        output_directory=output_directory,
         install_command="!pip install demo",
     )
 
@@ -250,24 +250,21 @@ async def test_that_generate_processes_multiple_examples_concurrently(
     assert all(path.exists() for path in generated)
 
 
-def test_that_notebook_replaces_asyncio_run_with_await_in_run_section() -> None:
+def test_that_asyncio_run_is_replaced_with_await_in_the_run_section() -> None:
     run_cell = notebook_from_async_example().cells[-1]
 
     assert "await visualize(result)" in run_cell.content
     assert "asyncio.run" not in run_cell.content
 
 
-def test_that_notebook_has_no_trailing_cells_by_default() -> None:
+def test_that_the_run_section_is_last_when_there_are_no_trailing_cells() -> None:
     last_cell = notebook_from_example().cells[-1]
 
-    assert last_cell.content != ""
-    assert "## Run" not in last_cell.content
+    assert last_cell == CodeCell("result = create()\nprint(result)")
 
 
-def test_that_notebook_appends_trailing_cells_after_all_sections() -> None:
-    from tests.notebooks.cells import cell as notebook_cell
-
-    trailer = notebook_cell.code("display(visualization)")
+def test_that_trailing_cells_are_appended_after_all_sections() -> None:
+    trailer = CodeCell("display(visualization)")
     notebook = NotebookParser(
         install_command="!pip install foo",
         trailing_cells=(trailer,),
@@ -282,5 +279,4 @@ def test_that_notebook_appends_trailing_cells_after_all_sections() -> None:
     ''',
     )
 
-    assert notebook.cells[-1].content == trailer.content
-    assert notebook.cells[-1].type == CellType.CODE
+    assert notebook.cells[-1] == trailer

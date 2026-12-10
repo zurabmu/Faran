@@ -90,8 +90,11 @@ class JaxSerialWrenchSequence(SerialWrenchSequence):
 
 @dataclass(frozen=True)
 class JaxSerialExternalTipWrench(SerialExternalTipWrench[JaxSerialWrenchSequence]):
-    """Provides the wrench sequence given last. Inside compiled planner steps, it
-    provides the sequence given before the step."""
+    """Provides the wrench sequence that was set last, by `create` or `replace`.
+
+    Inside a compiled planner step, the provider returns the sequence that was set
+    before the step.
+    """
 
     sequence: pytree.Variable[JaxSerialWrenchSequence]
 
@@ -107,8 +110,7 @@ class JaxSerialExternalTipWrench(SerialExternalTipWrench[JaxSerialWrenchSequence
 
 
 class JaxSerialTipWrench(Protocol):
-    """A wrench on the last link, acting at a point given relative to the frame of the
-    last link."""
+    """A wrench on the last link that acts at a point in the frame of the last link."""
 
     point: PlanarPoint
 
@@ -119,7 +121,7 @@ class JaxSerialTipWrench(Protocol):
 
 
 class JaxSerialNoTipWrench(JaxSerialTipWrench):
-    """No wrench on the last link."""
+    """Applies no wrench to the last link."""
 
     point = PlanarPoint.origin()
 
@@ -131,7 +133,7 @@ class JaxSerialNoTipWrench(JaxSerialTipWrench):
 
 @dataclass(frozen=True)
 class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
-    """A wrench on the last link, as a wrench provider gives it."""
+    """A wrench on the last link, given by a wrench provider."""
 
     provider: SerialTipWrenchProvider[JaxSerialWrenchSequence]
     point: PlanarPoint
@@ -147,7 +149,7 @@ class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
         Args:
             provider: Provides the wrench over at least the simulated horizon, with the
                 moment about the point.
-            point: Where the wrench acts, relative to the last link's frame.
+            point: The point where the wrench acts, in the frame of the last link.
         """
         return JaxSerialProvidedTipWrench(provider, point)
 

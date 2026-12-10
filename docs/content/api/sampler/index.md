@@ -4,12 +4,12 @@ status: draft
 
 # Samplers
 
-Samplers generate the control perturbation batches $\{\boldsymbol{\epsilon}^{(m)}\}_{m=1}^{M}$ evaluated by the [MPPI planner](../mppi/index.md) at each iteration.
+A sampler draws the batch of perturbations $\{\boldsymbol{\epsilon}^{(m)}\}_{m=1}^{M}$ of the control inputs that the [MPPI planner](../mppi/index.md) evaluates at each iteration.
 
 | Sampler | Temporal Structure | Sequence Type |
 |---------|-------------------|---------------|
-| [Gaussian](gaussian.md) | i.i.d. per timestep | Pseudo-random |
-| [Halton Spline](halton.md) | Correlated via cubic splines | Quasi-random (low discrepancy)[@Halton1960] |
+| [Gaussian](gaussian.md) | Independent at each time step | Pseudo-random |
+| [Halton Spline](halton.md) | Correlated through cubic splines | Quasi-random (low discrepancy)[@Halton1960] |
 
 A [clipped sampler](clipped.md) keeps the samples of another sampler within the limits of each input.
 

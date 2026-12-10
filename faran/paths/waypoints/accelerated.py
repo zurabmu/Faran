@@ -33,8 +33,6 @@ type PointsDescription = PointArray | JaxPointArray | Sequence[tuple[float, floa
 
 
 class GuessSamples(NamedTuple):
-    """Precomputed spline samples used for fast nearest-point lookup."""
-
     x: Float[JaxArray, " K"]
     y: Float[JaxArray, " K"]
     arc_lengths: Float[JaxArray, " K"]
@@ -50,7 +48,7 @@ class JaxWaypointsPath(
         JaxLongitudinalPositions,
     ]
 ):
-    """JAX cubic spline path through a set of waypoints."""
+    """A reference path that interpolates waypoints with cubic splines."""
 
     reference_points: Float[JaxArray, " N"]
     coefficients_x: Float[JaxArray, "N-1 4"]
@@ -70,22 +68,17 @@ class JaxWaypointsPath(
         coarse_search_samples: int = 200,
         refining_iterations: int = 3,
     ) -> "JaxWaypointsPath":
-        """Creates a waypoints path from a set of 2D points.
+        """Creates a cubic spline path through the waypoints `points`.
 
         Args:
-            points: Array of shape (N, 2) containing N waypoints with (x, y) coordinates.
-            path_length: Total length of the path. If omitted, it will be set to the natural length
-                of the path defined by the waypoints.
-            coarse_search_samples: Number of samples to use for the initial coarse nearest-point search.
-            refining_iterations: Number of iterations for local refinement of closest points.
-
-        Note:
-            Since a KD-tree is not JAX-compatible, this implementation precomputes
-            `coarse_search_samples` evenly-spaced points along the spline and finds the
-            nearest one via brute-force distance computation. This is less efficient than
-            a KD-tree for scalar queries, but GPU-friendly since it vectorizes across all
-            query points. The `refining_iterations` parameter controls how many Newton
-            steps are used to refine each initial guess.
+            points: The x and y coordinates of each waypoint, in the order in which the path
+                passes through the waypoints.
+            path_length: The length of the path. When omitted, the length of the path is the
+                sum of the distances between consecutive waypoints.
+            coarse_search_samples: The number of points sampled along the path, among which
+                the point closest to a position is found first.
+            refining_iterations: The number of iterations of Newton's method that refine the
+                closest point after the first search.
         """
         path = NumPyWaypointsPath.create(
             points=np.asarray(points), path_length=path_length
@@ -196,15 +189,8 @@ def report_invalid_parameters(valid: bool, parameters: Float[JaxArray, "T M"]) -
 
 
 def coefficients_from(spline: CubicSpline) -> Float[JaxArray, "S 4"]:
-    # Extracts cubic spline coefficients from scipy CubicSpline.
-    #
-    # Returns coefficients [a, b, c, d] for each segment where:
-    # p(t) = a + b*t + c*t^2 + d*t^3
-    # with t being the local parameter within each segment.
-
-    # SciPy stores coefficients in shape (n_segments, 4) with columns [d, c, b, a]
-    # We need to reorder to [a, b, c, d]
-    # Transpose to get (n_segments, 4), Reverse to get [a, b, c, d]
+    # NOTE: SciPy stores the coefficients of each segment in descending powers, and
+    # `evaluate` takes the coefficients in ascending powers.
     return jnp.asarray(spline.c.T[:, ::-1])
 
 
@@ -356,7 +342,6 @@ def nearest_sample(
     y: Float[JaxArray, "T M"],
     guess: GuessSamples,
 ) -> Float[JaxArray, "T M"]:
-    # Find nearest pre-computed sample for each position (coarse search).
     diff_x = guess.x[:, None, None] - x[None, :, :]
     diff_y = guess.y[:, None, None] - y[None, :, :]
     distances_sq = diff_x**2 + diff_y**2
@@ -378,8 +363,6 @@ def refine_newton(
     path_length: Scalar,
     iterations: int,
 ) -> Float[JaxArray, "T M"]:
-    # Refine arc length estimates using Newton's method.
-
     def newton_step(
         s: Float[JaxArray, "T M"], _: None
     ) -> tuple[Float[JaxArray, "T M"], None]:
@@ -398,7 +381,6 @@ def refine_newton(
         # f'(s) = -|c'(s)|² + (p - c(s)) · c''(s)
         f_prime = -(dx**2 + dy**2) + (x - cx) * ddx + (y - cy) * ddy
 
-        # Newton step
         s_new = s - f / f_prime
         s_new = jnp.clip(s_new, 0.0, path_length)
 
@@ -419,7 +401,6 @@ def compute_lateral(
     coefficients_x: Float[JaxArray, "S 4"],
     coefficients_y: Float[JaxArray, "S 4"],
 ) -> Float[JaxArray, "T M"]:
-    # Compute signed lateral deviation from the path.
     closest_x = evaluate(arc_lengths, reference_points, coefficients_x)
     closest_y = evaluate(arc_lengths, reference_points, coefficients_y)
 
@@ -430,7 +411,8 @@ def compute_lateral(
     diff_x = x - closest_x
     diff_y = y - closest_y
 
-    # NOTE: Cross product for signed lateral (right = positive, left = negative)
+    # NOTE: The cross product with the tangent is positive for positions to the right of
+    # the path and negative for positions to the left.
     lateral = (diff_x * dy_ds - diff_y * dx_ds) / tangent_norm
 
     return lateral

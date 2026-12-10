@@ -34,7 +34,7 @@ class JaxLinePath(
         JaxLongitudinalPositions,
     ]
 ):
-    """JAX straight-line reference path from start to end."""
+    """A straight reference path from a start point to an end point."""
 
     start: Vector
     direction: Vector
@@ -51,13 +51,13 @@ class JaxLinePath(
         end: tuple[float, float],
         path_length: float | None = None,
     ) -> "JaxLinePath":
-        """Generates a straight line path from start to end.
+        """Creates a straight path from `start` to `end`.
 
         Args:
-            start: The starting point of the path.
-            end: The ending point of the path.
-            path_length: Total length of the path. If omitted, it will be set to the natural length
-                of the line segment between start and end.
+            start: The start point of the path.
+            end: The end point of the path.
+            path_length: The length of the path. When omitted, the length of the path is the
+                distance between `start` and `end`.
         """
         return JaxLinePath(
             start=(start_array := jnp.array(start)),

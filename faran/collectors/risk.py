@@ -23,7 +23,8 @@ class RiskCollector[
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting computed risk values at each evaluation."""
+    """The risk collector decorates a risk metric and collects the risk of each
+    evaluation of the metric."""
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]

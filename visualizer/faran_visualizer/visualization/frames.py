@@ -23,8 +23,8 @@ class IterableFrames[F]:
 
 @dataclass(frozen=True)
 class FrameStream[F]:
-    """Frames that are visualized as they are written. Leaving a `with` block closes
-    the stream."""
+    """A stream of frames. Each frame is visualized as soon as the frame is written to
+    the stream. Leaving a `with` block closes the stream."""
 
     sender: MemoryObjectSendStream[F]
     receiver: MemoryObjectReceiveStream[F]
@@ -45,7 +45,8 @@ class FrameStream[F]:
         self.sender.send_nowait(frame)
 
     def close(self) -> None:
-        """Closes the stream. The visualizer finishes after the frames written before."""
+        """Closes the stream. The visualizer finishes after the frames written before
+        `close` are visualized."""
         self.sender.close()
 
     async def __call__(self) -> AsyncIterator[F]:
@@ -60,7 +61,6 @@ class NumberedFrame[F](NamedTuple):
 
 
 async def numbered[F](frames: AsyncIterator[F]) -> AsyncIterator[NumberedFrame[F]]:
-    """Returns each frame with its step."""
     step = 0
     async for frame in frames:
         yield NumberedFrame(step=step, frame=frame)
@@ -75,7 +75,7 @@ class frames:
 
     @staticmethod
     def empty(count: int = 1) -> "FrameProvider[VisualizationDescription.Frame]":
-        """Provides frames that show only the background."""
+        """Provides `count` frames that show only the background."""
         return IterableFrames([VisualizationDescription.Frame()] * count)
 
     @staticmethod

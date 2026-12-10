@@ -4,7 +4,7 @@ status: draft
 
 # Clipped Sampler
 
-Clips the samples of another sampler to a lower and an upper limit for each input, such as the effort limits of the joints of a serial chain.
+The limits of a clipped sampler can be, for example, the effort limits of the joints of a serial chain.
 
 /// backends
 

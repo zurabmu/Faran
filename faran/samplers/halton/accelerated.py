@@ -55,7 +55,9 @@ MAX_RADICAL_INVERSE_ITERATIONS: Final = 32
 class JaxHaltonSplineSampler[
     BatchT: JaxControlInputBatch,
 ](JaxSampler[JaxControlInputSequence, BatchT]):
-    """Perturbs a nominal control sequence using Halton sequences interpolated through cubic splines."""
+    """Perturbs a nominal control sequence with noise that is drawn from a Halton sequence
+    at the knots of a cubic spline and interpolated between the knots.
+    """
 
     standard_deviation: Float[JaxArray, " D_u"]
     to_batch: JaxControlInputBatchCreator[BatchT]
@@ -73,18 +75,19 @@ class JaxHaltonSplineSampler[
         to_batch: JaxControlInputBatchCreator[B],
         seed: int,
     ) -> "JaxHaltonSplineSampler[B]":
-        """Creates a sampler generating temporally smooth perturbations using Halton
-        sequences and cubic splines around the specified control input sequence.
+        """Creates a sampler that adds noise to a nominal control input sequence, where the
+        noise changes smoothly over time.
 
         Args:
-            standard_deviation: Standard deviation of the perturbations, as one
-                value for all control dimensions or one value per dimension.
-            rollout_count: Number of rollouts M.
+            standard_deviation: The standard deviation of the noise in each dimension of
+                the control inputs.
+            rollout_count: The number of rollouts M.
             to_batch: Wraps the sampled array in a control input batch.
-            knot_count: Number of spline knots over the horizon. Must be at least 2
-                and at most the horizon length. The product of `knot_count` and the
-                control dimension can be at most 180.
-            seed: Index of the first point of the Halton sequence.
+            knot_count: The number of knots of the spline over the horizon. The number
+                must be at least 2 and at most the length of the horizon. The product of
+                `knot_count` and the control dimension is limited, and the sampler fails
+                to be created when the product is too large.
+            seed: The index of the first point of the Halton sequence.
         """
         return JaxHaltonSplineSampler(
             standard_deviation=standardize.std(standard_deviation),
@@ -234,7 +237,8 @@ def solve_tridiagonal(
     upper: Float[JaxArray, " N"],
     rhs: Float[JaxArray, " N"],
 ) -> Float[JaxArray, " N"]:
-    # NOTE: Thomas algorithm can be used, but the knot counts are small anyways.
+    # NOTE: The knot counts are small, so a dense solve is used instead of the Thomas
+    # algorithm.
     matrix = jnp.diag(diag) + jnp.diag(upper[:-1], k=1) + jnp.diag(lower[1:], k=-1)
     return jnp.linalg.solve(matrix, rhs)
 

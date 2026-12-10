@@ -36,12 +36,12 @@ class JaxObstacleStatesForTimeStep[ObstacleStatesT, NumPyT = Any](
     ObstacleStatesForTimeStep[ObstacleStatesT], Protocol
 ):
     def numpy(self) -> NumPyT:
-        """Returns the states of obstacles at a specific time step wrapped for the NumPy backend."""
+        """Returns the states of obstacles at the time step as states for the NumPy backend."""
         ...
 
     @property
     def array(self) -> Float[JaxArray, "D_o K"]:
-        """Returns the states of obstacles at a specific time step as a JAX array."""
+        """Returns the states of obstacles at the time step as a JAX array."""
         ...
 
 
@@ -59,7 +59,8 @@ class JaxObstacleStates[SingleSampleT, ObstacleStatesForTimeStepT = Any](
 
     @property
     def covariance_array(self) -> Float[JaxArray, "T D_o D_o K"] | None:
-        """Returns the covariances of obstacles as a JAX array, or None if not available."""
+        """Returns the covariances of obstacles as a JAX array, or `None` when the obstacle
+        states have no covariance."""
         ...
 
 
@@ -217,5 +218,6 @@ class JaxRiskMetric[StateBatchT, ObstacleStatesT, SampledObstacleStatesT](
         obstacle_states: ObstacleStatesT,
         sampler: JaxObstacleStateSampler[ObstacleStatesT, SampledObstacleStatesT],
     ) -> JaxRisk:
-        """Computes the risk metric based on the provided cost function and returns it as a JAX array."""
+        """Computes the risk of `cost_function` for `states`, with samples of the obstacle
+        states that `sampler` draws."""
         ...

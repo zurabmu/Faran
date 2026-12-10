@@ -4,24 +4,7 @@ status: draft
 
 # visualizer
 
-Interactive visualization of simulation results. Distributed as a separate package. For setup and usage, see the [Visualizer guide](../../guide/visualizer.md).
-
-## Installation
-
-```bash
-pip install faran-visualizer
-```
-
-## Usage
-
-```python
-from faran_visualizer import visualizer
-
-mpcc_viz = visualizer.mpcc(
-    output="simulation",
-    output_directory="./output",
-)
-```
+Simulation results can be shown as interactive visualizations with the separate `faran-visualizer` package. The [Visualizer guide](../../guide/visualizer.md) explains how to install and use the package.
 
 ## VisualizationDescription
 
@@ -73,6 +56,16 @@ mpcc_viz = visualizer.mpcc(
       show_root_heading: true
       heading_level: 3
 
+## region
+
+::: faran_visualizer.region
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - fitted
+        - fixed
+
 ## SimulationVisualizer
 
 ::: faran_visualizer.SimulationVisualizer
@@ -91,6 +84,7 @@ mpcc_viz = visualizer.mpcc(
       heading_level: 3
       members:
         - page
+        - live
         - save_engine
 
 ## engine
@@ -102,6 +96,16 @@ mpcc_viz = visualizer.mpcc(
       members:
         - inline
         - linked
+
+## connection
+
+::: faran_visualizer.connection
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - served
+        - forwarding
 
 ## MpccVisualizationDescription
 

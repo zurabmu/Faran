@@ -4,20 +4,22 @@ status: draft
 
 # metrics
 
-Post-simulation evaluation metrics operating on data recorded by [collectors](../collectors/index.md). Metrics are registered in a `MetricRegistry` and computed lazily on first access.
+A metric evaluates a simulation from the data that [collectors](../collectors/index.md) record. Metrics are registered in a `MetricRegistry`, which computes each metric only when the result is requested.
 
 ## Available Metrics
 
-| Metric | Factory | Result Type | Description |
-|--------|---------|-------------|-------------|
-| [Collision](#collision) | `metrics.collision(...)` | `CollisionMetricResult` | Minimum distances and collision flags |
-| [Task Completion](#task-completion) | `metrics.task_completion(...)` | `TaskCompletionMetricResult` | Goal arrival, stretch ratio, progress |
-| [MPCC Error](#mpcc-error) | `metrics.mpcc_error(...)` | `MpccErrorMetricResult` | Contouring and lag tracking errors |
-| [Planar Pose Tracking Error](#planar-pose-tracking-error) | `metrics.planar_pose_tracking_error(...)` | `PlanarPoseTrackingErrorMetricResult` | Distance of a frame to a pose trajectory |
-| [Constraint Violation](#constraint-violation) | `metrics.constraint_violation(...)` | `ConstraintViolationMetricResult` | Boundary distance and violations |
-| [Comfort](#comfort) | `metrics.comfort(...)` | `ComfortMetricResult` | Lateral acceleration and jerk |
-| [Energy](#energy) | `metrics.energy(...)` | `EnergyMetricResult` | Kinetic, potential and total energy |
-| [Momentum](#momentum) | `metrics.momentum(...)` | `MomentumMetricResult` | Linear momentum |
+The [Metric & Result Classes](available.md) page describes the parameters of each metric and the fields of each result.
+
+| Metric | Factory | Result | Description |
+|--------|---------|--------|-------------|
+| [`CollisionMetric`](available.md#faran.metrics.collision.CollisionMetric) | `metrics.collision(...)` | [`CollisionMetricResult`](available.md#faran.metrics.collision.CollisionMetricResult) | Minimum distances and collision flags |
+| [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric) | `metrics.task_completion(...)` | [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult) | Arrival at the end of the reference path, stretch ratio and progress |
+| [`MpccErrorMetric`](available.md#faran.metrics.error.MpccErrorMetric) | `metrics.mpcc_error(...)` | [`MpccErrorMetricResult`](available.md#faran.metrics.error.MpccErrorMetricResult) | Contouring and lag errors of an [MPCC](../../guide/concepts/mpcc.md) planner, from the costs that `mppi.mpcc(...)` returns |
+| [`PlanarPoseTrackingErrorMetric`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetric) | `metrics.planar_pose_tracking_error(...)` | [`PlanarPoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetricResult) | Distance of a planar frame, such as the tip of a serial chain, to a pose trajectory |
+| [`ConstraintViolationMetric`](available.md#faran.metrics.constraint.ConstraintViolationMetric) | `metrics.constraint_violation(...)` | [`ConstraintViolationMetricResult`](available.md#faran.metrics.constraint.ConstraintViolationMetricResult) | Distance to the corridor boundary, and the time steps outside the corridor |
+| [`ComfortMetric`](available.md#faran.metrics.comfort.ComfortMetric) | `metrics.comfort(...)` | [`ComfortMetricResult`](available.md#faran.metrics.comfort.ComfortMetricResult) | Lateral acceleration and jerk, from finite differences of the lateral deviation |
+| [`EnergyMetric`](available.md#faran.metrics.energy.EnergyMetric) | `metrics.energy(...)` | [`EnergyMetricResult`](available.md#faran.metrics.energy.EnergyMetricResult) | Kinetic, potential and total energy, as measured by a model such as the [serial chain model](../model/serial.md#quantities) |
+| [`MomentumMetric`](available.md#faran.metrics.momentum.MomentumMetric) | `metrics.momentum(...)` | [`MomentumMetricResult`](available.md#faran.metrics.momentum.MomentumMetricResult) | Linear momentum, as measured by a model such as the [serial chain model](../model/serial.md#quantities) |
 
 ## Setup
 
@@ -40,41 +42,9 @@ registry = metrics.registry(
 )
 ```
 
-## Collision
-
-Evaluates minimum ego–obstacle distances and detects collisions. [`CollisionMetric`](available.md#faran.metrics.collision.CollisionMetric) documents the parameters, and [`CollisionMetricResult`](available.md#faran.metrics.collision.CollisionMetricResult) the result fields.
-
-## Task Completion
-
-Tracks progress along the reference path and goal arrival. [`TaskCompletionMetric`](available.md#faran.metrics.task.TaskCompletionMetric) documents the parameters, and [`TaskCompletionMetricResult`](available.md#faran.metrics.task.TaskCompletionMetricResult) the result fields.
-
-## MPCC Error
-
-Reports contouring and lag errors for [MPCC](../../guide/concepts/mpcc.md) controllers. Requires the cost objects returned by `mppi.mpcc(...)`. [`MpccErrorMetric`](available.md#faran.metrics.error.MpccErrorMetric) documents the parameters, and [`MpccErrorMetricResult`](available.md#faran.metrics.error.MpccErrorMetricResult) the result fields.
-
-## Planar Pose Tracking Error
-
-Reports the distance between a tracked frame, such as the tip of a serial chain, and the pose trajectory that the frame tracks. [`PlanarPoseTrackingErrorMetric`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetric) documents the parameters, and [`PlanarPoseTrackingErrorMetricResult`](available.md#faran.metrics.error.PlanarPoseTrackingErrorMetricResult) the result fields.
-
-## Constraint Violation
-
-Reports boundary distances and flags violations where the vehicle leaves the corridor. [`ConstraintViolationMetric`](available.md#faran.metrics.constraint.ConstraintViolationMetric) documents the parameters, and [`ConstraintViolationMetricResult`](available.md#faran.metrics.constraint.ConstraintViolationMetricResult) the result fields.
-
-## Comfort
-
-Reports lateral acceleration and jerk derived from lateral deviations via finite differences. [`ComfortMetric`](available.md#faran.metrics.comfort.ComfortMetric) documents the parameters, and [`ComfortMetricResult`](available.md#faran.metrics.comfort.ComfortMetricResult) the result fields.
-
-## Energy
-
-Reports the kinetic, potential and total energy of each collected state, as measured by a model such as the [serial chain model](../model/serial.md#quantities). The parameters are described at [`EnergyMetric`](available.md#faran.metrics.energy.EnergyMetric), and the result fields at [`EnergyMetricResult`](available.md#faran.metrics.energy.EnergyMetricResult).
-
-## Momentum
-
-Reports the linear momentum of each collected state, as measured by a model such as the [serial chain model](../model/serial.md#quantities). The parameters are described at [`MomentumMetric`](available.md#faran.metrics.momentum.MomentumMetric), and the result fields at [`MomentumMetricResult`](available.md#faran.metrics.momentum.MomentumMetricResult).
-
 ## Live Evaluation
 
-Metrics recompute automatically when new data arrives via collectors:
+When a collector records new data, the registry discards the computed results. The next call to `registry.get` then computes the metric again from all collected data.
 
 ```python
 for step in range(horizon):

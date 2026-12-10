@@ -31,9 +31,10 @@ class JaxSerialAccelerations[StepT, EvaluationT](Protocol):
 class JaxSerialIntegrationScheme(Protocol):
     """Integrates positions and velocities over the time steps of the horizon.
 
-    Within each time step, the scheme computes the accelerations one or more times, and
-    each of these computations is an evaluation of the time step. The scheme decides how
-    many evaluations a time step has and at which positions and velocities they happen.
+    Within each time step, the scheme calls the acceleration function one or more times,
+    and each call is an evaluation of the time step. The scheme determines how many
+    evaluations a time step has, and at which positions and velocities the acceleration
+    function is called.
     """
 
     @property
@@ -66,8 +67,11 @@ class JaxSerialIntegrationScheme(Protocol):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
-    """Semi-implicit Euler with equal substeps. Each substep updates the velocities
-    first, and then the positions with the updated velocities."""
+    """Integrates with the semi-implicit Euler method in substeps of equal duration.
+
+    Each substep updates the velocities first, and then the positions with the updated
+    velocities.
+    """
 
     _time_step_size: float
     substep_count: int

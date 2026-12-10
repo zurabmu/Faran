@@ -14,7 +14,8 @@ import jax.numpy as jnp
 class JaxDynamicObstacleSimulator(
     JaxObstacleSimulator[JaxPlanarObstaclePosesForTimeStep]
 ):
-    """Simulates obstacles moving with constant velocity over the prediction horizon."""
+    """The dynamic obstacle simulator moves each obstacle with a constant velocity at
+    every step."""
 
     last: JaxPlanarObstaclePosesForTimeStep
     velocities: Float[JaxArray, "K 2"]
@@ -25,8 +26,8 @@ class JaxDynamicObstacleSimulator(
     def create(
         *, positions: Float[JaxArray, "K 2"], velocities: Float[JaxArray, "K 2"]
     ) -> "JaxDynamicObstacleSimulator":
-        """Creates a simulator of obstacles that move with constant velocity. Each heading
-        follows the direction of the obstacle's velocity.
+        """Creates a simulator of obstacles that move with constant velocity. The heading
+        of each obstacle points in the direction of the velocity of the obstacle.
 
         Args:
             positions: Initial position of each obstacle, in meters.

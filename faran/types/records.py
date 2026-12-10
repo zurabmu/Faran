@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 
 class Receiver[T](Protocol):
-    """Receives values recorded for it."""
+    """Receives the values that are recorded for the receiver."""
 
     def receive(self, value: T, /) -> None:
         """Takes one recorded value."""
@@ -19,16 +19,12 @@ class Recorder(Protocol):
 
 
 class DirectDelivery:
-    """A simple recorder that delivers values directly to receivers."""
-
     def record[T](self, receiver: Receiver[T], value: T) -> None:
         receiver.receive(value)
 
 
 @dataclass
 class Records:
-    """Values recorded while a `recording` block runs, in the order they were recorded."""
-
     receivers: list[Receiver[Any]] = field(default_factory=list)
     values: list[Any] = field(default_factory=list)
 
@@ -42,7 +38,7 @@ _recorder: ContextVar[Recorder] = ContextVar("recorder", default=DirectDelivery(
 
 def record[T](receiver: Receiver[T], value: T) -> None:
     """Delivers `value` to `receiver`. Inside a `recording` block, the value is stored in the
-    block's records instead, and the code that runs the block delivers it.
+    records of the block instead, and the code that runs the block delivers the value.
     """
     _recorder.get().record(receiver, value)
 

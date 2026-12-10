@@ -1,7 +1,7 @@
 import lazy_loader as lazy
 
-# NOTE: These names are also subpackages. Importing a subpackage for the first time replaces the
-# package attribute of the same name, so the subpackages are imported before the names are bound.
+# NOTE: `access` is also the name of a submodule. Importing a submodule for the first time replaces
+# the package attribute of the same name, so the submodule is imported before the name is bound.
 from . import access as _access  # noqa: F401
 from .access import access as access
 

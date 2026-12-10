@@ -16,10 +16,6 @@ class ChartEntry(NamedTuple):
 
 
 def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
-    """Returns the charts of the plots: a plot gets a chart of its own, and a
-    `Plot.Chart` renders all of its plots in one chart. When a plot is in a
-    `Plot.Group`, the `group` of the chart of the plot is the name of the group. Lines
-    and bands that have no color are drawn in the colors of the theme."""
     return [
         chart_of(entry, chart_id=str(index), group=group, theme=theme)
         for index, (entry, group) in enumerate(chart_entries(plots))
@@ -29,8 +25,6 @@ def charts_from(plots: Plots, *, theme: Theme) -> list[VisualizationData.Chart]:
 def samples_of(
     plots: Plots, *, frame: VisualizationDescription.Frame, step: int
 ) -> list[list[float]]:
-    """Returns the samples of the frame for each chart, in the order of each chart's lines
-    in `charts_from`."""
     return [
         [
             sample
@@ -116,8 +110,8 @@ def sample_of[P: Plot.Line | Plot.Bound | Plot.Band, S](
     part: P, *, samples: Mapping[P, S], step: int
 ) -> S:
     assert part in samples, (
-        f"Expected the frame of step {step} to hold a sample for '{part.label}', "
-        f"but it holds samples only for {[it.label for it in samples]}."
+        f"Expected the frame of step {step} to contain a sample for '{part.label}', "
+        f"but the frame contains samples only for {[it.label for it in samples]}."
     )
     return samples[part]
 

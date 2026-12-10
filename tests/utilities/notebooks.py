@@ -28,7 +28,10 @@ def generate_notebooks() -> str:
 
     root = project_root()
     generated = asyncio.run(
-        generate(examples_dir=root / "docs" / "examples", output_dir=root / "notebooks")
+        generate(
+            examples_directory=root / "docs" / "examples",
+            output_directory=root / "notebooks",
+        )
     )
 
     if not generated:

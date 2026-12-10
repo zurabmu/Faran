@@ -27,7 +27,8 @@ import numpy as np
 
 @dataclass(frozen=True)
 class JaxBoundaryCost[StateT](CostFunction[ControlInputBatch, StateT, JaxCosts]):
-    """Penalizes states that approach within a threshold distance of the corridor edges."""
+    """Penalizes states whose distance to the boundary of the corridor is below a
+    threshold."""
 
     distance: JaxBoundaryDistanceExtractor[StateT, JaxBoundaryDistance]
     distance_threshold: Scalar
@@ -40,15 +41,16 @@ class JaxBoundaryCost[StateT](CostFunction[ControlInputBatch, StateT, JaxCosts])
         distance_threshold: float,
         weight: float,
     ) -> "JaxBoundaryCost[S]":
-        """Creates a hinge-loss cost that penalizes rollouts that come close to the
-        corridor boundary.
+        """Creates a boundary cost implemented with JAX. The cost of a state is the
+        amount by which the distance of the state to the boundary falls below the
+        threshold.
 
         Args:
-            distance: Computes the signed distance to the corridor boundary, which
-                is positive inside the corridor.
-            distance_threshold: Distance to the boundary below which the cost
-                activates, in meters.
-            weight: Scales the hinge loss.
+            distance: Computes the signed distance of each state to the boundary of
+                the corridor. The distance is positive inside the corridor.
+            distance_threshold: The distance to the boundary, in meters, below which
+                a state has a cost.
+            weight: The weight of the boundary cost.
         """
         return JaxBoundaryCost(
             distance=distance,
@@ -70,7 +72,7 @@ class JaxBoundaryCost[StateT](CostFunction[ControlInputBatch, StateT, JaxCosts])
 class JaxFixedWidthBoundary[StateT](
     JaxBoundaryDistanceExtractor[StateT, JaxBoundaryDistance]
 ):
-    """Fixed-width corridor boundary around a reference path."""
+    """The boundary of a corridor with a fixed width around a reference path."""
 
     reference: Path[
         JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
@@ -89,14 +91,13 @@ class JaxFixedWidthBoundary[StateT](
         left: float,
         right: float,
     ) -> "JaxFixedWidthBoundary[S]":
-        """Creates a fixed-width boundary distance extractor.
-
-        This component assumes a fixed-width corridor around a reference path. The left and
-        right widths can be different (asymmetric corridor).
+        """Creates a boundary distance extractor implemented with JAX, for a corridor
+        with a fixed width. The left and right sides of the corridor can have different
+        widths, and the sum of the two widths must not be negative.
 
         Args:
-            reference: The reference path defining the center of the corridor.
-            position_extractor: Function to extract positions from states.
+            reference: The reference path at the center of the corridor.
+            position_extractor: Extracts the positions from a state batch.
             left: The width of the left side of the corridor.
             right: The width of the right side of the corridor.
         """
@@ -149,7 +150,8 @@ class JaxFixedWidthBoundary[StateT](
 class JaxPiecewiseFixedWidthBoundary[StateT](
     JaxBoundaryDistanceExtractor[StateT, JaxBoundaryDistance]
 ):
-    """Piecewise fixed-width corridor boundary with segment-varying widths."""
+    """The boundary of a corridor around a reference path, with a fixed width on each
+    segment of the path."""
 
     reference: Path[
         JaxPathParameters, JaxReferencePoints, JaxPositions, JaxLateralPositions
@@ -168,16 +170,15 @@ class JaxPiecewiseFixedWidthBoundary[StateT](
         position_extractor: JaxPositionExtractor[S],
         widths: BoundaryWidthsDescription,
     ) -> "JaxPiecewiseFixedWidthBoundary[S]":
-        """Creates a piecewise fixed-width boundary distance extractor.
-
-        This component assumes a piecewise constant corridor width around a reference path.
-        Different segments of the path can have different left and right widths.
+        """Creates a boundary distance extractor implemented with JAX, for a corridor
+        whose width is constant on each segment of the path. The segments can have
+        different left and right widths.
 
         Args:
-            reference: The reference path defining the center of the corridor.
-            position_extractor: Function to extract positions from states.
-            widths: A mapping from longitudinal breakpoints to {"left": float, "right": float}
-                   dictionaries defining the corridor widths for each segment.
+            reference: The reference path at the center of the corridor.
+            position_extractor: Extracts the positions from a state batch.
+            widths: Maps the longitudinal position at which each segment starts to the
+                left and right widths of the corridor on the segment.
         """
         sorted_breakpoints = sorted(widths.keys())
 

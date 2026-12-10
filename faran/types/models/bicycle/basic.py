@@ -21,5 +21,5 @@ class NumPyBicycleObstacleStatesHistory(ObstacleStatesHistory, Protocol):
 
     @property
     def array(self) -> Float[Array, "T _ K"]:
-        """Returns the obstacle history as a NumPy array."""
+        """Returns the history of obstacle states as a NumPy array."""
         ...

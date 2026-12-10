@@ -294,7 +294,8 @@ class JaxPlanarObstaclePoses(
 
     @staticmethod
     def empty(*, horizon: int, obstacle_count: int = 0) -> "JaxPlanarObstaclePoses":
-        """Creates obstacle states for zero obstacles over the given time horizon."""
+        """Creates obstacle states for `obstacle_count` obstacles over `horizon` time
+        steps, in which every pose is missing (NaN)."""
         empty = jnp.full((horizon, obstacle_count), fill_value=jnp.nan)
 
         return JaxPlanarObstaclePoses.create(x=empty, y=empty, heading=empty)
@@ -356,12 +357,8 @@ class JaxPlanarObstaclePoses(
         heading: Float[Array, " K"] | Float[JaxArray, " K"],
         device: Device = "cpu",
     ) -> "JaxPlanarObstaclePosesForTimeStep":
-        """Creates obstacle states for a single time step.
-
-        Note:
-            Since the common case is to further process this data on the CPU first,
-            the default device is set to "cpu".
-        """
+        """Creates obstacle states for a single time step, with the arrays placed on
+        `device`."""
         return JaxPlanarObstaclePosesForTimeStep.create(
             x=place(x, device=device),
             y=place(y, device=device),

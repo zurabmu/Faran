@@ -25,13 +25,13 @@ import numpy as np
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class ConstraintViolationMetricResult:
-    """Results of the constraint violation metric, including boundary distances.
+    """Results of the constraint violation metric.
 
     Attributes:
         lateral_deviations: Lateral deviation from the reference path at each time step.
-        boundary_distances: Signed distance to the nearest boundary at each time step.
-            Positive values indicate the vehicle is within bounds; zero or negative
-            values indicate a violation.
+        boundary_distances: Signed distance to the nearest boundary of the corridor at
+            each time step. The distance is positive while the vehicle is inside the
+            corridor, and zero or negative at a violation.
     """
 
     lateral_deviations: Float[Array, " T"]
@@ -52,7 +52,8 @@ class ConstraintViolationMetricResult:
 class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDistanceT](
     Metric[ConstraintViolationMetricResult]
 ):
-    """Metric evaluating lateral deviations and boundary constraint violations."""
+    """The constraint violation metric detects the time steps at which the vehicle is
+    outside the corridor."""
 
     reference: Path[Any, Any, PositionsT, LateralT]
     boundary: BoundaryDistanceExtractor[StateBatchT, BoundaryDistanceT]
@@ -65,8 +66,8 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
         boundary: BoundaryDistanceExtractor[S, BD],
         position_extractor: PositionExtractor[S, P],
     ) -> "ConstraintViolationMetric[S, P, L, BD]":
-        """Creates a metric that records the distances to the corridor boundary and flags
-        the time steps where the vehicle is outside the corridor.
+        """Creates a metric that measures the distances to the corridor boundary and
+        detects the time steps at which the vehicle is outside the corridor.
 
         Args:
             reference: Reference path that the lateral deviations are measured

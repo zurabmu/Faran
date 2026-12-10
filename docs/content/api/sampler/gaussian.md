@@ -4,7 +4,7 @@ status: draft
 
 # Gaussian Sampler
 
-i.i.d. zero-mean Gaussian perturbations per timestep, the sampling distribution of the original MPPI[@Williams2017], distributed as equation [](#equation-gaussian-perturbation) shows.
+The Gaussian sampler draws the perturbations at each time step independently, as the original MPPI[@Williams2017] does. Equation [](#equation-gaussian-perturbation) shows the distribution of the perturbations.
 
 /// equation | equation-gaussian-perturbation
 

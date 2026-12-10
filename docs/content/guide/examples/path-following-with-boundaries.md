@@ -5,37 +5,37 @@ status: draft
 
 # Path Following with Boundaries
 
-This example extends [Getting Started](../getting-started.md) by confining the vehicle to a fixed-width corridor. A [boundary cost](../../api/costs/safety.md#boundary-cost) steers it away from the corridor edges, and a [control smoothing cost](../../api/costs/comfort.md) dampens the sharper corrections that corridor constraints can cause.
+This example extends [Getting Started](../getting-started.md) with a corridor of fixed width that the vehicle has to stay in. A [boundary cost](../../api/costs/safety.md#boundary-cost) penalizes the vehicle for coming close to the edges of the corridor, and a [control smoothing cost](../../api/costs/comfort.md) penalizes the abrupt corrections that the corridor can cause.
 
 ## Setup
 
-The reference path here is a sharp turn instead of the S-curve from Getting Started — the exact shape doesn't matter, but the corridor effect is easier to see when there's a potentional temptation to cut corners.
+The reference path has sharp turns instead of the S-curve of Getting Started. The exact shape does not matter, but the effect of the corridor is easier to see where the planner could cut corners.
 
-Three new components are added via the `costs` parameter on `mppi.mpcc()`, which is how you extend the planner beyond its built-in contouring, lag, and progress costs:
+The example adds three components. The two new costs are passed in the `costs` parameter of `mppi.mpcc()`, in addition to the contouring, lag and progress costs that `mppi.mpcc()` creates:
 
 ```python
 --8<-- "docs/examples/02_path_following_with_boundaries.py:setup"
 ```
 
-| Component                              | What it does                                                     |
-|----------------------------------------|------------------------------------------------------------------|
-| `boundary.fixed_width(...)`            | Defines a corridor 1.5 m wide on each side of the reference path |
-| `costs.comfort.control_smoothing(...)` | Penalizes abrupt changes across the augmented control dimensions |
-| `costs.safety.boundary(...)`           | Penalizes rollouts that come within 1.0 m of the corridor edge   |
+| Component                              | What the component does                                                             |
+|----------------------------------------|-------------------------------------------------------------------------------------|
+| `boundary.fixed_width(...)`            | Defines a corridor with a fixed width on each side of the reference path            |
+| `costs.comfort.control_smoothing(...)` | Penalizes abrupt changes of the control inputs, including the virtual control input |
+| `costs.safety.boundary(...)`           | Penalizes rollouts that come closer to the corridor edge than `distance_threshold`  |
 
-Each cost in the `costs` tuple is evaluated for every MPPI rollout and added to the total. The boundary cost only activates within the `distance_threshold`, so it stays quiet when the vehicle is safely inside the corridor — but its high `weight` (1000.0) ensures it dominates when the vehicle gets close to the edge. The smoothing cost helps here because corridor constraints can cause abrupt steering corrections that the [Savitzky-Golay filter](../../api/mppi/filter.md#savitzky-golay-filter) alone doesn't fully absorb. The middle weight (`20.0`) is highest because steering oscillations are the most noticeable artifact.
+Each cost in the `costs` tuple is evaluated for every MPPI rollout and added to the total cost. The boundary cost is zero while the vehicle is farther from the edge than `distance_threshold`. Close to the edge, the boundary cost is larger than the other costs, because of the high `weight` of 1000. The corridor can cause abrupt steering corrections that the [Savitzky-Golay filter](../../api/mppi/filter.md#savitzky-golay-filter) does not fully smooth out, which is why the example adds the smoothing cost. Of the smoothing weights 5, 20 and 5, the weight 20 of the steering input is the highest, because oscillations of the steering are the most visible.
 
-The model, sampler, filter, and MPCC weights are identical to [Getting Started](../getting-started.md).
+The model, the sampler, the filter and the MPCC weights are the same as in [Getting Started](../getting-started.md).
 
 ## Simulation Loop
 
-The loop body is unchanged from [Getting Started](../getting-started.md). The boundary cost is already baked into the planner's cost function at setup time, so no extra work is needed here:
+The loop body is the same as in [Getting Started](../getting-started.md), because the setup already added the boundary cost to the cost function of the planner:
 
 ```python
 --8<-- "docs/examples/02_path_following_with_boundaries.py:loop"
 ```
 
-To run:
+To run the example, call `create` and `run`:
 
 ```python
 planner, augmented_model, registry, error_metric, corridor = create()
@@ -54,7 +54,7 @@ import asyncio
 asyncio.run(visualize(result))
 ```
 
-The visualization shows the reference path with a 1.5 m corridor on each side:
+The visualization shows the reference path and the corridor:
 
 /// replay | Path following with boundaries
     recording: doc-path-following-with-boundary
@@ -68,5 +68,5 @@ The visualization shows the reference path with a 1.5 m corridor on each side:
 
 ## Next Steps
 
-- **[Obstacle Avoidance](obstacle-avoidance.md)** — Add static obstacles the planner must navigate around.
-- **[Boundary Cost](../../api/costs/safety.md#boundary-cost)** — Full API reference for boundary penalties.
+- **[Collision Avoidance](collision-avoidance.md)**: Add static obstacles that the planner has to drive around.
+- **[Boundary Cost](../../api/costs/safety.md#boundary-cost)**: The API reference of the boundary cost.

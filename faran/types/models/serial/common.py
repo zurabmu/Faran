@@ -14,13 +14,13 @@ class SerialState(Protocol):
         ...
 
     def positions(self) -> Float[Array, " D"]:
-        """Returns the joint positions: radians for revolute joints, meters for
-        prismatic ones."""
+        """Returns the joint positions: rad for revolute joints, m for prismatic
+        joints."""
         ...
 
     def velocities(self) -> Float[Array, " D"]:
         """Returns the joint velocities: rad/s for revolute joints, m/s for
-        prismatic ones."""
+        prismatic joints."""
         ...
 
     @property
@@ -35,13 +35,13 @@ class SerialStateSequence(Protocol):
         ...
 
     def positions(self) -> Float[Array, "T D"]:
-        """Returns the joint positions: radians for revolute joints, meters for
-        prismatic ones."""
+        """Returns the joint positions: rad for revolute joints, m for prismatic
+        joints."""
         ...
 
     def velocities(self) -> Float[Array, "T D"]:
         """Returns the joint velocities: rad/s for revolute joints, m/s for
-        prismatic ones."""
+        prismatic joints."""
         ...
 
     @property
@@ -61,17 +61,17 @@ class SerialStateBatch(Protocol):
         ...
 
     def positions(self) -> Float[Array, "T D M"]:
-        """Returns the joint positions: radians for revolute joints, meters for
-        prismatic ones."""
+        """Returns the joint positions: rad for revolute joints, m for prismatic
+        joints."""
         ...
 
     def velocities(self) -> Float[Array, "T D M"]:
         """Returns the joint velocities: rad/s for revolute joints, m/s for
-        prismatic ones."""
+        prismatic joints."""
         ...
 
     def rollout(self, index: int) -> SerialStateSequence:
-        """Returns a single rollout from the batch as a state sequence."""
+        """Returns the rollout at `index` as a state sequence."""
         ...
 
     @property
@@ -97,7 +97,7 @@ class SerialControlInputSequence(Protocol):
 
     def efforts(self) -> Float[Array, "T D_u"]:
         """Returns the joint efforts: N m for revolute joints, N for prismatic
-        ones."""
+        joints."""
         ...
 
     @property
@@ -136,14 +136,14 @@ class SerialWrenchSequence(Protocol):
 
 class SerialTipWrenchProvider[WrenchSequenceT](Protocol):
     def __call__(self) -> WrenchSequenceT:
-        """Returns the wrench applied to a serial chain's last link, for each time step
-        of the planning horizon."""
+        """Returns the wrench applied to the last link of a serial chain, for each time
+        step of the planning horizon."""
         ...
 
 
 class SerialMotionProvider[MotionT](Protocol):
     def __call__(self) -> MotionT:
-        """Returns the motion of a link over the planning horizon, starting from the
+        """Returns the motion of a link over the planning horizon, starting at the
         current pose and velocity of the link."""
         ...
 
@@ -152,13 +152,13 @@ class SerialExternalTipWrench[WrenchSequenceT](
     SerialTipWrenchProvider[WrenchSequenceT], Protocol
 ):
     def replace(self, sequence: WrenchSequenceT) -> None:
-        """Replaces the wrench sequence that later calls return."""
+        """Replaces the wrench sequence that later calls of the provider return."""
         ...
 
 
 class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
     def replace(self, motion: MotionT) -> None:
-        """Replaces the motion that later calls return."""
+        """Replaces the motion that later calls of the provider return."""
         ...
 
 
@@ -168,15 +168,15 @@ class SerialPoses(Protocol):
         ...
 
     def x(self) -> Float[Array, "T M"]:
-        """Returns the x positions, in meters."""
+        """Returns the x positions, in m."""
         ...
 
     def y(self) -> Float[Array, "T M"]:
-        """Returns the y positions, in meters."""
+        """Returns the y positions, in m."""
         ...
 
     def angle(self) -> Float[Array, "T M"]:
-        """Returns the angles, counterclockwise from the x axis, in radians."""
+        """Returns the angles, counterclockwise from the x axis, in rad."""
         ...
 
     @property
@@ -437,14 +437,14 @@ class SerialModel[
     def motion(
         self, inputs: InputSequenceT, initial_state: StateT, *, link: int
     ) -> MotionT:
-        """Returns the motion of a link over the simulated inputs. Link 0 is the mount
-        and link k is the k-th link from the mount."""
+        """Returns the motion of a link while `inputs` are simulated from
+        `initial_state`. Link 0 is the mount and link k is the k-th link from the mount."""
         ...
 
     def joint_wrenches(
         self, inputs: InputSequenceT, initial_state: StateT, *, joint: int
     ) -> WrenchSequenceT:
-        """Returns the wrench that link k + 1 exerts on link k at joint k, over the
-        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
-        k."""
+        """Returns the wrench that link k + 1 exerts on link k at joint k, where k is
+        `joint`, while `inputs` are simulated from `initial_state`. Link 0 is the mount.
+        The moment is about the origin of joint k."""
         ...

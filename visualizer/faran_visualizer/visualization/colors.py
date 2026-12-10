@@ -23,24 +23,17 @@ NAMED_COLORS: Final = {
 
 
 class InvalidColorError(ValueError):
-    """Raised when a color is neither a hex color nor a supported color name."""
+    """The error raised when a color is neither a hex color nor a supported color
+    name."""
 
 
 def color(value: str, *, alpha: float = 1.0) -> Color:
-    """Parses `#rgb`, `#rrggbb`, `#rrggbbaa` or a basic color name.
-
-    `alpha` multiplies the color's own alpha.
-
-    Raises:
-        InvalidColorError: If the color has another format.
-    """
     digits = full_hex_digits(NAMED_COLORS.get(value.lower(), value), original=value)
     red, green, blue, own_alpha = (int(digits[i : i + 2], 16) for i in (0, 2, 4, 6))
     return Color(red=red, green=green, blue=blue, alpha=round(own_alpha * alpha))
 
 
 def line_color(value: str | None, *, index: int, palette: Sequence[str]) -> Color:
-    """Returns the given color, or the palette color for the line at `index`."""
     return color(value if value is not None else palette[index % len(palette)])
 
 

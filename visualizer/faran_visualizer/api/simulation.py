@@ -49,11 +49,12 @@ class SimulationVisualizer:
     async def __call__(
         self, description: VisualizationDescription, *, key: str
     ) -> None:
-        """Saves the visualization as the file `<output>/<key>.frn`.
+        """Saves the visualization in the directory `<output_directory>/<output>`, as a
+        visualization file named after `key`.
 
         Raises:
-            InconsistentRenderingsError: If the frames hold different renderings.
-                Renderings differ when their names or their order differ.
+            InconsistentRenderingsError: If the frames contain renderings with different
+                names or in a different order.
         """
         path = path_in(self.output, key=key)
         await anyio.Path(self.output).mkdir(parents=True, exist_ok=True)

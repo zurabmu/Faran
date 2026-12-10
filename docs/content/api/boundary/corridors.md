@@ -6,7 +6,7 @@ status: draft
 
 ## Fixed-Width Boundary
 
-Constant corridor width on each side of the reference path. Equation [](#equation-fixed-width-distance) gives the signed distance to the corridor boundary.
+Equation [](#equation-fixed-width-distance) shows the signed distance to a corridor whose width on each side of the reference path is constant.
 
 /// equation | equation-fixed-width-distance
 
@@ -58,7 +58,7 @@ corridor = boundary.fixed_width(
 
 ## Piecewise Fixed-Width Boundary
 
-Width changes at arc-length breakpoints along the reference path. Between breakpoints, widths are constant. The signed distance follows equation [](#equation-fixed-width-distance), with the widths of the segment that contains the vehicle's longitudinal position.
+The signed distance follows equation [](#equation-fixed-width-distance), with the widths of the segment that contains the longitudinal position of the vehicle.
 
 ### Usage
 

@@ -14,18 +14,18 @@ def read(visualization: str | Path, *, renderer: Renderer) -> Visualization:
 
     Raises:
         UnknownVisualizationError: If the file is not a visualization file, or
-            `renderer` did not save it.
+            `renderer` did not save the file.
     """
     return load(Path(visualization), renderers=[renderer]).visualization
 
 
 def show(visualization: str | Path) -> None:
     """Shows a visualization file in the output of the current Jupyter notebook cell,
-    with the renderer that saved it.
+    with the renderer that saved the file.
 
     Raises:
         UnknownVisualizationError: If the file is not a visualization file, or no
-            renderer saved it.
+            renderer saved the file.
     """
     loaded = load(Path(visualization), renderers=RENDERERS)
     loaded.renderer.show(loaded.visualization)
@@ -52,12 +52,13 @@ def view(
     *,
     renderers: Sequence[Renderer] = RENDERERS,
 ) -> None:
-    """Opens one or several visualization files in the viewer of the one of
-    `renderers` that saved them, one renderer after another.
+    """Opens one or several visualization files. Each file is opened in the viewer of
+    the renderer in `renderers` that saved the file, and the viewers of different
+    renderers are opened one after another.
 
     Raises:
-        UnknownVisualizationError: If a file is not a visualization file, or none of
-            `renderers` saved it.
+        UnknownVisualizationError: If a file is not a visualization file, or no
+            renderer in `renderers` saved the file.
     """
     loaded = [load(path, renderers=renderers) for path in paths_of(visualizations)]
     for renderer, group in groupby(loaded, key=renderer_of):

@@ -8,7 +8,8 @@ BUNDLE_NAME: Final = "engine.js"
 
 
 class EngineMissingError(Exception):
-    """Raised when the canvas engine bundle is not in the installed package."""
+    """The error raised when the bundle of the canvas engine is missing from the
+    installed package."""
 
 
 class Engine(Protocol):
@@ -40,13 +41,12 @@ class engine:
 
     @staticmethod
     def linked(*, url: str) -> Engine:
-        """Returns an engine that the page loads from `url`, which lets several pages
-        share one copy. `CanvasRenderer.save_engine` saves that copy."""
+        """Returns an engine that the page loads from `url`. Several pages can then
+        load the same copy of the engine, which `CanvasRenderer.save_engine` saves."""
         return LinkedEngine(url=url)
 
 
 def save_engine(directory: Path) -> Path:
-    """Saves the canvas engine in `directory` and returns the path of the saved file."""
     path = directory / BUNDLE_NAME
     directory.mkdir(parents=True, exist_ok=True)
     _ = path.write_text(engine_bundle(), encoding="utf-8")

@@ -21,8 +21,6 @@ class DashPattern:
 
     @staticmethod
     def dashed_for(scene: Sequence[Points]) -> "DashPattern":
-        """Returns dashes whose length is proportional to the size of the area that
-        the points cover."""
         dash_length = dash_length_for(scene)
         return DashPattern(
             dash_length=dash_length, gap_length=dash_length * GAP_FRACTION_OF_DASH

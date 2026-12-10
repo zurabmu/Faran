@@ -29,7 +29,8 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyWeights:
-    """Softmax-normalized cost weights used to compute the weighted average over rollouts."""
+    """The weight of each rollout in the average that gives the optimal control. The
+    weights sum to one, and a rollout with a lower cost has a higher weight."""
 
     _array: Float[Array, " M"]
 
@@ -48,7 +49,8 @@ class NumPyWeights:
 class NumPyZeroPadding(
     NumPyPaddingFunction[NumPyControlInputSequence, NumPyControlInputSequence]
 ):
-    """Fills shifted-out time steps with zero control inputs after horizon advancement."""
+    """Fills the time steps at the end of the shifted nominal sequence with zero control
+    inputs."""
 
     def __call__(
         self, *, nominal_input: NumPyControlInputSequence, padding_size: int
@@ -66,7 +68,8 @@ class NumPyMppi[
     ControlInputBatchT: NumPyControlInputBatch,
     ControlInputPaddingT: NumPyControlInputSequence = ControlInputSequenceT,
 ](Mppi[StateT, ControlInputSequenceT, NumPyWeights]):
-    """Sampling-based stochastic optimal controller using the information-theoretic MPPI algorithm."""
+    """Plans control inputs with the information-theoretic model predictive path integral
+    (MPPI) algorithm."""
 
     planning_interval: int
     model: NumPyDynamicalModel[
@@ -101,14 +104,18 @@ class NumPyMppi[
             model: Simulates each rollout.
             cost_function: Scores each rollout at each time step.
             sampler: Draws the control perturbations of the rollouts.
-            planning_interval: Number of time steps that the nominal sequence is
-                shifted by after each planner step. Must be positive.
+            planning_interval: The number of time steps by which the nominal
+                sequence is shifted after each planner step. The interval must be
+                positive.
             update_function: Computes the next nominal sequence from the optimal
-                one. Without one, the optimal sequence becomes the nominal sequence.
+                sequence. By default, the optimal sequence becomes the next nominal
+                sequence.
             padding_function: Fills the time steps at the end of the shifted nominal
-                sequence. Without one, they are filled with zeros.
-            filter_function: Smooths the optimal sequence, for example a
-                Savitzky-Golay filter. Without one, it is not filtered.
+                sequence. By default, the time steps are filled with zero control
+                inputs.
+            filter_function: Smooths the optimal sequence, for example with a
+                Savitzky-Golay filter. By default, the optimal sequence is not
+                filtered.
         """
         return NumPyMppi(
             planning_interval=planning_interval,
@@ -133,7 +140,10 @@ class NumPyMppi[
         nominal_input: ControlInputSequenceT,
         initial_state: StateT,
     ) -> Control[ControlInputSequenceT, NumPyWeights]:
-        """Samples rollouts, evaluates costs, and returns the cost-weighted optimal control."""
+        """Samples control sequences around the nominal input and computes the optimal
+        control as an average of the samples, in which a sample whose rollout has a lower
+        cost has a higher weight. The temperature must be positive.
+        """
         assert temperature > 0.0, "Temperature must be positive."
 
         samples = self.sampler.sample(around=nominal_input)

@@ -22,10 +22,11 @@ from faran_visualizer import (
 TEMPERATURE = 50.0  # Try 5.0 or 5000.0.
 HORIZON = 30
 STEPS = 60
+TIME_STEP_SIZE = 0.1
 
 
 bicycle = model.bicycle.dynamical(
-    time_step_size=0.1,
+    time_step_size=TIME_STEP_SIZE,
     wheelbase=2.5,
     speed_limits=(0.0, 15.0),
     steering_limits=(-0.5, 0.5),
@@ -68,31 +69,32 @@ nominal = types.augmented.control_input_sequence.of(
     physical=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON),
     virtual=types.simple.control_input_sequence.zeroes(horizon=HORIZON, dimension=1),
 )
-positions, heavy, plans = [], [], []
+positions, above_average, plans = [], [], []
 for _ in range(STEPS):
     control = planner.step(
         temperature=TEMPERATURE, nominal_input=nominal, initial_state=state
     )
     weights = np.asarray(control.debug.trajectory_weights.array)
     positions.append(np.array([state.physical.x, state.physical.y]))
-    heavy.append(weights > 1.0 / len(weights))
+    average_weight = 1.0 / len(weights)
+    above_average.append(weights > average_weight)
     plan = bicycle.forward(inputs=control.optimal.physical, state=state.physical)
     plans.append(np.column_stack([plan.x(), plan.y()]))
     nominal = control.nominal
     state = augmented_model.step(inputs=control.optimal, state=state)
 
 rollout_positions = [
-    it.positions.array for it in rollout_collector.collected(take=STEPS)
+    rollouts.positions.array for rollouts in rollout_collector.collected(take=STEPS)
 ]
 reference_points = reference.query(
-    types.path_parameters(np.linspace(0, 30, 200)[:, None])
+    types.path_parameters(np.linspace(0, reference.path_length, 200)[:, None])
 ).positions
 
 
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=0.1,
+            time_step_size=TIME_STEP_SIZE,
             background=[
                 render.lines(
                     name="reference",
@@ -105,7 +107,9 @@ asyncio.run(
                 Plot(
                     name="Rollouts above average weight",
                     lines=[
-                        heavy_count := Plot.Line(label="Rollouts above average weight")
+                        above_average_count := Plot.Line(
+                            label="Rollouts above average weight"
+                        )
                     ],
                 )
             ],
@@ -117,7 +121,7 @@ asyncio.run(
                             label="Rollouts at or below average weight",
                             strips=[
                                 rollout_positions[step][:, :, m]
-                                for m in np.flatnonzero(~heavy[step])
+                                for m in np.flatnonzero(~above_average[step])
                             ],
                             color="#7f83f040",
                             width=1.0,
@@ -127,7 +131,7 @@ asyncio.run(
                             label="Rollouts above average weight",
                             strips=[
                                 rollout_positions[step][:, :, m]
-                                for m in np.flatnonzero(heavy[step])
+                                for m in np.flatnonzero(above_average[step])
                             ],
                             color="#ffa487",
                             width=1.0,
@@ -147,7 +151,7 @@ asyncio.run(
                             size=8.0,
                         ),
                     ],
-                    lines={heavy_count: float(heavy[step].sum())},
+                    lines={above_average_count: float(above_average[step].sum())},
                 )
                 for step in range(STEPS)
             ),

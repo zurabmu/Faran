@@ -41,7 +41,7 @@ class costs:
     ](
         *costs: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
     ) -> CombinedCost[ControlInputBatchT, StateBatchT, CostsT]:
-        """Creates a NumPy cost function combining all given cost functions by summation."""
+        """Creates a NumPy cost function that sums the costs of the given cost functions."""
         return CombinedCost(costs=list(costs), sum=NumPyCostSumFunction())
 
     class tracking:

@@ -26,7 +26,7 @@ areas:
   features:
   - name: MPPI
     status: available
-    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages them with weights computed from their costs. It needs no gradients or convexity, so it can solve many different MPC formulations, and the rollouts can be evaluated in parallel. Three factories configure it: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
+    description: 'Model Predictive Path Integral control is an MPC algorithm that samples control sequences and averages them with weights computed from their costs. It needs no gradients or convexity, so it can solve many different MPC formulations, and the rollouts can be evaluated in parallel. These factories configure it: `mppi.base` for any MPC problem, `mppi.augmented` for problems with additional virtual states and `mppi.mpcc` for MPCC.'
     links:
     - text: MPPI
       href: ../api/mppi/index.md
@@ -88,7 +88,7 @@ areas:
       href: ../api/sampler/gaussian.md
   - name: Halton spline
     status: available
-    description: Halton quasi-random sequences mapped to a Gaussian distribution and interpolated over the horizon with cubic splines. The perturbations are smooth over time and have low discrepancy. With the JAX backend, the control dimension times the knot count can be at most 180.
+    description: Halton quasi-random sequences mapped to a Gaussian distribution and interpolated over the horizon with cubic splines. The perturbations are smooth over time and have low discrepancy. With the JAX backend, the control dimension times the knot count has an upper limit.
     links:
     - text: Halton spline sampler
       href: ../api/sampler/halton.md
@@ -172,12 +172,12 @@ areas:
 
 - name: References and boundaries
   features:
-  - name: Trajectories
+  - name: Reference paths
     status: available
     description: Waypoints (a natural cubic spline through a sequence of 2D waypoints) and line (a straight segment between two endpoints), both parameterized by arc length.
     links:
-    - text: Trajectories
-      href: ../api/trajectory/index.md
+    - text: Paths
+      href: ../api/path/index.md
   - name: Boundaries
     status: available
     description: Fixed-width corridors with symmetric or asymmetric constant width, and piecewise fixed-width corridors with widths that change at arc-length breakpoints.
@@ -204,7 +204,7 @@ areas:
   features:
   - name: Visualizer
     status: available
-    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. `MpccSimulationResult` builds the description of an MPCC simulation, and a `VisualizationDescription` describes any other simulation. A `Theme` sets the colors.'
+    description: '`faran-visualizer` saves a simulation as a visualization with renderings in the x-y plane, plots over time, an info table and a legend. An `MpccVisualizationDescription` describes an MPCC simulation, and a `VisualizationDescription` describes any other simulation. A `Theme` sets the colors.'
     links:
     - text: Visualizer
       href: visualizer.md
@@ -212,7 +212,7 @@ areas:
       href: ../api/visualizer/index.md
   - name: Renderers
     status: available
-    description: Both renderers save `.frn` files. The canvas renderer, the default, saves visualizations that a canvas engine draws in the browser, and needs no extra packages. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of both, and `show` shows them in a Jupyter notebook.
+    description: Every renderer saves `.frn` files. The canvas renderer, the default, saves visualizations that a canvas engine draws in the browser, and needs no extra packages. The Rerun renderer saves visualizations for the Rerun viewer and needs the `rerun` extra. `faran-visualizer view` opens the files of every renderer, and `show` shows them in a Jupyter notebook.
     links:
     - text: Renderers
       href: visualizer.md#renderers

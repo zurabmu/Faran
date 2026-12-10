@@ -27,15 +27,11 @@ class JaxPathParameters(PathParameters):
 
     @overload
     @staticmethod
-    def create(array: Float[Array, "T M"]) -> "JaxPathParameters":
-        """Creates a JAX path parameters instance from a NumPy array."""
-        ...
+    def create(array: Float[Array, "T M"]) -> "JaxPathParameters": ...
 
     @overload
     @staticmethod
-    def create(array: Float[JaxArray, "T M"]) -> "JaxPathParameters":
-        """Creates a JAX path parameters instance from a JAX array."""
-        ...
+    def create(array: Float[JaxArray, "T M"]) -> "JaxPathParameters": ...
 
     @staticmethod
     def create(
@@ -85,7 +81,6 @@ class JaxSimplePositions(JaxPositions):
         x: Float[JaxArray, "T M"] | Float[Array, "T M"],
         y: Float[JaxArray, "T M"] | Float[Array, "T M"],
     ) -> "JaxSimplePositions":
-        """Creates a JAX positions instance from x and y coordinate arrays."""
         return JaxSimplePositions(_x_array=jnp.asarray(x), _y_array=jnp.asarray(y))
 
     def __array__(self) -> Float[Array, "T 2 M"]:
@@ -136,7 +131,6 @@ class JaxHeadings:
     def create(
         *, heading: Float[Array, "T M"] | Float[JaxArray, "T M"]
     ) -> "JaxHeadings":
-        """Creates a JAX headings instance from an array of headings."""
         return JaxHeadings(jnp.asarray(heading))
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -174,9 +168,7 @@ class JaxReferencePoints(ReferencePoints):
         x: Float[Array, "T M"],
         y: Float[Array, "T M"],
         heading: Float[Array, "T M"],
-    ) -> "JaxReferencePoints":
-        """Creates a JAX reference points instance from NumPy arrays."""
-        ...
+    ) -> "JaxReferencePoints": ...
 
     @overload
     @staticmethod
@@ -185,9 +177,7 @@ class JaxReferencePoints(ReferencePoints):
         x: Float[JaxArray, "T M"],
         y: Float[JaxArray, "T M"],
         heading: Float[JaxArray, "T M"],
-    ) -> "JaxReferencePoints":
-        """Creates a JAX reference points instance from JAX arrays."""
-        ...
+    ) -> "JaxReferencePoints": ...
 
     @staticmethod
     def create(
@@ -245,7 +235,6 @@ class JaxLateralPositions(LateralPositions):
     def create(
         array: Float[JaxArray, "T M"] | Float[Array, "T M"],
     ) -> "JaxLateralPositions":
-        """Creates a JAX lateral positions instance from an array."""
         return JaxLateralPositions(jnp.asarray(array))
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -278,7 +267,6 @@ class JaxLongitudinalPositions(LongitudinalPositions):
     def create(
         array: Float[JaxArray, "T M"] | Float[Array, "T M"],
     ) -> "JaxLongitudinalPositions":
-        """Creates a JAX longitudinal positions instance from an array."""
         return JaxLongitudinalPositions(jnp.asarray(array))
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -313,7 +301,6 @@ class JaxNormals(Normals):
         x: Float[JaxArray, "T M"] | Float[Array, "T M"],
         y: Float[JaxArray, "T M"] | Float[Array, "T M"],
     ) -> "JaxNormals":
-        """Creates a JAX normals instance from x and y element arrays."""
         return JaxNormals(_array=jnp.stack([x, y], axis=1))
 
     def __array__(self) -> Float[Array, "T 2 M"]:

@@ -29,8 +29,8 @@ class MomentumMetricResult:
 
 @dataclass(kw_only=True, frozen=True)
 class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
-    """Metric reporting the linear momentum of the collected states, as the model
-    measures it."""
+    """The momentum metric reports the linear momentum of the collected states, as
+    measured by the model that the metric is created with."""
 
     model: MomentumModel[StateBatchT]
 

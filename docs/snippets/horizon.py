@@ -13,17 +13,18 @@ from faran.numpy import (
 )
 from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
-HORIZON = 30  # Planning steps. Try 10 or 50.
-TIME_STEP = 0.1
+HORIZON = 30  # Try 10 or 50 planning steps.
+TIME_STEP_SIZE = 0.1
+WHEELBASE = 2.5
 
 reference = path.waypoints(
     points=[(0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (10.0, 20.0), (0.0, 20.0)],
     path_length=30.0,
 )
-planner, augmented_model, contouring, lag = mppi.mpcc(
+planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     model=model.bicycle.dynamical(
-        time_step_size=TIME_STEP,
-        wheelbase=2.5,
+        time_step_size=TIME_STEP_SIZE,
+        wheelbase=WHEELBASE,
         speed_limits=(0.0, 15.0),
         steering_limits=(-0.5, 0.5),
         acceleration_limits=(-3.0, 3.0),
@@ -42,19 +43,19 @@ planner, augmented_model, contouring, lag = mppi.mpcc(
     },
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
-planner = states = collectors.states.decorating(
+planner = state_collector = collectors.states.decorating(
     planner,
     transformer=types.augmented.state_sequence.of_states(
         physical=types.bicycle.state_sequence.of_states,
         virtual=types.simple.state_sequence.of_states,
     ),
 )
-planner = trajectories = collectors.trajectories.decorating(
+planner = trajectories_collector = collectors.trajectories.decorating(
     planner, model=augmented_model
 )
 registry = metrics.registry(
-    errors := metrics.mpcc_error(contouring=contouring, lag=lag),
-    collectors=collectors.registry(states, trajectories),
+    error_metric := metrics.mpcc_error(contouring=contouring_cost, lag=lag_cost),
+    collectors=collectors.registry(state_collector, trajectories_collector),
 )
 
 state = types.augmented.state.of(
@@ -73,27 +74,27 @@ for _ in range(100):
         break
 
 plans = registry.data(access.trajectories.require())
-tracking = registry.get(errors)
+errors = registry.get(error_metric)
 state_sequence = registry.data(access.states.require())
-visited = [state_sequence.step(it) for it in range(state_sequence.horizon)]
+visited = [state_sequence.step(index) for index in range(state_sequence.horizon)]
 asyncio.run(
     visualizer.mpcc()(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=TIME_STEP,
+            time_step_size=TIME_STEP_SIZE,
             path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,
                     traveled=visited[: step + 1],
-                    contouring_error=float(tracking.contouring[step]),
-                    lag_error=float(tracking.lag[step]),
+                    contouring_error=float(errors.contouring[step]),
+                    lag_error=float(errors.lag[step]),
                     optimal=plan.optimal,
                     nominal=plan.nominal,
                 )
                 for step, (state, plan) in enumerate(zip(visited, plans))
             ),
-            wheelbase=2.5,
+            wheelbase=WHEELBASE,
             vehicle_width=1.2,
         ),
         key="horizon",

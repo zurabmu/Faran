@@ -4,7 +4,7 @@ status: draft
 
 # API Reference
 
-Factory functions, protocols, and types for every Faran component.
+Each module page describes the factory functions, protocols and types of one part of Faran.
 
 ## Modules
 
@@ -15,13 +15,13 @@ Factory functions, protocols, and types for every Faran component.
 | [`estimation`](estimation/index.md) | State estimation filters (KF, EKF, UKF, finite difference) |
 | [`costs`](costs/index.md) | Cost functions (tracking, safety, comfort, risk) |
 | [`sampler`](sampler/index.md) | Control input samplers (Gaussian, Halton) |
-| [`path`](path/index.md) | Reference path definitions (line, waypoints) |
+| [`path`](path/index.md) | Reference paths (line, waypoints) |
 | [`trajectory`](trajectory/pose.md) | Trajectories over time (planar pose) |
 | [`boundary`](boundary/index.md) | Drivable corridor constraints |
-| [`obstacles`](obstacles/index.md) | Obstacle state handling, distance, and sampling |
+| [`obstacles`](obstacles/index.md) | Obstacle states, distances and pose sampling |
 | [`predictor`](predictor/index.md) | Obstacle motion prediction |
-| [`collectors`](collectors/index.md) | Simulation data collection |
-| [`metrics`](metrics/index.md) | Post-simulation evaluation metrics |
+| [`collectors`](collectors/index.md) | Collection of simulation data |
+| [`metrics`](metrics/index.md) | Metrics that evaluate a finished simulation |
 | [`types`](types/index.md) | Protocols and type definitions |
 | [`visualizer`](visualizer/index.md) | Interactive HTML visualizations |
 
@@ -34,7 +34,7 @@ from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-Both namespaces expose identical APIs. See [Backends](../guide/backends.md).
+The namespaces of all backends offer the same API. See [Backends](../guide/backends.md).
 
 ## Conventions
 
@@ -44,4 +44,4 @@ Both namespaces expose identical APIs. See [Backends](../guide/backends.md).
 | Zero | On boundary |
 | Negative | Violation |
 
-State batches have shape $(T, D_x, M)$ where $T$ is the time horizon, $D_x$ the state dimension, and $M$ the number of rollouts. See [Conventions](../guide/concepts/conventions.md).
+The [Conventions](../guide/concepts/conventions.md) page shows the dimension symbols and array shapes of the API.

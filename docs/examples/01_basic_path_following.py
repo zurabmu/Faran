@@ -1,7 +1,7 @@
 """Basic MPCC path following with a kinematic bicycle model.
 
-The planner tracks an S-curve reference path using contouring, lag,
-and progress costs with a Savitzky-Golay filter for control smoothing.
+The vehicle follows an S-shaped reference path. The planner minimizes contouring, lag
+and progress costs, and a Savitzky-Golay filter smooths the planned control inputs.
 """
 
 
@@ -29,19 +29,16 @@ REFERENCE = path.waypoints(
 # --8<-- [start:constants]
 
 HORIZON = 30
-TIME_STEP = 0.1
+TIME_STEP_SIZE = 0.1
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
 ROLLOUT_COUNT = 256
 STEP_LIMIT = 150
+GOAL_FRACTION = 0.9
+GOAL_PROGRESS = REFERENCE.path_length * GOAL_FRACTION
 
 # --8<-- [end:constants]
-
-# ── Extractors ────────────────────────────────────────────────────────────── #
-
-from faran.numpy import types
-
 
 # ── Setup ─────────────────────────────────────────────────────────────────── #
 
@@ -49,14 +46,14 @@ from faran.numpy import types
 # --8<-- [start:setup]
 
 from faran import metrics
-from faran.numpy import collectors, extract, filters, model, mppi, sampler
+from faran.numpy import collectors, extract, filters, model, mppi, sampler, types
 from tqdm.auto import tqdm
 
 
 def create():
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         model=model.bicycle.dynamical(
-            time_step_size=TIME_STEP,
+            time_step_size=TIME_STEP_SIZE,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -117,8 +114,6 @@ type AugmentedState = types.augmented.State[
 
 @dataclass(frozen=True)
 class Result:
-    """Outcome of a planning simulation."""
-
     final_state: AugmentedState
     visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
@@ -131,11 +126,11 @@ class Result:
 
     @property
     def reached_goal(self) -> bool:
-        return self.progress >= REFERENCE.path_length * 0.9
+        return self.progress >= GOAL_PROGRESS
 
     @property
     def collision_detected(self) -> bool:
-        # This example doesn't have any obstacles, so we'll just return False here.
+        # The vehicle cannot collide, because this example has no obstacles.
         return False
 
 
@@ -144,11 +139,11 @@ def extract_simulation_results(current_state, registry, error_metric):
     trajectories = registry.data(access.trajectories.require())
     errors = registry.get(error_metric)
     state_sequence = registry.data(access.states.require())
-    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
+    states = [state_sequence.step(index) for index in range(state_sequence.horizon)]
 
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
-        time_step_size=TIME_STEP,
+        time_step_size=TIME_STEP_SIZE,
         path_parameter=extract.mpcc.path_parameters().of_state,
         frames=frames.of(
             MpccVisualizationDescription.Frame(
@@ -202,11 +197,11 @@ def run(planner, augmented_model, registry, error_metric):
             inputs=control.optimal, state=current_state
         )
 
-        if current_state.virtual.array[0] >= REFERENCE.path_length * 0.9:
+        if current_state.virtual.array[0] >= GOAL_PROGRESS:
             bar.write(f"Reached goal at step {step + 1}.")
             break
 
-        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
+        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}")
 
     return extract_simulation_results(current_state, registry, error_metric)
 
@@ -217,7 +212,6 @@ def run(planner, augmented_model, registry, error_metric):
 SEED = "doc-basic-path-following"
 MAX_CONTOURING_ERROR = 2.5
 MAX_LAG_ERROR = 5.0
-GOAL_FRACTION = 0.9
 
 
 # ── Visualization ──────────────────────────────────────────────────────────────────────────── #

@@ -10,5 +10,5 @@ class JaxObstacleStatesHistory[ObstacleStatesForTimeStepT](
 ):
     @property
     def array(self) -> Float[JaxArray, "T D_o K"]:
-        """Returns the obstacle state history as a JAX array."""
+        """Returns the history of obstacle states as a JAX array."""
         ...

@@ -11,7 +11,8 @@ import numpy as np
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyPlanarPoseCoordinates(PlanarPoseCoordinates):
-    """The x, y and angle coordinates of poses, or of their derivatives, per time step."""
+    """The x, y and angle coordinates of a pose, a velocity or an acceleration at each time
+    step."""
 
     array: Float[Array, "T 3"]
 
@@ -24,8 +25,8 @@ class NumPyPlanarPoseCoordinates(PlanarPoseCoordinates):
 
     @staticmethod
     def wrap(array: Float[Array, "T 3"]) -> "NumPyPlanarPoseCoordinates":
-        """Creates the coordinates from an array with the x, y and angle coordinates in
-        its columns."""
+        """Creates the coordinates from an array whose columns are the x, y and angle
+        coordinates."""
         return NumPyPlanarPoseCoordinates(array)
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:
@@ -56,7 +57,7 @@ class NumPyPlanarPoseReference(PlanarPoseReference):
         velocities: NumPyPlanarPoseCoordinates,
         accelerations: NumPyPlanarPoseCoordinates,
     ) -> "NumPyPlanarPoseReference":
-        """Creates a reference from the poses and their derivatives per time step."""
+        """Creates a reference from the poses, velocities and accelerations per time step."""
         return NumPyPlanarPoseReference(
             _poses=poses, _velocities=velocities, _accelerations=accelerations
         )

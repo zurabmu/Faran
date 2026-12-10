@@ -4,7 +4,7 @@ status: draft
 
 # collectors
 
-Decorator-based data recorders for simulation loops. Collectors wrap planners, samplers and obstacle observers — the wrapped object behaves identically but also stores data for [metrics](../metrics/index.md) and visualization.
+A collector wraps a component of a simulation, such as a planner, a sampler or an obstacle observer, and records data of the component for [metrics](../metrics/index.md) and visualization. The wrapped component behaves the same as without the collector.
 
 ## Available Collectors
 
@@ -16,19 +16,19 @@ Decorator-based data recorders for simulation loops. Collectors wrap planners, s
 | `collectors.samples.decorating(sampler, ...)` | `Sampler` | Sampled control input batch per step |
 | `collectors.rollouts.decorating(planner, ...)` | `Mppi` | Simulated states of the samples per step |
 | `collectors.risk.decorating(metric, ...)` | `RiskMetric` | Risk values per evaluation |
-| `collectors.obstacle_states.decorating(observer, ...)` | `ObstacleStateObserver` | Ground-truth obstacle states |
-| `collectors.obstacle_observations.decorating(observer, ...)` | `ObstacleStateObserver` | Post-processed observations |
-| `collectors.obstacle_forecasts.decorating(provider, ...)` | `ObstacleStateProvider` | Predicted obstacle forecasts |
+| `collectors.obstacle_states.decorating(observer, ...)` | `ObstacleStateObserver` | Obstacle states before observation |
+| `collectors.obstacle_observations.decorating(observer, ...)` | `ObstacleStateObserver` | Observed obstacle states |
+| `collectors.obstacle_forecasts.decorating(provider, ...)` | `ObstacleStateProvider` | Predicted obstacle states |
 
-Import `collectors` from the backend you are using (e.g. `faran.numpy` or `faran.jax`).
+Import `collectors` from the backend you use, such as `faran.numpy` or `faran.jax`.
 
-All collectors accept an optional `transformer` that converts collected items before storage. Use the appropriate state-sequence builder for your model (e.g., `types.augmented.state_sequence.of_states` for MPCC).
+Every collector takes an optional `transformer`, which converts each collected item before the item is stored. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
 
 ## Usage
 
 ```python
 from faran import metrics
-from faran.numpy import collectors
+from faran.numpy import collectors, types
 
 planner = collectors.states.decorating(
     planner,
@@ -44,13 +44,13 @@ registry = metrics.registry(
 
 ## Data Access
 
-Retrieve collected data via typed accessors:
+The registry returns the collected data for a typed accessor:
 
 ```python
 from faran import access
 
 states = registry.data(access.states.require())
-controls = registry.data(access.controls.optional())
+controls = registry.data(access.controls)
 ```
 
-Use `.require()` to raise if data was not collected, or `.optional()` if it may not be available. The [`access`](registry.md#faran.collectors.access) namespace lists every accessor and the collector that records its data.
+An accessor returns `None` when the data was not collected. Call `.require()` on the accessor to raise an error instead. The [`access`](registry.md#faran.collectors.access) namespace has an accessor for each kind of collected data, and the API reference of `access` describes the data that each accessor returns.

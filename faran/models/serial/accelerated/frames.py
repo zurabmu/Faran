@@ -56,7 +56,8 @@ def cos_and_sin(
     angle: RolloutValues,
 ) -> tuple[RolloutValues, RolloutValues]:
     # NOTE: Without the barrier, XLA copies the trigonometry into every fusion that
-    # uses it, which makes the trigonometry the dominant cost of an evaluation.
+    # uses the cosine or the sine, and the trigonometry becomes the dominant cost of an
+    # evaluation.
     return jax.lax.optimization_barrier((jnp.cos(angle), jnp.sin(angle)))
 
 
@@ -65,7 +66,7 @@ def placed_at(frame: Frame, *, origin: PlanarPose) -> Frame:
     offset = offset_by(frame, offset=(x, y))
     cos, sin = math.cos(angle), math.sin(angle)
 
-    # NOTE: Angle sum identities, so that no trigonometry is computed per rollout.
+    # NOTE: The angle sum identities avoid computing trigonometry per rollout.
     return offset._replace(
         angle=offset.angle + angle,
         cos=offset.cos * cos - offset.sin * sin,

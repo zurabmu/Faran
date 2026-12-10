@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 class extract:
-    """Helpers to extract data from states, for each backend."""
+    """Factory namespace for extractors that read data from states."""
 
     from_physical: Final = augmented_extract.from_physical
     from_virtual: Final = augmented_extract.from_virtual

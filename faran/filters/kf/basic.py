@@ -22,7 +22,7 @@ class ObstaclePartitioning(NamedTuple):
 
 @dataclass(frozen=True)
 class NumPyKalmanFilter:
-    """Kalman Filter for linear systems."""
+    """A Kalman filter for linear systems."""
 
     noise_model: NumPyNoiseModelProvider
 
@@ -33,7 +33,8 @@ class NumPyKalmanFilter:
         """Creates a Kalman filter for linear systems.
 
         Args:
-            noise_model: An optional noise model provider for adaptive noise estimation.
+            noise_model: The provider of the noise model that adapts the noise covariances.
+                When omitted, the noise covariances are not adapted.
         """
         return NumPyKalmanFilter(
             noise_model=IdentityNoiseModelProvider()
@@ -51,15 +52,19 @@ class NumPyKalmanFilter:
         observation_noise_covariance: Float[Array, "D_z D_z"],
         observation_matrix: Float[Array, "D_z D_x"],
     ) -> NumPyGaussianBelief:
-        """Performs one step of the Kalman filter given a new observation.
+        """Runs the Kalman filter over the observations and returns the belief after the
+        last observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
-            state_transition_matrix: A matrix for state prediction.
-            process_noise_covariance: R matrix representing the covariance of process noise.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            observation_matrix: H matrix mapping state to observation space.
+            observations: The observation of each obstacle at each time step, with NaN for
+                missing observations.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
+            state_transition_matrix: The matrix A that maps a state to the state at the next
+                time step.
+            process_noise_covariance: The covariance R of the process noise.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            observation_matrix: The matrix H that maps a state to an observation.
         """
         belief = self.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
@@ -105,12 +110,13 @@ class NumPyKalmanFilter:
         state_transition_matrix: Float[Array, "D_x D_x"],
         process_noise_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Performs the prediction step of the Kalman filter from the existing belief.
+        """Predicts the belief at the next time step.
 
         Args:
-            belief: The current belief about the state.
-            state_transition_matrix: A matrix for state prediction.
-            process_noise_covariance: R matrix representing the covariance of process noise.
+            belief: The belief at the current time step.
+            state_transition_matrix: The matrix A that maps a state to the state at the next
+                time step.
+            process_noise_covariance: The covariance R of the process noise.
         """
         return numpy_kalman_filter.predict(
             belief=belief,
@@ -127,14 +133,16 @@ class NumPyKalmanFilter:
         observation_noise_covariance: Float[Array, "D_z D_z"],
         initial_state_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Performs the update step of the Kalman filter using a new observation.
+        """Updates a predicted belief with an observation.
 
         Args:
-            observation: The newly observed state.
-            prediction: The predicted belief from the prediction step.
-            observation_matrix: H matrix mapping state to observation space.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observation: The observation of each obstacle, with NaN for missing
+                observations.
+            prediction: The belief that `predict` returned.
+            observation_matrix: The matrix H that maps a state to an observation.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return numpy_kalman_filter.update(
             observation,
@@ -150,14 +158,12 @@ class NumPyKalmanFilter:
         *,
         initial_state_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Initializes the belief state from the first observation using a pseudo-inverse.
-
-        This method provides a simple way to initialize the state mean based on the first
-        observation, while using the provided initial state covariance for uncertainty.
+        """Creates the belief before the first observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observations: The observation of each obstacle at each time step.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return numpy_kalman_filter.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
@@ -214,7 +220,7 @@ class numpy_kalman_filter:
         ) -> tuple[
             Float[Array, "D_z K"], Float[Array, "D_x K"], Float[Array, "D_x D_x K"]
         ]:
-            # NOTE: We temporarily replace NaNs with zeros to prevent errors.
+            # NOTE: Missing values are replaced temporarily to prevent errors in the update.
             covariance_is_nan = np.any(np.isnan(covariance), axis=(0, 1))
 
             return (
@@ -252,7 +258,7 @@ class numpy_kalman_filter:
         def initialize_from(observation: Float[Array, "D_z K"]) -> NumPyGaussianBelief:
             K = observation.shape[1]
 
-            # NOTE: The mean state is the observation when available, 0 otherwise.
+            # NOTE: The pseudo-inverse sets the state components that are not observed to zero.
             return NumPyGaussianBelief(
                 mean=np.linalg.pinv(H) @ observation,
                 covariance=np.repeat(

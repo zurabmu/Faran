@@ -159,7 +159,7 @@ class types:
 
 
 class classes:
-    """Namespace of concrete protocol classes for states, controls, costs, and related types."""
+    """Namespace of the classes of states, controls, costs, and related domain types."""
 
     State: Final = State
     StateSequence: Final = StateSequence

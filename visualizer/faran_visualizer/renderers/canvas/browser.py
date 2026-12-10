@@ -11,7 +11,5 @@ class Browser(Protocol):
 
 @dataclass(frozen=True)
 class SystemBrowser:
-    """The default web browser of this computer."""
-
     def open(self, url: str) -> None:
         _ = webbrowser.open(url)

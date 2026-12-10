@@ -42,7 +42,8 @@ class AugmentedModel[
         AugmentedControlInputBatch[PInputBatchT, VInputBatchT],
     ]
 ):
-    """Dynamical model combining physical and virtual sub-models for augmented states."""
+    """The augmented model simulates the physical and the virtual part of an augmented
+    state with separate models. The two models must have the same time step size."""
 
     physical: DynamicalModel[
         PStateT, PStateSequenceT, PStateBatchT, PInputSequenceT, PInputBatchT
@@ -147,7 +148,8 @@ class AugmentedSampler[
     VInputBatchT,
     ABatchT: AugmentedControlInputBatch,
 ](Sampler[AugmentedControlInputSequence[PInputSequenceT, VInputSequenceT], ABatchT]):
-    """Sampler combining physical and virtual sub-samplers for augmented control inputs."""
+    """The augmented sampler samples the physical and the virtual control inputs with
+    separate samplers. The two samplers must have the same rollout count."""
 
     physical: Sampler[PInputSequenceT, PInputBatchT]
     virtual: Sampler[VInputSequenceT, VInputBatchT]
@@ -184,7 +186,8 @@ class AugmentedSampler[
 
 
 class extract:
-    """Helpers to extract data from the physical or virtual part of an augmented state."""
+    """Namespace of functions that apply an extractor to the physical or the virtual
+    part of an augmented state."""
 
     @staticmethod
     def from_physical[R, P](

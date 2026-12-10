@@ -7,7 +7,6 @@ import rerun as rr
 
 
 def log_info(stream: rr.RecordingStream, *, frame: VisualizationData.Frame) -> None:
-    """Logs the info table of the frame at the step that is set on the stream."""
     stream.log(
         entities.info,
         rr.TextDocument(markdown_table(frame.info), media_type=rr.MediaType.MARKDOWN),

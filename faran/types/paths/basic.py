@@ -52,7 +52,6 @@ class NumPySimplePositions(NumPyPositions):
     def create(
         *, x: Float[Array, "T M"], y: Float[Array, "T M"]
     ) -> "NumPySimplePositions":
-        """Creates a NumPy positions instance from x and y coordinate arrays."""
         return NumPySimplePositions(_x=x, _y=y)
 
     def __array__(self) -> Float[Array, "T 2 M"]:
@@ -91,7 +90,6 @@ class NumPyHeadings:
         *,
         heading: Float[Array, "T M"],
     ) -> "NumPyHeadings":
-        """Creates a NumPy headings instance from an array of headings."""
         return NumPyHeadings(heading)
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -122,7 +120,6 @@ class NumPyReferencePoints(ReferencePoints):
     def create(
         *, x: Float[Array, "T M"], y: Float[Array, "T M"], heading: Float[Array, "T M"]
     ) -> "NumPyReferencePoints":
-        """Creates a NumPy reference points instance from x, y, and heading arrays."""
         return NumPyReferencePoints(array=np.stack([x, y, heading], axis=1))
 
     def __array__(self) -> Float[Array, f"T {D_R} M"]:
@@ -157,7 +154,6 @@ class NumPyLateralPositions(LateralPositions):
 
     @staticmethod
     def create(array: Float[Array, "T M"]) -> "NumPyLateralPositions":
-        """Creates a NumPy lateral positions instance from an array."""
         return NumPyLateralPositions(array)
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -183,7 +179,6 @@ class NumPyLongitudinalPositions(LongitudinalPositions):
 
     @staticmethod
     def create(array: Float[Array, "T M"]) -> "NumPyLongitudinalPositions":
-        """Creates a NumPy longitudinal positions instance from an array."""
         return NumPyLongitudinalPositions(array)
 
     def __array__(self) -> Float[Array, "T M"]:
@@ -209,7 +204,6 @@ class NumPyNormals(Normals):
 
     @staticmethod
     def create(*, x: Float[Array, "T M"], y: Float[Array, "T M"]) -> "NumPyNormals":
-        """Creates a NumPy normals instance from x and y element arrays."""
         return NumPyNormals(np.stack([x, y], axis=1))
 
     def __array__(self) -> Float[Array, "T 2 M"]:

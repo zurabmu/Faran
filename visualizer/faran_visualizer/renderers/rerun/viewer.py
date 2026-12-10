@@ -8,7 +8,6 @@ from faran_visualizer.visualization import Visualization
 
 
 def view(visualizations: Sequence[Visualization], *, in_browser: bool) -> None:
-    """Opens the visualizations in a new Rerun viewer and returns when it closes."""
     with TemporaryDirectory() as directory:
         recordings = [
             save_recording(visualization, index=index, into=Path(directory))

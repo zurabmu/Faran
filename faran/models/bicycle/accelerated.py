@@ -93,7 +93,7 @@ type KalmanFilter = JaxExtendedKalmanFilter | JaxUnscentedKalmanFilter
 @pytree
 @dataclass(frozen=True)
 class JaxBicycleState(BicycleState, JaxState):
-    """Kinematic bicycle state: [x, y, heading, speed]."""
+    """The state of a kinematic bicycle."""
 
     _array: StateArray
 
@@ -304,7 +304,7 @@ class JaxBicyclePositions(BicyclePositions):
 class JaxBicycleControlInputSequence(
     BicycleControlInputSequence, JaxControlInputSequence
 ):
-    """Control inputs: [acceleration, steering_angle]."""
+    """A sequence of control inputs of a kinematic bicycle."""
 
     _array: ControlInputSequenceArray
 
@@ -545,7 +545,7 @@ class JaxBicycleObstacleStateSequences:
 
 @dataclass(frozen=True)
 class JaxBicycleObstaclePredictionCreator:
-    """Creates planar pose predictions from predicted bicycle obstacle states."""
+    """Converts the predicted bicycle states of obstacles to planar poses with covariances."""
 
     def __call__(
         self, *, states: JaxBicycleObstacleStateSequences
@@ -595,7 +595,7 @@ class JaxBicycleObstacleInputs:
     def zeroed(
         self, *, acceleration: bool = False, steering_angle: bool = False
     ) -> "JaxBicycleObstacleInputs":
-        """Returns a version of the inputs with the specified elements zeroed out."""
+        """Returns new inputs in which the accelerations, the steering angles or both are zero."""
         return JaxBicycleObstacleInputs(
             _accelerations=jnp.zeros_like(self._accelerations)
             if acceleration
@@ -640,7 +640,11 @@ class JaxBicycleModel(
         JaxBicycleControlInputBatch,
     ],
 ):
-    """Kinematic bicycle with rear-axle reference, Euler-integrated with configurable limits."""
+    """A kinematic bicycle model with the acceleration and the steering angle as control inputs.
+
+    The position in the state is the position of the reference point, which lies
+    `rear_axle_distance` in front of the rear axle.
+    """
 
     _time_step_size: float
     time_step_size_scalar: Scalar
@@ -660,20 +664,19 @@ class JaxBicycleModel(
         steering_limits: tuple[float, float] | None = None,
         acceleration_limits: tuple[float, float] | None = None,
     ) -> "JaxBicycleModel":
-        """Creates a kinematic bicycle model, integrated with the explicit Euler method.
+        """Creates a kinematic bicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: Integration step, in seconds.
-            wheelbase: Distance between the axles, in meters.
-            rear_axle_distance: Distance from the reference point to the rear axle,
+            time_step_size: The duration of one integration step, in seconds.
+            wheelbase: The distance between the axles, in meters.
+            rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
-            speed_limits: Bounds that the speed is clamped to after each step, in
+            speed_limits: The bounds that the speed is clamped to after each step, in
                 m/s. Without limits, the speed is not clamped.
-            steering_limits: Bounds that the steering angle is clamped to after each
-                step, in radians. Without limits, the steering angle is not clamped.
-            acceleration_limits: Bounds that the acceleration input is clamped to
-                after each step, in m/s². Without limits, the acceleration input is
-                not clamped.
+            steering_limits: The bounds that the steering angle input is clamped to,
+                in radians. Without limits, the steering angle is not clamped.
+            acceleration_limits: The bounds that the acceleration input is clamped to,
+                in m/s². Without limits, the acceleration is not clamped.
         """
         return JaxBicycleModel(
             _time_step_size=time_step_size,
@@ -743,8 +746,6 @@ class JaxBicycleModel(
 
 
 class JaxBicycleStateEstimationModel(NamedTuple):
-    """Kinematic bicycle model used for state estimation."""
-
     time_step_size: Scalar
     wheelbase: Scalar
     rear_axle_distance: Scalar
@@ -776,9 +777,9 @@ class JaxBicycleStateEstimationModel(NamedTuple):
 
     @staticmethod
     def default_initial_state_covariance() -> EstimationStateCovarianceArray:
-        # NOTE: Sure of pose, unsure of everything else.
-        # Steering angle covariance is kept somewhat smaller (0.1), since it
-        # otherwise messes up UKF.
+        # NOTE: The pose is observed, so the pose variances are small. The steering
+        # angle variance is smaller than the speed and acceleration variances, because
+        # the UKF estimates poorly with a large steering angle variance.
         return jnp.diag(
             jnp.array(
                 [
@@ -845,7 +846,7 @@ class JaxBicycleStateEstimationModel(NamedTuple):
         augmented = jnp.concatenate([states.array, inputs.array], axis=0)
 
         if covariances is None:
-            # NOTE: No covariance means we are "certain" about the states.
+            # NOTE: Without covariances, the given states are treated as almost certain.
             covariances = jnp.broadcast_to(
                 jnp.eye(BICYCLE_ESTIMATION_D_X)[:, :, jnp.newaxis] * SMALL_UNCERTAINTY,
                 (BICYCLE_ESTIMATION_D_X, BICYCLE_ESTIMATION_D_X, states.count),
@@ -855,7 +856,7 @@ class JaxBicycleStateEstimationModel(NamedTuple):
 
     @property
     def observation_matrix(self) -> ObservationMatrix:
-        # NOTE: We observe the pose directly.
+        # NOTE: Only the pose is observed.
         return jnp.array(
             [
                 [1.0, 0.0, 0.0, 0.0, 0.0, 0.0],
@@ -875,7 +876,11 @@ class JaxBicycleObstacleModel(
         JaxBicycleObstacleStateSequences,
     ]
 ):
-    """Propagates bicycle kinematics forward given states and control inputs."""
+    """Predicts the states and state covariances of obstacles that move like a kinematic bicycle.
+
+    The acceleration and the steering angle of each obstacle stay constant over the
+    prediction horizon.
+    """
 
     model: "JaxBicycleStateEstimationModel"
     process_noise_covariance: "EstimationStateCovarianceArray"
@@ -891,21 +896,20 @@ class JaxBicycleObstacleModel(
         sigma_point_spread: float = 1.0,
         prior_knowledge: float = 2.0,
     ) -> "JaxBicycleObstacleModel":
-        """Creates a bicycle obstacle model for obstacle state prediction. This
-        model uses the unscented transform for propagating state information through
-        the nonlinear bicycle dynamics.
+        """Creates a bicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: Time step size for state propagation.
-            wheelbase: Distance between front and rear axles.
-            rear_axle_distance: Distance from the reference point to the rear axle.
-            process_noise_covariance: The process noise covariance, either as a
-                full covariance array, a diagonal covariance vector, or a scalar
-                variance representing isotropic noise.
-            sigma_point_spread: Spread of sigma points (α) for the unscented
-                transform, controlling how far the sigma points are from the mean.
-            prior_knowledge: Prior knowledge (β) about the state distribution
-                for the unscented transform.
+            time_step_size: The duration of one prediction step, in seconds.
+            wheelbase: The distance between the axles, in meters.
+            rear_axle_distance: The distance from the reference point to the rear axle,
+                in meters.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, speed, acceleration and steering angle, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            sigma_point_spread: The parameter α of the unscented transform, which sets
+                how far the sigma points are from the mean.
+            prior_knowledge: The parameter β of the unscented transform, which encodes
+                prior knowledge about the distribution of the state.
         """
         standardized_covariance = jax_kalman_filter.standardize_noise_covariance(
             process_noise_covariance, dimension=BICYCLE_ESTIMATION_D_X
@@ -979,26 +983,10 @@ class JaxFiniteDifferenceBicycleStateEstimator(
     ) -> EstimatedObstacleStates[
         JaxBicycleObstacleStates, JaxBicycleObstacleInputs, None
     ]:
-        """Estimates current states and inputs from pose history using finite differences. Zeros
-        are assumed for states that cannot be estimated due to insufficient history length.
-
-        Computes the following quantities from the kinematic bicycle model:
-
-        **Speed** (requires T ≥ 2):
-            Magnitude of displacement with sign from heading projection:
-            $$v_t = \\text{sign}(v_t) \\cdot \\frac{\\sqrt{(x_t - x_{t-1})^2 + (y_t - y_{t-1})^2}}{\\Delta t}$$
-
-        **Acceleration** (requires T ≥ 3):
-            Change in speed over time:
-            $$a_t = \\frac{v_t - v_{t-1}}{\\Delta t}$$
-
-        **Steering angle** (requires T ≥ 2):
-            Derived from the kinematic bicycle model, where $\\omega = \\frac{d\\theta}{dt}$ is the heading rate:
-            $$\\delta_t = \\arctan\\left(\\frac{L \\cdot \\omega_t}{\\sqrt{v_t^2 - l_r^2 \\omega_t^2}}\\right)$$
-            Zero when $|v_t| < \\epsilon$ or $v_t^2 \\leq l_r^2 \\omega_t^2$ (estimate becomes unreliable).
+        """Estimates the current states and inputs of the obstacles from the observed poses.
 
         Args:
-            history: Obstacle pose history containing at least one entry.
+            history: The observed poses of the obstacles, with at least one pose.
         """
         assert history.horizon > 0, "History must contain at least one state."
 
@@ -1035,7 +1023,7 @@ class JaxKfBicycleStateEstimator(
         JaxBicycleObstacleCovariances,
     ]
 ):
-    """Kalman Filter state estimator for bicycle model obstacles."""
+    """Estimates the states and inputs of obstacles with a Kalman filter for the kinematic bicycle model."""
 
     process_noise_covariance: ProcessNoiseCovarianceArray
     observation_noise_covariance: ObservationNoiseCovarianceArray
@@ -1058,21 +1046,24 @@ class JaxKfBicycleStateEstimator(
         | None = None,
         noise_model: JaxNoiseModelProvider | None = None,
     ) -> "JaxKfBicycleStateEstimator":
-        """Creates an EKF state estimator for the bicycle model with the specified noise
-        covariances.
+        """Creates a bicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time step size for the state transition model.
-            wheelbase: The wheelbase of the bicycle.
-            rear_axle_distance: Distance from the reference point to the rear axle.
-            process_noise_covariance: The process noise covariance, either as a full
-                matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            observation_noise_covariance: The observation noise covariance, either as a
-                full matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            initial_state_covariance: The initial state covariance for the Kalman filter.
-                If not provided, low uncertainty will be assumed for observed states and high
-                uncertainty for speed and inputs.
-            noise_model: Optional noise model provider for adaptive noise estimation.
+            time_step_size: The time between consecutive observations, in seconds.
+            wheelbase: The distance between the axles, in meters.
+            rear_axle_distance: The distance from the reference point to the rear axle,
+                in meters.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, speed, acceleration and steering angle, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            observation_noise_covariance: The covariance of the noise of the observed
+                pose, as a full matrix, as the diagonal of the matrix, or as one
+                variance of isotropic noise.
+            initial_state_covariance: The covariance of the estimated state before the
+                first observation. By default, the pose variances are small, and the
+                variances of the speed and the inputs are large.
+            noise_model: Adapts the noise covariances from the observations at each
+                update. Without a noise model, the covariances stay fixed.
         """
         return JaxKfBicycleStateEstimator(
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(
@@ -1105,21 +1096,24 @@ class JaxKfBicycleStateEstimator(
         | None = None,
         noise_model: JaxNoiseModelProvider | None = None,
     ) -> "JaxKfBicycleStateEstimator":
-        """Creates a UKF state estimator for the bicycle model with the specified noise
-        covariances.
+        """Creates a bicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time step size for the state transition model.
-            wheelbase: The wheelbase of the bicycle.
-            rear_axle_distance: Distance from the reference point to the rear axle.
-            process_noise_covariance: The process noise covariance, either as a full
-                matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            observation_noise_covariance: The observation noise covariance, either as a
-                full matrix, a vector of diagonal entries, or a scalar for isotropic noise.
-            initial_state_covariance: The initial state covariance for the Kalman filter.
-                If not provided, low uncertainty will be assumed for observed states and high
-                uncertainty for speed and inputs.
-            noise_model: Optional noise model provider for adaptive noise estimation.
+            time_step_size: The time between consecutive observations, in seconds.
+            wheelbase: The distance between the axles, in meters.
+            rear_axle_distance: The distance from the reference point to the rear axle,
+                in meters.
+            process_noise_covariance: The covariance of the process noise of the
+                pose, speed, acceleration and steering angle, as a full matrix, as the
+                diagonal of the matrix, or as one variance of isotropic noise.
+            observation_noise_covariance: The covariance of the noise of the observed
+                pose, as a full matrix, as the diagonal of the matrix, or as one
+                variance of isotropic noise.
+            initial_state_covariance: The covariance of the estimated state before the
+                first observation. By default, the pose variances are small, and the
+                variances of the speed and the inputs are large.
+            noise_model: Adapts the noise covariances from the observations at each
+                update. Without a noise model, the covariances stay fixed.
         """
         return JaxKfBicycleStateEstimator(
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(

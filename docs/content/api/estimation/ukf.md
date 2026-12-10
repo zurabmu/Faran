@@ -4,11 +4,11 @@ status: draft
 
 # Unscented Kalman Filter
 
-Second-order nonlinear state estimator for the [bicycle](../model/bicycle.md) and [unicycle](../model/unicycle.md) models[@Julier1996][@Wan2000]. Propagates $2n + 1$ sigma points through the nonlinear dynamics and reconstructs the output distribution, capturing mean and covariance to second order (vs. first order for [EKF](ekf.md)).
+The unscented Kalman filter (UKF) estimates the state of a nonlinear model[@Julier1996][@Wan2000]. Faran has a UKF for the [bicycle](../model/bicycle.md) and the [unicycle](../model/unicycle.md) model. The UKF passes $2n + 1$ sigma points through the nonlinear dynamics and computes the mean and covariance of the prediction from the transformed points. The mean and covariance are accurate to second order, while the [EKF](ekf.md) is accurate to first order.
 
 ## Sigma Points
 
-The spread of the sigma points follows from the scaling parameter in equation [](#equation-sigma-point-scaling)[@Wan2000]. The estimators use the default `alpha` and `beta` of the underlying filter.
+The spread of the sigma points follows from the scaling parameter in equation [](#equation-sigma-point-scaling)[@Wan2000]. The bicycle and unicycle state estimators create the filter with the default `alpha` and `beta`.
 
 /// equation | equation-sigma-point-scaling
 
@@ -17,7 +17,7 @@ $$
 $$
 
 - $\lambda$ is the scaling parameter.
-- $\alpha$ is the spread of the sigma points around the mean.
+- $\alpha$ sets the spread of the sigma points around the mean.
 - $n$ is the state dimension.
 - $\kappa$ is the secondary scaling parameter, which is 0.
 
@@ -43,7 +43,7 @@ $$
 
 ## Bicycle
 
-Takes the same parameters as the [bicycle EKF](ekf.md#bicycle).
+The bicycle UKF takes the same parameters as the [bicycle EKF](ekf.md#bicycle).
 
 ```python
 from faran.numpy import model
@@ -77,7 +77,7 @@ estimator = model.bicycle.estimator.ukf(
 
 ## Unicycle
 
-Takes the same parameters as the [unicycle EKF](ekf.md#unicycle).
+The unicycle UKF takes the same parameters as the [unicycle EKF](ekf.md#unicycle).
 
 ```python
 estimator = model.unicycle.estimator.ukf(

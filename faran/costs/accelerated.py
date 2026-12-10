@@ -38,8 +38,6 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxError(Error):
-    """Contouring or lag error between the state batch and reference path."""
-
     array: Float[JaxArray, "T M"]
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:
@@ -56,7 +54,6 @@ class JaxPreference(Preference):
 
     @staticmethod
     def create(array: Float[Array, " M"] | Float[JaxArray, " M"]) -> "JaxPreference":
-        """Creates a JaxPreference from a NumPy array or a JAX array."""
         return JaxPreference(jnp.asarray(array))
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, " M"]:
@@ -229,8 +226,8 @@ class JaxProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, JaxCost
         """Creates a progress cost implemented with JAX.
 
         Args:
-            path_velocity_extractor: Extracts path velocities from a control input batch.
-            time_step_size: The time step size used in the trajectory simulation.
+            path_velocity_extractor: Extracts the path velocities from a control input batch.
+            time_step_size: The time between consecutive states.
             weight: The weight of the progress cost.
         """
         return JaxProgressCost(
@@ -278,7 +275,7 @@ class JaxControlSmoothingCost(CostFunction[JaxControlInputBatch, StateBatch, Jax
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class JaxControlEffortCost(CostFunction[JaxControlInputBatch, Any, JaxCosts]):
-    """Penalizes large control input magnitudes."""
+    """Penalizes the weighted squares of the control inputs."""
 
     weights: Float[JaxArray, " D_u"]
 
@@ -349,6 +346,8 @@ class JaxGoalCost[StateBatchT](CostFunction[ControlInputBatch, StateBatchT, JaxC
 class JaxPreferenceCost[StateBatchT: StateBatch](
     CostFunction[ControlInputBatch, StateBatchT, JaxCosts]
 ):
+    """Converts trajectory preferences into costs. Higher preferences yield lower costs."""
+
     preference: TrajectoryPreferenceProvider[StateBatchT, JaxPreference]
     weight: Scalar
 
@@ -361,8 +360,7 @@ class JaxPreferenceCost[StateBatchT: StateBatch](
         """Creates a preference cost implemented with JAX.
 
         Args:
-            preference: Provides a preference score for each state sequence in the batch, where higher
-                scores indicate more preferred trajectories.
+            preference: Provides a preference score for each state sequence in the batch.
             weight: The weight of the preference cost.
         """
         return JaxPreferenceCost(preference=preference, weight=jnp.asarray(weight))

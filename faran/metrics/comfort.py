@@ -22,7 +22,7 @@ import numpy as np
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class ComfortMetricResult:
-    """Results of the comfort metric, including lateral acceleration and jerk.
+    """Results of the comfort metric.
 
     Attributes:
         lateral_acceleration: Lateral acceleration at each time step.
@@ -35,7 +35,8 @@ class ComfortMetricResult:
 
 @dataclass(kw_only=True, frozen=True)
 class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResult]):
-    """Metric evaluating lateral acceleration and jerk relative to a reference path."""
+    """The comfort metric computes the lateral acceleration and jerk of the vehicle
+    relative to a reference path."""
 
     reference: Path[Any, Any, PositionsT, LateralT]
     time_step_size: float

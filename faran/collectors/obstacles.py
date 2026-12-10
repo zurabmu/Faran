@@ -17,7 +17,8 @@ class ObstacleStateCollector[ObstacleStatesForTimeStepT](
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting obstacle states at each time step."""
+    """The obstacle state collector decorates an obstacle state observer and collects
+    the obstacle states of each time step."""
 
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     transformer: DataTransformer[ObstacleStatesForTimeStepT]
@@ -48,8 +49,8 @@ class ObstacleObservationCollector[ObstacleStatesForTimeStepT](
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting observed obstacle states at each time step. You can use
-    this to collect post-processed observations (e.g., after adding synthetic noise)."""
+    """The obstacle observation collector decorates an obstacle state observer and
+    collects the observed obstacle states of each time step."""
 
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     transformer: DataTransformer[ObstacleStatesForTimeStepT]
@@ -80,7 +81,8 @@ class ObstacleForecastCollector[ObstacleStatesT](
     ModificationNotifierMixin,
     ListCollectorMixin,
 ):
-    """Decorator collecting predicted obstacle state forecasts."""
+    """The obstacle forecast collector decorates an obstacle state provider and
+    collects the predicted obstacle states that the provider returns."""
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]

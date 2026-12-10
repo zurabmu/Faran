@@ -69,7 +69,7 @@ Set up your planner with NumPy, then switch to JAX by changing one import line. 
 
 ### Tested
 
-Extensive test suite for both backends. Full static type checking + runtime shape checking with `jaxtyping` + `beartype`. Misconfigured pipelines fail fast with clear messages.
+Extensive test suite for every backend. Full static type checking + runtime shape checking with `jaxtyping` + `beartype`. Misconfigured pipelines fail fast with clear messages.
 
 ```python
 type StateBatchArray = Float[Array, "T UnicycleD_x M"]
@@ -119,7 +119,7 @@ To use JAX, change `from faran.numpy` to `from faran.jax`. Everything else can s
 
 - [Getting Started](guide/getting-started.md): Install Faran, build your first planner, and run a simulation loop.
 - [User Guide](guide/concepts/index.md): See the math behind the algorithms and understand how the components work together.
-- [Examples](guide/examples/index.md): End-to-end scenarios with interactive visualizations of path following, boundaries and obstacle avoidance.
+- [Examples](guide/examples/index.md): End-to-end scenarios with interactive visualizations of path following, boundaries and collision avoidance.
 - [API Reference](api/index.md): Detailed usage instructions for every component.
 - [Gotchas & FAQ](guide/concepts/gotchas.md): Known limitations, common pitfalls, and workarounds.
 
@@ -131,7 +131,7 @@ Point at a section, and Faran's MPPI planner, running in your browser with Pyodi
 
 /// columns
 
-Faran is designed to let you focus on your research and worry less about performance optimizations. All current and future backends are guaranteed to share the same API, so you can prototype with any backend now and switch to a faster one later (see [Backend Architecture](guide/backends.md) for details). Currently the following backends are available:
+Faran is designed to let you focus on your research and worry less about performance optimizations. All current and future backends are guaranteed to have the same API, so you can prototype with any backend now and switch to a faster one later (see [Backend Architecture](guide/backends.md) for details). Currently the following backends are available:
 
 | Backend   | Import                        | Best for                                                |
 |-----------|-------------------------------|---------------------------------------------------------|

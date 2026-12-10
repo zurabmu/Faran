@@ -27,11 +27,9 @@ import jax.numpy as jnp
 
 
 class JaxControlInputSequenceLike(ControlInputSequence, Protocol):
-    """Protocol for JAX control input sequences exposing an array property."""
-
     @property
     def array(self) -> Float[JaxArray, "T D_u"]:
-        """Returns the underlying JAX array representing the control input sequence."""
+        """Array of the control input sequence."""
         ...
 
 
@@ -39,7 +37,7 @@ class JaxControlInputSequenceLike(ControlInputSequence, Protocol):
 @pytree
 @dataclass(frozen=True)
 class JaxSimpleState(JaxState):
-    """JAX simple flat state vector."""
+    """State as a flat JAX array."""
 
     _array: Float[JaxArray, " D_x"]
 
@@ -81,7 +79,8 @@ class JaxSimpleStateSequence(JaxStateSequence):
 
     @staticmethod
     def of_states(states: Sequence[JaxSimpleState]) -> "JaxSimpleStateSequence":
-        """Creates a simple state sequence from a sequence of simple states."""
+        """Creates a state sequence from the state at each time step. `states` must not
+        be empty."""
         assert len(states) > 0, "States sequence must not be empty."
 
         array = jnp.stack([state.array for state in states], axis=0)
@@ -131,7 +130,8 @@ class JaxSimpleStateBatch(JaxStateBatch):
 
     @staticmethod
     def of_states(states: Sequence[JaxState]) -> "JaxSimpleStateBatch":
-        """Creates a simple state batch from a sequence of simple states."""
+        """Creates a state batch with a single rollout from the state at each time step.
+        `states` must not be empty."""
         assert len(states) > 0, "States sequence must not be empty."
 
         array = jnp.stack([state.array for state in states], axis=0)[:, :, jnp.newaxis]
@@ -187,7 +187,8 @@ class JaxSimpleControlInputSequence(JaxControlInputSequence):
     def constant(
         value: Float[JaxArray, " D_u"] | Float[Array, " D_u"], *, horizon: int
     ) -> "JaxSimpleControlInputSequence":
-        """Creates a constant control input sequence for the given horizon and dimension."""
+        """Creates a control input sequence that repeats `value` at each of `horizon`
+        time steps."""
         return JaxSimpleControlInputSequence(
             jnp.tile(jnp.asarray(value)[jnp.newaxis, :], (horizon, 1))
         )
@@ -234,7 +235,7 @@ class JaxSimpleControlInputBatch(JaxControlInputBatch):
     def create(
         array: Float[Array, "T D_u M"] | Float[JaxArray, "T D_u M"],
     ) -> "JaxSimpleControlInputBatch":
-        """Factory method to create a JAX simple control input batch from an array."""
+        """Creates a JAX simple control input batch from the given array."""
         return JaxSimpleControlInputBatch(jnp.asarray(array))
 
     @staticmethod
@@ -248,7 +249,7 @@ class JaxSimpleControlInputBatch(JaxControlInputBatch):
 
     @staticmethod
     def of(sequence: JaxControlInputSequenceLike) -> "JaxSimpleControlInputBatch":
-        """Creates a JAX simple control input batch from a single control input sequence."""
+        """Creates a control input batch with a single rollout from `sequence`."""
         return JaxSimpleControlInputBatch(sequence.array[..., jnp.newaxis])
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T D_u M"]:

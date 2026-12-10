@@ -4,13 +4,13 @@ status: draft
 
 # Filters
 
-Filters post-process the weighted-average optimal control sequence produced by the [MPPI](index.md) planner. They correspond to the $\text{filter}(\cdot)$ operation in the MPPI algorithm.
+A filter is applied to the optimal control sequence, which the [MPPI](index.md) planner computes as a weighted average of the sampled control sequences. Applying the filter is the $\text{filter}(\cdot)$ operation of the MPPI algorithm.
 
 ## Savitzky-Golay Filter
 
-Fits a low-degree polynomial to successive windows of the optimal control sequence via least squares[@Savitzky1964][@Williams2018], then takes the fitted value at each window center as the smoothed output. Applied independently to each control dimension.
+The Savitzky-Golay filter fits a polynomial of low degree to each window of the optimal control sequence by least squares[@Savitzky1964][@Williams2018]. The value of the fitted polynomial at the center of the window is the smoothed value.
 
-Given a half-window size $w$ and polynomial degree $p$ (with $p < 2w + 1$), equation [](#equation-savitzky-golay) gives the smoothed value at time step $t$.
+For a window of $2w + 1$ time steps and a polynomial of degree $p$, equation [](#equation-savitzky-golay) shows the smoothed value at time step $t$.
 
 /// equation | equation-savitzky-golay
 
@@ -54,7 +54,7 @@ Pass the filter to any [MPPI factory](index.md) as `filter_function`.
 
 ## No Filter
 
-Identity filter — returns the optimal input unchanged. This is the default when no `filter_function` is provided.
+The planner uses `NoFilter` when no `filter_function` is passed.
 
 ::: faran.mppi.common.NoFilter
     options:

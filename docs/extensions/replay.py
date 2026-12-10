@@ -16,12 +16,12 @@ class ReplayBlock(Block):
     `recording` is the name of the recording file without its extension, and `notebook`
     is the name of the notebook that runs the example on Binder:
 
-        /// replay | Obstacle avoidance
+        /// replay | Collision avoidance
             recording: doc-static-obstacles
-            notebook: 03_obstacle_avoidance
+            notebook: 03_collision_avoidance
 
-        ```python title="03_obstacle_avoidance.py"
-        --8<-- "docs/examples/03_obstacle_avoidance.py"
+        ```python title="03_collision_avoidance.py"
+        --8<-- "docs/examples/03_collision_avoidance.py"
         ```
 
         ///

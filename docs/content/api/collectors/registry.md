@@ -6,13 +6,13 @@ status: draft
 
 ## CollectorRegistry
 
-Aggregates multiple collectors and produces unified `SimulationData`. Automatically invalidates cached data when any collector receives new entries.
+The data of a registry is computed again after any of the collectors collects new data.
 
 ```python
 from faran.numpy import collectors
 
 registry = collectors.registry(state_collector, obstacle_collector)
-data = registry.data  # SimulationData dict
+data = registry.data
 ```
 
 ::: faran.collectors.registry.CollectorRegistry

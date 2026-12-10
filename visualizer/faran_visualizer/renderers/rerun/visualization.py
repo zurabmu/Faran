@@ -21,8 +21,6 @@ APPLICATION_ID: Final = "faran"
 
 @dataclass(frozen=True)
 class RecordingLog:
-    """Logs a visualization to a recording stream."""
-
     stream: rr.RecordingStream
     data: VisualizationData
     timeline: Timeline
@@ -58,8 +56,6 @@ class RecordingLog:
 
 @dataclass(frozen=True)
 class RerunEncoder:
-    """Encodes one visualization as a Rerun recording."""
-
     title: str
     stream: rr.RecordingStream
     output: rr.BinaryStream
@@ -88,8 +84,6 @@ class RerunEncoder:
 
 @dataclass(frozen=True)
 class RerunViewer:
-    """A frame sink that shows the frames in the Rerun viewer."""
-
     title: str
     stream: rr.RecordingStream
     handled: HandledFrames

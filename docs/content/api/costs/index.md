@@ -4,13 +4,13 @@ status: draft
 
 # Cost Functions
 
-Cost functions score each rollout at every time step. MPPI sums costs over the horizon and weights rollouts with a softmax over their total costs[@Williams2018], so a lower total cost is better.
+MPPI sums the costs of each rollout over the horizon and weights the rollouts with a softmax over the total costs[@Williams2018]. A rollout with a lower total cost gets a higher weight.
 
 | Category | Functions | Purpose |
 |----------|-----------|---------|
-| [Tracking](tracking.md) | Contouring, Lag, Progress | Follow a reference path (MPCC) |
-| [Safety](safety.md) | Collision, Boundary | Obstacle avoidance, corridor constraints |
-| [Comfort](comfort.md) | Control Smoothing, Control Effort | Smooth actuator commands |
+| [Tracking](tracking.md) | Contouring, Lag, Progress, Planar Pose Tracking | Follow a reference path (MPCC) or a pose trajectory |
+| [Safety](safety.md) | Collision, Boundary | Avoid collisions with obstacles and stay inside a corridor |
+| [Comfort](comfort.md) | Control Smoothing, Control Effort | Keep the control inputs smooth and small |
 | [Goal](goal.md) | Goal | Reach a goal position |
 
 ## CostFunction Protocol
@@ -22,7 +22,7 @@ Cost functions score each rollout at every time step. MPPI sums costs over the h
 
 ## Combining Costs
 
-`costs.combined` sums any number of cost components elementwise:
+`costs.combined` creates a `CombinedCost` from any number of cost functions.
 
 ```python
 from faran.numpy import costs
@@ -41,6 +41,6 @@ total = costs.combined(
       show_root_heading: true
       heading_level: 3
 
-Any callable matching the `CostFunction` protocol can be passed to `costs.combined`.
+Any callable that implements the `CostFunction` protocol can be passed to `costs.combined`.
 
 \bibliography

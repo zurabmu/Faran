@@ -6,8 +6,8 @@ from faran_visualizer.visualization import Encoder, FrameSink, Visualization
 
 @dataclass(frozen=True)
 class RerunRenderer:
-    """Saves visualizations as Rerun recordings and opens them in the Rerun viewer.
-    It needs the `rerun` extra: `pip install faran-visualizer[rerun]`.
+    """Saves visualizations as Rerun recordings and opens the recordings in the Rerun
+    viewer. The renderer needs the `rerun` extra: `pip install faran-visualizer[rerun]`.
 
     Attributes:
         in_browser: Whether `view` opens the Rerun web viewer in the browser instead
@@ -31,7 +31,8 @@ class RerunRenderer:
         return RerunViewer.spawn(title=title)
 
     def view(self, visualizations: Sequence[Visualization]) -> None:
-        """Opens the visualizations in a new Rerun viewer and returns when it closes."""
+        """Opens the visualizations in a new Rerun viewer, and returns after the viewer
+        is closed."""
         from faran_visualizer.renderers.rerun.viewer import view
 
         view(visualizations, in_browser=self.in_browser)

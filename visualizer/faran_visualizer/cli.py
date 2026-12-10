@@ -57,7 +57,7 @@ def export_visualizations(
         bool,
         typer.Option(
             "--controls/--no-controls",
-            help="Show player controls. Without player controls, the page that shows the exported page in a frame controls the playback.",
+            help="Show player controls. Without player controls, a website that shows the page in a frame controls the playback with messages.",
         ),
     ] = True,
 ) -> None:

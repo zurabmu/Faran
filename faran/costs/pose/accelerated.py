@@ -27,8 +27,9 @@ import jax.numpy as jnp
 
 @dataclass(frozen=True)
 class JaxExternalPlanarPoseReference(ExternalPoseReference[JaxPlanarPoseReference]):
-    """Provides the reference given last. Inside compiled planner steps, it provides
-    the reference given before the step."""
+    """Provides the pose reference that was passed last, to `create` or to `replace`.
+    Inside a compiled planner step, the reference that was passed before the step is
+    provided."""
 
     reference: pytree.Variable[JaxPlanarPoseReference]
 
@@ -76,14 +77,14 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
         Args:
             reference: Provides the reference for at least the planning horizon.
             frame: Extracts the tracked frame from the states.
-            time_step_size: Duration of a time step, in s.
+            time_step_size: The duration of a time step, in seconds.
             position_weights: Weights of the squared position error.
             angle_weight: Weight of the angle error.
             velocity_weights: Weights of the squared velocity error.
             acceleration_weights: Weights of the squared acceleration error.
-            tolerance: Distance from the reference position, in m, within which the
-                position error is not penalized. Beyond it, only the distance past the
-                tolerance is.
+            tolerance: The distance from the reference position, in meters, within
+                which the position error is not penalized. Outside the tolerance, only
+                the part of the distance beyond the tolerance is penalized.
         """
         assert time_step_size > 0.0, (
             f"The time step size must be positive, found {time_step_size}."

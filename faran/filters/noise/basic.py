@@ -19,17 +19,19 @@ class NumPyNoiseCovarianceBounds(NamedTuple):
 
     @staticmethod
     def create(*, process: float, observation: float) -> "NumPyNoiseCovarianceBounds":
-        """Creates isotropic bounds for noise covariances.
+        """Creates bounds on the eigenvalues of the noise covariances.
 
         Args:
-            process: Isotropic bound for process noise covariance eigenvalues.
-            observation: Isotropic bound for observation noise covariance eigenvalues.
+            process: The bound on every eigenvalue of the process noise covariance.
+            observation: The bound on every eigenvalue of the observation noise covariance.
         """
         return NumPyNoiseCovarianceBounds(process=process, observation=observation)
 
 
 class NumPyClampedNoise[StateT](NamedTuple):
-    """Decorator that clamps an inner noise model's eigenvalues to a floor and/or ceiling."""
+    """A noise model that clamps the eigenvalues of the noise covariances of an inner
+    noise model to a floor and a ceiling.
+    """
 
     inner: NumPyNoiseModel
     floor: NumPyNoiseCovarianceBounds
@@ -77,14 +79,14 @@ class NumPyClampedNoiseProvider[StateT](NamedTuple):
         ceiling: NumPyNoiseCovarianceBounds | None = None,
     ) -> "NumPyClampedNoiseProvider[S]":
         """Creates a noise model provider that clamps the eigenvalues of the
-        noise covariances to the specified floor and/or ceiling.
+        noise covariances of an inner noise model to a floor and a ceiling.
 
         Args:
-            inner: The inner noise model provider to delegate to.
-            floor: Isotropic minimum bounds. Eigenvalues of the inner model's
-                output will be clamped to be no smaller than these.
-            ceiling: Isotropic maximum bounds. Eigenvalues of the inner model's
-                output will be clamped to be no larger than these.
+            inner: The provider of the noise model whose noise covariances are clamped.
+            floor: The lower bounds on the eigenvalues. When omitted, only negative
+                eigenvalues are clamped.
+            ceiling: The upper bounds on the eigenvalues. When omitted, the eigenvalues
+                have no upper bound.
         """
         return NumPyClampedNoiseProvider(
             inner=inner,
@@ -111,14 +113,14 @@ class NumPyClampedNoiseProvider[StateT](NamedTuple):
 
 
 class NumPyAdaptiveNoiseState(NamedTuple):
-    """Circular buffer state for adaptive noise estimation."""
-
     buffer: Float[Array, "W D_z D_z K"]
     entry_count: Float[Array, " K"]
 
 
 class NumPyAdaptiveNoise(NamedTuple):
-    """Innovation-Based Adaptive Estimation (IAE) for noise covariances."""
+    """A noise model that adapts the noise covariances with innovation-based adaptive
+    estimation (IAE).
+    """
 
     observation_matrix: Float[Array, "D_z D_x"]
     obstacle_count: int
@@ -199,11 +201,12 @@ class NumPyAdaptiveNoiseProvider(NamedTuple):
 
     @staticmethod
     def create(*, window_size: int) -> "NumPyAdaptiveNoiseProvider":
-        """Creates an innovation-based adaptive estimation model for noise.
+        """Creates a provider of noise models that adapt the noise covariances with
+        innovation-based adaptive estimation.
 
         Args:
-            window_size: The number of past observations considered, when adapting
-                the noise covariances.
+            window_size: The number of recent observations of each obstacle from which
+                the noise covariances are adapted.
         """
         return NumPyAdaptiveNoiseProvider(window_size=window_size)
 

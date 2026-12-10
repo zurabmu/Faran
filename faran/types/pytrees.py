@@ -32,14 +32,15 @@ class pytree:
 
     @staticmethod
     def variable[T](value: T) -> "pytree.Variable[T]":
-        """Creates a value that a compiled planner step can replace. The step's last value is kept
-        for the next step.
+        """Creates a value that a compiled planner step can replace. The value that a
+        planner step sets last is kept for the next planner step.
         """
         return pytree.Variable(nnx.Variable(value))
 
     @dataclass(frozen=True)
     class Variable[T]:
-        """A value that a compiled planner step can replace. Created with `pytree.variable`."""
+        """A value that a compiled planner step can replace. Variables are created with
+        `pytree.variable`."""
 
         _cell: nnx.Variable[T]
 
@@ -61,8 +62,8 @@ class pytree:
 
 
 class UntracedStateError(Exception):
-    """Raised when the state of a component is read inside a compiled function that does not
-    receive the state as an input.
+    """The error that is raised when the state of a component is read inside a compiled
+    function that does not receive the state as an input.
     """
 
     ...

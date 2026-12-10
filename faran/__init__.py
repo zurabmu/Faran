@@ -1,7 +1,8 @@
 import lazy_loader as lazy
 
-# NOTE: These names are also subpackages. Importing a subpackage for the first time replaces the
-# package attribute of the same name, so the subpackages are imported before the names are bound.
+# NOTE: The names bound below are also the names of subpackages. Importing a subpackage for the
+# first time replaces the package attribute of the same name, so the subpackages are imported
+# before the names are bound.
 from . import (  # noqa: F401
     costs as _costs,
     obstacles as _obstacles,

@@ -27,9 +27,9 @@ class render:
         width: float = 2.0,
         pattern: LinePattern = "solid",
     ) -> Rendering:
-        """Renders polylines through the points of each strip. `width` is in screen
-        points. `label` is the text of the legend entry, which renderings with the same
-        label share.
+        """Returns a rendering of a polyline through the points of each strip. `width`
+        is in screen points. `label` is the text of the legend entry, and renderings
+        with the same label appear in one legend entry.
 
         Raises:
             InvalidColorError: If the color is not supported.
@@ -45,9 +45,9 @@ class render:
     def dots(
         *, name: str, label: str, positions: Points, color: str, size: float = 4.0
     ) -> Rendering:
-        """Renders a dot at each position. `size` is the dot diameter in screen points.
-        `label` is the text of the legend entry, which renderings with the same label
-        share.
+        """Returns a rendering of a dot at each position. `size` is the diameter of
+        each dot, in screen points. `label` is the text of the legend entry, and
+        renderings with the same label appear in one legend entry.
 
         Raises:
             InvalidColorError: If the color is not supported.
@@ -86,7 +86,7 @@ class VisualizationDescription:
         plots: The plots shown next to the scene.
         info: The rows of the info table.
         region: The region of the x-y plane that is shown.
-        retention: Decides which frames are kept.
+        retention: Determines which frames are kept.
     """
 
     time_step_size: float
@@ -99,15 +99,15 @@ class VisualizationDescription:
 
     @dataclass(kw_only=True, frozen=True)
     class Frame:
-        """What a step shows. Every frame must hold renderings with the same names in
+        """What a step shows. Every frame must contain renderings with the same names in
         the same order, and a sample for each part of the plots and each info row.
 
         Attributes:
             renderings: The renderings of the step, rendered above the background.
-            lines: The sample of each plot line at this step.
-            bands: The lower and upper sample of each plot band at this step.
-            bounds: The sample of each plot bound at this step.
-            info: The sample of each info row at this step.
+            lines: The sample of each plot line at the step.
+            bands: The lower and upper sample of each plot band at the step.
+            bounds: The sample of each plot bound at the step.
+            info: The sample of each info row at the step.
         """
 
         renderings: Sequence[Rendering] = ()

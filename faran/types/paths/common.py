@@ -8,7 +8,7 @@ from numtypes import D
 D_R: Final = 3
 
 type D_r = D[3]
-"""Dimensionality of reference points (x, y, heading)."""
+"""The dimension of a reference point, which consists of the x and y coordinates and the heading."""
 
 
 class Positions(Protocol):
@@ -144,7 +144,7 @@ class Path[
     NormalT = Any,
 ](Protocol):
     def query(self, parameters: PathParametersT) -> ReferencePointsT:
-        """Queries the path at the given path parameters, returning the reference points."""
+        """Returns the reference points of the path at the path parameters `parameters`."""
         ...
 
     def lateral(self, positions: PositionsT) -> LateralT:
@@ -161,22 +161,21 @@ class Path[
 
     @property
     def end(self) -> tuple[float, float]:
-        """Returns the (x, y) position of the final point of the reference path."""
+        """Returns the x and y coordinates of the end of the path."""
         ...
 
     @property
     def path_length(self) -> float:
-        """Returns the parameterization length of the reference path.
+        """Returns the path parameter at the end of the path.
 
         Note:
-            This is not necessarily the same as the length of the path itself, i.e.
-            the integral of the arc length. For example, for a straight line from (0, 0) to (1, 1),
-            the path length can be any number (e.g., 2.0, 5.0, 1e6, etc.), even though the actual
-            length of the path is sqrt(2).
+            The path length can differ from the arc length of the path, which `natural_length`
+            returns. A straight line from (0, 0) to (1, 1) has an arc length of √2, but the path
+            length of the line can be any positive number.
         """
         ...
 
     @property
     def natural_length(self) -> float:
-        """Returns the natural length of the path (i.e., the integral of the arc length)."""
+        """Returns the arc length of the path."""
         ...

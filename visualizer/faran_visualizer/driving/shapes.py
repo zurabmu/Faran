@@ -22,8 +22,8 @@ class Shape(Protocol):
         ...
 
     def heading_lines(self, poses: Poses) -> Strips:
-        """Returns the line segments that mark the heading of shapes whose outline
-        does not show it. Shapes that show their heading return no segments."""
+        """Returns line segments that mark the heading at each pose. A shape whose
+        outline shows the heading returns no segments."""
         ...
 
 
@@ -60,7 +60,8 @@ class Circle:
 
 @dataclass(kw_only=True, frozen=True)
 class Sizes:
-    """The sizes of the rendered vehicles, in meters, as a simulation result gives them."""
+    """The sizes of the rendered ego and obstacles, in meters, as set in the MPCC
+    visualization description."""
 
     wheelbase: float | None
     vehicle_width: float | None

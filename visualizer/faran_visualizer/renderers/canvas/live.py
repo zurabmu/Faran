@@ -7,8 +7,6 @@ from faran_visualizer.visualization import Encoder, VisualizationData, HandledFr
 
 @dataclass
 class CanvasViewer:
-    """A frame sink that shows the frames in a viewer that `connection` opens."""
-
     title: str
     encoder: Encoder
     browser: Browser

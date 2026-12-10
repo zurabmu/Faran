@@ -5,7 +5,7 @@ from faran.types import CostFunction, Costs, CostSumFunction
 
 @dataclass(frozen=True)
 class CombinedCost[InputT, StateT, CostsT: Costs]:
-    """Evaluates multiple cost functions and sums their outputs."""
+    """Sums the costs of several cost functions. At least one cost function is required."""
 
     costs: list[CostFunction[InputT, StateT, CostsT]]
     sum: CostSumFunction[CostsT]

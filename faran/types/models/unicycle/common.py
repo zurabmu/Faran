@@ -10,13 +10,15 @@ UNICYCLE_D_U: Final = 2
 UNICYCLE_D_O: Final = 3
 
 type UnicycleD_x = D[3]
-"""State dimension of the unicycle model, consisting of (x position, y position, heading)."""
+"""The dimension of a unicycle state, which consists of the x and y positions and the heading."""
 
 type UnicycleD_u = D[2]
-"""Control input dimension of the unicycle model, consisting of (linear velocity, angular velocity)."""
+"""The dimension of a unicycle control input, which consists of the linear and the angular
+velocity."""
 
 type UnicycleD_o = D[3]
-"""Obstacle state dimension of the unicycle model, consisting of (x position, y position, heading)."""
+"""The dimension of a unicycle obstacle state, which consists of the x and y positions and the
+heading."""
 
 
 class UnicycleState(Protocol):
@@ -38,7 +40,7 @@ class UnicycleState(Protocol):
 
     @property
     def heading(self) -> float:
-        """Orientation of the agent."""
+        """Heading of the agent."""
         ...
 
     @property
@@ -49,7 +51,7 @@ class UnicycleState(Protocol):
 
 class UnicycleStateSequence(Protocol):
     def step(self, index: int) -> UnicycleState:
-        """Returns the state at the given time step index."""
+        """Returns the state at time step `index`."""
         ...
 
 
@@ -61,11 +63,11 @@ class UnicycleStateBatch(Protocol):
         ...
 
     def heading(self) -> Float[Array, "T M"]:
-        """Returns the headings (orientations) of the states in the batch."""
+        """Returns the headings of the states in the batch."""
         ...
 
     def rollout(self, index: int) -> UnicycleStateSequence:
-        """Returns a single rollout from the batch as a state sequence."""
+        """Returns the rollout at `index` as a state sequence."""
         ...
 
     @property

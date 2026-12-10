@@ -55,5 +55,5 @@ class NumPyIntegratorControlInputBatch(IntegratorControlInputBatch, Protocol):
 class NumPyIntegratorObstacleStatesHistory(ObstacleStatesHistory, Protocol):
     @property
     def array(self) -> Float[Array, "T D_o K"]:
-        """Returns the obstacle history as a NumPy array."""
+        """Returns the history of obstacle states as a NumPy array."""
         ...

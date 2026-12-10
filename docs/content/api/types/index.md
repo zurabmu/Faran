@@ -4,7 +4,7 @@ status: draft
 
 # types
 
-Core protocols and type definitions used throughout Faran. For dimension and shape conventions, see [Conventions](../../guide/concepts/conventions.md).
+The `types` module defines the protocols and types that are not specific to one component of Faran. [Conventions](../../guide/concepts/conventions.md) shows the dimension symbols and array shapes.
 
 ## Namespace Access
 
@@ -79,7 +79,7 @@ Core protocols and type definitions used throughout Faran. For dimension and sha
       show_root_heading: true
       heading_level: 3
 
-- [`CostFunction`](../costs/index.md) — see [costs](../costs/index.md)
+- [`CostFunction`](../costs/index.md), in [costs](../costs/index.md)
 
 ## Boundary Types
 
@@ -100,11 +100,11 @@ Core protocols and type definitions used throughout Faran. For dimension and sha
 
 ## Model Types
 
-- [`DynamicalModel`](../model/index.md) — see [model](../model/index.md)
+- [`DynamicalModel`](../model/index.md), in [model](../model/index.md)
 
 ## MPPI Types
 
-- [`Mppi`](../mppi/index.md) — see [mppi](../mppi/index.md)
+- [`Mppi`](../mppi/index.md), in [mppi](../mppi/index.md)
 
 ::: faran.types.Sampler
     options:

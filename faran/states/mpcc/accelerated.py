@@ -7,14 +7,14 @@ from faran.types import JaxState, JaxStateBatch, JaxPathParameters
 class JaxMpccState(Protocol):
     @property
     def virtual(self) -> JaxState:
-        """Returns the virtual state, which holds the path parameter."""
+        """Returns the virtual state, which is the path parameter."""
         ...
 
 
 class JaxMpccStateBatch(Protocol):
     @property
     def virtual(self) -> JaxStateBatch:
-        """Returns the virtual states, which hold the path parameters."""
+        """Returns the virtual states, which are the path parameters."""
         ...
 
 

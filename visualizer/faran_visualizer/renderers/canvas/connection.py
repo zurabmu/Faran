@@ -14,14 +14,15 @@ class LiveFrames(Protocol):
         ...
 
     def close(self) -> None:
-        """Tells the viewer that no more frames follow."""
+        """Sends the viewer the message that no more frames follow."""
         ...
 
 
 class Connection(Protocol):
     def open(self, *, title: str, data: bytes, browser: Browser) -> LiveFrames:
-        """Opens a viewer of the encoded visualization `data`, which holds no frames,
-        and returns where the frames of the visualization are sent."""
+        """Opens a viewer of the encoded visualization `data`, and returns the
+        `LiveFrames` that send the frames of the visualization to the viewer. `data`
+        contains no frames."""
         ...
 
 
@@ -75,13 +76,14 @@ class connection:
     def served(
         *, server: Server = LocalServer(), buffered_frames: int = 10_000
     ) -> Connection:
-        """Serves the viewer with `server` and opens the viewer in the browser of the
-        renderer. A browser that connects late receives at most the latest
-        `buffered_frames` frames."""
+        """Returns a connection that serves the viewer with `server` and opens the
+        viewer in the browser of the renderer. A browser that connects late receives at
+        most the latest `buffered_frames` frames."""
         return ServedConnection(server=server, buffered_frames=buffered_frames)
 
     @staticmethod
     def forwarding(*, send: Callable[[str], None]) -> Connection:
-        """Passes the encoded visualization to `send`, part by part: first the
-        visualization data without frames, then each frame as soon as it is provided."""
+        """Returns a connection that passes the encoded visualization to `send`, part
+        by part. The first part is the visualization data without frames. Each further
+        part is one frame, passed on as soon as the frame is provided."""
         return ForwardingConnection(send=send)

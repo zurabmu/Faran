@@ -4,7 +4,7 @@ status: draft
 
 # State Estimation
 
-Recovers unobserved state variables and quantifies uncertainty from noisy pose observations. For conceptual background, see the [obstacle avoidance guide](../../guide/examples/obstacle-avoidance.md).
+A state estimator computes the unobserved state variables of a model from noisy observations, and the Kalman filters also estimate the uncertainty of the state. For background, see the [collision avoidance guide](../../guide/examples/collision-avoidance.md).
 
 ## Observed vs. Unobserved Variables
 
@@ -23,4 +23,4 @@ Recovers unobserved state variables and quantifies uncertainty from noisy pose o
 | [EKF](ekf.md) | Bicycle, Unicycle | Yes |
 | [UKF](ukf.md) | Bicycle, Unicycle | Yes |
 
-All Kalman-family estimators accept an optional [noise model](noise.md) for adaptive covariance tuning.
+Each Kalman filter takes an optional [noise model](noise.md), which adapts the noise covariances while the filter runs.

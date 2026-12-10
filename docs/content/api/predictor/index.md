@@ -4,16 +4,16 @@ status: draft
 
 # predictor
 
-Obstacle motion predictors estimate future obstacle states. Two predictors are available:
+These predictors of obstacle motion are available:
 
-| Predictor | Factory | Description |
-|-----------|---------|-------------|
-| Curvilinear | `predictor.curvilinear(...)` | Forward-propagates estimated states with a motion model and Kalman filter |
-| Static | `predictor.static(...)` | Replicates the last observed state over the horizon |
+| Predictor | Factory |
+|-----------|---------|
+| [Curvilinear](#curvilinear-predictor) | `predictor.curvilinear(...)` |
+| [Static](#static-predictor) | `predictor.static(...)` |
 
 ## Curvilinear Predictor
 
-Forward-propagates obstacle states using a [motion model](../model/index.md) and [state estimator](../estimation/index.md). With Kalman filter-based estimators, covariance is propagated automatically[@Schubert2008].
+The curvilinear predictor estimates the current obstacle states with a [state estimator](../estimation/index.md) and propagates the estimated states forward with a [motion model](../model/index.md). With a Kalman filter as the estimator, the covariance is propagated as well[@Schubert2008].
 
 ### Usage
 
@@ -40,11 +40,11 @@ provider = obstacles.provider.predicting(
 
 ## Static Predictor
 
-Replicates the last observed state over the prediction horizon.
+The static predictor repeats the last observed state over the prediction horizon.
 
 ## Predicting Obstacle State Provider
 
-Combines a predictor with a running state history. Observations are appended via `observe()`, and predictions are retrieved by calling the provider.
+Each call of `observe()` adds an observation to the history of the provider. Calling the provider returns the predicted obstacle states.
 
 ### Parameters
 

@@ -8,6 +8,9 @@ if TYPE_CHECKING:
 
 
 class obstacles:
+    """Factory namespace for creating obstacle simulators, providers, samplers, ID
+    assignments and observers."""
+
     numpy = numpy_obstacles
 
     if TYPE_CHECKING:

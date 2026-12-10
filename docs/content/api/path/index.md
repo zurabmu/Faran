@@ -4,18 +4,18 @@ status: draft
 
 # path
 
-Reference paths parameterized by arc length $\phi \in [0, L]$, where $L$ is the user-specified path length. Querying at $\phi$ returns position $(x_\phi, y_\phi)$ and heading $\theta_\phi$.
+A reference path is parameterized by the arc length $\phi \in [0, L]$, where $L$ is the path length that you specify. A query at $\phi$ returns the position $(x_\phi, y_\phi)$ and the heading $\theta_\phi$ of the path.
 
 ## Available Paths
 
 | Path | Description | Factory |
 |------|-------------|---------|
-| [Waypoints](waypoints.md) | Cubic-spline path through 2D waypoints | `path.waypoints(...)` |
+| [Waypoints](waypoints.md) | Cubic spline through 2D waypoints | `path.waypoints(...)` |
 | [Line](line.md) | Straight segment between two endpoints | `path.line(...)` |
 
 ## Properties
 
-Every path has a `path_length`, a `natural_length` and an `end` point, which the [Path Protocol](#path-protocol) describes.
+The [Path Protocol](#path-protocol) section describes the properties of every path.
 
 ## Querying
 
@@ -28,7 +28,7 @@ ref_points.heading()  # shape: (T, M)
 
 ## Cyclic Paths
 
-For looped paths, enable periodicity in the MPCC config. See [MPCC](../../guide/concepts/mpcc.md).
+To follow a cyclic path, enable periodicity in the MPCC configuration, as [MPCC](../../guide/concepts/mpcc.md) describes.
 
 ## Path Protocol
 

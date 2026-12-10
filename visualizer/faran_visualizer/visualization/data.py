@@ -32,7 +32,7 @@ class LineStyle:
 
 @dataclass(kw_only=True, frozen=True)
 class DotStyle:
-    """`size` is the dot diameter in screen points."""
+    """`size` is the diameter of each dot, in screen points."""
 
     color: Color
     size: float
@@ -55,13 +55,13 @@ class Dots:
 
 
 type Rendering = Lines | Dots
-"""Something rendered in the x-y plane. Its name is the name it has in the viewer, and
-its label is the text of its legend entry."""
+"""Something rendered in the x-y plane. A rendering is named `name` in the viewer and
+appears in the legend as `label`."""
 
 
 @dataclass(kw_only=True, frozen=True)
 class VisualizationData:
-    """A visualization description with its frames resolved, in the form a renderer
+    """A visualization description with resolved frames, in the form that a renderer
     encodes."""
 
     time_step_size: float
@@ -81,12 +81,13 @@ class VisualizationData:
 
     @dataclass(kw_only=True, frozen=True)
     class Frame:
-        """What is shown at one step. Later renderings are rendered on top.
+        """What is shown at one step. Later renderings are rendered above earlier
+        renderings.
 
         Attributes:
             step: The number of the step, counted from the start of the run.
-            samples: One sequence per chart, with the sample of each chart line at
-                this step, in the order of the chart's lines.
+            samples: One sequence per chart. Each sequence contains the sample of each
+                line of the chart at the step, in the order of the lines of the chart.
         """
 
         step: int
@@ -110,7 +111,8 @@ class VisualizationData:
 
     @dataclass(kw_only=True, frozen=True)
     class LegendEntry:
-        """A legend entry: a label, and the styles that draw its sample."""
+        """An entry of the legend. The sample next to `label` is drawn in each style of
+        `styles`."""
 
         label: str
         styles: Sequence[LineStyle | DotStyle]

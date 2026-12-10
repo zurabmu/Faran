@@ -19,16 +19,16 @@ import jax.numpy as jnp
 @runtime_checkable
 class StateTransitionFunction(Protocol):
     def __call__(self, state: Float[JaxArray, "D_x K"]) -> Float[JaxArray, "D_x K"]:
-        """Applies the state transition function to the state."""
+        """Returns the state of each obstacle at the next time step."""
         ...
 
     def jacobian(self, state: Float[JaxArray, "D_x K"]) -> Float[JaxArray, "D_x D_x K"]:
-        """Returns the Jacobian of the state transition function at the given state."""
+        """Returns the Jacobian of the state transition at `state` for each obstacle."""
         ...
 
 
 class JaxExtendedKalmanFilter(eqx.Module):
-    """Extended Kalman Filter for nonlinear systems with linear observations."""
+    """An extended Kalman filter for nonlinear systems with linear observations."""
 
     noise_model: JaxNoiseModelProvider
 
@@ -36,6 +36,12 @@ class JaxExtendedKalmanFilter(eqx.Module):
     def create(
         *, noise_model: JaxNoiseModelProvider | None = None
     ) -> "JaxExtendedKalmanFilter":
+        """Creates an extended Kalman filter.
+
+        Args:
+            noise_model: The provider of the noise model that adapts the noise covariances.
+                When omitted, the noise covariances are not adapted.
+        """
         return JaxExtendedKalmanFilter(
             noise_model=IdentityNoiseModelProvider()
             if noise_model is None
@@ -54,15 +60,19 @@ class JaxExtendedKalmanFilter(eqx.Module):
         observation_noise_covariance: Float[JaxArray, "D_z D_z"],
         observation_matrix: Float[JaxArray, "D_z D_x"],
     ) -> JaxGaussianBelief:
-        """Run the EKF over a sequence of observations.
+        """Runs the extended Kalman filter over the observations and returns the belief
+        after the last observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
-            state_transition: Nonlinear differentiable state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            observation_matrix: H matrix mapping state to observation space.
+            observations: The observation of each obstacle at each time step, with NaN for
+                missing observations.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            observation_matrix: The matrix H that maps a state to an observation.
         """
         belief = self.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
@@ -113,12 +123,13 @@ class JaxExtendedKalmanFilter(eqx.Module):
         state_transition: StateTransitionFunction,
         process_noise_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Performs the prediction step of the EKF from the existing belief.
+        """Predicts the belief at the next time step.
 
         Args:
-            belief: The current belief about the state.
-            state_transition: Nonlinear differentiable state transition function.
-            process_noise_covariance: R matrix representing the covariance of process noise.
+            belief: The belief at the current time step.
+            state_transition: The function that maps a state to the state at the next time
+                step.
+            process_noise_covariance: The covariance R of the process noise.
         """
         R = process_noise_covariance
         mu, sigma = belief
@@ -142,14 +153,16 @@ class JaxExtendedKalmanFilter(eqx.Module):
         observation_noise_covariance: Float[JaxArray, "D_z D_z"],
         initial_state_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Performs the update step of the EKF using a new observation.
+        """Updates a predicted belief with an observation.
 
         Args:
-            observation: The newly observed state.
-            prediction: The predicted belief from the prediction step.
-            observation_matrix: H matrix mapping state to observation space.
-            observation_noise_covariance: Q matrix representing the covariance of observation noise.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observation: The observation of each obstacle, with NaN for missing
+                observations.
+            prediction: The belief that `predict` returned.
+            observation_matrix: The matrix H that maps a state to an observation.
+            observation_noise_covariance: The covariance Q of the observation noise.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return jax_kalman_filter.update(
             observation=observation,
@@ -167,11 +180,12 @@ class JaxExtendedKalmanFilter(eqx.Module):
         *,
         initial_state_covariance: Float[JaxArray, "D_x D_x"],
     ) -> JaxGaussianBelief:
-        """Initializes the belief state from the first observation using a pseudo-inverse.
+        """Creates the belief before the first observation.
 
         Args:
-            observations: The observed state history up to the current time step.
-            initial_state_covariance: Sigma_0 matrix representing initial state uncertainty.
+            observations: The observation of each obstacle at each time step.
+            initial_state_covariance: The covariance of the state of an obstacle when the
+                obstacle is first observed.
         """
         return jax_kalman_filter.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance

@@ -38,7 +38,7 @@ class costs:
     ](
         *costs: CostFunction[ControlInputBatchT, StateBatchT, CostsT],
     ) -> CombinedCost[ControlInputBatchT, StateBatchT, CostsT]:
-        """Creates a JAX cost function combining all given cost functions by summation."""
+        """Creates a JAX cost function that sums the costs of the given cost functions."""
         return CombinedCost(costs=list(costs), sum=JaxCostSumFunction())
 
     class tracking:

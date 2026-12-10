@@ -1,13 +1,12 @@
-"""MPCC path following with static obstacle avoidance.
+"""MPCC path following around moving obstacles with uncertain predictions.
 
-Extends the previous examples by placing three static obstacles along the
-path. Uses circle-based signed distance for collision cost and a curvilinear
-predictor for obstacle motion forecasting.
+An extended Kalman filter estimates the mean and the covariance of each obstacle state.
+The collision cost uses a mean-variance risk metric, which accounts for the uncertainty
+of the predicted obstacle states.
 """
 
 from dataclasses import dataclass
 
-from math import pi
 from numtypes import array
 from tqdm.auto import tqdm
 
@@ -23,6 +22,7 @@ from faran.numpy import (
     mppi,
     obstacles as create_obstacles,
     predictor,
+    risk,
     sampler,
     path,
     types,
@@ -37,30 +37,36 @@ type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 HORIZON = 30
-DT = 0.1
+TIME_STEP_SIZE = 0.1
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
 ROLLOUT_COUNT = 512
 STEP_LIMIT = 350
 
-# ── Reference & obstacles ─────────────────────────────────────────────────── #
+# ── Reference ─────────────────────────────────────────────────────────────── #
 
 # --8<-- [start:reference]
 REFERENCE = path.waypoints(
     points=array(
         [
             [0.0, 0.0],
-            [15.0, 0.0],
-            [30.0, 5.0],
-            [45.0, 5.0],
+            [10.0, 0.0],
+            [20.0, 5.0],
+            [30.0, 10.0],
+            [40.0, 5.0],
+            [50.0, 0.0],
             [60.0, 0.0],
+            [70.0, 0.0],
         ],
-        shape=(5, 2),
+        shape=(8, 2),
     ),
-    path_length=70.0,
+    path_length=100.0,
 )
 # --8<-- [end:reference]
+
+GOAL_FRACTION = 0.7
+GOAL_PROGRESS = REFERENCE.path_length * GOAL_FRACTION
 
 
 # ── Result ────────────────────────────────────────────────────────────────── #
@@ -68,8 +74,6 @@ REFERENCE = path.waypoints(
 
 @dataclass(frozen=True)
 class Result:
-    """Outcome of a planning simulation with obstacles."""
-
     final_state: AugmentedState
     visualization: MpccVisualizationDescription
     tracking_errors: MpccErrorMetricResult
@@ -81,7 +85,7 @@ class Result:
 
     @property
     def reached_goal(self) -> bool:
-        return self.progress >= REFERENCE.path_length * 0.7
+        return self.progress >= GOAL_PROGRESS
 
 
 # ── Setup & run ───────────────────────────────────────────────────────────── #
@@ -91,26 +95,44 @@ class Result:
 def create():
     position_extractor = extract.from_physical(extract.planar.positions())
 
-    obstacle_simulator = create_obstacles.static(
+    obstacle_simulator = create_obstacles.dynamic(
         positions=array(
-            [[20.0, 2.5], [35.0, 7.5], [50.0, 2.5]],
-            shape=(3, 2),
+            [
+                [25.0, 22.5],
+                [55.0, 0.0],
+                [15.0, -5.0],
+                [42.0, 2.0],
+            ],
+            shape=(4, 2),
         ),
-        headings=array([0.0, pi / 4, -pi / 6], shape=(3,)),
+        velocities=array(
+            [
+                [0.0, -1.5],
+                [-2.5, 0.0],
+                [0.5, 1.5],
+                [0.0, 0.0],
+            ],
+            shape=(4, 2),
+        ),
     )
 
     obstacles_provider = create_obstacles.provider.predicting(
         predictor=predictor.curvilinear(
             horizon=HORIZON,
-            model=model.bicycle.obstacle(time_step_size=DT, wheelbase=WHEELBASE),
-            estimator=model.bicycle.estimator.finite_difference(
-                time_step_size=DT, wheelbase=WHEELBASE
+            model=model.bicycle.obstacle(
+                time_step_size=TIME_STEP_SIZE, wheelbase=WHEELBASE
+            ),
+            estimator=model.bicycle.estimator.ekf(
+                time_step_size=TIME_STEP_SIZE,
+                wheelbase=WHEELBASE,
+                process_noise_covariance=1e-4,
+                observation_noise_covariance=1e-8,
             ),
             prediction=model.bicycle.obstacle_prediction(),
         ),
         history=types.obstacle_states_running_history.empty(
             creator=types.planar_obstacle_poses,
-            horizon=2,
+            horizon=10,
             obstacle_count=obstacle_simulator.obstacle_count,
         ),
         id_assignment=create_obstacles.id_assignment.hungarian(
@@ -119,14 +141,16 @@ def create():
         ),
     )
 
-    ego_circles = Circles(
-        origins=array([[-0.5, 0.0], [0.0, 0.0], [0.5, 0.0]], shape=(V := 3, 2)),
-        radii=array([0.8, 0.8, 0.8], shape=(V,)),
+    circles = Circles(
+        origins=array(
+            [[-0.5, 0.0], [0.0, 0.0], [0.5, 0.0]], shape=(circle_count := 3, 2)
+        ),
+        radii=array([0.8, 0.8, 0.8], shape=(circle_count,)),
     )
 
     circles_distance = distance.circles(
-        ego=ego_circles,
-        obstacle=ego_circles,
+        ego=circles,
+        obstacle=circles,
         position_extractor=position_extractor,
         heading_extractor=extract.from_physical(extract.planar.headings()),
         obstacle_position_extractor=extract.planar.sampled_obstacle_positions(),
@@ -140,9 +164,11 @@ def create():
         right=3.0,
     )
 
+    risk_metric = risk.mean_variance(gamma=0.5, sample_count=10)
+
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         model=model.bicycle.dynamical(
-            time_step_size=DT,
+            time_step_size=TIME_STEP_SIZE,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -166,8 +192,9 @@ def create():
                 ),
                 sampler=create_obstacles.sampler.gaussian(seed=44),
                 distance=circles_distance,
-                distance_threshold=array([0.5, 0.5, 0.5], shape=(V,)),
+                distance_threshold=array([0.5, 0.5, 0.5], shape=(circle_count,)),
                 weight=1500.0,
+                metric=(risk_collector := collectors.risk.decorating(risk_metric)),
             ),
             costs.safety.boundary(
                 distance=corridor,
@@ -191,12 +218,14 @@ def create():
 
     planner = (
         trajectories_collector := collectors.trajectories.decorating(
-            state_collector := collectors.states.decorating(
-                planner,
-                transformer=types.augmented.state_sequence.of_states(
-                    physical=types.bicycle.state_sequence.of_states,
-                    virtual=types.simple.state_sequence.of_states,
-                ),
+            control_collector := collectors.controls.decorating(
+                state_collector := collectors.states.decorating(
+                    planner,
+                    transformer=types.augmented.state_sequence.of_states(
+                        physical=types.bicycle.state_sequence.of_states,
+                        virtual=types.simple.state_sequence.of_states,
+                    ),
+                )
             ),
             model=augmented_model,
         )
@@ -209,6 +238,8 @@ def create():
         ),
         collectors=collectors.registry(
             state_collector,
+            control_collector,
+            risk_collector,
             trajectories_collector,
             obstacle_collector,
             forecasts_collector,
@@ -221,7 +252,7 @@ def create():
         registry,
         error_metric,
         collision_metric,
-        obstacle_simulator.with_time_step_size(DT),
+        obstacle_simulator.with_time_step_size(TIME_STEP_SIZE),
         obstacle_collector,
         corridor,
     )
@@ -262,27 +293,32 @@ def run(
         )
         obstacle_observer.observe(obstacle_simulator.step())
 
-        if current_state.virtual.array[0] >= REFERENCE.path_length * 0.7:
+        if current_state.virtual.array[0] >= GOAL_PROGRESS:
             bar.write(f"Reached goal at step {step + 1}.")
             break
 
-        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}%")
+        bar.set_postfix(progress=f"{current_state.virtual.array[0]:.2f}")
     # --8<-- [end:loop]
 
     trajectories = registry.data(access.trajectories.require())
     obstacles = registry.data(access.obstacle_states.require())
     forecasts = registry.data(access.obstacle_forecasts.require())
+    controls = registry.data(access.controls.require())
+    risks = registry.data(access.risks.require())
     errors = registry.get(error_metric)
     state_sequence = registry.data(access.states.require())
-    states = [state_sequence.step(it) for it in range(state_sequence.horizon)]
+    states = [state_sequence.step(index) for index in range(state_sequence.horizon)]
 
     return Result(
         final_state=current_state,
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
-            time_step_size=DT,
+            time_step_size=TIME_STEP_SIZE,
             path_parameter=extract.mpcc.path_parameters().of_state,
             forecast_positions=extract.planar.obstacle_positions().of_states,
+            forecast_position_covariances=(
+                extract.planar.obstacle_position_covariances()
+            ),
             frames=frames.of(
                 MpccVisualizationDescription.Frame(
                     state=state,
@@ -293,6 +329,8 @@ def run(
                     nominal=trajectory.nominal,
                     obstacles=obstacles.at(time_step=step),
                     forecast=forecasts[step],
+                    control=controls[step],
+                    risk=risks[step],
                 )
                 for step, (state, trajectory) in enumerate(zip(states, trajectories))
             ),
@@ -301,17 +339,16 @@ def run(
             max_contouring_error=5.0,
             max_lag_error=7.5,
             boundary=corridor,
+            plots=lambda plots: [*plots.default, plots.risk],
         ),
         tracking_errors=errors,
         collision_detected=registry.get(collision_metric).collision_detected,
     )
 
 
-SEED = "doc-static-obstacles"
+SEED = "doc-dynamic-obstacles-uncertain"
 MAX_CONTOURING_ERROR = 5.0
-MAX_LAG_ERROR = 7.5
-HAS_COLLISION_METRIC = True
-GOAL_FRACTION = 0.7
+MAX_LAG_ERROR = 12.0
 
 
 # ── Visualization ──────────────────────────────────────────────────────────────────────────── #

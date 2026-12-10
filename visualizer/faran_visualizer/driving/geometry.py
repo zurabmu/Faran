@@ -31,7 +31,6 @@ def points_from(x: Float[Array, " N"], y: Float[Array, " N"]) -> Points:
 
 
 def finite(*arrays: Float[Array, " N"]) -> Bool[Array, " N"]:
-    """Returns a mask that is true where every given array has a finite value."""
     return np.logical_and.reduce([np.isfinite(it) for it in arrays])
 
 
@@ -43,8 +42,6 @@ def boxes(
     length: float,
     width: float,
 ) -> Strips:
-    """Returns closed outlines of rectangles centered at (x, y), with `length`
-    along the heading."""
     corners = UNIT_SQUARE * np.array([length, width])
     return (
         np.einsum("kij,pj->kpi", rotations(heading), corners)
@@ -63,7 +60,6 @@ def heading_lines(
     heading: Float[Array, " N"],
     length: float,
 ) -> Strips:
-    """Returns line segments that start at (x, y) and point along the heading."""
     starts = points_from(x, y)
     ends = starts + length * np.stack([np.cos(heading), np.sin(heading)], axis=-1)
     return np.stack([starts, ends], axis=1)
@@ -72,8 +68,6 @@ def heading_lines(
 def covariance_ellipses(
     *, centers: Points, covariances: Float[Array, "N 2 2"], confidence_scale: float
 ) -> Strips:
-    """Returns closed outlines of the confidence ellipses of position
-    covariances. The semi-axes are `confidence_scale` standard deviations long."""
     variances, directions = np.linalg.eigh(symmetric(covariances))
     semi_axes = directions * np.sqrt(np.maximum(variances, 0.0))[:, None, :]
     return centers[:, None, :] + confidence_scale * np.einsum(
@@ -82,13 +76,10 @@ def covariance_ellipses(
 
 
 def offset_curve(points: Points, *, distance: float) -> Points:
-    """Returns the polyline moved by `distance` along its left normal. A negative
-    distance moves it to the right."""
     return points + distance * left_normals(points)
 
 
 def closed_band(*, left: Points, right: Points) -> Points:
-    """Returns the closed outline of the area between two polylines of equal length."""
     return np.concatenate([left, right[::-1], left[:1]], axis=0)
 
 

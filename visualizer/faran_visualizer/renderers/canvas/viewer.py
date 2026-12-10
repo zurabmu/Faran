@@ -9,8 +9,6 @@ from faran_visualizer.visualization import Visualization
 
 
 def view(visualizations: Sequence[Visualization], *, browser: Browser) -> None:
-    """Writes a page for each visualization to a temporary directory and opens it in
-    `browser`. The pages stay there after the call returns."""
     directory = Path(mkdtemp(prefix="faran-visualizer-"))
     for visualization in visualizations:
         page = directory / f"{visualization.title}.html"

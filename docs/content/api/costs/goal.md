@@ -4,7 +4,7 @@ status: draft
 
 # Goal Cost
 
-Penalizes the squared distance to a goal position at each time step, with an extra terminal cost at the last time step[@Williams2017][@Mayne2000]. Equation [](#equation-goal) gives the cost.
+Equation [](#equation-goal) shows the goal cost, which adds a terminal cost at the last time step[@Williams2017][@Mayne2000].
 
 /// equation | equation-goal
 

@@ -19,7 +19,7 @@ type DataType = np.dtype
 @runtime_checkable
 class ArrayConvertible(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Array:
-        """Returns an array representation of the object, optionally with the specified dtype."""
+        """Returns the object as an array, with the data type `dtype` unless `dtype` is `None`."""
         ...
 
 
@@ -27,9 +27,10 @@ class ArrayConvertible(Protocol):
 class HasShape(Protocol):
     @property
     def shape(self) -> tuple[int, ...]:
-        """Returns the shape of the array-like object."""
+        """The shape of the array."""
         ...
 
 
 jaxtyped = jaxtyping_jaxtyped(typechecker=typechecker)
-"""Wrapper around `jaxtyping.jaxtyped` that conditionally applies type checking."""
+"""Decorates a function or a dataclass with `jaxtyping.jaxtyped`. The shapes and types are
+checked with beartype when beartype is installed, and are not checked otherwise."""

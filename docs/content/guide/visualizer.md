@@ -4,7 +4,7 @@ status: draft
 
 # Visualizer
 
-`faran-visualizer` can generate visualizations from the simulation results. It contains, among other things, visualizations of the planned trajectories, reference paths, obstacle trajectories, and can show configurable time series plots for other metrics.
+`faran-visualizer` creates visualizations of simulation results. A visualization can show the planned trajectories, the reference path and the obstacle trajectories, together with plots over time of any other values.
 
 ## Installation
 
@@ -12,17 +12,17 @@ status: draft
 pip install faran-visualizer[rerun]
 ```
 
-The `rerun` extra installs the Rerun viewer. Without it, only the canvas renderer works (see [Renderers](#renderers)). If you want to show visualizations in Jupyter notebooks as well, install `faran-visualizer[notebook]` instead.
+The `rerun` extra installs the Rerun viewer. Without the `rerun` extra, only the canvas renderer works (see [Renderers](#renderers)). To show visualizations in Jupyter notebooks as well, install `faran-visualizer[notebook]` instead.
 
-In order to view a visualization, you need to open it in the same version of `faran-visualizer` that was used to create it.
+A visualization can only be opened with the version of `faran-visualizer` that was used to create the visualization.
 
 ## How It Works
 
-1. You describe what to show as a `VisualizationDescription`: renderings in the x-y plane, plots over time, and an info table. For MPCC simulations, `MpccVisualizationDescription` describes the same with the data of an MPCC planner.
-2. You call a visualizer factory (e.g. `visualizer.simulation()` or `visualizer.mpcc()`) to create a visualizer.
+1. You describe what to show as a [`VisualizationDescription`](../api/visualizer/index.md#faran_visualizer.VisualizationDescription), or as an [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_visualizer.MpccVisualizationDescription) for an MPCC simulation.
+2. You create a visualizer with a factory such as `visualizer.simulation()` or `visualizer.mpcc()`.
 3. The visualizer creates a visualization from the description.
 
-The output will be in the configured directory (default: `visualizations` in the current working directory), as a `<key>.frn` file. You can open it with `faran-visualizer view <key>.frn`. In a Jupyter notebook, `faran_visualizer.show("<key>.frn")` shows it in the cell output.
+The visualizer saves the visualization as a `<key>.frn` file. For the directory of the file, see [`SimulationVisualizer.create`](../api/visualizer/index.md#faran_visualizer.SimulationVisualizer.create). Open the file with `faran-visualizer view <key>.frn`. In a Jupyter notebook, `faran_visualizer.show("<key>.frn")` shows the visualization in the cell output. The output directory of every visualizer is set with `configure`:
 
 ```python
 from faran_visualizer import configure
@@ -31,14 +31,14 @@ configure(output_directory="./results")
 
 ## Renderers
 
-A renderer saves the visualization and opens it again. Every renderer saves `.frn` files, and the file records which renderer saved it, so `view` and `show` open it with that renderer. There are two:
+A renderer saves visualizations and opens the saved visualizations again. Every renderer saves `.frn` files. Each file records which renderer saved the file, and `faran-visualizer view` and `faran_visualizer.show` open the file with that renderer. These renderers are available:
 
-| Renderer | Opens it in |
+| Renderer | Opens visualizations in |
 |----------|-------------|
 | `CanvasRenderer()` (default) | A page in your browser, drawn by the canvas engine that this site also uses |
 | `RerunRenderer()` | The Rerun viewer, which needs the `rerun` extra. `faran-visualizer view --browser` opens the Rerun web viewer instead |
 
-Set the renderer for every visualizer with `configure`, or for one visualizer with its factory:
+Set the renderer for every visualizer with `configure`, or for a single visualizer with the visualizer factory:
 
 ```python
 from faran_visualizer import RerunRenderer, configure, visualizer
@@ -47,17 +47,17 @@ configure(output_directory="./results", renderer=RerunRenderer())
 visualize = visualizer.mpcc(renderer=RerunRenderer())
 ```
 
-`faran-visualizer view` and `faran_visualizer.show` open both kinds of files the same way, because each file records which renderer saved it. Since the canvas renderer needs no packages beyond the visualizer's own, it also works in [Pyodide](https://pyodide.org).
+The canvas renderer needs no packages beyond the dependencies of `faran-visualizer`, which means that the canvas renderer also works in [Pyodide](https://pyodide.org).
 
 ## HTML Pages
 
-`faran-visualizer export` exports each canvas visualization as an HTML page, for example to share the page or to put it on a website:
+`faran-visualizer export` exports each canvas visualization as an HTML page, which you can share or put on a website:
 
 ```bash
 faran-visualizer export run.frn -o site
 ```
 
-A page includes the canvas engine and works without other files. When a site has several pages, the pages can load one shared copy of the engine instead. Save the engine once, and give its URL when exporting:
+A page includes the canvas engine and works without other files. When a site has several pages, every page can load the same copy of the engine instead. Save the engine once, and give the URL of the saved engine when you export the pages:
 
 ```bash
 faran-visualizer engine site/assets
@@ -79,7 +79,7 @@ Path("site/run.html").write_text(page, encoding="utf-8")
 
 ### Controlling a Page in a Frame
 
-A website can show an exported page in an `iframe` and draw its own player controls around it. Export such a page without player controls, with `--no-controls` in the CLI or `controls=False` in `CanvasRenderer.page`. The website then controls the playback by sending messages to the frame:
+A website can show an exported page in an `iframe`, with player controls of the website around the frame. Such a page is exported without player controls, with `--no-controls` in the CLI or `controls=False` in [`CanvasRenderer.page`](../api/visualizer/index.md#faran_visualizer.CanvasRenderer.page). The website then controls the playback by sending messages to the frame:
 
 ```js
 frame.contentWindow.postMessage({ type: "seek", step: 20 }, "*");
@@ -92,11 +92,11 @@ Every exported page that is shown in a frame accepts these messages:
 - `{ type: "seek", step }` pauses and shows the frame at index `step`, counted from 0.
 - `{ type: "speed", factor }` sets the playback speed as a multiple of real time.
 
-Once the page has loaded, it sends `{ type: "ready" }` to the website. Whenever the playback changes, the page sends `{ type: "state", step, last, playing, seconds, endSeconds, speed }`. In this message, `step` and `last` are the indices of the shown frame and of the last frame, and `seconds` and `endSeconds` are the times of those two frames.
+The page sends `{ type: "ready" }` to the website after loading. Whenever the playback changes, the page sends `{ type: "state", step, last, playing, seconds, endSeconds, speed }`. In this message, `step` and `last` are the indices of the shown frame and of the last frame, and `seconds` and `endSeconds` are the times of those two frames.
 
 ### Showing Frames as They Are Computed
 
-A website that runs a simulation in the browser, for example in Pyodide in a web worker, can show the visualization while the simulation computes the frames. The canvas renderer then passes the visualization to a function instead of opening a viewer:
+A website can run a simulation in the browser, for example in Pyodide in a web worker, and show the visualization while the simulation computes the frames. For such a website, the canvas renderer passes the visualization to a function instead of opening a viewer:
 
 ```python
 from faran_visualizer import CanvasRenderer, connection, visualizer
@@ -111,11 +111,11 @@ visualize = visualizer.simulation(renderer=renderer, view=True)
 frame.contentWindow.postMessage({ type: "connect" }, "*", [channel.port2]);
 ```
 
-The viewer keeps the latest 10,000 frames, always shows the newest frame, and accepts the messages above. With `smoothing=True`, the renderings move smoothly from one frame to the next. Pass `legend=False` to hide the legend, and `controls=False` to hide the player controls.
+The viewer keeps only the latest frames, always shows the newest frame, and accepts the messages of [Controlling a Page in a Frame](#controlling-a-page-in-a-frame). For the options of the viewer, such as smooth movement of the renderings, see [`CanvasRenderer.live`](../api/visualizer/index.md#faran_visualizer.CanvasRenderer.live).
 
 ## MPCC Visualization
 
-For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. Its tracking errors are the contouring and lag errors that `metrics.mpcc_error` computes.
+For planners created with `mppi.mpcc()`, describe the run as an `MpccVisualizationDescription`. Each frame describes one step. The contouring and lag errors of a frame are the errors that `metrics.mpcc_error` computes.
 
 ```python
 import asyncio
@@ -144,15 +144,13 @@ configure(output_directory=".")
 asyncio.run(visualizer.mpcc()(description, key="my-simulation"))
 ```
 
-The fields of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_visualizer.MpccVisualizationDescription) say what each one renders and which ones are required.
+The API reference of [`MpccVisualizationDescription`](../api/visualizer/index.md#faran_visualizer.MpccVisualizationDescription) says what each field renders and which fields are required.
 
 ## Generic Visualization
 
-For any other simulation, describe what to show as a `VisualizationDescription`. The renderings come from the `render` namespace. `background` holds the renderings shown at every step, and each frame holds the renderings of one step. Every frame must hold renderings with the same names, in the same order. The name of a rendering is also its name in the viewer. The label of a rendering is its entry in the legend, and renderings with the same label, such as a plan and its points, share one entry.
+For any other simulation, describe what to show as a [`VisualizationDescription`](../api/visualizer/index.md#faran_visualizer.VisualizationDescription), with renderings from the [`render`](../api/visualizer/index.md#faran_visualizer.render) namespace. A rendering has the same name in the viewer as in the description. Plots and info rows are defined once in the description, and each frame contains the samples of one step.
 
-Plots and info rows are defined once in the description. Each frame holds the samples of the plots and info rows at the step of the frame.
-
-By default, the renderers choose the shown region so that every rendering is visible. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description. The bounds of the region are in the same units as the points of the renderings.
+By default, the renderers choose the shown region so that every rendering is visible. To show a fixed region instead, set `region=region.fixed(left=0, bottom=0, right=10, top=5)` in the description. For the bounds of the region, see [`region`](../api/visualizer/index.md#faran_visualizer.region).
 
 ```python
 import asyncio
@@ -185,7 +183,7 @@ Colors are hex colors such as `"#3498db"` or `"#3498db80"`, or basic color names
 
 ## Real-Time Visualization
 
-A visualization is a stream of frames that may never end. `frames.of` provides the frames of a run that already finished. While a simulation runs, it writes each frame to `frames.stream()`, and the visualizer runs at the same time. Leaving the `with` block closes the stream:
+A visualization is a stream of frames that may never end. [`frames.of`](../api/visualizer/index.md#faran_visualizer.frames) provides the frames of a finished run. A running simulation can instead write each frame to a [`frames.stream()`](../api/visualizer/index.md#faran_visualizer.frames), while the visualizer runs at the same time:
 
 ```python
 import anyio
@@ -203,13 +201,13 @@ async with anyio.create_task_group() as tasks:
             stream.write(frame_of(state))
 ```
 
-An async generator function is a frame provider too, so `frames=simulation` works for `async def simulation()` that yields frames. With `view=True`, the renderer's viewer opens with the first frame and shows every frame as it is provided.
+An async generator function is a frame provider too, so `frames=simulation` works for `async def simulation()` that yields frames. With `view=True`, the viewer of the renderer opens at the first frame and shows every frame as soon as the frame is provided.
 
-The `retention` of a description decides which frames are kept in the saved file. The default, `retention.last(steps=1000)`, keeps the last 1000 frames, so a run of any length needs a bounded amount of memory. The file is written while the run goes on, and the viewer shows every frame whatever the retention keeps.
+By default, the [`retention`](../api/visualizer/index.md#faran_visualizer.retention) of a description keeps only the frames of the last steps in the saved file, so a run of any length needs a bounded amount of memory. The file is updated while the run goes on. The viewer shows every frame, whichever frames the retention keeps.
 
 ## Custom Plots
 
-A plot has lines, bands between a lower and an upper line, and bounds shown as guide lines. Each frame holds a sample for every part of the plot. A band gets a `(lower, upper)` pair, and a bound may change between steps:
+A [`Plot`](../api/visualizer/index.md#faran_visualizer.Plot) can have lines, bands and bounds. Each frame contains a sample for every part of the plot, with a `(lower, upper)` pair for a band. The sample of a bound may change between steps:
 
 ```python
 from faran_visualizer import Plot, VisualizationDescription, frames
@@ -236,9 +234,9 @@ description = VisualizationDescription(
 )
 ```
 
-`Plot.Chart` shows several plots in one chart with one y axis. `Plot.Group` shows several plots together with separate y axes, below a heading with the name of the group.
+To show several plots together, use a [`Plot.Chart`](../api/visualizer/index.md#faran_visualizer.Plot.Chart) or a [`Plot.Group`](../api/visualizer/index.md#faran_visualizer.Plot.Group).
 
-`MpccVisualizationDescription.plots` chooses the MPCC plots to show and adds others. `MpccPlots.default` holds the default plots, and `MpccPlots.risk` shows the risk of the rollouts when every frame has a control and a risk. The frames hold the samples of the added plots:
+`MpccVisualizationDescription.plots` chooses which of the [`MpccPlots`](../api/visualizer/index.md#faran_visualizer.MpccPlots) to show, and can add plots of your own. The frames contain the samples of the added plots:
 
 ```python
 from faran_visualizer import MpccVisualizationDescription, Plot

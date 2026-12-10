@@ -26,7 +26,7 @@ class LastFrames:
 class retention:
     @staticmethod
     def last(*, steps: int) -> FrameRetention:
-        """Keeps the frames of the last `steps` steps."""
+        """Returns a retention that keeps the frames of the last `steps` steps."""
         assert steps >= 1, f"Expected to keep at least one step, but got {steps}."
         return LastFrames(count=steps)
 

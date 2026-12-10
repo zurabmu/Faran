@@ -16,7 +16,7 @@ Pick a backend. The visualizer is a separate package, optional but recommended.
 
 We'll build a planner that follows a reference path using a [kinematic bicycle model](../api/model/bicycle.md).
 
-A simple way to configure a path for this purpose is to use the [`mppi.mpcc()`](../api/mppi/index.md) factory. It assembles an [MPPI](../api/mppi/index.md#mppi) planner with contouring, lag, and progress costs for path following using the [MPCC formulation](concepts/mpcc.md) of an [MPC](concepts/mpc.md) problem.
+A simple way to configure a planner for this purpose is to use the [`mppi.mpcc()`](../api/mppi/index.md) factory. It assembles an [MPPI](../api/mppi/index.md#mppi) planner with contouring, lag, and progress costs for path following using the [MPCC formulation](concepts/mpcc.md) of an [MPC](concepts/mpc.md) problem.
 
 For this walkthrough, you may also want to install [tqdm](https://github.com/tqdm/tqdm) to make waiting a bit more exciting:
 
@@ -58,14 +58,14 @@ We use a vanilla [Gaussian sampler](../api/sampler/gaussian.md) to generate cont
 
     You can use the `config` parameter to configure the preset components that `mppi.mpcc()` uses. It's a dict, because having to import another config class would be clumsy + it's a typed dict, so you still get type safety and intellisense.
 
-After the planner is created, we also set up a couple of collectors and metrics. The collectors in Faran decorate their target components and spy on the data flowing through them. At the end we also have a registry to keep all the collectors and metrics in one place for easy access. 
+After the planner is created, we also set up a couple of collectors and metrics. The collectors in Faran decorate their target components and spy on the data flowing through them. At the end we also have a registry to keep all the collectors and metrics in one place for easy access.
 
 ### Simulation Loop
 
 Let's run the planner in a loop. Each call to `planner.step()` will return the "plan" for the current step, which includes:
 
-- `control.optimal` — the best control sequence for this step
-- `control.nominal` — the shifted control sequence used to warm-start the next step
+- `control.optimal`: the best control sequence for this step
+- `control.nominal`: the shifted control sequence used to warm-start the next step
 
 ```python
 --8<-- "docs/examples/01_basic_path_following.py:loop"
@@ -88,7 +88,7 @@ result = run(planner, augmented_model, registry, error_metric)
 
 ### Result
 
-After 100 steps the vehicle will have tracked the reference path. If you have [`faran-visualizer`](visualizer.md) installed, you can now generate an interactive visualization:
+The loop stops when the path parameter reaches `GOAL_PROGRESS`, or after `STEP_LIMIT` steps. If you have [`faran-visualizer`](visualizer.md) installed, you can now generate an interactive visualization:
 
 ```python
 # Call this function with the `Result` object returned by `run()`
@@ -123,13 +123,13 @@ MPCC augments the system state with a virtual path parameter $\phi$ that tracks 
 | Physical  | $[x, y, \theta, v]$ | $[a, \delta]$  |
 | Virtual   | $[\phi]$            | $[\dot{\phi}]$ |
 
-Three [costs](../api/costs/index.md) components make sure ego follows the reference path:
+Three [cost](../api/costs/index.md) components make sure ego follows the reference path:
 
-- **Contouring** — penalizes lateral deviation from the reference point $\phi$
-- **Lag** — penalizes longitudinal offset between $\phi$ and the vehicle's projection
-- **Progress** — rewards forward motion along the path ($\dot\phi > 0$)
+- **Contouring**: penalizes lateral deviation from the reference point $\phi$
+- **Lag**: penalizes longitudinal offset between $\phi$ and the vehicle's projection
+- **Progress**: rewards forward motion along the path ($\dot\phi > 0$)
 
-The balance between these three costs determines tracking behavior. High contouring weight keeps the vehicle close to the path; high progress weight makes it drive faster.
+The balance between these three costs determines tracking behavior. High contouring weight keeps the vehicle close to the path. High progress weight makes it drive faster.
 
 !!! tip "Need more control?"
 
@@ -137,8 +137,8 @@ The balance between these three costs determines tracking behavior. High contour
 
 ## Next Steps
 
-- **[Concepts](concepts/mpcc.md)** — Understand the MPCC formulation of an optimization problem.
-- **[MPPI Planning](../api/mppi/index.md#mppi)** — Learn how exactly MPPI solves MPC problems like MPCC.
-- **[Cost Functions](../api/costs/index.md)** — Add safety, comfort, or custom objectives beyond basic path tracking.
-- **[Obstacles](../api/obstacles/index.md)** — Avoid moving obstacles in the environment by predicting their motion.
-- **[Examples](examples/index.md)** — See complete example scenarios with interactive visualizations.
+- **[Concepts](concepts/mpcc.md)**: Understand the MPCC formulation of an optimization problem.
+- **[MPPI Planning](../api/mppi/index.md#mppi)**: Learn how exactly MPPI solves MPC problems like MPCC.
+- **[Cost Functions](../api/costs/index.md)**: Add safety, comfort, or custom objectives beyond basic path tracking.
+- **[Obstacles](../api/obstacles/index.md)**: Avoid collisions with moving obstacles in the environment by predicting the motion of the obstacles.
+- **[Examples](examples/index.md)**: See complete example scenarios with interactive visualizations.

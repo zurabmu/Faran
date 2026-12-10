@@ -13,7 +13,8 @@ from faran.types import (
 
 @dataclass(kw_only=True, frozen=True)
 class StaticPredictor:
-    """Predicts obstacle motion by replicating the last observed state over the horizon."""
+    """The static predictor repeats the last observed state of each obstacle over the
+    prediction horizon."""
 
     horizon: int
 
@@ -25,15 +26,13 @@ class StaticPredictor:
         self, *, history: ObstacleStatesHistory[ObstacleStatesForTimeStep[PredictionT]]
     ) -> PredictionT:
         assert history.horizon > 0, (
-            "There should be at least one observation in history."
+            "The history of obstacle states must contain at least one observation."
         )
 
         return history.last().replicate(horizon=self.horizon)
 
 
 class NoAssumptions[InputsT]:
-    """Identity assumption provider that passes inputs through unchanged."""
-
     def __call__(self, inputs: InputsT, /) -> InputsT:
         return inputs
 
@@ -47,7 +46,9 @@ class CurvilinearPredictor[
     StateSequencesT,
     PredictionT,
 ]:
-    """Predicts obstacle motion by forward propagating estimated states with a curvilinear model."""
+    """The curvilinear predictor estimates the current obstacle states from the
+    history, and simulates the estimated states forward over the prediction horizon
+    with an obstacle model."""
 
     horizon: int
     estimator: ObstacleStateEstimator[HistoryT, StatesT, InputsT, CovarianceT]

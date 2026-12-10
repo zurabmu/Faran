@@ -4,7 +4,7 @@ status: draft
 
 # Metric & Result Classes
 
-API reference for all metric implementations and their result dataclasses. For usage patterns, see [metrics](index.md).
+This page describes each metric and the result of each metric. [Metrics](index.md) shows how to set up the metrics and read the results.
 
 ## Collision
 

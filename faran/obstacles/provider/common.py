@@ -11,8 +11,6 @@ from faran.types import (
 
 
 class DefaultIdAssignment(ObstacleIdAssignment[Any, Any, Any]):
-    """No-op obstacle ID assignment that preserves existing IDs."""
-
     def __call__(self, states: Any, /, *, history: Any, ids: Any) -> None:
         return None
 
@@ -24,7 +22,9 @@ class PredictingObstacleStateProvider[
     HistoryT,
     PredictionT,
 ](ObstacleStateProvider[PredictionT]):
-    """Provides obstacle state predictions by maintaining a running history and forwarding to a predictor."""
+    """The predicting obstacle state provider keeps a running history of the observed
+    obstacle states. When called, the provider returns the prediction of a motion
+    predictor for the history."""
 
     predictor: ObstacleMotionPredictor[HistoryT, PredictionT]
     history: ObstacleStatesRunningHistory[ObstacleStatesForTimeStepT, IdT, HistoryT]
@@ -37,6 +37,15 @@ class PredictingObstacleStateProvider[
         history: ObstacleStatesRunningHistory[O, I, H],
         id_assignment: ObstacleIdAssignment[O, I, H] | None = None,
     ) -> "PredictingObstacleStateProvider[O, I, H, P]":
+        """Creates a provider that predicts the obstacle states from a running history.
+
+        Args:
+            predictor: Predicts the obstacle states from the history.
+            history: Running history that the observed states are appended to.
+            id_assignment: Assigns the IDs of the obstacles in each observation. Without
+                an ID assignment, the obstacles must be in the same order in every
+                observation.
+        """
         return PredictingObstacleStateProvider(
             predictor=predictor,
             history=history,
@@ -49,6 +58,8 @@ class PredictingObstacleStateProvider[
         return self.predictor.predict(history=self.history.get())
 
     def observe(self, states: ObstacleStatesForTimeStepT) -> None:
+        """Appends `states` to the running history, with the IDs that the ID assignment
+        gives the obstacles."""
         self.history = self.history.append(
             states,
             ids=self.id_assignment(
