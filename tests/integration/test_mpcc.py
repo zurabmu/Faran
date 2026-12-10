@@ -251,23 +251,43 @@ class MpccUnicyclePlannerConfiguration[
 @backends.parametrize(
     ["configuration", "configuration_name"],
     numpy=[
-        (mpcc.numpy.planner_from_base(), "numpy-from-base"),
-        (mpcc.numpy.planner_from_augmented(), "numpy-from-augmented"),
-        (mpcc.numpy.planner_from_mpcc(), "numpy-from-mpcc"),
+        (
+            mpcc.numpy.planner_from_base(temperature=50.0),
+            "numpy-from-base",
+        ),
+        (
+            mpcc.numpy.planner_from_augmented(temperature=50.0),
+            "numpy-from-augmented",
+        ),
+        (
+            mpcc.numpy.planner_from_mpcc(temperature=50.0),
+            "numpy-from-mpcc",
+        ),
         (
             mpcc.numpy.planner_from_mpcc(
-                reference=reference.numpy.short_loop, use_boundary=True
+                temperature=50.0,
+                reference=reference.numpy.short_loop,
+                use_boundary=True,
             ),
             "numpy-from-mpcc-with-boundary",
         ),
     ],
     jax=lambda: [
-        (mpcc.jax.planner_from_base(), "jax-from-base"),
-        (mpcc.jax.planner_from_augmented(), "jax-from-augmented"),
-        (mpcc.jax.planner_from_mpcc(), "jax-from-mpcc"),
+        (
+            mpcc.jax.planner_from_base(temperature=50.0),
+            "jax-from-base",
+        ),
+        (
+            mpcc.jax.planner_from_augmented(temperature=50.0),
+            "jax-from-augmented",
+        ),
+        (
+            mpcc.jax.planner_from_mpcc(temperature=50.0),
+            "jax-from-mpcc",
+        ),
         (
             mpcc.jax.planner_from_mpcc(
-                reference=reference.jax.short_loop, use_boundary=True
+                temperature=50.0, reference=reference.jax.short_loop, use_boundary=True
             ),
             "jax-from-mpcc-with-boundary",
         ),
@@ -362,18 +382,23 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     numpy=[
         (
             mpcc.numpy.planner_from_augmented(
-                reference=reference.numpy.loop, obstacles=obstacles.numpy.static.loop
+                temperature=50.0,
+                reference=reference.numpy.loop,
+                obstacles=obstacles.numpy.static.loop,
             ),
             "numpy-from-augmented-static",
         ),
         (
             mpcc.numpy.planner_from_mpcc(
-                reference=reference.numpy.loop, obstacles=obstacles.numpy.static.loop
+                temperature=50.0,
+                reference=reference.numpy.loop,
+                obstacles=obstacles.numpy.static.loop,
             ),
             "numpy-from-mpcc-static",
         ),
         (
             mpcc.numpy.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.numpy.loop,
                 obstacles=obstacles.numpy.static.loop,
                 use_halton=True,
@@ -382,6 +407,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.numpy.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.numpy.slalom,
                 obstacles=obstacles.numpy.dynamic.slalom,
             ),
@@ -389,6 +415,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.numpy.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.numpy.short,
                 obstacles=obstacles.numpy.dynamic.short,
                 use_risk_metric=True,
@@ -397,6 +424,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.numpy.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.numpy.short,
                 obstacles=obstacles.numpy.dynamic.short,
                 use_kalman_filters=True,
@@ -409,6 +437,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     jax=lambda: [
         (
             mpcc.jax.planner_from_augmented(
+                temperature=50.0,
                 reference=reference.jax.loop,
                 obstacles=obstacles.jax.static.loop,
             ),
@@ -416,6 +445,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.loop,
                 obstacles=obstacles.jax.static.loop,
             ),
@@ -423,6 +453,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.loop,
                 obstacles=obstacles.jax.static.loop,
                 use_halton=True,
@@ -431,6 +462,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.slalom,
                 obstacles=obstacles.jax.dynamic.slalom,
             ),
@@ -438,6 +470,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.short,
                 obstacles=obstacles.jax.dynamic.short,
                 use_risk_metric=True,
@@ -446,6 +479,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.highway,
                 obstacles=obstacles.jax.dynamic.highway,
                 sampling=sampling.jax.modified(steering_standard_deviation=0.025),
@@ -459,6 +493,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
         ),
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.highway,
                 obstacles=obstacles.jax.dynamic.highway,
                 use_kalman_filters=True,
@@ -587,6 +622,7 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     numpy=[
         (
             mpcc.numpy.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.numpy.cyclic,
                 obstacles=obstacles.numpy.static.cyclic,
                 cyclic_reference=True,
@@ -597,6 +633,7 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     jax=lambda: [
         (
             mpcc.jax.planner_from_mpcc(
+                temperature=50.0,
                 reference=reference.jax.cyclic,
                 obstacles=obstacles.jax.static.cyclic,
                 cyclic_reference=True,
@@ -727,6 +764,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     numpy=[
         (
             mpcc.numpy.planner_from_mpcc_unicycle(
+                temperature=50.0,
                 reference=reference.numpy.short,
                 obstacles=obstacles.numpy.pedestrian.crossing,
             ),
@@ -736,6 +774,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     jax=lambda: [
         (
             mpcc.jax.planner_from_mpcc_unicycle(
+                temperature=50.0,
                 reference=reference.jax.short,
                 obstacles=obstacles.jax.pedestrian.crossing,
             ),

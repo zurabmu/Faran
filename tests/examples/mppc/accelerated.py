@@ -532,7 +532,7 @@ class configure:
     def planner_from_base(
         *,
         horizon: int = 30,
-        temperature: float = 50.0,
+        temperature: float,
         reference: Path = reference.small_circle,
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
         sampling: JaxSamplingOptions = JaxSamplingOptions(),
@@ -645,7 +645,7 @@ class configure:
     def planner_from_augmented(
         *,
         horizon: int = 30,
-        temperature: float = 50.0,
+        temperature: float,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
@@ -830,7 +830,7 @@ class configure:
     def planner_from_mpcc(
         *,
         horizon: int = 30,
-        temperature: float = 50.0,
+        temperature: float,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
@@ -1069,7 +1069,7 @@ class configure:
     def planner_from_mpcc_unicycle(
         *,
         horizon: int = 30,
-        temperature: float = 50.0,
+        temperature: float,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
