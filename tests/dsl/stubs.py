@@ -1,5 +1,6 @@
 from typing import Protocol, NamedTuple, Sequence, Any, Callable
 from dataclasses import dataclass
+from copy import copy
 
 from faran import (
     record,
@@ -35,6 +36,12 @@ from faran import (
 )
 
 import numpy as np
+
+
+def separate_copy[T](result: T) -> T:
+    # Each call returns a separate object, so that tests can check whether the result
+    # of one call is released.
+    return copy(result)
 
 
 @dataclass(frozen=True, eq=False)
@@ -93,7 +100,7 @@ class Sampler[SequenceT: ControlInputSequence, BatchT: ControlInputBatch](
             actual=around,
             message="Sampler received an unexpected nominal input.",
         )
-        return self.samples
+        return separate_copy(self.samples)
 
     @property
     def rollout_count(self) -> int:
@@ -405,7 +412,7 @@ class ObstacleStateProvider[ObstacleStatesT: ObstacleStates](
         return ObstacleStateProvider(result=result)
 
     def __call__(self) -> ObstacleStatesT:
-        return self.result
+        return separate_copy(self.result)
 
 
 @dataclass(frozen=True)
@@ -480,7 +487,7 @@ class RiskMetric[RiskT](RiskMetricLike[Any, Any, Any, Any, RiskT]):
         obstacle_states: Any,
         sampler: Any,
     ) -> RiskT:
-        return self.result
+        return separate_copy(self.result)
 
     @property
     def name(self) -> str:
