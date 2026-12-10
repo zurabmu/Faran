@@ -91,11 +91,7 @@ type KalmanFilter = JaxExtendedKalmanFilter | JaxUnscentedKalmanFilter
 @pytree
 @dataclass(frozen=True)
 class JaxUnicycleState(UnicycleState, JaxState):
-    """The state of a kinematic unicycle.
-
-    The array of the state consists of the x position, the y position and the heading,
-    in this order.
-    """
+    """The state of a kinematic unicycle."""
 
     _array: StateArray
 
@@ -297,11 +293,7 @@ class JaxUnicyclePositions(UnicyclePositions):
 class JaxUnicycleControlInputSequence(
     UnicycleControlInputSequence, JaxControlInputSequence
 ):
-    """A sequence of control inputs of a kinematic unicycle.
-
-    Each control input consists of the linear velocity and the angular velocity, in this
-    order.
-    """
+    """A sequence of control inputs of a kinematic unicycle."""
 
     _array: ControlInputSequenceArray
 

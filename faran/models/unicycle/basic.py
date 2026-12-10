@@ -83,11 +83,7 @@ type KalmanFilter = NumPyExtendedKalmanFilter | NumPyUnscentedKalmanFilter
 @jaxtyped
 @dataclass(frozen=True)
 class NumPyUnicycleState(UnicycleState, NumPyState):
-    """The state of a kinematic unicycle.
-
-    The array of the state consists of the x position, the y position and the heading,
-    in this order.
-    """
+    """The state of a kinematic unicycle."""
 
     _array: StateArray
 
@@ -250,11 +246,7 @@ class NumPyUnicyclePositions(UnicyclePositions):
 class NumPyUnicycleControlInputSequence(
     UnicycleControlInputSequence, NumPyControlInputSequence
 ):
-    """A sequence of control inputs of a kinematic unicycle.
-
-    Each control input consists of the linear velocity and the angular velocity, in this
-    order.
-    """
+    """A sequence of control inputs of a kinematic unicycle."""
 
     _array: ControlInputSequenceArray
 

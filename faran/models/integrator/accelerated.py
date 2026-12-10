@@ -84,11 +84,7 @@ class JaxIntegratorObstacleStates:
 @pytree
 @dataclass(frozen=True)
 class JaxIntegratorObstacleStateSequences:
-    """The predicted states and state covariances of obstacles that move at a constant velocity.
-
-    The state of an obstacle consists of the position coordinates, followed by the velocity
-    of each coordinate.
-    """
+    """The predicted states and state covariances of obstacles that move at a constant velocity."""
 
     _array: Float[JaxArray, "T D_x K"]
     _covariance: Float[JaxArray, "T D_x D_x K"]
