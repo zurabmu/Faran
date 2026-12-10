@@ -20,9 +20,8 @@ from faran.jax import (
     trajectory,
     types,
 )
-from faran.costs import JaxExternalPlanarPoseReference
+from faran.costs import JaxFollowingPlanarPoseReference
 from faran.models import JaxSerialFrameExtractor, JaxSerialModel
-from faran.trajectories import JaxPlanarPoseTrajectory
 
 import numpy as np
 
@@ -36,8 +35,7 @@ class JaxArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: JaxSerialModel
     time: types.Time
-    trajectory: JaxPlanarPoseTrajectory
-    reference: JaxExternalPlanarPoseReference
+    reference: JaxFollowingPlanarPoseReference
     tip: JaxSerialFrameExtractor
     joints: Sequence[JaxSerialFrameExtractor]
     registry: MetricRegistry
@@ -78,8 +76,8 @@ class configure:
         circle = trajectory.planar.pose.circle(
             center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
         )
-        reference = costs.tracking.reference.external(
-            circle.query(time.at(np.arange(1, (horizon := 30) + 1)))
+        reference = costs.tracking.reference.following(
+            circle, horizon=(horizon := 30), time_step_size=time.step_size
         )
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
         planner = (
@@ -117,7 +115,6 @@ class configure:
             planner=planner,
             model=arm,
             time=time,
-            trajectory=circle,
             reference=reference,
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],

@@ -4,11 +4,10 @@ from faran import (
     ControlInputBatch,
     ControlInputSequence,
     DynamicalModel,
-    ExternalPoseReference,
+    FollowingPoseReference,
     MetricRegistry,
     Mppi,
     PlanarPoseReference,
-    PlanarPoseTrajectory,
     PlanarPoseTrackingErrorMetric,
     StateBatch,
     StateSequence,
@@ -22,7 +21,6 @@ from faran_visualizer import (
     configure as configure_visualizer,
 )
 
-import numpy as np
 from pytest import fixture, mark
 
 from tests.dsl import backends
@@ -61,13 +59,9 @@ class ArmPlannerConfiguration[
         ...
 
     @property
-    def trajectory(self) -> PlanarPoseTrajectory[PlanarPoseReference]:
-        """Returns the trajectory that the tip of the arm tracks."""
-        ...
-
-    @property
-    def reference(self) -> ExternalPoseReference[PlanarPoseReference]:
-        """Returns the reference of the planner, which is replaced in each step."""
+    def reference(self) -> FollowingPoseReference[PlanarPoseReference]:
+        """Returns the reference of the planner, which follows the trajectory that the tip
+        of the arm tracks."""
         ...
 
     @property
@@ -146,18 +140,14 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
     ) -> None:
         planner = configuration.planner
         model = configuration.model
-        trajectory = configuration.trajectory
         registry = configuration.registry
         time = configuration.time
 
         current_state = configuration.initial_state
         nominal_input = configuration.nominal_input
-        horizon_steps = np.arange(1, nominal_input.horizon + 1)
 
         for step in range(step_count):
-            configuration.reference.replace(
-                trajectory.query(time.at(step + horizon_steps))
-            )
+            configuration.reference.start_at(time=time.at(step))
             control = planner.step(
                 nominal_input=nominal_input,
                 initial_state=current_state,

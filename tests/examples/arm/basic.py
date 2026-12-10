@@ -20,9 +20,8 @@ from faran.numpy import (
     trajectory,
     types,
 )
-from faran.costs import NumPyExternalPlanarPoseReference
+from faran.costs import NumPyFollowingPlanarPoseReference
 from faran.models import NumPySerialFrameExtractor, NumPySerialModel
-from faran.trajectories import NumPyPlanarPoseTrajectory
 
 import numpy as np
 
@@ -36,8 +35,7 @@ class NumPyArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: NumPySerialModel
     time: types.Time
-    trajectory: NumPyPlanarPoseTrajectory
-    reference: NumPyExternalPlanarPoseReference
+    reference: NumPyFollowingPlanarPoseReference
     tip: NumPySerialFrameExtractor
     joints: Sequence[NumPySerialFrameExtractor]
     registry: MetricRegistry
@@ -78,8 +76,8 @@ class configure:
         circle = trajectory.planar.pose.circle(
             center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
         )
-        reference = costs.tracking.reference.external(
-            circle.query(time.at(np.arange(1, (horizon := 30) + 1)))
+        reference = costs.tracking.reference.following(
+            circle, horizon=(horizon := 30), time_step_size=time.step_size
         )
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
         planner = (
@@ -117,7 +115,6 @@ class configure:
             planner=planner,
             model=arm,
             time=time,
-            trajectory=circle,
             reference=reference,
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
