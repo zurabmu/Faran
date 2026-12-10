@@ -311,8 +311,8 @@ class JaxSerialModel(
         *,
         link: int,
     ) -> JaxSerialMotion:
-        """Returns the motion of the mount or a link over the simulated inputs. Link 0
-        is the mount and link k is the k-th link from the mount."""
+        """Returns the motion of a link over the simulated inputs. Link 0 is the mount
+        and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -457,8 +457,8 @@ class JaxSerialModel(
 
     def _assert_is_link(self, link: int) -> None:
         assert 0 <= link <= len(self.links), (
-            f"The link must be the mount or one of the chain's links. Expected 0 to "
-            f"{len(self.links)}, found {link}."
+            f"The link must be a link of the chain. Expected 0 to {len(self.links)}, "
+            f"found {link}."
         )
 
     def _assert_matches(self, states: JaxSerialStateBatch) -> None:
