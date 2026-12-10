@@ -320,7 +320,8 @@ class SerialPointQuantity[
         link: int,
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> ValueT:
-        """Returns the quantity in a single state after the first time step."""
+        """Returns the quantity when the chain is in the given state. A moving mount is
+        at the pose that the mount has after the first time step."""
         ...
 
 
@@ -332,8 +333,8 @@ class SerialChainQuantity[
     SequenceT,
     BatchT,
 ](Protocol):
-    """A quantity of a whole serial chain, such as the energy of the chain. The
-    quantity includes the motion of a moving mount."""
+    """A quantity of a whole serial chain in the world frame, such as the energy of
+    the chain."""
 
     def __call__(self, states: StateBatchT) -> BatchT:
         """Returns the quantity after each time step of each rollout."""
@@ -344,7 +345,8 @@ class SerialChainQuantity[
         ...
 
     def state(self, state: StateT) -> ValueT:
-        """Returns the quantity in a single state after the first time step."""
+        """Returns the quantity when the chain is in the given state. A moving mount is
+        at the pose that the mount has after the first time step."""
         ...
 
 
