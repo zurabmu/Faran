@@ -7,9 +7,14 @@ from faran.types import (
     jaxtyped,
     pytree,
     Array,
+    JaxPlanarPoseReference,
+    PlanarPoseTrajectory,
     SerialMotionProvider,
     SerialExternalMotion,
+    SerialFollowingMotion,
 )
+from faran.horizon import HorizonTimes
+from faran.models.serial.common import pose_from, velocity_from
 from faran.models.serial.accelerated.chain import JaxSerialMount
 from faran.models.serial.accelerated.frames import (
     Frame,
@@ -26,6 +31,7 @@ from jaxtyping import Array as JaxArray, Float
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 
 @jaxtyped
@@ -137,6 +143,52 @@ class JaxSerialExternalMotion(SerialExternalMotion[JaxSerialMotion]):
         self.motion.set(motion)
 
 
+@dataclass(kw_only=True, frozen=True)
+class JaxSerialFollowingMotion(SerialFollowingMotion[JaxSerialMotion]):
+    """Provides a motion that follows a trajectory over a horizon. Before the first call
+    of `start_at`, the horizon starts at time 0. Inside a compiled planner step, the
+    horizon starts at the time that was passed to `start_at` before the step.
+
+    The pose and the velocity before the first time step are the pose and the velocity
+    of the trajectory at the start of the horizon. The acceleration in each time step is
+    the average acceleration of the trajectory over the time step, so the velocity at
+    the end of each time step is the velocity of the trajectory.
+    """
+
+    trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference]
+    times: HorizonTimes
+    motion: pytree.Variable[JaxSerialMotion]
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference],
+        *,
+        horizon: int,
+        time_step_size: float,
+    ) -> "JaxSerialFollowingMotion":
+        """Creates a motion that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided motion.
+            time_step_size: The duration of a time step, in s.
+        """
+        times = HorizonTimes.create(horizon=horizon, time_step_size=time_step_size)
+
+        return JaxSerialFollowingMotion(
+            trajectory=trajectory,
+            times=times,
+            motion=pytree.variable(
+                motion_following(trajectory, start=0.0, times=times)
+            ),
+        )
+
+    def __call__(self) -> JaxSerialMotion:
+        return self.motion.get()
+
+    def start_at(self, *, time: float) -> None:
+        self.motion.set(motion_following(self.trajectory, start=time, times=self.times))
+
+
 @dataclass(frozen=True)
 class JaxSerialFixedMount(JaxSerialMount):
     """Mounts the chain on the world frame."""
@@ -198,6 +250,26 @@ class JaxSerialMovingMount(JaxSerialMount):
             point=self.point,
             integration_scheme=integration_scheme,
         )
+
+
+def motion_following(
+    trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference],
+    *,
+    start: float,
+    times: HorizonTimes,
+) -> JaxSerialMotion:
+    start_and_step_ends = np.append(start, times.step_ends(start=start))
+    reference = trajectory.query(start_and_step_ends)
+    velocities = reference.velocities()
+    accelerations = jnp.diff(velocities.array, axis=0) / times.time_step_size
+
+    return JaxSerialMotion.create(
+        pose=pose_from(reference.poses()),
+        velocity=velocity_from(velocities),
+        accelerations=JaxSerialAccelerationSequence.create(
+            x=accelerations[:, 0], y=accelerations[:, 1], angular=accelerations[:, 2]
+        ),
+    )
 
 
 @jax.jit

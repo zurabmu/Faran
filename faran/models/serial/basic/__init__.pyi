@@ -21,6 +21,7 @@ from .mount import (
     NumPySerialMotion as NumPySerialMotion,
     NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
     NumPySerialExternalMotion as NumPySerialExternalMotion,
+    NumPySerialFollowingMotion as NumPySerialFollowingMotion,
     NumPySerialFixedMount as NumPySerialFixedMount,
     NumPySerialMovingMount as NumPySerialMovingMount,
 )

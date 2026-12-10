@@ -6,14 +6,17 @@ from faran import (
     models,
     metrics,
     collectors,
+    trajectory,
     types,
     DynamicalModel,
     Mppi,
     MetricRegistry,
     EnergyMetric,
     MomentumMetric,
+    PlanarAmplitude,
     PlanarPoint,
     PlanarPose,
+    PlanarPoseReference,
     PlanarVelocity,
 )
 from faran.types import (
@@ -39,6 +42,7 @@ type Motion = models.NumPySerialMotion | models.JaxSerialMotion
 type SplitDescription = (
     models.NumPySerialSplitDescription | models.JaxSerialSplitDescription
 )
+type Motion = models.NumPySerialMotion | models.JaxSerialMotion
 
 
 class test_that_joint_order_is_retained_in_state:
@@ -1601,6 +1605,156 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             )
 
 
+class test_that_mount_follows_trajectory_from_latest_start_time:
+    @staticmethod
+    def cases(create_serial, serial_types, serial, trajectory) -> Sequence[tuple]:
+        return [
+            (
+                model := serial.upper_body(
+                    links=serial.triple_pendulum_links()[2:],
+                    mount_motion=(
+                        mount_motion := create_serial.motion.following(
+                            sinusoid := trajectory.planar.pose.sinusoid(
+                                center=PlanarPose.of(x=0.4, y=0.3, angle=0.2),
+                                amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.2),
+                                period=2.0,
+                                phase=0.5,
+                            ),
+                            horizon=(horizon := 4),
+                            time_step_size=(time_step_size := 0.01),
+                        )
+                    ),
+                    gravity=9.81,
+                    time_step_size=time_step_size,
+                    substep_count=1,
+                ),
+                mount_motion,
+                start_times := (),
+                inputs := serial_types.control_input_sequence.create(
+                    efforts=np.zeros((horizon, 1))
+                ),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0]), velocities=np.array([0.0])
+                ),
+                expected_start := sinusoid.query(np.array([0.0])),
+                expected_step_ends := sinusoid.query(
+                    np.array([0.01, 0.02, 0.03, 0.04])
+                ),
+            ),
+            (
+                model := serial.upper_body(
+                    links=serial.triple_pendulum_links()[2:],
+                    mount_motion=(
+                        mount_motion := create_serial.motion.following(
+                            sinusoid := trajectory.planar.pose.sinusoid(
+                                center=PlanarPose.of(x=0.4, y=0.3, angle=0.2),
+                                amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.2),
+                                period=2.0,
+                                phase=0.5,
+                            ),
+                            horizon=(horizon := 4),
+                            time_step_size=(time_step_size := 0.01),
+                        )
+                    ),
+                    gravity=9.81,
+                    time_step_size=time_step_size,
+                    substep_count=1,
+                ),
+                mount_motion,
+                start_times := (2.0, 1.0),
+                inputs := serial_types.control_input_sequence.create(
+                    efforts=np.zeros((horizon, 1))
+                ),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0]), velocities=np.array([0.0])
+                ),
+                expected_start := sinusoid.query(np.array([1.0])),
+                expected_step_ends := sinusoid.query(
+                    np.array([1.01, 1.02, 1.03, 1.04])
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "model",
+            "mount_motion",
+            "start_times",
+            "inputs",
+            "initial_state",
+            "expected_start",
+            "expected_step_ends",
+        ],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+            trajectory=trajectory.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+            trajectory=trajectory.jax,
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT: Motion,
+        WrenchSequenceT,
+    ](
+        self,
+        model: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        mount_motion: types.serial.FollowingMotion[MotionT],
+        start_times: Sequence[float],
+        inputs: InputSequenceT,
+        initial_state: StateT,
+        expected_start: PlanarPoseReference,
+        expected_step_ends: PlanarPoseReference,
+        subtests: SubTests,
+    ) -> None:
+        for time in start_times:
+            mount_motion.start_at(time=time)
+
+        states = model.forward(inputs, initial_state)
+
+        with subtests.test("velocity at the end of each time step"):
+            assert np.allclose(
+                model.velocity.sequence(states, link=0),
+                expected_step_ends.velocities(),
+            )
+
+        with subtests.test("pose at the start of the horizon"):
+            motion = model.motion(inputs, initial_state, link=0)
+
+            assert np.allclose(
+                [[motion.x, motion.y, motion.angle]], expected_start.poses()
+            )
+
+        with subtests.test("pose at the end of each time step"):
+            # With one substep, the position at the end of a time step is the position
+            # at the start plus 0.01 s times the velocity at the end. The position then
+            # deviates from the trajectory by at most 0.01² · 0.2 π² / 2 ≈ 1e-4 per time
+            # step, where 0.2 π² is the largest acceleration of the sinusoid.
+            assert np.allclose(
+                model.pose.sequence(states, link=0),
+                expected_step_ends.poses(),
+                atol=4e-4,
+            )
+
+
 class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
     @staticmethod
     def cases(serial_types, serial, types) -> Sequence[tuple]:
@@ -2446,6 +2600,123 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
             after,
             optimal_input(
                 planner_with_replacement,
+                nominal_input=nominal_input,
+                initial_state=initial_state,
+            ),
+        )
+
+
+class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_steps:
+    @staticmethod
+    def cases(create_serial, serial_types, serial, trajectory, data) -> Sequence[tuple]:
+        rng = np.random.default_rng(seed=0)
+
+        return [
+            (
+                following := create_serial.motion.following(
+                    trajectory.planar.pose.minimum_jerk(
+                        start=PlanarPose.origin(),
+                        end=(end := PlanarPose.of(x=0.3, y=0.6, angle=0.4)),
+                        start_time=0.0,
+                        duration=0.5,
+                    ),
+                    horizon=(horizon := 10),
+                    time_step_size=0.05,
+                ),
+                # After 0.5 s, the trajectory is at rest at the end pose
+                start_time := 1.0,
+                planner_with_following := serial.planner(
+                    serial.upper_body(
+                        links=serial.triple_pendulum_links()[1:],
+                        mount_motion=following,
+                        gravity=9.81,
+                        time_step_size=0.05,
+                        substep_count=5,
+                    ),
+                    samples=(
+                        samples := data.control_input_batch(
+                            rng.normal(scale=0.05, size=(horizon, 2, 16))
+                        )
+                    ),
+                    nominal_input=(
+                        nominal_input := serial_types.control_input_sequence.create(
+                            efforts=np.zeros((horizon, 2))
+                        )
+                    ),
+                ),
+                planner_at_rest_at_end := serial.planner(
+                    serial.upper_body(
+                        links=serial.triple_pendulum_links()[1:],
+                        mount_motion=create_serial.motion.external(
+                            serial_types.motion.at_rest(horizon=horizon, pose=end)
+                        ),
+                        gravity=9.81,
+                        time_step_size=0.05,
+                        substep_count=5,
+                    ),
+                    samples=samples,
+                    nominal_input=nominal_input,
+                ),
+                nominal_input,
+                initial_state := serial_types.state.create(
+                    positions=np.array([-1.0, 0.5]), velocities=np.array([0.0, 0.0])
+                ),
+                optimal_input := serial.optimal_input,
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "following",
+            "start_time",
+            "planner_with_following",
+            "planner_at_rest_at_end",
+            "nominal_input",
+            "initial_state",
+            "optimal_input",
+        ],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+            trajectory=trajectory.numpy,
+            data=data.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+            trajectory=trajectory.jax,
+            data=data.jax,
+        ),
+    )
+    def test[ProvidedT, StateT, InputSequenceT](
+        self,
+        following: types.serial.FollowingMotion[ProvidedT],
+        start_time: float,
+        planner_with_following: Mppi[StateT, InputSequenceT],
+        planner_at_rest_at_end: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        initial_state: StateT,
+        optimal_input: serial.OptimalInput[StateT, InputSequenceT],
+    ) -> None:
+        before = optimal_input(
+            planner_with_following,
+            nominal_input=nominal_input,
+            initial_state=initial_state,
+        )
+        following.start_at(time=start_time)
+        after = optimal_input(
+            planner_with_following,
+            nominal_input=nominal_input,
+            initial_state=initial_state,
+        )
+
+        assert not np.allclose(after, before)
+        assert np.allclose(
+            after,
+            optimal_input(
+                planner_at_rest_at_end,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),

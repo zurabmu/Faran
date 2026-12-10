@@ -21,6 +21,7 @@ from .mount import (
     JaxSerialMotion as JaxSerialMotion,
     JaxSerialAccelerationSequence as JaxSerialAccelerationSequence,
     JaxSerialExternalMotion as JaxSerialExternalMotion,
+    JaxSerialFollowingMotion as JaxSerialFollowingMotion,
     JaxSerialFixedMount as JaxSerialFixedMount,
     JaxSerialMovingMount as JaxSerialMovingMount,
 )

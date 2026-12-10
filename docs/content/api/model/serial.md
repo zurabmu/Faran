@@ -260,6 +260,23 @@ By default, the motion is given at the origin of the frame of the mount. To give
 mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
 ```
 
+[`motion.following`](#faran.models.serial.basic.NumPySerialFollowingMotion) creates a motion that follows a [pose trajectory](../trajectory/pose.md). In the example below, `start_at` sets the start of the planning horizon to the time of each simulation step.
+
+```python
+mount_motion = serial.motion.following(
+    trajectory.planar.pose.circle(
+        center=PlanarPoint.of(x=0.0, y=0.0), radius=0.2, period=4.0
+    ),
+    horizon=horizon,
+    time_step_size=time.step_size,
+)
+mount = serial.mount.moving(motion=mount_motion)
+
+for step in range(step_count):
+    mount_motion.start_at(time=time.at(step))
+    ...
+```
+
 !!! info "Important"
 
     This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
@@ -351,6 +368,29 @@ mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
       members: []
 
 ///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialFollowingMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialFollowingMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+::: faran.types.SerialFollowingMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
 
 ## Tip Wrench
 

@@ -124,6 +124,7 @@ from .models import (
     SerialMotionProvider as SerialMotionProvider,
     SerialExternalTipWrench as SerialExternalTipWrench,
     SerialExternalMotion as SerialExternalMotion,
+    SerialFollowingMotion as SerialFollowingMotion,
     SerialPoses as SerialPoses,
     SerialVelocities as SerialVelocities,
     EnergyBatch as EnergyBatch,

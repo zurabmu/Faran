@@ -23,6 +23,7 @@ from faran.models.unicycle import (
 from faran.models.serial import (
     NumPySerialExternalTipWrench,
     NumPySerialExternalMotion,
+    NumPySerialFollowingMotion,
     NumPySerialFixedMount,
     NumPySerialMovingMount,
     NumPySerialNoTipWrench,
@@ -75,6 +76,7 @@ class model:
 
         class motion:
             external: Final = NumPySerialExternalMotion.create
+            following: Final = NumPySerialFollowingMotion.create
 
         class split:
             at: Final = NumPySerialSplitDescription.create

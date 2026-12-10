@@ -38,6 +38,7 @@ from faran.types import (
     SerialPoses,
     SerialExternalTipWrench,
     SerialExternalMotion,
+    SerialFollowingMotion,
     PoseD_o as PoseD_o_,
     POSE_D_O as POSE_D_O_,
     Error as Error,  # NOTE: Aliased to workaround ruff bug.
@@ -138,6 +139,7 @@ class types:
             WrenchSequenceT
         ]
         type ExternalMotion[MotionT] = SerialExternalMotion[MotionT]
+        type FollowingMotion[MotionT] = SerialFollowingMotion[MotionT]
 
     class augmented:
         type State[P, V] = AugmentedState[P, V]
@@ -202,6 +204,7 @@ class classes:
         Model: Final = SerialModel
         ExternalTipWrench: Final = SerialExternalTipWrench
         ExternalMotion: Final = SerialExternalMotion
+        FollowingMotion: Final = SerialFollowingMotion
 
     class augmented:
         State: Final = AugmentedState

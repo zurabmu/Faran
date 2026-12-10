@@ -8,14 +8,18 @@ from faran import (
     types,
     Mppi,
 )
-from faran.types import NumPyControlInputBatch, PlanarPose, PlanarPoint
+from faran.types import (
+    NumPyControlInputBatch,
+    PlanarPose,
+    PlanarPoint,
+    SerialMotionProvider,
+)
 from faran.models import (
     NumPySerialLink,
     NumPySerialMotion,
     NumPySerialControlInputSequence,
     NumPySerialModel,
     NumPySerialState,
-    NumPySerialExternalMotion,
     NumPySerialExternalTipWrench,
 )
 
@@ -33,7 +37,6 @@ type JaxSerialMotion = types.jax.serial.Motion
 type JaxSerialControlInputSequence = types.jax.serial.ControlInputSequence
 type JaxSerialState = types.jax.serial.State
 type JaxSerialModel = models.JaxSerialModel
-type JaxSerialExternalMotion = models.JaxSerialExternalMotion
 type JaxSerialExternalTipWrench = models.JaxSerialExternalTipWrench
 type NumPyTime = types.numpy.Time
 type JaxTime = types.jax.Time
@@ -234,7 +237,7 @@ class numpy:
     def upper_body(
         *,
         links: Sequence[NumPySerialLink],
-        mount_motion: NumPySerialExternalMotion,
+        mount_motion: SerialMotionProvider[NumPySerialMotion],
         gravity: float,
         time: NumPyTime,
         substep_count: int,
@@ -407,7 +410,7 @@ class jax:
     def upper_body(
         *,
         links: Sequence[JaxSerialLink],
-        mount_motion: JaxSerialExternalMotion,
+        mount_motion: SerialMotionProvider[JaxSerialMotion],
         gravity: float,
         time: JaxTime,
         substep_count: int,

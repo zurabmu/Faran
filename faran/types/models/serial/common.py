@@ -162,6 +162,12 @@ class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
         ...
 
 
+class SerialFollowingMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
+    def start_at(self, *, time: float) -> None:
+        """Sets the start of the horizon of the provided motion to `time`, in s."""
+        ...
+
+
 class SerialPoses(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3 M"]:
         """Returns the poses [x, y, angle] as a NumPy array."""

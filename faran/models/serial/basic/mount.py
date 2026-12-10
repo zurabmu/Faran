@@ -6,9 +6,14 @@ from faran.types import (
     PlanarPoint,
     jaxtyped,
     Array,
+    NumPyPlanarPoseReference,
+    PlanarPoseTrajectory,
     SerialMotionProvider,
     SerialExternalMotion,
+    SerialFollowingMotion,
 )
+from faran.horizon import HorizonTimes
+from faran.models.serial.common import pose_from, velocity_from
 from faran.models.serial.basic.chain import NumPySerialMount
 from faran.models.serial.basic.frames import (
     Frame,
@@ -125,6 +130,49 @@ class NumPySerialExternalMotion(SerialExternalMotion[NumPySerialMotion]):
         self.motion = motion
 
 
+@dataclass(kw_only=True)
+class NumPySerialFollowingMotion(SerialFollowingMotion[NumPySerialMotion]):
+    """Provides a motion that follows a trajectory over a horizon. Before the first call
+    of `start_at`, the horizon starts at time 0.
+
+    The pose and the velocity before the first time step are the pose and the velocity
+    of the trajectory at the start of the horizon. The acceleration in each time step is
+    the average acceleration of the trajectory over the time step, so the velocity at
+    the end of each time step is the velocity of the trajectory.
+    """
+
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference]
+    times: HorizonTimes
+    motion: NumPySerialMotion
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+        *,
+        horizon: int,
+        time_step_size: float,
+    ) -> "NumPySerialFollowingMotion":
+        """Creates a motion that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided motion.
+            time_step_size: The duration of a time step, in s.
+        """
+        times = HorizonTimes.create(horizon=horizon, time_step_size=time_step_size)
+
+        return NumPySerialFollowingMotion(
+            trajectory=trajectory,
+            times=times,
+            motion=motion_following(trajectory, start=0.0, times=times),
+        )
+
+    def __call__(self) -> NumPySerialMotion:
+        return self.motion
+
+    def start_at(self, *, time: float) -> None:
+        self.motion = motion_following(self.trajectory, start=time, times=self.times)
+
+
 @dataclass(frozen=True)
 class NumPySerialFixedMount(NumPySerialMount):
     """Mounts the chain on the world frame."""
@@ -183,6 +231,26 @@ class NumPySerialMovingMount(NumPySerialMount):
             horizon=horizon,
             integration_scheme=integration_scheme,
         )
+
+
+def motion_following(
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+    *,
+    start: float,
+    times: HorizonTimes,
+) -> NumPySerialMotion:
+    start_and_step_ends = np.append(start, times.step_ends(start=start))
+    reference = trajectory.query(start_and_step_ends)
+    velocities = reference.velocities()
+    accelerations = np.diff(velocities.array, axis=0) / times.time_step_size
+
+    return NumPySerialMotion.create(
+        pose=pose_from(reference.poses()),
+        velocity=velocity_from(velocities),
+        accelerations=NumPySerialAccelerationSequence.create(
+            x=accelerations[:, 0], y=accelerations[:, 1], angular=accelerations[:, 2]
+        ),
+    )
 
 
 def integrated_mount_frames(

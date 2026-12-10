@@ -23,6 +23,7 @@ from faran.models.unicycle import (
 from faran.models.serial import (
     JaxSerialExternalTipWrench,
     JaxSerialExternalMotion,
+    JaxSerialFollowingMotion,
     JaxSerialFixedMount,
     JaxSerialMovingMount,
     JaxSerialNoTipWrench,
@@ -73,6 +74,7 @@ class model:
 
         class motion:
             external: Final = JaxSerialExternalMotion.create
+            following: Final = JaxSerialFollowingMotion.create
 
         class split:
             at: Final = JaxSerialSplitDescription.create
