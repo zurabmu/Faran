@@ -6,7 +6,7 @@ status: draft
 
 Dynamics models define how the system state evolves given a control input. The [MPPI](../mppi/index.md) planner uses the model to simulate forward rollouts.
 
-All models perform Euler integration with a fixed time step $\Delta t$.
+Every model is integrated at a fixed time step $\Delta t$. The page of each model describes how the model is integrated.
 
 ## Available Models
 
@@ -15,14 +15,15 @@ All models perform Euler integration with a fixed time step $\Delta t$.
 | [Bicycle](bicycle.md) | $[x, y, \theta, v]$ | $[a, \delta]$ |
 | [Unicycle](unicycle.md) | $[x, y, \theta]$ | $[v, \omega]$ |
 | [Integrator](integrator.md) | $[x_1, \ldots, x_n]$ | $[u_1, \ldots, u_n]$ |
+| [Serial chain](serial.md) | $[\mathbf{q}, \dot{\mathbf{q}}]$ | $\boldsymbol{\tau}$ |
 
 ## State and Input Limits
 
-All models accept optional limit tuples that clamp state and control values after each integration step. Omit a limit to leave that dimension unconstrained.
+The models accept optional limits that clamp state or control values, such as the effort limits of the joints of a serial chain. Omit a limit to leave that dimension unconstrained.
 
 ## Obstacle Models
 
-Each dynamics model has a corresponding obstacle variant for [motion prediction](../obstacles/index.md). These propagate observed obstacle states forward using the same kinematics, paired with a [state estimator](../estimation/index.md):
+Some dynamics models have a corresponding obstacle variant for [motion prediction](../obstacles/index.md). These propagate observed obstacle states forward using the same kinematics, paired with a [state estimator](../estimation/index.md):
 
 ```python
 from faran.numpy import model

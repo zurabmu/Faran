@@ -66,6 +66,7 @@ nav = [
             { "Kinematic Bicycle" = "api/model/bicycle.md" },
             { "Unicycle" = "api/model/unicycle.md" },
             { "Single Integrator" = "api/model/integrator.md" },
+            { "Serial Chain" = "api/model/serial.md" },
         ] },
         { "Estimation" = [
             "api/estimation/index.md",
