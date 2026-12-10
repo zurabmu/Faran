@@ -139,7 +139,9 @@ class JaxMppi[
         )
 
     def __post_init__(self) -> None:
-        assert self.planning_interval > 0, "Planning interval must be positive."
+        assert self.planning_interval > 0, (
+            f"The planning interval must be positive, found {self.planning_interval}."
+        )
 
     def step(
         self,
