@@ -43,6 +43,8 @@ from .mppi import (
     Weights as Weights,
     Control as Control,
     DebugData as DebugData,
+    PlannerControl as PlannerControl,
+    Planner as Planner,
     Mppi as Mppi,
     NumPyState as NumPyState,
     NumPyStateSequence as NumPyStateSequence,
@@ -62,6 +64,9 @@ from .mppi import (
     JaxControlInputSequence as JaxControlInputSequence,
     JaxControlInputBatch as JaxControlInputBatch,
     JaxDynamicalModel as JaxDynamicalModel,
+    JaxTransition as JaxTransition,
+    JaxTransitionModel as JaxTransitionModel,
+    JaxStateBatchCreator as JaxStateBatchCreator,
     JaxCosts as JaxCosts,
     JaxCostFunction as JaxCostFunction,
     JaxSampler as JaxSampler,
@@ -175,6 +180,11 @@ from .trajectories import (
     NumPyPlanarPoseReference as NumPyPlanarPoseReference,
     JaxPlanarPoseCoordinates as JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference as JaxPlanarPoseReference,
+)
+from .ilqr import (
+    IlqrDebugData as IlqrDebugData,
+    IlqrControl as IlqrControl,
+    Ilqr as Ilqr,
 )
 from .samplers import (
     NumPyControlInputBatchCreator as NumPyControlInputBatchCreator,

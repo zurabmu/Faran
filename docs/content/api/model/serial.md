@@ -86,6 +86,7 @@ arm = serial.dynamical(
         - joint_wrench
         - equilibrium_inputs
         - split
+        - transition
 
 ///
 

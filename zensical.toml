@@ -60,6 +60,7 @@ nav = [
                 { "Planner Factories" = "api/mppi/planner.md" },
                 { "Filters" = "api/mppi/filter.md" },
             ] },
+            { "iLQR" = "api/ilqr/index.md" },
         ] },
         { "Models" = [
             "api/model/index.md",

@@ -138,6 +138,19 @@ time = types.time(step_size=0.1)
 ## Model Types
 
 - [`DynamicalModel`](../model/index.md), in [model](../model/index.md)
+- [`JaxTransitionModel` and `JaxTransition`](../model/index.md#transitions), in [model](../model/index.md)
+
+## Planner Types
+
+::: faran.types.Planner
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.PlannerControl
+    options:
+      show_root_heading: true
+      heading_level: 3
 
 ## MPPI Types
 
@@ -147,6 +160,10 @@ time = types.time(step_size=0.1)
     options:
       show_root_heading: true
       heading_level: 3
+
+## iLQR Types
+
+- [`Ilqr`](../ilqr/index.md), in [ilqr](../ilqr/index.md)
 
 ## Compilation
 

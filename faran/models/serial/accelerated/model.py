@@ -4,6 +4,8 @@ from dataclasses import dataclass, replace
 
 from faran.types import (
     JaxControlInputBatch,
+    JaxTransition,
+    JaxTransitionModel,
     JaxPlanarPoseCoordinates,
     SerialModel,
     SerialPointQuantity,
@@ -26,13 +28,8 @@ from faran.models.serial.common import (
     momentum_from,
     joint_ranges_split_at,
 )
-from faran.models.serial.accelerated.chain import (
-    JaxSerialChain,
-    JaxSerialMount,
-    clipped,
-)
+from faran.models.serial.accelerated.chain import JaxSerialChain, JaxSerialMount
 from faran.models.serial.accelerated.dynamics import (
-    accelerations_of,
     equilibrium_efforts,
     joint_wrenches,
 )
@@ -79,6 +76,7 @@ from faran.models.serial.accelerated.velocity import (
     velocities_of,
     velocity_sequence_from,
 )
+from faran.models.serial.accelerated.simulation import integrated_rollouts
 from faran.models.serial.accelerated.spatial import Wrench
 from faran.models.serial.accelerated.states import (
     JaxSerialState,
@@ -91,6 +89,7 @@ from faran.models.serial.accelerated.tip import (
     JaxSerialTip,
     JaxSerialLoadedTip,
 )
+from faran.models.serial.accelerated.transition import JaxSerialTransition
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -108,7 +107,8 @@ class JaxSerialModel(
         JaxControlInputBatch,
         JaxSerialMotion,
         JaxSerialWrenchSequence,
-    ]
+    ],
+    JaxTransitionModel[JaxSerialStateBatch, JaxControlInputBatch],
 ):
     """Planar serial chain of links on a mount, with gravity along -y.
 
@@ -172,6 +172,19 @@ class JaxSerialModel(
         self, inputs: JaxSerialControlInputSequence, state: JaxSerialState
     ) -> JaxSerialStateSequence:
         return self.simulate(JaxSimpleControlInputBatch.of(inputs), state).rollout(0)
+
+    def transition(
+        self, *, horizon: int
+    ) -> JaxTransition[JaxSerialStateBatch, JaxControlInputBatch]:
+        """Returns the transition for each time step of a horizon of `horizon` time
+        steps. Fails when the motion of a moving mount or the tip wrench covers fewer
+        time steps."""
+        return JaxSerialTransition(
+            mount=self._mount_frames(horizon=horizon).evaluations,
+            tips=self.tip.sequence(horizon=horizon),
+            chain=self._chain,
+            integration_scheme=self.integration_scheme,
+        )
 
     @property
     def pose(
@@ -511,26 +524,16 @@ def integrated_chain(
     chain: JaxSerialChain,
     integration_scheme: JaxSerialIntegrationScheme,
 ) -> Integration:
-    def accelerations(
-        positions: Float[JaxArray, "D M"],
-        velocities: Float[JaxArray, "D M"],
-        step: tuple[Float[JaxArray, "D M"], Wrench],
-        evaluation: Frame,
-    ) -> Float[JaxArray, "D M"]:
-        step_inputs, tip = step
-
-        return accelerations_of(
-            positions, velocities, step_inputs, evaluation, tip, chain=chain
-        )
-
     rollout_count = inputs.shape[2]
 
-    return integration_scheme.integrate(
-        rollouts_of(initial_positions, count=rollout_count),
-        rollouts_of(initial_velocities, count=rollout_count),
-        steps=(clipped(inputs, chain=chain), tips),
-        evaluations=mount,
-        accelerations=accelerations,
+    return integrated_rollouts(
+        inputs=inputs,
+        positions=rollouts_of(initial_positions, count=rollout_count),
+        velocities=rollouts_of(initial_velocities, count=rollout_count),
+        mount=mount,
+        tips=tips,
+        chain=chain,
+        integration_scheme=integration_scheme,
     )
 
 

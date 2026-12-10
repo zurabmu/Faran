@@ -4,7 +4,7 @@ status: draft
 
 # model
 
-A dynamical model defines how a control input changes the state of a system. The [MPPI](../mppi/index.md) planner uses the dynamical model to simulate the rollouts.
+A dynamical model defines how a control input changes the state of a system. The [MPPI](../mppi/index.md) and [iLQR](../ilqr/index.md) planners use the dynamical model to simulate the rollouts.
 
 ## Available Models
 
@@ -30,6 +30,20 @@ obstacle_model = model.bicycle.obstacle(
 ## DynamicalModel Protocol
 
 ::: faran.types.DynamicalModel
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+## Transitions
+
+The JAX models offer a transition for each time step of a horizon, which simulates one time step from the state of each rollout. The [iLQR](../ilqr/index.md) planner simulates and differentiates the model through the transitions. The transitions of a [serial chain](serial.md) on a moving mount or with a tip wrench differ between time steps, and the transitions of the other models are the same at every time step.
+
+::: faran.types.JaxTransitionModel
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.JaxTransition
     options:
       show_root_heading: true
       heading_level: 3

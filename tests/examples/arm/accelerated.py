@@ -2,17 +2,19 @@ from typing import Sequence
 from dataclasses import dataclass
 
 from faran import (
-    Mppi,
     MetricRegistry,
     PlanarPoint,
     PlanarPose,
     PlanarPoseTrackingErrorMetric,
+    Planner,
+    PlannerControl,
     metrics,
 )
 from faran.jax import (
     collectors,
     costs,
     extract,
+    ilqr,
     model,
     mppi,
     sampler,
@@ -22,6 +24,8 @@ from faran.jax import (
 )
 from faran.costs import JaxFollowingPlanarPoseReference
 from faran.models import JaxSerialFrameExtractor, JaxSerialModel
+from faran.trajectories import JaxPlanarPoseTrajectory
+from faran.types import JaxCostFunction, JaxControlInputBatch, JaxCosts
 
 import numpy as np
 
@@ -32,7 +36,7 @@ type InputSequence = types.serial.ControlInputSequence
 
 @dataclass(kw_only=True, frozen=True)
 class JaxArmPlannerConfiguration:
-    planner: Mppi[State, InputSequence]
+    planner: Planner[State, InputSequence, PlannerControl[InputSequence]]
     model: JaxSerialModel
     time: types.Time
     reference: JaxFollowingPlanarPoseReference
@@ -44,9 +48,18 @@ class JaxArmPlannerConfiguration:
     nominal_input: InputSequence
 
 
-class configure:
+@dataclass(kw_only=True, frozen=True)
+class JaxArmTipFollowingCircle:
+    arm: JaxSerialModel
+    time: types.Time
+    circle: JaxPlanarPoseTrajectory
+    reference: JaxFollowingPlanarPoseReference
+    tip: JaxSerialFrameExtractor
+    cost_function: JaxCostFunction[JaxControlInputBatch, StateBatch, JaxCosts]
+    horizon: int
+
     @staticmethod
-    def tip_following_circle() -> JaxArmPlannerConfiguration:
+    def create() -> "JaxArmTipFollowingCircle":
         serial = model.serial
         time = types.time(step_size=0.02)
         arm = serial.dynamical(
@@ -80,47 +93,48 @@ class configure:
             circle, horizon=(horizon := 30), time=time
         )
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
-        planner = (
-            trajectories_collector := collectors.trajectories.decorating(
-                state_collector := collectors.states.planner.decorating(
-                    mppi.base(
-                        model=arm,
-                        cost_function=costs.combined(
-                            costs.tracking.planar_pose(
-                                reference=reference,
-                                frame=tip,
-                                time=time,
-                                position_weights={"along": 2000.0, "across": 2000.0},
-                                velocity_weights={"x": 20.0, "y": 20.0},
-                            ),
-                            costs.comfort.control_effort(
-                                weights=np.array([0.001, 0.001])
-                            ),
-                        ),
-                        sampler=sampler.gaussian(
-                            standard_deviation=np.array([1.0, 0.5]),
-                            rollout_count=512,
-                            to_batch=types.simple.control_input_batch.create,
-                            seed=0,
-                        ),
-                        temperature=temperature.constant(10.0),
-                    ),
-                    transformer=types.serial.state_sequence.of_states,
+
+        return JaxArmTipFollowingCircle(
+            arm=arm,
+            time=time,
+            circle=circle,
+            reference=reference,
+            tip=tip,
+            cost_function=costs.combined(
+                costs.tracking.planar_pose(
+                    reference=reference,
+                    frame=tip,
+                    time=time,
+                    position_weights={"along": 2000.0, "across": 2000.0},
+                    velocity_weights={"x": 20.0, "y": 20.0},
                 ),
-                model=arm,
-            )
+                costs.comfort.control_effort(weights=np.array([0.001, 0.001])),
+            ),
+            horizon=horizon,
+        )
+
+    def configuration_with[C: PlannerControl[InputSequence]](
+        self, planner: Planner[State, InputSequence, C]
+    ) -> JaxArmPlannerConfiguration:
+        trajectories_collector = collectors.trajectories.decorating(
+            state_collector := collectors.states.planner.decorating(
+                planner, transformer=types.serial.state_sequence.of_states
+            ),
+            model=self.arm,
         )
 
         return JaxArmPlannerConfiguration(
-            planner=planner,
-            model=arm,
-            time=time,
-            reference=reference,
-            tip=tip,
-            joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
+            planner=trajectories_collector,
+            model=self.arm,
+            time=self.time,
+            reference=self.reference,
+            tip=self.tip,
+            joints=[extract.serial.frame(self.arm, link=link) for link in (1, 2)],
             registry=metrics.registry(
                 error_metric := metrics.planar_pose_tracking_error(
-                    reference=circle, frame=tip, time=time
+                    reference=self.circle,
+                    frame=self.tip,
+                    time=self.time,
                 ),
                 collectors=collectors.registry(state_collector, trajectories_collector),
             ),
@@ -131,6 +145,39 @@ class configure:
                 velocities=np.zeros(2),
             ),
             nominal_input=types.serial.control_input_sequence.create(
-                efforts=np.zeros((horizon, 2))
+                efforts=np.zeros((self.horizon, 2))
             ),
+        )
+
+
+class configure:
+    @staticmethod
+    def tip_following_circle() -> JaxArmPlannerConfiguration:
+        task = JaxArmTipFollowingCircle.create()
+
+        return task.configuration_with(
+            mppi.base(
+                model=task.arm,
+                cost_function=task.cost_function,
+                sampler=sampler.gaussian(
+                    standard_deviation=np.array([1.0, 0.5]),
+                    rollout_count=512,
+                    to_batch=types.simple.control_input_batch.create,
+                    seed=0,
+                ),
+                temperature=temperature.constant(10.0),
+            )
+        )
+
+    @staticmethod
+    def tip_following_circle_with_ilqr() -> JaxArmPlannerConfiguration:
+        task = JaxArmTipFollowingCircle.create()
+
+        return task.configuration_with(
+            ilqr.base(
+                model=task.arm,
+                cost_function=task.cost_function,
+                to_states=types.serial.state_batch.wrap,
+                to_inputs=types.simple.control_input_batch.create,
+            )
         )

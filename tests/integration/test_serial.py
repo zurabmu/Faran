@@ -6,9 +6,10 @@ from faran import (
     DynamicalModel,
     FollowingPoseReference,
     MetricRegistry,
-    Mppi,
     PlanarPoseReference,
     PlanarPoseTrackingErrorMetric,
+    Planner,
+    PlannerControl,
     StateBatch,
     StateSequence,
     Time,
@@ -40,7 +41,9 @@ class ArmPlannerConfiguration[
     InputBatchT: ControlInputBatch,
 ](Protocol):
     @property
-    def planner(self) -> Mppi[StateT, InputSequenceT]:
+    def planner(
+        self,
+    ) -> Planner[StateT, InputSequenceT, PlannerControl[InputSequenceT]]:
         """Returns the planner of the arm."""
         ...
 
@@ -117,7 +120,16 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
             "configuration_name",
         ],
         numpy=cases(arm=arm.numpy, backend="numpy"),
-        jax=lambda cases=cases: cases(arm=arm.jax, backend="jax"),
+        jax=lambda cases=cases: [
+            *cases(arm=arm.jax, backend="jax"),
+            (
+                configuration := arm.jax.tip_following_circle_with_ilqr(),
+                step_count := 400,
+                settling_step_count := 200,
+                max_mean_error := 0.001,
+                configuration_name := "jax-ilqr-tip-following-circle",
+            ),
+        ],
     )
     @mark.visualize.with_args(visualizer.simulation, lambda seed: f"arm-{seed}")
     @mark.filterwarnings("error")

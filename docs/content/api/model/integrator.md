@@ -47,5 +47,6 @@ integrator = model.integrator.dynamical(
       heading_level: 2
       members:
         - create
+        - transition
 
 ///

@@ -10,6 +10,7 @@ from faran.mppi import (
     JaxConstantTemperature,
 )
 from faran.states import JaxAugmentedMppi
+from faran.ilqr import JaxIlqr
 from faran.mpcc import JaxMpccMppi
 
 
@@ -17,6 +18,10 @@ class mppi:
     base: Final = JaxMppi.create
     augmented: Final = JaxAugmentedMppi.create
     mpcc: Final = JaxMpccMppi.create
+
+
+class ilqr:
+    base: Final = JaxIlqr.create
 
 
 class update:
