@@ -14,8 +14,8 @@ class NoCollectedDataWarning(RuntimeWarning):
 
 class DataTransformer[InputT, OutputT = Any](Protocol):
     def __call__(self, data: Sequence[InputT], /) -> OutputT:
-        """Converts the collected items into the value that the simulation data
-        stores under the key of the collector."""
+        """Converts the collected items into the value that the simulation data maps
+        the key of the collector to."""
         ...
 
 
@@ -38,7 +38,7 @@ class Collector[T](Protocol):
 
     @property
     def key(self) -> str:
-        """Key under which the simulation data stores the collected data."""
+        """Key that the simulation data maps to the collected data."""
         ...
 
     @property
@@ -112,9 +112,9 @@ class CollectorRegistry:
 
     @property
     def data(self) -> SimulationData:
-        """Data of all collectors, stored under the key of each collector. The data of
-        every collector is cut to the number of items of the collector with the fewest
-        items. Collectors without data are left out.
+        """Simulation data that maps the key of each collector to the data of the
+        collector. The data of every collector is cut to the number of items of the
+        collector with the fewest items. Collectors without data are left out.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
