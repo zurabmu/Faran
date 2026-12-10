@@ -9,7 +9,7 @@ from faran.collectors.registry import (
     ModificationNotifierMixin,
     OnModifyCallback,
 )
-from faran.collectors.retention import EveryStep
+from faran.collectors.retention import Retention, EveryStep
 from faran.collectors.history import History, HistoryMixin
 
 
@@ -31,6 +31,7 @@ class RolloutCollector[
     InputBatchT,
     InputSequenceT = Any,
     WeightsT = Any,
+    RetentionT: Retention = EveryStep,
 ](
     Mppi[PlannerStateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
@@ -44,18 +45,19 @@ class RolloutCollector[
     samples: CollectedSamples[InputBatchT]
     model_state: Callable[[PlannerStateT], StateT]
     transformer: DataTransformer[StateBatchT]
-    _history: History[StateBatchT, EveryStep]
+    _history: History[StateBatchT, RetentionT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[PS, S, SB, IB, IS, W](
+    def decorating[PS, S, SB, IB, IS, W, R: Retention = EveryStep](
         mppi: Mppi[PS, IS, W],
         *,
         model: DynamicalModel[S, Any, SB, Any, IB],
         samples: CollectedSamples[IB],
         model_state: Callable[[PS], S] = unchanged,
         transformer: DataTransformer[SB] = IdentityTransformer(),
-    ) -> "RolloutCollector[PS, S, SB, IB, IS, W]":
+        retention: R = EveryStep(),
+    ) -> "RolloutCollector[PS, S, SB, IB, IS, W, R]":
         """Creates a rollout collector for `mppi`.
 
         Args:
@@ -69,7 +71,7 @@ class RolloutCollector[
             samples=samples,
             model_state=model_state,
             transformer=transformer,
-            _history=History(EveryStep()),
+            _history=History(retention),
         )
 
     def step(

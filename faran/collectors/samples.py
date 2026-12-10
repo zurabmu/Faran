@@ -8,12 +8,12 @@ from faran.collectors.registry import (
     ModificationNotifierMixin,
     OnModifyCallback,
 )
-from faran.collectors.retention import EveryStep
+from faran.collectors.retention import Retention, EveryStep
 from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
-class SampleCollector[InputSequenceT, InputBatchT](
+class SampleCollector[InputSequenceT, InputBatchT, RetentionT: Retention = EveryStep](
     Sampler[InputSequenceT, InputBatchT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -23,17 +23,18 @@ class SampleCollector[InputSequenceT, InputBatchT](
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]
-    _history: History[InputBatchT, EveryStep]
+    _history: History[InputBatchT, RetentionT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[IS, IB](
+    def decorating[IS, IB, R: Retention = EveryStep](
         sampler: Sampler[IS, IB],
         *,
         transformer: DataTransformer[IB] = IdentityTransformer(),
-    ) -> "SampleCollector[IS, IB]":
+        retention: R = EveryStep(),
+    ) -> "SampleCollector[IS, IB, R]":
         return SampleCollector(
-            sampler, transformer=transformer, _history=History(EveryStep())
+            sampler, transformer=transformer, _history=History(retention)
         )
 
     def sample(self, *, around: InputSequenceT) -> InputBatchT:

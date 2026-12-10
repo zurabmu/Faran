@@ -20,5 +20,10 @@ from .state import (
     ControlCollector as ControlCollector,
     TrajectoryCollector as TrajectoryCollector,
 )
+from .retention import (
+    Retention as Retention,
+    EveryStep as EveryStep,
+    LastSteps as LastSteps,
+)
 from .access import access as access
 from .factory import collectors as collectors

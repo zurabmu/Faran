@@ -18,12 +18,17 @@ from faran.collectors.registry import (
     ModificationNotifierMixin,
     OnModifyCallback,
 )
-from faran.collectors.retention import EveryStep
+from faran.collectors.retention import Retention, EveryStep
 from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
-class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
+class StateCollector[
+    StateT = State,
+    InputSequenceT = Any,
+    WeightsT = Any,
+    RetentionT: Retention = EveryStep,
+](
     Mppi[StateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -33,17 +38,18 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[StateT, Any]
-    _history: History[StateT, EveryStep]
+    _history: History[StateT, RetentionT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S: State, IS, W](
+    def decorating[S: State, IS, W, R: Retention = EveryStep](
         mppi: Mppi[S, IS, W],
         *,
         transformer: DataTransformer[S, Any] = IdentityTransformer(),
-    ) -> "StateCollector[S, IS, W]":
+        retention: R = EveryStep(),
+    ) -> "StateCollector[S, IS, W, R]":
         return StateCollector(
-            mppi, transformer=transformer, _history=History(EveryStep())
+            mppi, transformer=transformer, _history=History(retention)
         )
 
     def step(
@@ -72,6 +78,7 @@ class ControlCollector[
     StateT = Any,
     InputSequenceT = ControlInputSequence,
     WeightsT = Weights,
+    RetentionT: Retention = EveryStep,
 ](
     Mppi[StateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
@@ -82,17 +89,18 @@ class ControlCollector[
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[Control[InputSequenceT, WeightsT]]
-    _history: History[Control[InputSequenceT, WeightsT], EveryStep]
+    _history: History[Control[InputSequenceT, WeightsT], RetentionT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S, IS, W](
+    def decorating[S, IS, W, R: Retention = EveryStep](
         mppi: Mppi[S, IS, W],
         *,
         transformer: DataTransformer[Control[IS, W]] = IdentityTransformer(),
-    ) -> "ControlCollector[S, IS, W]":
+        retention: R = EveryStep(),
+    ) -> "ControlCollector[S, IS, W, R]":
         return ControlCollector(
-            mppi, transformer=transformer, _history=History(EveryStep())
+            mppi, transformer=transformer, _history=History(retention)
         )
 
     def step(
@@ -123,6 +131,7 @@ class TrajectoryCollector[
     TrajectoriesT = StateSequence,
     InputSequenceT = Any,
     WeightsT = Any,
+    RetentionT: Retention = EveryStep,
 ](
     Mppi[StateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
@@ -134,18 +143,19 @@ class TrajectoryCollector[
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     model: DynamicalModel[StateT, TrajectoriesT, Any, InputSequenceT, Any]
     transformer: DataTransformer[StateTrajectories[TrajectoriesT]]
-    _history: History[StateTrajectories[TrajectoriesT], EveryStep]
+    _history: History[StateTrajectories[TrajectoriesT], RetentionT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S, SS, IS, W](
+    def decorating[S, SS, IS, W, R: Retention = EveryStep](
         mppi: Mppi[S, IS, W],
         *,
         model: DynamicalModel[S, SS, Any, IS, Any],
         transformer: DataTransformer[StateTrajectories[SS]] = IdentityTransformer(),
-    ) -> "TrajectoryCollector[S, SS, IS, W]":
+        retention: R = EveryStep(),
+    ) -> "TrajectoryCollector[S, SS, IS, W, R]":
         return TrajectoryCollector(
-            mppi, model=model, transformer=transformer, _history=History(EveryStep())
+            mppi, model=model, transformer=transformer, _history=History(retention)
         )
 
     def step(

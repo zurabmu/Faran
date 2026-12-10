@@ -15,7 +15,7 @@ from faran.collectors.registry import (
     ModificationNotifierMixin,
     OnModifyCallback,
 )
-from faran.collectors.retention import EveryStep
+from faran.collectors.retention import Retention, EveryStep
 from faran.collectors.history import History, HistoryMixin
 
 
@@ -26,6 +26,7 @@ class JaxRiskCollector[
     ObstacleStatesT,
     SamplerT,
     RiskT = Risk,
+    RetentionT: Retention = EveryStep,
 ](
     RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT],
     ModificationNotifierMixin,
@@ -36,17 +37,18 @@ class JaxRiskCollector[
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
-    _history: History[RiskT, EveryStep] = pytree.static_field()
+    _history: History[RiskT, RetentionT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[CF, SB, OS, S, R](
+    def decorating[CF, SB, OS, S, R, RT: Retention = EveryStep](
         metric: RiskMetric[CF, SB, OS, S, R],
         *,
         transformer: DataTransformer[R] = IdentityTransformer(),
-    ) -> "JaxRiskCollector[CF, SB, OS, S, R]":
+        retention: RT = EveryStep(),
+    ) -> "JaxRiskCollector[CF, SB, OS, S, R, RT]":
         return JaxRiskCollector(
-            metric, transformer=transformer, _history=History(EveryStep())
+            metric, transformer=transformer, _history=History(retention)
         )
 
     def compute(
@@ -80,7 +82,7 @@ class JaxRiskCollector[
 
 
 @dataclass(frozen=True)
-class JaxObstacleForecastCollector[ObstacleStatesT](
+class JaxObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = EveryStep](
     ObstacleStateProvider[ObstacleStatesT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -90,17 +92,18 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]
-    _history: History[ObstacleStatesT, EveryStep] = pytree.static_field()
+    _history: History[ObstacleStatesT, RetentionT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[OS](
+    def decorating[OS, R: Retention = EveryStep](
         provider: ObstacleStateProvider[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
-    ) -> "JaxObstacleForecastCollector[OS]":
+        retention: R = EveryStep(),
+    ) -> "JaxObstacleForecastCollector[OS, R]":
         return JaxObstacleForecastCollector(
-            provider, transformer=transformer, _history=History(EveryStep())
+            provider, transformer=transformer, _history=History(retention)
         )
 
     def __call__(self) -> ObstacleStatesT:
@@ -118,7 +121,11 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
 
 
 @dataclass(frozen=True)
-class JaxSampleCollector[InputSequenceT, InputBatchT](
+class JaxSampleCollector[
+    InputSequenceT,
+    InputBatchT,
+    RetentionT: Retention = EveryStep,
+](
     Sampler[InputSequenceT, InputBatchT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -128,17 +135,18 @@ class JaxSampleCollector[InputSequenceT, InputBatchT](
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]
-    _history: History[InputBatchT, EveryStep] = pytree.static_field()
+    _history: History[InputBatchT, RetentionT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[IS, IB](
+    def decorating[IS, IB, R: Retention = EveryStep](
         sampler: Sampler[IS, IB],
         *,
         transformer: DataTransformer[IB] = IdentityTransformer(),
-    ) -> "JaxSampleCollector[IS, IB]":
+        retention: R = EveryStep(),
+    ) -> "JaxSampleCollector[IS, IB, R]":
         return JaxSampleCollector(
-            sampler, transformer=transformer, _history=History(EveryStep())
+            sampler, transformer=transformer, _history=History(retention)
         )
 
     def sample(self, *, around: InputSequenceT) -> InputBatchT:
