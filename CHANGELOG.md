@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `types.serial.motion.at_rest(horizon=..., pose=...)` takes the pose at which the link is at rest. The default pose is the origin.
 - `sequence` and `state` on the `pose`, `velocity`, `energy` and `momentum` of serial chain models. `sequence` takes a state sequence, and `state` takes a single state. For example, `model.pose.sequence(states, link=...)` returns `PlanarPoseCoordinates`, and `model.pose.state(state, link=...)` returns a `PlanarPose`. Calls with a state batch, such as `model.pose(states, link=...)`, work as before.
 - A page of the API reference for the serial chain model. The metrics pages describe the energy and momentum metrics.
+- `equilibrium_inputs(state, horizon=...)` on serial chain models, which returns the joint efforts that hold the chain at rest at the positions of the state.
 
 ### Changed
 

@@ -448,3 +448,8 @@ class SerialModel[
         `joint`, while `inputs` are simulated from `initial_state`. Link 0 is the mount.
         The moment is about the origin of joint k."""
         ...
+
+    def equilibrium_inputs(self, state: StateT, *, horizon: int) -> InputSequenceT:
+        """Returns the joint efforts that hold the chain at rest at the positions of the
+        state."""
+        ...

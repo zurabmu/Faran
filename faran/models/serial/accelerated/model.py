@@ -29,7 +29,11 @@ from faran.models.serial.accelerated.chain import (
     JaxSerialMount,
     clipped,
 )
-from faran.models.serial.accelerated.dynamics import accelerations_of, joint_wrenches
+from faran.models.serial.accelerated.dynamics import (
+    accelerations_of,
+    equilibrium_efforts,
+    joint_wrenches,
+)
 from faran.models.serial.accelerated.energy import (
     JaxEnergyBatch,
     JaxEnergySequence,
@@ -347,6 +351,18 @@ class JaxSerialModel(
             joint=joint,
         )
 
+    def equilibrium_inputs(
+        self, state: JaxSerialState, *, horizon: int
+    ) -> JaxSerialControlInputSequence:
+        """Returns the joint efforts that hold the chain at rest at the positions of the
+        state."""
+        return equilibrium_input_sequence(
+            state.array[: self._chain.coordinate_count],
+            self._mount_frames(horizon=horizon).step_ends,
+            self.tip_wrench.sequence(horizon=horizon),
+            chain=self._chain,
+        )
+
     def split(
         self, *descriptions: JaxSerialSplitDescription
     ) -> JaxSerialSplit["JaxSerialModel"]:
@@ -561,6 +577,25 @@ def joint_wrench_sequence(
         force_y_array=integration_scheme.step_mean(wrench.force_y)[:, 0],
         moment_array=integration_scheme.step_mean(wrench.moment)[:, 0],
     )
+
+
+@jax.jit(static_argnames=("chain",))
+def equilibrium_input_sequence(
+    positions: Float[JaxArray, " D"],
+    mount: Frame,
+    tips: Wrench,
+    *,
+    chain: JaxSerialChain,
+) -> JaxSerialControlInputSequence:
+    horizon = tips.force_x.shape[0]
+    efforts = equilibrium_efforts(
+        chain=chain,
+        mount=mount,
+        positions=[jnp.full((horizon, 1), position) for position in positions],
+        tip=Wrench(*(element[:, None] for element in tips)),
+    )
+
+    return JaxSerialControlInputSequence(jnp.stack(efforts, axis=-1)[:, 0])
 
 
 def initial_value(values: Float[JaxArray, "T S 1"]) -> Float[JaxArray, ""]:

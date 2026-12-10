@@ -26,7 +26,11 @@ from faran.models.serial.common import (
     joint_ranges_split_at,
 )
 from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
-from faran.models.serial.basic.dynamics import accelerations_of, joint_wrenches
+from faran.models.serial.basic.dynamics import (
+    accelerations_of,
+    equilibrium_efforts,
+    joint_wrenches,
+)
 from faran.models.serial.basic.energy import (
     NumPyEnergyBatch,
     NumPyEnergySequence,
@@ -344,6 +348,18 @@ class NumPySerialModel(
             joint=joint,
         )
 
+    def equilibrium_inputs(
+        self, state: NumPySerialState, *, horizon: int
+    ) -> NumPySerialControlInputSequence:
+        """Returns the joint efforts that hold the chain at rest at the positions of the
+        state."""
+        return equilibrium_input_sequence(
+            chain=self._chain,
+            positions=state.positions(),
+            mount=self._mount_frames(horizon=horizon).step_ends,
+            tips=self.tip_wrench.sequence(horizon=horizon),
+        )
+
     def split(
         self, *descriptions: NumPySerialSplitDescription
     ) -> NumPySerialSplit["NumPySerialModel"]:
@@ -554,6 +570,26 @@ def joint_wrench_sequence(
         force_x=integration_scheme.step_mean(wrench.force_x)[:, 0],
         force_y=integration_scheme.step_mean(wrench.force_y)[:, 0],
         moment=integration_scheme.step_mean(wrench.moment)[:, 0],
+    )
+
+
+def equilibrium_input_sequence(
+    *,
+    chain: NumPySerialChain,
+    positions: Float[Array, " D"],
+    mount: Frame,
+    tips: Wrench,
+) -> NumPySerialControlInputSequence:
+    horizon = tips.force_x.shape[0]
+    efforts = equilibrium_efforts(
+        chain=chain,
+        mount=mount,
+        positions=[np.full((horizon, 1), position) for position in positions],
+        tip=Wrench(*(element[:, None] for element in tips)),
+    )
+
+    return NumPySerialControlInputSequence.create(
+        efforts=np.stack(efforts, axis=-1)[:, 0]
     )
 
 
