@@ -66,11 +66,11 @@ Reports lateral acceleration and jerk derived from lateral deviations via finite
 
 ## Energy
 
-The energy metric reports the kinetic, potential and total energy of each collected state. The energy is measured by a model, such as a [serial chain model](../model/serial.md#quantities). The parameters are described at [`EnergyMetric`](available.md#faran.metrics.energy.EnergyMetric), and the result fields at [`EnergyMetricResult`](available.md#faran.metrics.energy.EnergyMetricResult).
+Reports the kinetic, potential and total energy of each collected state, as measured by a model such as the [serial chain model](../model/serial.md#quantities). The parameters are described at [`EnergyMetric`](available.md#faran.metrics.energy.EnergyMetric), and the result fields at [`EnergyMetricResult`](available.md#faran.metrics.energy.EnergyMetricResult).
 
 ## Momentum
 
-The momentum metric reports the linear momentum of each collected state. The momentum is measured by a model, such as a [serial chain model](../model/serial.md#quantities). The parameters are described at [`MomentumMetric`](available.md#faran.metrics.momentum.MomentumMetric), and the result fields at [`MomentumMetricResult`](available.md#faran.metrics.momentum.MomentumMetricResult).
+Reports the linear momentum of each collected state, as measured by a model such as the [serial chain model](../model/serial.md#quantities). The parameters are described at [`MomentumMetric`](available.md#faran.metrics.momentum.MomentumMetric), and the result fields at [`MomentumMetricResult`](available.md#faran.metrics.momentum.MomentumMetricResult).
 
 ## Live Evaluation
 

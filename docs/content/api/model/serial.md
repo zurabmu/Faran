@@ -4,7 +4,7 @@ status: draft
 
 # Serial Chain Model
 
-The serial chain model describes a planar chain of rigid links on a mount, such as a robot arm or a pendulum on a cart. Each link is attached to the previous link by a revolute or a prismatic joint, and the control input sets the effort of each joint. The joint accelerations follow from the rigid-body dynamics of the chain[@Featherstone2008], with gravity along $-y$.
+This page describes a model of the rigid-body dynamics of a planar serial chain[@Featherstone2008]. In a serial chain, each link is attached to the previous link by a joint.
 
 /// live | Double pendulum
 
@@ -16,9 +16,9 @@ The serial chain model describes a planar chain of rigid links on a mount, such 
 
 ## Chain
 
-The links are numbered from the mount outward. Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ attaches link $k + 1$ to link $k$, so a chain of $n$ links has the joints $0$ to $n - 1$.
+Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ attaches link $k + 1$ to link $k$.
 
-Each link has a frame. The origin of joint $k$ is a pose in the frame of link $k$, and the frame of link $k + 1$ is at the joint origin when the joint position is zero. A revolute joint turns the frame of link $k + 1$ about the joint origin by the joint angle, counterclockwise for a positive angle. A prismatic joint slides the frame along the x axis of the joint origin by the joint position. Points on a link, such as the center of mass, are given in the frame of the link.
+The frame of a link is a coordinate frame that moves with the link. At joint position zero, the frame of link $k + 1$ is at the origin of joint $k$. The world frame does not move.
 
 An arm with two links on a fixed mount is created with:
 
@@ -141,9 +141,7 @@ arm = serial.dynamical(
 
 ## State and Control Input
 
-The state $\mathsf{x} = [\mathbf{q}, \dot{\mathbf{q}}]$ holds the position of each joint, followed by the velocity of each joint. A joint position is an angle in radians for a revolute joint and a distance in meters for a prismatic joint. The control input $\mathsf{u} = \boldsymbol{\tau}$ holds the effort of each joint, which is a torque in N m for a revolute joint and a force in N for a prismatic joint.
-
-A [clipped sampler](../sampler/clipped.md) keeps the sampled efforts of a planner within the effort limits of the joints.
+The state is $\mathsf{x} = [\mathbf{q}, \dot{\mathbf{q}}]$, where $\mathbf{q}$ is the vector of joint positions. The control input is the vector of joint efforts $\mathsf{u} = \boldsymbol{\tau}$.
 
 /// backends
 
@@ -183,7 +181,7 @@ A [clipped sampler](../sampler/clipped.md) keeps the sampled efforts of a planne
 
 ## Dynamics
 
-The joint accelerations $\ddot{\mathbf{q}}$ are the solution of the equation of motion in equation [](#equation-serial-motion).
+The joint accelerations $\ddot{\mathbf{q}}$ are computed by solving the equation of motion [](#equation-serial-motion).
 
 /// equation | equation-serial-motion
 
@@ -192,43 +190,17 @@ M(\mathbf{q}) \, \ddot{\mathbf{q}} = \boldsymbol{\tau} - \mathbf{b}(\mathbf{q}, 
 $$
 
 - $\mathbf{q}$ and $\dot{\mathbf{q}}$ are the joint positions and velocities.
-- $\ddot{\mathbf{q}}$ is the vector of joint accelerations.
-- $M(\mathbf{q})$ is the joint-space mass matrix. On a fixed mount, the kinetic energy of the chain is $\frac{1}{2} \dot{\mathbf{q}}^\top M(\mathbf{q}) \, \dot{\mathbf{q}}$.
-- $\boldsymbol{\tau}$ is the vector of clipped efforts.
-- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort: the effort at which the joint accelerations are zero. The bias effort includes gravity, the centrifugal and Coriolis effects, the tip wrench and the motion of the mount.
+- $M(\mathbf{q})$ is the joint-space mass matrix.
+- $\boldsymbol{\tau}$ is the vector of clipped joint efforts.
+- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero. The bias effort depends on the joint velocities, gravity, the tip wrench and the motion of the mount.
 
 ///
 
-The bias effort is computed with the recursive Newton–Euler algorithm at zero joint accelerations[@Featherstone2008]. The motion of each link is computed first, from the mount to the last link. Then the wrench at each joint is computed from the last link to the mount, with equation [](#equation-serial-joint-wrench).
-
-/// equation | equation-serial-joint-wrench
-
-$$
-\begin{aligned}
-\mathbf{f}_k &= \mathbf{f}_{k+1} - m_{k+1} (\ddot{\mathbf{c}}_{k+1} - \mathbf{g}) \\
-n_k &= n_{k+1} + (\mathbf{p}_{k+1} - \mathbf{p}_k) \times \mathbf{f}_{k+1} - I_{k+1} \, \ddot{\theta}_{k+1} - (\mathbf{c}_{k+1} - \mathbf{p}_k) \times m_{k+1} (\ddot{\mathbf{c}}_{k+1} - \mathbf{g})
-\end{aligned}
-$$
-
-- $\mathbf{f}_k$ and $n_k$ are the force and the moment that link $k + 1$ exerts on link $k$ at joint $k$. The moment is about $\mathbf{p}_k$.
-- $\mathbf{p}_k$ is the position of the origin of joint $k$.
-- $m_{k+1}$ is the mass of link $k + 1$.
-- $I_{k+1}$ is the moment of inertia of link $k + 1$ about the center of mass of the link.
-- $\mathbf{c}_{k+1}$ and $\ddot{\mathbf{c}}_{k+1}$ are the position and the acceleration of the center of mass of link $k + 1$.
-- $\ddot{\theta}_{k+1}$ is the angular acceleration of link $k + 1$.
-- $\mathbf{g} = [0, -g]$ is the gravitational acceleration.
-- $\mathbf{f}_n$ and $n_n$ are the force and the moment of the tip wrench, and $\mathbf{p}_n$ is the point where the tip wrench acts.
-- $\mathbf{a} \times \mathbf{b} = a_x b_y - a_y b_x$ is the cross product of two planar vectors.
-
-///
-
-All positions and accelerations in equation [](#equation-serial-joint-wrench) are in the world frame. Link $k$ exerts the wrench $(-\mathbf{f}_k, -n_k)$ on link $k + 1$, and the bias effort $b_k$ of joint $k$ is the part of that wrench that acts along the joint. For a revolute joint, $b_k$ is the moment $-n_k$. For a prismatic joint, $b_k$ is the force $-\mathbf{f}_k$ along the x axis of the joint origin.
-
-The mass matrix is computed with the composite rigid body algorithm[@Walker1982], which Featherstone also describes[@Featherstone2008].
+The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
 
 ### Integration
 
-The semi-implicit Euler scheme integrates the joint accelerations over each time step in substeps of equal size. The method is also called the symplectic Euler method[@Hairer2006]. Each substep updates the joint velocities first, and then the joint positions with the updated velocities, as equation [](#equation-serial-integration) shows. The efforts and the tip wrench stay the same over a time step.
+Equation [](#equation-serial-integration) shows one substep of the semi-implicit Euler method, which is also called the symplectic Euler method[@Hairer2006].
 
 /// equation | equation-serial-integration
 
@@ -240,12 +212,12 @@ $$
 $$
 
 - $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$ are the joint positions and velocities at substep $s$ of a time step.
-- $\ddot{\mathbf{q}}_s$ is the solution of equation [](#equation-serial-motion) at $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$.
+- $\ddot{\mathbf{q}}_s$ is the vector of joint accelerations from equation [](#equation-serial-motion) at $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$.
 - $h = \Delta t / N$ is the substep size, where $\Delta t$ is the time step size and $N$ is the substep count.
 
 ///
 
-Smaller substeps reduce the drift of the total energy of the chain over a simulation.
+More substeps per time step reduce the drift of the total energy.
 
 /// backends
 
@@ -267,21 +239,15 @@ Smaller substeps reduce the drift of the total energy of the chain over a simula
 
 ## Mount
 
-A fixed mount attaches the chain to the world frame. A moving mount follows the motion that a motion provider returns, such as the motion of a vehicle that carries an arm. The pose and the velocity of a moving mount at each substep are integrated from the accelerations with the integration scheme of the chain.
-
-`serial.provider.external_motion` creates a motion provider whose motion can be replaced between planner steps, for example with a motion that a sensor measures:
+A moving mount whose motion can be replaced is created with:
 
 ```python
-from faran.numpy import model, types
-
-serial = model.serial
 mount_motion = serial.provider.external_motion(
     types.serial.motion.at_rest(horizon=horizon)
 )
 mount = serial.mount.moving(motion=mount_motion)
 
-# Before a planner step
-mount_motion.replace(measured_motion)
+mount_motion.replace(motion)
 ```
 
 /// backends
@@ -374,28 +340,9 @@ mount_motion.replace(measured_motion)
 
 ## Tip Wrench
 
-The tip wrench is a force and a moment that act on the last link, at a point in the frame of the last link. When the chain and the mount are at rest, the joint efforts balance gravity and the tip wrench, as equation [](#equation-serial-statics) shows[@Lynch2017].
-
-/// equation | equation-serial-statics
-
-$$
-\boldsymbol{\tau} = \boldsymbol{\tau}_g(\mathbf{q}) - J(\mathbf{q})^\top \mathbf{F}
-$$
-
-- $\boldsymbol{\tau}$ is the vector of efforts that hold the chain at rest.
-- $\boldsymbol{\tau}_g(\mathbf{q})$ is the vector of efforts that hold the chain at rest without a tip wrench.
-- $J(\mathbf{q})$ is the Jacobian that maps the joint velocities to the velocity $[\dot{x}, \dot{y}, \dot{\theta}]$ of the point where the tip wrench acts.
-- $\mathbf{F} = [f_x, f_y, n]$ is the tip wrench, with the moment $n$ about the point where the tip wrench acts.
-
-///
-
-A tip wrench provider returns the wrench for each time step. `serial.provider.external_tip_wrench` creates a provider whose wrench can be replaced between planner steps, like the external motion provider of a [mount](#mount). The tip wrench of a load of 0.5 kg at the end of the second link of the arm is created with:
+The tip wrench is a force and a moment that act on the last link. The tip wrench of a load of 0.5 kg at the end of the arm is created with:
 
 ```python
-from faran import PlanarPoint
-from faran.numpy import model, types
-
-serial = model.serial
 weight = serial.provider.external_tip_wrench(
     types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
 )
@@ -474,7 +421,17 @@ tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
 
 ## Quantities
 
-The model measures the [pose](#faran.models.serial.basic.NumPySerialModel.pose) and the [velocity](#faran.models.serial.basic.NumPySerialModel.velocity) of a point on a link, and the [energy](#faran.models.serial.basic.NumPySerialModel.energy) and the [linear momentum](#faran.models.serial.basic.NumPySerialModel.momentum) of the chain. The energy and the momentum are defined by equation [](#equation-serial-energy).
+Each quantity, such as the [pose](#faran.models.serial.basic.NumPySerialModel.pose) of a point on a link or the [energy](#faran.models.serial.basic.NumPySerialModel.energy) of the chain, can be measured in a state batch, a state sequence or a single state:
+
+```python
+tip = PlanarPoint.of(x=0.4)
+poses = arm.pose(state_batch, link=2, point=tip)
+path = arm.pose.sequence(state_sequence, link=2, point=tip)
+pose = arm.pose.state(state, link=2, point=tip)
+energy = arm.energy.sequence(state_sequence)
+```
+
+The energy and the linear momentum of the chain are defined by equation [](#equation-serial-energy).
 
 /// equation | equation-serial-energy
 
@@ -496,21 +453,9 @@ $$
 
 ///
 
-Each quantity can be called with a state batch, and has the methods `sequence` for a state sequence and `state` for a single state:
+The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#momentum) metrics report the energy and the momentum over a simulation.
 
-```python
-tip = PlanarPoint.of(x=0.4)
-poses = arm.pose(state_batch, link=2, point=tip)
-path = arm.pose.sequence(state_sequence, link=2, point=tip)
-pose = arm.pose.state(state, link=2, point=tip)
-energy = arm.energy.sequence(state_sequence)
-```
-
-On a moving mount, the state at time step $t$ of a batch or a sequence is measured with the mount at the end of time step $t$, because `simulate` and `forward` return the state after each time step. A single state is measured with the mount at the end of the first time step.
-
-The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#momentum) metrics report the energy and the momentum of the states that a collector collects in a simulation.
-
-`extract.serial.frame` creates an extractor of the pose and the velocity of a point on a link, for the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-cost).
+For the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-cost), `extract.serial.frame` creates an extractor of the pose and the velocity of a point on a link.
 
 ::: faran.types.SerialPointQuantity
     options:
@@ -540,20 +485,11 @@ The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#mome
 
 ///
 
-## Motion and Joint Wrenches
-
-[`motion`](#faran.models.serial.basic.NumPySerialModel.motion) and [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches) simulate the chain over a sequence of inputs, like `forward`. `motion` returns the motion of a link in the form that a [moving mount](#mount) takes. `joint_wrenches` returns $(\mathbf{f}_k, n_k)$ of equation [](#equation-serial-joint-wrench) at joint $k$, in the form that a [tip wrench](#tip-wrench) provider returns. With more than one substep, the accelerations of the motion and the joint wrenches are averaged over the substeps of each time step.
-
 ## Split
 
-[`split`](#faran.models.serial.basic.NumPySerialModel.split) splits a chain at some of the joints into subchains, so that a separate planner can control each subchain. Each subchain is a serial chain model. At a split joint $k$, the subchain that ends at the joint carries a tip wrench at the origin of joint $k$, and the subchain that starts at the joint is mounted on link $k$.
-
-The subchains move as the whole chain does if each split joint $k$ gets the tip wrench that `joint_wrenches(joint=k)` of the whole chain returns, and the mount motion that `motion(link=k)` returns. Both methods take the inputs of the whole chain, which the combiner combines from the inputs of the subchains:
+The subchains of a [split](#faran.models.serial.basic.NumPySerialModel.split) chain move as the whole chain does when the tip wrench and the mount motion at each split joint $k$ are the results of `joint_wrenches(joint=k)` and `motion(link=k)` of the whole chain. Both methods take the inputs of the whole chain. The combiner creates the inputs of the whole chain from the inputs of the subchains:
 
 ```python
-from faran.numpy import model, types
-
-serial = model.serial
 tip_wrench = serial.provider.external_tip_wrench(
     types.serial.wrench_sequence.constant(horizon=horizon)
 )
@@ -571,7 +507,7 @@ tip_wrench.replace(arm.joint_wrenches(inputs, state, joint=1))
 mount_motion.replace(arm.motion(inputs, state, link=1))
 ```
 
-The subchains reproduce the whole chain exactly when the integration scheme has one substep. With more substeps, the subchains approximate the whole chain, since `joint_wrenches` and `motion` average over the substeps.
+The subchains move exactly as the whole chain does only with one substep per time step, because `joint_wrenches` and `motion` return averages over the substeps.
 
 /// backends
 

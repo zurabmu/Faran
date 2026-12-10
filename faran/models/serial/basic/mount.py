@@ -45,8 +45,7 @@ class NumPySerialAccelerationSequence:
 class NumPySerialMotion:
     """Planar motion of a link, given by the pose and velocity before the first time
     step and the acceleration in each time step. Positions are in m and angles in rad,
-    counterclockwise from the x axis. Each acceleration is held constant over the time
-    step."""
+    counterclockwise from the x axis."""
 
     x: float
     y: float

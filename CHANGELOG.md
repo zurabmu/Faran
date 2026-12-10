@@ -34,7 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `types.serial.wrench_sequence.constant(horizon=..., force_x=..., force_y=..., moment=...)`, which creates a wrench sequence with the same wrench at every time step. Elements of the wrench that are not given are zero.
 - `types.serial.motion.at_rest(horizon=..., pose=...)` takes the pose at which the link is at rest. The default pose is the origin.
 - `sequence` and `state` on the `pose`, `velocity`, `energy` and `momentum` of serial chain models, which measure a state sequence and a single state. For example, `model.pose.sequence(states, link=...)` returns `PlanarPoseCoordinates`, and `model.pose.state(state, link=...)` returns a `PlanarPose`. Calls with a state batch, such as `model.pose(states, link=...)`, work as before.
-- A page of the API reference for the serial chain model, with the equations of the model, the papers and books that the model is based on, and a live snippet of a double pendulum. The energy and momentum metrics are described on the metrics pages of the API reference.
+- A page of the API reference for the serial chain model. The metrics pages describe the energy and momentum metrics.
 
 ### Changed
 

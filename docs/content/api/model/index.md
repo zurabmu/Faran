@@ -19,7 +19,7 @@ Every model is integrated at a fixed time step $\Delta t$. The page of each mode
 
 ## State and Input Limits
 
-The models accept optional limits that clamp state or control values, such as the effort limits of the joints of a serial chain. Omit a limit to leave that dimension unconstrained.
+The models clamp state or control values to optional limits, such as the effort limits of the joints of a serial chain. Omit a limit to leave that dimension unconstrained.
 
 ## Obstacle Models
 
