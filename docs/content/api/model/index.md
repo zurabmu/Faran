@@ -6,8 +6,6 @@ status: draft
 
 Dynamics models define how the system state evolves given a control input. The [MPPI](../mppi/index.md) planner uses the model to simulate forward rollouts.
 
-Every model is integrated at a fixed time step $\Delta t$. The page of each model describes how the model is integrated.
-
 ## Available Models
 
 | Model | State $\mathsf{x}$ | Controls $\mathsf{u}$ |
@@ -16,10 +14,6 @@ Every model is integrated at a fixed time step $\Delta t$. The page of each mode
 | [Unicycle](unicycle.md) | $[x, y, \theta]$ | $[v, \omega]$ |
 | [Integrator](integrator.md) | $[x_1, \ldots, x_n]$ | $[u_1, \ldots, u_n]$ |
 | [Serial chain](serial.md) | $[\mathbf{q}, \dot{\mathbf{q}}]$ | $\boldsymbol{\tau}$ |
-
-## State and Input Limits
-
-The models clamp state or control values to optional limits, such as the effort limits of the joints of a serial chain. Omit a limit to leave that dimension unconstrained.
 
 ## Obstacle Models
 

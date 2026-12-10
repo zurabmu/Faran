@@ -20,7 +20,7 @@ Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ a
 
 The frame of a link is a coordinate frame that moves with the link. At joint position zero, the frame of link $k + 1$ is at the origin of joint $k$. The world frame does not move.
 
-An arm with two links on a fixed mount is created with:
+For example, an arm with two links on a fixed mount is created with:
 
 ```python
 from faran import PlanarPoint, PlanarPose
@@ -198,7 +198,7 @@ $$
 
 The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
 
-### Integration
+### Integration Scheme
 
 Equation [](#equation-serial-integration) shows one substep of the semi-implicit Euler method, which is also called the symplectic Euler method[@Hairer2006].
 
@@ -239,7 +239,7 @@ More substeps per time step reduce the drift of the total energy.
 
 ## Mount
 
-A moving mount whose motion can be replaced is created with:
+The mount of the serial chain can, in general, be in motion. You can specify the mount's motion using a provider object, for example, using the `external_motion` factory shown in the following snippet:
 
 ```python
 mount_motion = serial.provider.external_motion(
@@ -249,6 +249,10 @@ mount = serial.mount.moving(motion=mount_motion)
 
 mount_motion.replace(motion)
 ```
+
+!!! info "Important"
+
+    This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
 
 /// backends
 
@@ -340,7 +344,7 @@ mount_motion.replace(motion)
 
 ## Tip Wrench
 
-The tip wrench is a force and a moment that act on the last link. The tip wrench of a load of 0.5 kg at the end of the arm is created with:
+The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
 
 ```python
 weight = serial.provider.external_tip_wrench(
@@ -477,7 +481,9 @@ For the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-co
 
 ## Split
 
-The subchains of a [split](#faran.models.serial.basic.NumPySerialModel.split) chain move as the whole chain does when the tip wrench and the mount motion at each split joint $k$ are the results of `joint_wrenches(joint=k)` and `motion(link=k)` of the whole chain. Both methods take the inputs of the whole chain. The combiner creates the inputs of the whole chain from the inputs of the subchains:
+A chain is split into subchains at one or more joints with [`split`](#faran.models.serial.basic.NumPySerialModel.split), and each subchain is a serial chain model. At a split joint $k$, link $k$ is the last link of one subchain and the mount of the next subchain. The subchain that ends at joint $k$ has a tip wrench at the origin of joint $k$.
+
+The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
 
 ```python
 tip_wrench = serial.provider.external_tip_wrench(
@@ -496,8 +502,6 @@ inputs = combiner.inputs([first_inputs, second_inputs])
 tip_wrench.replace(arm.joint_wrenches(inputs, state, joint=1))
 mount_motion.replace(arm.motion(inputs, state, link=1))
 ```
-
-The subchains move exactly as the whole chain does only with one substep per time step, because `joint_wrenches` and `motion` return averages over the substeps.
 
 /// backends
 
