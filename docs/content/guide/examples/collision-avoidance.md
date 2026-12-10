@@ -3,7 +3,7 @@ reading_time: true
 status: draft
 ---
 
-# Obstacle Avoidance
+# Collision Avoidance
 
 This example places static obstacles along the path. The example adds [collision geometry made of circles](../../api/obstacles/index.md#circle-to-circle) and a [collision cost](../../api/costs/safety.md#collision-cost), so that the planner drives around the obstacles and stays inside the corridor from [Path Following with Boundaries](path-following-with-boundaries.md).
 
@@ -12,13 +12,13 @@ This example places static obstacles along the path. The example adds [collision
 The reference path is longer than in the previous examples (`path_length=70.0` instead of `50.0`), so that the planner has room to drive around the obstacles:
 
 ```python
---8<-- "docs/examples/03_obstacle_avoidance.py:reference"
+--8<-- "docs/examples/03_collision_avoidance.py:reference"
 ```
 
 ## Setup
 
 ```python
---8<-- "docs/examples/03_obstacle_avoidance.py:setup"
+--8<-- "docs/examples/03_collision_avoidance.py:setup"
 ```
 
 Compared to [Path Following with Boundaries](path-following-with-boundaries.md), the example adds these components:
@@ -47,7 +47,7 @@ The extractors in `extract.planar` read the positions and headings of planar pos
 Compared to the previous examples, the loop has one addition: the obstacle observer passes the obstacle states of each simulator step to the obstacle provider.
 
 ```python
---8<-- "docs/examples/03_obstacle_avoidance.py:loop"
+--8<-- "docs/examples/03_collision_avoidance.py:loop"
 ```
 
 Even static obstacles have to be observed, because the predictor needs the observations to build an internal state. In a real system, the observations come from a perception pipeline instead of a simulator.
@@ -62,7 +62,7 @@ result = run(*components)
 ## Result
 
 ```python
---8<-- "docs/examples/03_obstacle_avoidance.py:visualize"
+--8<-- "docs/examples/03_collision_avoidance.py:visualize"
 ```
 
 ```python
@@ -73,18 +73,18 @@ asyncio.run(visualize(result))
 
 The visualization shows the obstacles along the reference path, and the corridor on each side of the path:
 
-/// replay | Obstacle avoidance
+/// replay | Collision avoidance
     recording: doc-static-obstacles
-    notebook: 03_obstacle_avoidance
+    notebook: 03_collision_avoidance
 
-```python title="03_obstacle_avoidance.py"
---8<-- "docs/examples/03_obstacle_avoidance.py"
+```python title="03_collision_avoidance.py"
+--8<-- "docs/examples/03_collision_avoidance.py"
 ```
 
 ///
 
 ## Next Steps
 
-- **[Obstacle Avoidance with Uncertainty](obstacle-avoidance-with-uncertainty.md)**: Avoid collisions with moving obstacles whose predictions are uncertain, using a risk metric.
+- **[Collision Avoidance with Uncertainty](collision-avoidance-with-uncertainty.md)**: Avoid collisions with moving obstacles whose predictions are uncertain, using a risk metric.
 - **[Collision Cost](../../api/costs/safety.md#collision-cost)**: The API reference of the collision cost.
 - **[Obstacles](../../api/obstacles/index.md)**: Distance functions, obstacle state providers and motion predictors.

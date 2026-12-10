@@ -3,7 +3,7 @@ reading_time: true
 status: draft
 ---
 
-# Obstacle Avoidance with Uncertainty
+# Collision Avoidance with Uncertainty
 
 Moving obstacles are harder to avoid than static obstacles, because the planner has to avoid the positions where the obstacles *might be*, not only the positions where the obstacles *are*. This example replaces the estimator with an [EKF estimator](../../api/estimation/index.md), which propagates the covariance of the obstacle states. The example also adds a [mean-variance risk metric](../../api/costs/risk.md), so that the collision cost accounts for the uncertainty of the predictions.
 
@@ -12,16 +12,16 @@ Moving obstacles are harder to avoid than static obstacles, because the planner 
 The reference path is longer than in the previous example (`path_length=100.0` instead of `70.0`), so that the moving obstacles have more space to interact with the vehicle:
 
 ```python
---8<-- "docs/examples/04_obstacle_avoidance_with_uncertainty.py:reference"
+--8<-- "docs/examples/04_collision_avoidance_with_uncertainty.py:reference"
 ```
 
 ## Setup
 
 ```python
---8<-- "docs/examples/04_obstacle_avoidance_with_uncertainty.py:setup"
+--8<-- "docs/examples/04_collision_avoidance_with_uncertainty.py:setup"
 ```
 
-Compared to [Obstacle Avoidance](obstacle-avoidance.md), these components change:
+Compared to [Collision Avoidance](collision-avoidance.md), these components change:
 
 | Component                                                | What changed                                                                                                                          |
 |----------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
@@ -36,10 +36,10 @@ The [mean-variance metric](../../api/costs/risk.md#mean-variance)[@Markowitz1952
 
 ## Simulation Loop
 
-The loop is the same as in [Obstacle Avoidance](obstacle-avoidance.md), because only the cost function accounts for the risk:
+The loop is the same as in [Collision Avoidance](collision-avoidance.md), because only the cost function accounts for the risk:
 
 ```python
---8<-- "docs/examples/04_obstacle_avoidance_with_uncertainty.py:loop"
+--8<-- "docs/examples/04_collision_avoidance_with_uncertainty.py:loop"
 ```
 
 To run the example, call `create` and `run`:
@@ -52,7 +52,7 @@ result = run(*components)
 ## Result
 
 ```python
---8<-- "docs/examples/04_obstacle_avoidance_with_uncertainty.py:visualize"
+--8<-- "docs/examples/04_collision_avoidance_with_uncertainty.py:visualize"
 ```
 
 ```python
@@ -63,12 +63,12 @@ asyncio.run(visualize(result))
 
 The visualization shows the reference path, the corridor, the moving obstacles and the obstacle that stands still:
 
-/// replay | Obstacle avoidance with uncertainty
+/// replay | Collision avoidance with uncertainty
     recording: doc-dynamic-obstacles-uncertain
-    notebook: 04_obstacle_avoidance_with_uncertainty
+    notebook: 04_collision_avoidance_with_uncertainty
 
-```python title="04_obstacle_avoidance_with_uncertainty.py"
---8<-- "docs/examples/04_obstacle_avoidance_with_uncertainty.py"
+```python title="04_collision_avoidance_with_uncertainty.py"
+--8<-- "docs/examples/04_collision_avoidance_with_uncertainty.py"
 ```
 
 ///

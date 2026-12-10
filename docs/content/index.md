@@ -119,7 +119,7 @@ To use JAX, change `from faran.numpy` to `from faran.jax`. Everything else can s
 
 - [Getting Started](guide/getting-started.md): Install Faran, build your first planner, and run a simulation loop.
 - [User Guide](guide/concepts/index.md): See the math behind the algorithms and understand how the components work together.
-- [Examples](guide/examples/index.md): End-to-end scenarios with interactive visualizations of path following, boundaries and obstacle avoidance.
+- [Examples](guide/examples/index.md): End-to-end scenarios with interactive visualizations of path following, boundaries and collision avoidance.
 - [API Reference](api/index.md): Detailed usage instructions for every component.
 - [Gotchas & FAQ](guide/concepts/gotchas.md): Known limitations, common pitfalls, and workarounds.
 

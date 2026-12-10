@@ -48,8 +48,8 @@ nav = [
         { "Examples" = [
             "guide/examples/index.md",
             { "Boundaries" = "guide/examples/path-following-with-boundaries.md" },
-            { "Obstacle Avoidance" = "guide/examples/obstacle-avoidance.md" },
-            { "Uncertainty" = "guide/examples/obstacle-avoidance-with-uncertainty.md" },
+            { "Collision Avoidance" = "guide/examples/collision-avoidance.md" },
+            { "Uncertainty" = "guide/examples/collision-avoidance-with-uncertainty.md" },
         ] },
     ] },
     { "API Reference" = [

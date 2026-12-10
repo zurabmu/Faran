@@ -68,5 +68,5 @@ The visualization shows the reference path and the corridor:
 
 ## Next Steps
 
-- **[Obstacle Avoidance](obstacle-avoidance.md)**: Add static obstacles that the planner has to drive around.
+- **[Collision Avoidance](collision-avoidance.md)**: Add static obstacles that the planner has to drive around.
 - **[Boundary Cost](../../api/costs/safety.md#boundary-cost)**: The API reference of the boundary cost.

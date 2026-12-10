@@ -70,7 +70,7 @@ metric = risk.var(alpha=0.95, sample_count=50)
 
 ### Conditional Value at Risk
 
-The conditional value at risk (CVaR) in equation [](#equation-conditional-value-at-risk) is the expected cost in the worst $(1 - \alpha)$ fraction of the samples[@Rockafellar2000]. CVaR satisfies the axioms that Majumdar and Pavone propose for assessing risk in robotics[@Majumdar2020] and has been used with MPPI for obstacle avoidance[@Yin2023].
+The conditional value at risk (CVaR) in equation [](#equation-conditional-value-at-risk) is the expected cost in the worst $(1 - \alpha)$ fraction of the samples[@Rockafellar2000]. CVaR satisfies the axioms that Majumdar and Pavone propose for assessing risk in robotics[@Majumdar2020] and has been used with MPPI for collision avoidance[@Yin2023].
 
 /// equation | equation-conditional-value-at-risk
 

@@ -4,7 +4,7 @@ status: draft
 
 # State Estimation
 
-A state estimator computes the unobserved state variables of a model from noisy observations, and the Kalman filters also estimate the uncertainty of the state. For background, see the [obstacle avoidance guide](../../guide/examples/obstacle-avoidance.md).
+A state estimator computes the unobserved state variables of a model from noisy observations, and the Kalman filters also estimate the uncertainty of the state. For background, see the [collision avoidance guide](../../guide/examples/collision-avoidance.md).
 
 ## Observed vs. Unobserved Variables
 
