@@ -254,6 +254,14 @@ mount = serial.mount.moving(motion=mount_motion)
 mount_motion.replace(motion)
 ```
 
+By default, the motion is given at the origin of the frame of the mount. With `point`, the motion is given at another point on the mount, in the frame of the mount:
+
+```python
+mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
+```
+
+The provider then provides the motion of a frame at the point, with the orientation of the mount.
+
 !!! info "Important"
 
     This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
@@ -487,7 +495,7 @@ For the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-co
 
 A chain is split into subchains at one or more joints with [`split`](#faran.models.serial.basic.NumPySerialModel.split), and each subchain is a serial chain model. At a split joint $k$, link $k$ is the last link of one subchain and the mount of the next subchain. The subchain that ends at joint $k$ has a tip wrench at the origin of joint $k$.
 
-The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
+The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. To give the motion of the mount at another point on link $k$, such as the origin of joint $k$, pass the point as `mount_point`. The point has the same meaning as the `point` of a [moving mount](#mount). The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
 
 ```python
 tip_wrench = serial.provider.external_tip_wrench(
