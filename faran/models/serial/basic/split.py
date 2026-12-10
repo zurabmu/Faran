@@ -1,7 +1,11 @@
 from typing import NamedTuple, Protocol, Sequence
 from dataclasses import dataclass
 
-from faran.types import SerialMotionProvider, SerialTipWrenchProvider
+from faran.types import (
+    PlanarPoint,
+    SerialMotionProvider,
+    SerialTipWrenchProvider,
+)
 from faran.models.serial.common import joint_ranges_of
 from faran.models.serial.basic.joints import NumPySerialLink
 from faran.models.serial.basic.mount import NumPySerialMotion
@@ -23,11 +27,14 @@ class NumPySerialSplitDescription:
         tip_wrench: Provides the tip wrench of the subchain that ends at the joint.
         mount_motion: Provides the motion of the mount of the subchain that starts at
             the joint. For joint k, the mount is link k of the chain.
+        mount_point: The point at which `mount_motion` provides the motion of the
+            mount, in the frame of the mount.
     """
 
     joint: int
     tip_wrench: SerialTipWrenchProvider[NumPySerialWrenchSequence]
     mount_motion: SerialMotionProvider[NumPySerialMotion]
+    mount_point: PlanarPoint
 
     @staticmethod
     def create(
@@ -35,9 +42,13 @@ class NumPySerialSplitDescription:
         joint: int,
         tip_wrench: SerialTipWrenchProvider[NumPySerialWrenchSequence],
         mount_motion: SerialMotionProvider[NumPySerialMotion],
+        mount_point: PlanarPoint = PlanarPoint.origin(),
     ) -> "NumPySerialSplitDescription":
         return NumPySerialSplitDescription(
-            joint=joint, tip_wrench=tip_wrench, mount_motion=mount_motion
+            joint=joint,
+            tip_wrench=tip_wrench,
+            mount_motion=mount_motion,
+            mount_point=mount_point,
         )
 
 

@@ -38,6 +38,15 @@ class Drift[ModelT, InputSequenceT, StateT](Protocol):
         ...
 
 
+class MotionAtMountPoint[ModelT, InputSequenceT, StateT, MotionT](Protocol):
+    def __call__(
+        self, full: ModelT, inputs: InputSequenceT, initial_state: StateT, *, joint: int
+    ) -> MotionT:
+        """Returns the motion of link k at the mount point of the split at joint k, over
+        the simulated inputs of the whole chain."""
+        ...
+
+
 class OptimalInput[StateT, InputSequenceT](Protocol):
     def __call__(
         self,

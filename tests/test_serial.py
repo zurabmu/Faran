@@ -1,4 +1,5 @@
 from typing import Sequence
+from dataclasses import replace
 
 from faran import (
     model as create_model,
@@ -1973,6 +1974,22 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
 class test_that_split_chain_reproduces_full_chain:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+        def motion_at_link_origin(full, inputs, initial_state, *, joint: int):
+            # Link 0 is the mount, so joint k is mounted on link k
+            return full.motion(inputs, initial_state, link=joint)
+
+        def motion_at_joint_origin(full, inputs, initial_state, *, joint: int):
+            link = full.motion(inputs, initial_state, link=joint)
+
+            # The origin of revolute joint k is the origin of the frame of link k + 1,
+            # and the angle of the motion is the angle of link k
+            return replace(
+                full.motion(inputs, initial_state, link=joint + 1),
+                angle=link.angle,
+                angular_velocity=link.angular_velocity,
+                angular_acceleration=link.angular_acceleration,
+            )
+
         rng = np.random.default_rng(seed=0)
 
         return [
@@ -2019,13 +2036,28 @@ class test_that_split_chain_reproduces_full_chain:
                 ],
                 descriptions := [
                     create_serial.split.at(
-                        joint=joint, tip_wrench=tip_wrench, mount_motion=mount_motion
+                        joint=joint,
+                        tip_wrench=tip_wrench,
+                        mount_motion=mount_motion,
+                        mount_point=mount_point,
                     )
-                    for joint, tip_wrench, mount_motion in zip(
-                        split_joints, tip_wrenches, mount_motions
+                    for joint, tip_wrench, mount_motion, mount_point in zip(
+                        split_joints, tip_wrenches, mount_motions, mount_points
                     )
                 ],
-            ),
+                motion_at_mount_point,
+            )
+            for mount_points, motion_at_mount_point in [
+                (
+                    (serial_types.point.origin(), serial_types.point.origin()),
+                    motion_at_link_origin,
+                ),
+                (
+                    # The origins of joints 2 and 3, in the frames of links 2 and 3
+                    (serial_types.point.of(x=0.6), serial_types.point.of(x=0.5)),
+                    motion_at_joint_origin,
+                ),
+            ]
         ]
 
     @backends.parametrize(
@@ -2039,6 +2071,7 @@ class test_that_split_chain_reproduces_full_chain:
             "tip_wrenches",
             "mount_motions",
             "descriptions",
+            "motion_at_mount_point",
         ],
         numpy=cases(
             create_serial=create_model.numpy.serial,
@@ -2078,6 +2111,20 @@ class test_that_split_chain_reproduces_full_chain:
         tip_wrenches: Sequence[types.serial.ExternalTipWrench[WrenchSequenceT]],
         mount_motions: Sequence[types.serial.ExternalMotion[MotionT]],
         descriptions: Sequence[SplitDescription],
+        motion_at_mount_point: serial.MotionAtMountPoint[
+            types.serial.Model[
+                StateT,
+                StateSequenceT,
+                StateBatchT,
+                InputSequenceT,
+                InputBatchT,
+                MotionT,
+                WrenchSequenceT,
+            ],
+            InputSequenceT,
+            StateT,
+            MotionT,
+        ],
         subtests: SubTests,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
@@ -2087,8 +2134,9 @@ class test_that_split_chain_reproduces_full_chain:
             split_joints, tip_wrenches, mount_motions
         ):
             tip_wrench.replace(full.joint_wrenches(inputs, initial_state, joint=joint))
-            # Link 0 is the mount, so joint k is mounted on link k
-            mount_motion.replace(full.motion(inputs, initial_state, link=joint))
+            mount_motion.replace(
+                motion_at_mount_point(full, inputs, initial_state, joint=joint)
+            )
 
         for index, (subchain, inputs_of_subchain, state, joints) in enumerate(
             zip(

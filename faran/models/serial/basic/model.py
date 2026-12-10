@@ -435,7 +435,9 @@ class NumPySerialModel(
         return (
             self.mount,
             *(
-                NumPySerialMovingMount.create(motion=description.mount_motion)
+                NumPySerialMovingMount.create(
+                    motion=description.mount_motion, point=description.mount_point
+                )
                 for description in descriptions
             ),
         )
