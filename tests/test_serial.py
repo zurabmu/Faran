@@ -1061,115 +1061,6 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
         assert np.allclose(wrenches.moment(), expected_moment, atol=1e-5)
 
 
-class test_that_equilibrium_inputs_balance_the_weight_of_the_links_and_the_tip_force:
-    @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
-        return [
-            (
-                model := serial.chain_on_fixed_mount(
-                    links=[
-                        serial_types.link.create(
-                            joint=serial_types.joint.revolute(),
-                            mass=2.0,
-                            center_of_mass=serial_types.point.of(x=0.5),
-                            inertia=0.1,
-                        ),
-                        serial_types.link.create(
-                            joint=serial_types.joint.revolute(
-                                origin=serial_types.pose.of(x=1.0)
-                            ),
-                            mass=1.0,
-                            center_of_mass=serial_types.point.of(x=0.25),
-                            inertia=0.1,
-                        ),
-                    ],
-                    gravity=10.0,
-                    time_step_size=0.1,
-                    substep_count=1,
-                ),
-                state := serial_types.state.create(
-                    positions=np.array([0.0, 0.0]), velocities=np.zeros(2)
-                ),
-                horizon := 1,
-                # Joint 0: 20 N at 0.5 m and 10 N at 1.25 m. Joint 1: 10 N at 0.25 m.
-                expected := np.array([[22.5, 2.5]]),
-            ),
-            (
-                model := create_serial.dynamical(
-                    mount=create_serial.mount.fixed(),
-                    links=[
-                        serial_types.link.create(
-                            joint=serial_types.joint.revolute(),
-                            mass=2.0,
-                            center_of_mass=serial_types.point.of(x=0.5),
-                            inertia=0.1,
-                        )
-                    ],
-                    tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.provider.external_tip_wrench(
-                            serial_types.wrench_sequence.create(
-                                force_x=np.zeros(2),
-                                force_y=np.array([-4.0, -6.0]),
-                                moment=np.zeros(2),
-                            )
-                        ),
-                        point=serial_types.point.of(x=1.0),
-                    ),
-                    gravity=10.0,
-                    integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.1, substep_count=1
-                    ),
-                ),
-                state := serial_types.state.create(
-                    positions=np.array([0.0]), velocities=np.zeros(1)
-                ),
-                horizon := 2,
-                # 20 N at 0.5 m, and 4 N and then 6 N at the tip, 1 m from the joint
-                expected := np.array([[14.0], [16.0]]),
-            ),
-        ]
-
-    @backends.parametrize(
-        ["model", "state", "horizon", "expected"],
-        numpy=cases(
-            create_serial=create_model.numpy.serial,
-            serial_types=types.numpy.serial,
-            serial=serial.numpy,
-        ),
-        jax=lambda cases=cases: cases(
-            create_serial=create_model.jax.serial,
-            serial_types=types.jax.serial,
-            serial=serial.jax,
-        ),
-    )
-    def test[
-        StateT,
-        StateSequenceT,
-        StateBatchT,
-        InputSequenceT,
-        InputBatchT,
-        MotionT,
-        WrenchSequenceT,
-    ](
-        self,
-        model: types.serial.Model[
-            StateT,
-            StateSequenceT,
-            StateBatchT,
-            InputSequenceT,
-            InputBatchT,
-            MotionT,
-            WrenchSequenceT,
-        ],
-        state: StateT,
-        horizon: int,
-        expected: Array,
-    ) -> None:
-        inputs = model.equilibrium_inputs(state, horizon=horizon)
-
-        assert np.allclose(inputs, expected, atol=1e-5)
-
-
 class test_that_a_chain_at_rest_stays_at_rest_under_its_equilibrium_inputs:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
@@ -1178,9 +1069,14 @@ class test_that_a_chain_at_rest_stays_at_rest_under_its_equilibrium_inputs:
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links(),
                     mount_motion=create_serial.provider.external_motion(
-                        serial_types.motion.at_rest(
-                            horizon=(horizon := 20),
-                            pose=serial_types.pose.of(x=1.0, angle=0.4),
+                        serial_types.motion.create(
+                            pose=serial_types.pose.of(angle=0.4),
+                            velocity=serial_types.velocity.of(x=1.0),
+                            accelerations=serial_types.acceleration_sequence.create(
+                                x=np.full(horizon := 20, 2.0),
+                                y=np.full(horizon, -1.0),
+                                angular=np.zeros(horizon),
+                            ),
                         )
                     ),
                     gravity=9.81,
@@ -1193,23 +1089,55 @@ class test_that_a_chain_at_rest_stays_at_rest_under_its_equilibrium_inputs:
                 horizon,
             ),
             (
-                model := serial.lower_body(
-                    links=serial.triple_pendulum_links(),
-                    cart_mass=5.0,
-                    tip_wrench=create_serial.provider.external_tip_wrench(
-                        serial_types.wrench_sequence.create(
-                            force_x=np.array([3.0, -2.0, 1.0]),
-                            force_y=np.array([-4.0, -6.0, -1.0]),
-                            moment=np.array([0.5, 0.0, -0.5]),
-                        )
+                model := create_serial.dynamical(
+                    mount=create_serial.mount.fixed(),
+                    links=[
+                        serial_types.link.create(
+                            joint=serial_types.joint.prismatic(
+                                origin=serial_types.pose.of(angle=0.5)
+                            ),
+                            mass=3.0,
+                        ),
+                        serial_types.link.create(
+                            joint=serial_types.joint.revolute(),
+                            mass=2.0,
+                            center_of_mass=serial_types.point.of(x=0.3),
+                            inertia=0.05,
+                        ),
+                        serial_types.link.create(
+                            joint=serial_types.joint.prismatic(
+                                origin=serial_types.pose.of(x=0.6, angle=0.3)
+                            ),
+                            mass=1.0,
+                            center_of_mass=serial_types.point.of(x=0.2),
+                            inertia=0.02,
+                        ),
+                        serial_types.link.create(
+                            joint=serial_types.joint.revolute(
+                                origin=serial_types.pose.of(x=0.4)
+                            ),
+                            mass=0.5,
+                            center_of_mass=serial_types.point.of(x=0.15),
+                            inertia=0.01,
+                        ),
+                    ],
+                    tip_wrench=create_serial.tip_wrench.provided(
+                        create_serial.provider.external_tip_wrench(
+                            serial_types.wrench_sequence.create(
+                                force_x=np.array([3.0, -2.0, 1.0]),
+                                force_y=np.array([-4.0, -6.0, -1.0]),
+                                moment=np.array([0.5, 0.0, -0.5]),
+                            )
+                        ),
+                        point=serial_types.point.of(x=0.3),
                     ),
-                    tip_point=serial_types.point.of(x=0.5),
                     gravity=9.81,
-                    time_step_size=0.01,
-                    substep_count=4,
+                    integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                        time_step_size=0.01, substep_count=4
+                    ),
                 ),
                 state := serial_types.state.create(
-                    positions=np.array([0.2, 0.3, -0.8, 1.1]), velocities=np.zeros(4)
+                    positions=np.array([0.2, 0.4, 0.1, -0.6]), velocities=np.zeros(4)
                 ),
                 horizon := 3,
             ),
