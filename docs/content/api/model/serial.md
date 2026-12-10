@@ -421,16 +421,6 @@ tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
 
 ## Quantities
 
-Each quantity, such as the [pose](#faran.models.serial.basic.NumPySerialModel.pose) of a point on a link or the [energy](#faran.models.serial.basic.NumPySerialModel.energy) of the chain, can be measured in a state batch, a state sequence or a single state:
-
-```python
-tip = PlanarPoint.of(x=0.4)
-poses = arm.pose(state_batch, link=2, point=tip)
-path = arm.pose.sequence(state_sequence, link=2, point=tip)
-pose = arm.pose.state(state, link=2, point=tip)
-energy = arm.energy.sequence(state_sequence)
-```
-
 The energy and the linear momentum of the chain are defined by equation [](#equation-serial-energy).
 
 /// equation | equation-serial-energy
