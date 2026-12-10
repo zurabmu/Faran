@@ -31,8 +31,7 @@ class JaxRiskCollector[
     ListCollectorMixin,
 ):
     """The risk collector decorates a risk metric and collects the risk of each
-    evaluation of the metric. Risks are also collected when the metric is evaluated
-    inside a JIT compiled function."""
+    evaluation of the metric."""
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
@@ -84,8 +83,7 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
     ListCollectorMixin,
 ):
     """The obstacle forecast collector decorates an obstacle state provider and
-    collects the predicted obstacle states that the provider returns. Predicted states
-    are also collected when the provider is called inside a JIT compiled function."""
+    collects the predicted obstacle states that the provider returns."""
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]
@@ -121,8 +119,7 @@ class JaxSampleCollector[InputSequenceT, InputBatchT](
     ListCollectorMixin,
 ):
     """The sample collector decorates a sampler and collects the control input batch
-    of each sampling. Control input batches are also collected when the sampler is
-    called inside a JIT compiled function."""
+    of each sampling."""
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]
