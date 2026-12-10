@@ -12,12 +12,15 @@ from faran.types import (
     NumPyPlanarPoseCoordinates,
     NumPyPlanarPoseReference,
     PlanarPoseCoordinateWeights,
+    PlanarPoseTrajectory,
     PoseReferenceProvider,
     PlanarPositionErrorWeights,
     ExternalPoseReference,
+    FollowingPoseReference,
 )
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import NumPySimpleCosts
+from faran.horizon import HorizonTimes
 
 from jaxtyping import Float
 
@@ -41,6 +44,45 @@ class NumPyExternalPlanarPoseReference(ExternalPoseReference[NumPyPlanarPoseRefe
 
     def replace(self, reference: NumPyPlanarPoseReference) -> None:
         self.reference = reference
+
+
+@dataclass(kw_only=True)
+class NumPyFollowingPlanarPoseReference(
+    FollowingPoseReference[NumPyPlanarPoseReference]
+):
+    """Provides the pose reference of a trajectory at the end of each time step of a
+    horizon. Before the first call of `start_at`, the horizon starts at time 0."""
+
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference]
+    times: HorizonTimes
+    reference: NumPyPlanarPoseReference
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+        *,
+        horizon: int,
+        time_step_size: float,
+    ) -> "NumPyFollowingPlanarPoseReference":
+        """Creates a reference that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided reference.
+            time_step_size: The duration of a time step, in s.
+        """
+        times = HorizonTimes.create(horizon=horizon, time_step_size=time_step_size)
+
+        return NumPyFollowingPlanarPoseReference(
+            trajectory=trajectory,
+            times=times,
+            reference=trajectory.query(times.step_ends(start=0.0)),
+        )
+
+    def __call__(self) -> NumPyPlanarPoseReference:
+        return self.reference
+
+    def start_at(self, *, time: float) -> None:
+        self.reference = self.trajectory.query(self.times.step_ends(start=time))
 
 
 @dataclass(kw_only=True, frozen=True)

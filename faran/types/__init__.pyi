@@ -200,6 +200,7 @@ from .costs import (
     LagCost as LagCost,
     PoseReferenceProvider as PoseReferenceProvider,
     ExternalPoseReference as ExternalPoseReference,
+    FollowingPoseReference as FollowingPoseReference,
     PlanarFramePoses as PlanarFramePoses,
     PlanarFramePoseExtractor as PlanarFramePoseExtractor,
     PlanarPositionErrorWeights as PlanarPositionErrorWeights,

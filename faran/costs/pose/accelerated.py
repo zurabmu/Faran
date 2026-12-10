@@ -13,12 +13,15 @@ from faran.types import (
     JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference,
     PlanarPoseCoordinateWeights,
+    PlanarPoseTrajectory,
     PoseReferenceProvider,
     PlanarPositionErrorWeights,
     ExternalPoseReference,
+    FollowingPoseReference,
 )
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import JaxSimpleCosts
+from faran.horizon import HorizonTimes
 
 from jaxtyping import Array as JaxArray, Float, Scalar
 
@@ -43,6 +46,45 @@ class JaxExternalPlanarPoseReference(ExternalPoseReference[JaxPlanarPoseReferenc
 
     def replace(self, reference: JaxPlanarPoseReference) -> None:
         self.reference.set(reference)
+
+
+@dataclass(kw_only=True, frozen=True)
+class JaxFollowingPlanarPoseReference(FollowingPoseReference[JaxPlanarPoseReference]):
+    """Provides the pose reference of a trajectory at the end of each time step of a
+    horizon. Before the first call of `start_at`, the horizon starts at time 0. Inside a
+    compiled planner step, the horizon starts at the time that was passed to `start_at`
+    before the step."""
+
+    trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference]
+    times: HorizonTimes
+    reference: pytree.Variable[JaxPlanarPoseReference]
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference],
+        *,
+        horizon: int,
+        time_step_size: float,
+    ) -> "JaxFollowingPlanarPoseReference":
+        """Creates a reference that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided reference.
+            time_step_size: The duration of a time step, in s.
+        """
+        times = HorizonTimes.create(horizon=horizon, time_step_size=time_step_size)
+
+        return JaxFollowingPlanarPoseReference(
+            trajectory=trajectory,
+            times=times,
+            reference=pytree.variable(trajectory.query(times.step_ends(start=0.0))),
+        )
+
+    def __call__(self) -> JaxPlanarPoseReference:
+        return self.reference.get()
+
+    def start_at(self, *, time: float) -> None:
+        self.reference.set(self.trajectory.query(self.times.step_ends(start=time)))
 
 
 @dataclass(kw_only=True, frozen=True)

@@ -20,8 +20,10 @@ from .accelerated import (
 )
 from .pose import (
     NumPyExternalPlanarPoseReference as NumPyExternalPlanarPoseReference,
+    NumPyFollowingPlanarPoseReference as NumPyFollowingPlanarPoseReference,
     NumPyPlanarPoseTrackingCost as NumPyPlanarPoseTrackingCost,
     JaxExternalPlanarPoseReference as JaxExternalPlanarPoseReference,
+    JaxFollowingPlanarPoseReference as JaxFollowingPlanarPoseReference,
     JaxPlanarPoseTrackingCost as JaxPlanarPoseTrackingCost,
 )
 from .combined import (

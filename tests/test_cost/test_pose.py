@@ -4,9 +4,12 @@ from faran import (
     Costs,
     CostFunction,
     Mppi,
+    PlanarAmplitude,
     PlanarPoint,
     PlanarPose,
+    PlanarPoseReference,
     ExternalPoseReference,
+    FollowingPoseReference,
     costs as create_costs,
     extract,
     mppi as create_mppi,
@@ -811,6 +814,194 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
             after,
             optimal_input(
                 planner_with_replacement,
+                nominal_input=nominal_input,
+                initial_state=initial_state,
+            ),
+        )
+
+
+class test_that_following_reference_provides_trajectory_at_end_of_each_time_step_after_latest_start_time:
+    @staticmethod
+    def cases(create_costs, trajectory) -> Sequence[tuple]:
+        return [
+            (
+                reference := create_costs.tracking.reference.following(
+                    circle := trajectory.planar.pose.circle(
+                        center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
+                    ),
+                    horizon=3,
+                    time_step_size=0.1,
+                ),
+                start_times := (),
+                expected := circle.query(np.array([0.1, 0.2, 0.3])),
+            ),
+            (
+                reference := create_costs.tracking.reference.following(
+                    sinusoid := trajectory.planar.pose.sinusoid(
+                        center=PlanarPose.of(x=0.4, y=0.3, angle=0.2),
+                        amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.5),
+                        period=2.0,
+                    ),
+                    horizon=2,
+                    time_step_size=0.25,
+                ),
+                start_times := (1.0,),
+                expected := sinusoid.query(np.array([1.25, 1.5])),
+            ),
+            (
+                reference := create_costs.tracking.reference.following(
+                    sinusoid := trajectory.planar.pose.sinusoid(
+                        center=PlanarPose.of(x=0.4, y=0.3, angle=0.2),
+                        amplitude=PlanarAmplitude.of(x=0.2, y=0.1, angle=0.5),
+                        period=2.0,
+                    ),
+                    horizon=3,
+                    time_step_size=0.1,
+                ),
+                start_times := (2.0, 0.5),
+                expected := sinusoid.query(np.array([0.6, 0.7, 0.8])),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["reference", "start_times", "expected"],
+        numpy=cases(create_costs=create_costs.numpy, trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(
+            create_costs=create_costs.jax, trajectory=trajectory.jax
+        ),
+    )
+    def test[ReferenceT: PlanarPoseReference](
+        self,
+        reference: FollowingPoseReference[ReferenceT],
+        start_times: Sequence[float],
+        expected: ReferenceT,
+    ) -> None:
+        for time in start_times:
+            reference.start_at(time=time)
+
+        provided = reference()
+
+        assert np.allclose(provided.poses(), expected.poses())
+        assert np.allclose(provided.velocities(), expected.velocities())
+        assert np.allclose(provided.accelerations(), expected.accelerations())
+
+
+class test_that_latest_start_time_of_following_reference_is_used_in_planner_steps:
+    @staticmethod
+    def cases(
+        create_mppi, create_costs, extract, trajectory, serial, serial_types, data
+    ) -> Sequence[tuple]:
+        rng = np.random.default_rng(seed=0)
+        arm = serial.chain_on_fixed_mount(
+            links=serial.triple_pendulum_links()[:2],
+            gravity=9.81,
+            time_step_size=0.05,
+            substep_count=1,
+        )
+        samples = data.control_input_batch(
+            rng.normal(scale=5.0, size=((horizon := 4), 2, 16))
+        )
+        nominal_input = serial_types.control_input_sequence.create(
+            efforts=np.zeros((horizon, 2))
+        )
+
+        def planner(reference):
+            return create_mppi.base(
+                model=arm,
+                cost_function=create_costs.tracking.planar_pose(
+                    reference=reference,
+                    # The tip of the second link
+                    frame=extract.serial.frame(
+                        arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
+                    ),
+                    time_step_size=0.05,
+                    position_weights={"along": 1.0, "across": 1.0},
+                ),
+                sampler=stubs.Sampler.returns(
+                    samples, when_nominal_input_is=nominal_input
+                ),
+            )
+
+        return [
+            (
+                following := create_costs.tracking.reference.following(
+                    circle := trajectory.planar.pose.circle(
+                        center=PlanarPoint.of(x=0.5, y=0.3), radius=0.4, period=2.0
+                    ),
+                    horizon=horizon,
+                    time_step_size=0.05,
+                ),
+                start_time := 1.0,
+                planner_with_following := planner(following),
+                planner_with_queried_trajectory := planner(
+                    create_costs.tracking.reference.external(
+                        circle.query(np.array([1.05, 1.1, 1.15, 1.2]))
+                    )
+                ),
+                nominal_input,
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.3, 0.4]), velocities=np.zeros(2)
+                ),
+                optimal_input := serial.optimal_input,
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "following",
+            "start_time",
+            "planner_with_following",
+            "planner_with_queried_trajectory",
+            "nominal_input",
+            "initial_state",
+            "optimal_input",
+        ],
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            create_costs=create_costs.numpy,
+            extract=extract.numpy,
+            trajectory=trajectory.numpy,
+            serial=serial.numpy,
+            serial_types=types.numpy.serial,
+            data=data.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_mppi=create_mppi.jax,
+            create_costs=create_costs.jax,
+            extract=extract.jax,
+            trajectory=trajectory.jax,
+            serial=serial.jax,
+            serial_types=types.jax.serial,
+            data=data.jax,
+        ),
+    )
+    def test[ReferenceT, StateT, InputSequenceT](
+        self,
+        following: FollowingPoseReference[ReferenceT],
+        start_time: float,
+        planner_with_following: Mppi[StateT, InputSequenceT],
+        planner_with_queried_trajectory: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        initial_state: StateT,
+        optimal_input: serial.OptimalInput[StateT, InputSequenceT],
+    ) -> None:
+        before = optimal_input(
+            planner_with_following,
+            nominal_input=nominal_input,
+            initial_state=initial_state,
+        )
+        following.start_at(time=start_time)
+        after = optimal_input(
+            planner_with_following,
+            nominal_input=nominal_input,
+            initial_state=initial_state,
+        )
+
+        assert not np.allclose(after, before)
+        assert np.allclose(
+            after,
+            optimal_input(
+                planner_with_queried_trajectory,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),
