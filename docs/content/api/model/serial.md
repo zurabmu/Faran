@@ -1,0 +1,550 @@
+---
+status: draft
+---
+
+# Serial Chain Model
+
+This page describes a model of the rigid-body dynamics of a planar serial chain[@Featherstone2008]. In a serial chain, each link is attached to the previous link by a joint.
+
+/// live | Double pendulum
+
+```python
+--8<-- "docs/snippets/serial.py"
+```
+
+///
+
+## Chain
+
+Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ attaches link $k + 1$ to link $k$.
+
+The frame of a link is a coordinate frame that moves with the link. At joint position zero, the frame of link $k + 1$ is at the origin of joint $k$. The world frame does not move.
+
+For example, an arm with two links on a fixed mount is created with:
+
+```python
+from faran import PlanarPoint, PlanarPose
+from faran.numpy import model, types
+
+serial = model.serial
+arm = serial.dynamical(
+    mount=serial.mount.fixed(),
+    links=[
+        types.serial.link.create(
+            joint=types.serial.joint.revolute(effort_limits=(-30.0, 30.0)),
+            mass=1.0,
+            center_of_mass=PlanarPoint.of(x=0.25),
+            inertia=0.02,
+        ),
+        types.serial.link.create(
+            joint=types.serial.joint.revolute(
+                origin=PlanarPose.of(x=0.5), effort_limits=(-15.0, 15.0)
+            ),
+            mass=0.6,
+            center_of_mass=PlanarPoint.of(x=0.2),
+            inertia=0.008,
+        ),
+    ],
+    tip_wrench=serial.tip_wrench.none(),
+    gravity=9.81,
+    integration_scheme=serial.integration_scheme.semi_implicit_euler(
+        time_step_size=0.02, substep_count=2
+    ),
+)
+```
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialModel
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - pose
+        - velocity
+        - energy
+        - momentum
+        - motion
+        - joint_wrenches
+        - split
+
+::: faran.models.serial.accelerated.JaxSerialModel
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - pose
+        - velocity
+        - energy
+        - momentum
+        - motion
+        - joint_wrenches
+        - split
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialLink
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialLink
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialRevoluteJoint
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialRevoluteJoint
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialPrismaticJoint
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialPrismaticJoint
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+## State and Control Input
+
+The state is $\mathsf{x} = [\mathbf{q}, \dot{\mathbf{q}}]$, where $\mathbf{q}$ is the vector of joint positions. The control input is the vector of joint efforts $\mathsf{u} = \boldsymbol{\tau}$.
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialState
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialState
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialControlInputSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialControlInputSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+## Dynamics
+
+The joint accelerations $\ddot{\mathbf{q}}$ are computed by solving the equation of motion [](#equation-serial-motion).
+
+/// equation | equation-serial-motion
+
+$$
+M(\mathbf{q}) \, \ddot{\mathbf{q}} = \boldsymbol{\tau} - \mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})
+$$
+
+- $\mathbf{q}$ and $\dot{\mathbf{q}}$ are the joint positions and velocities.
+- $M(\mathbf{q})$ is the joint-space mass matrix.
+- $\boldsymbol{\tau}$ is the vector of clipped joint efforts.
+- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero. The bias effort depends on the joint velocities, gravity, the tip wrench and the motion of the mount.
+
+///
+
+The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
+
+### Integration Scheme
+
+Equation [](#equation-serial-integration) shows one substep of the semi-implicit Euler method, which is also called the symplectic Euler method[@Hairer2006].
+
+/// equation | equation-serial-integration
+
+$$
+\begin{aligned}
+\dot{\mathbf{q}}_{s+1} &= \dot{\mathbf{q}}_s + h \, \ddot{\mathbf{q}}_s \\
+\mathbf{q}_{s+1} &= \mathbf{q}_s + h \, \dot{\mathbf{q}}_{s+1}
+\end{aligned}
+$$
+
+- $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$ are the joint positions and velocities at substep $s$ of a time step.
+- $\ddot{\mathbf{q}}_s$ is the vector of joint accelerations from equation [](#equation-serial-motion) at $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$.
+- $h = \Delta t / N$ is the substep size, where $\Delta t$ is the time step size and $N$ is the substep count.
+
+///
+
+More substeps per time step reduce the drift of the total energy.
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialSemiImplicitEuler
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialSemiImplicitEuler
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+## Mount
+
+The mount of the serial chain can, in general, be in motion. You can specify the mount's motion using a provider object, for example, using the `external_motion` factory shown in the following snippet:
+
+```python
+mount_motion = serial.provider.external_motion(
+    types.serial.motion.at_rest(horizon=horizon)
+)
+mount = serial.mount.moving(motion=mount_motion)
+
+mount_motion.replace(motion)
+```
+
+!!! info "Important"
+
+    This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialFixedMount
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialFixedMount
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialMovingMount
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialMovingMount
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - at_rest
+
+::: faran.models.serial.accelerated.JaxSerialMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - at_rest
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialAccelerationSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialAccelerationSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialExternalMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialExternalMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+## Tip Wrench
+
+The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
+
+```python
+weight = serial.provider.external_tip_wrench(
+    types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
+)
+tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
+```
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialNoTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialNoTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialProvidedTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialProvidedTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialWrenchSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - constant
+
+::: faran.models.serial.accelerated.JaxSerialWrenchSequence
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - constant
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialExternalTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialExternalTipWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+## Quantities
+
+The energy and the linear momentum of the chain are defined by equation [](#equation-serial-energy).
+
+/// equation | equation-serial-energy
+
+$$
+\begin{aligned}
+T &= \sum_{k=1}^{n} \tfrac{1}{2} m_k \lVert \dot{\mathbf{c}}_k \rVert^2 + \tfrac{1}{2} I_k \, \dot{\theta}_k^2 \\
+V &= \sum_{k=1}^{n} m_k \, g \, c_{k,y} \\
+\mathbf{p} &= \sum_{k=1}^{n} m_k \, \dot{\mathbf{c}}_k
+\end{aligned}
+$$
+
+- $T$ is the kinetic energy, and $V$ is the potential energy.
+- $\mathbf{p}$ is the linear momentum.
+- $m_k$ is the mass of link $k$.
+- $I_k$ is the moment of inertia of link $k$ about the center of mass of the link.
+- $\mathbf{c}_k$ and $\dot{\mathbf{c}}_k$ are the position and the velocity of the center of mass of link $k$ in the world frame, and $c_{k,y}$ is the y coordinate of the position.
+- $\dot{\theta}_k$ is the angular velocity of link $k$.
+- $g$ is the gravitational acceleration.
+
+///
+
+The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#momentum) metrics report the energy and the momentum over a simulation.
+
+For the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-cost), `extract.serial.frame` creates an extractor of the pose and the velocity of a point on a link.
+
+::: faran.types.SerialPointQuantity
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.SerialChainQuantity
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialFrameExtractor
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialFrameExtractor
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+## Split
+
+A chain is split into subchains at one or more joints with [`split`](#faran.models.serial.basic.NumPySerialModel.split), and each subchain is a serial chain model. At a split joint $k$, link $k$ is the last link of one subchain and the mount of the next subchain. The subchain that ends at joint $k$ has a tip wrench at the origin of joint $k$.
+
+The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
+
+```python
+tip_wrench = serial.provider.external_tip_wrench(
+    types.serial.wrench_sequence.constant(horizon=horizon)
+)
+mount_motion = serial.provider.external_motion(
+    types.serial.motion.at_rest(horizon=horizon)
+)
+splitter, combiner = arm.split(
+    serial.split.at(joint=1, tip_wrench=tip_wrench, mount_motion=mount_motion)
+)
+first, second = splitter.subchains
+first_state, second_state = splitter.states(state)
+
+inputs = combiner.inputs([first_inputs, second_inputs])
+tip_wrench.replace(arm.joint_wrenches(inputs, state, joint=1))
+mount_motion.replace(arm.motion(inputs, state, link=1))
+```
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialSplitDescription
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialSplitDescription
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialSplitter
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.models.serial.accelerated.JaxSerialSplitter
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialCombiner
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.models.serial.accelerated.JaxSerialCombiner
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+///
+
+\bibliography
