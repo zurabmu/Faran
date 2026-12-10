@@ -143,6 +143,31 @@ def joint_wrenches(
     )
 
 
+def equilibrium_efforts(
+    *,
+    chain: NumPySerialChain,
+    mount: Frame,
+    positions: Sequence[RolloutValues],
+    tip: Wrench,
+) -> list[RolloutValues]:
+    rest = [np.zeros_like(position) for position in positions]
+    frames = link_frames(
+        links=chain.links,
+        mount=in_uniform_field(mount, acceleration=chain.gravity_vector),
+        positions=positions,
+        velocities=rest,
+        accelerations=rest,
+    )
+
+    return efforts_of(
+        links=chain.links,
+        frames=frames,
+        wrenches=wrenches_of(
+            links=chain.links, frames=frames, tip=tip, tip_point=chain.tip_point
+        ),
+    )
+
+
 def wrenches_of(
     *,
     links: Sequence[NumPySerialLink],

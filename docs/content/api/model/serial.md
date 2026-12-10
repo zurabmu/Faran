@@ -67,6 +67,7 @@ arm = serial.dynamical(
         - momentum
         - motion
         - joint_wrenches
+        - equilibrium_inputs
         - split
 
 ::: faran.models.serial.accelerated.JaxSerialModel
@@ -81,6 +82,7 @@ arm = serial.dynamical(
         - momentum
         - motion
         - joint_wrenches
+        - equilibrium_inputs
         - split
 
 ///
@@ -197,6 +199,8 @@ $$
 ///
 
 The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
+
+When the chain is at rest at the joint positions $\mathbf{q}$, equation [](#equation-serial-motion) reduces to $\boldsymbol{\tau} = \mathbf{b}(\mathbf{q}, \mathbf{0})$, which is the static equilibrium of the chain[@Lynch2017]. [`equilibrium_inputs`](#faran.models.serial.basic.NumPySerialModel.equilibrium_inputs) returns the efforts that hold the chain at rest.
 
 ### Integration Scheme
 
