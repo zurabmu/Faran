@@ -5,6 +5,7 @@ from faran import (
     PlanarPose,
     PlanarPoint,
     mppi as create_mppi,
+    temperature as create_temperature,
     model as create_model,
     costs as create_costs,
     obstacles as create_obstacles,
@@ -43,6 +44,7 @@ class test_that_types_can_be_used_in_compiled_functions:
     def cases(
         types,
         create_mppi,
+        create_temperature,
         create_model,
         create_costs,
         create_obstacles,
@@ -616,8 +618,8 @@ class test_that_types_can_be_used_in_compiled_functions:
                                 )
                             ),
                         ),
+                        temperature=create_temperature.constant(1.0),
                     ).step(
-                        temperature=1.0,
                         nominal_input=nominal_input,
                         initial_state=initial_state,
                     ),
@@ -646,6 +648,7 @@ class test_that_types_can_be_used_in_compiled_functions:
             for case in cases(
                 types=types.jax,
                 create_mppi=create_mppi.jax,
+                create_temperature=create_temperature.jax,
                 create_model=create_model.jax,
                 create_costs=create_costs.jax,
                 create_obstacles=create_obstacles.jax,

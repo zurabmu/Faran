@@ -91,11 +91,6 @@ class ArmPlannerConfiguration[
         ...
 
     @property
-    def temperature(self) -> float:
-        """Returns the temperature parameter to be used by the MPPI planner."""
-        ...
-
-    @property
     def initial_state(self) -> StateT:
         """Returns the initial state of the arm."""
         ...
@@ -164,7 +159,6 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
                 trajectory.query(time.at(step + horizon_steps))
             )
             control = planner.step(
-                temperature=configuration.temperature,
                 nominal_input=nominal_input,
                 initial_state=current_state,
             )

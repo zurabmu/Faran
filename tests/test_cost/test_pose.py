@@ -10,6 +10,7 @@ from faran import (
     costs as create_costs,
     extract,
     mppi as create_mppi,
+    temperature,
     trajectory,
     types,
 )
@@ -688,6 +689,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
     @staticmethod
     def cases(
         create_mppi,
+        temperature,
         create_costs,
         extract,
         trajectory,
@@ -724,6 +726,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
                 sampler=stubs.Sampler.returns(
                     samples, when_nominal_input_is=nominal_input
                 ),
+                temperature=temperature.constant(1.0),
             )
 
         return [
@@ -760,6 +763,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         ],
         numpy=cases(
             create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
             create_costs=create_costs.numpy,
             extract=extract.numpy,
             trajectory=trajectory.numpy,
@@ -770,6 +774,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
             create_costs=create_costs.jax,
             extract=extract.jax,
             trajectory=trajectory.jax,

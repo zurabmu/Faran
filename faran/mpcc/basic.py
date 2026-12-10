@@ -15,6 +15,7 @@ from faran.types import (
     NumPyUpdateFunction,
     NumPyPaddingFunction,
     NumPyFilterFunction,
+    TemperatureProvider,
     Mppi,
     Path,
     NumPyPathParameters,
@@ -180,6 +181,7 @@ class NumPyMpccMppi:
         model: NumPyDynamicalModel[S, SS, SB, CS, CB],
         time: NumPyTime,
         sampler: NumPySampler[CS, CB],
+        temperature: TemperatureProvider,
         costs: tuple[NumPyMpccCostFunction[CB, SB, C], ...] = (),
         reference: Path[NumPyPathParameters, NumPyReferencePoints],
         position_extractor: NumPyPositionExtractor[NumPyMpccAugmentedStateBatch[SB]],
@@ -225,6 +227,7 @@ class NumPyMpccMppi:
             model: Simulates the physical state of each rollout.
             time: The time configuration of the model.
             sampler: Draws the perturbations of the physical control inputs.
+            temperature: Provides the temperature of each planner step.
             costs: Cost functions that are added to the contouring, lag and progress
                 costs.
             reference: The reference path to follow.
@@ -298,6 +301,7 @@ class NumPyMpccMppi:
             state_sequence=NumPyAugmentedStateSequence,
             state_batch=NumPyAugmentedStateBatch,  # type: ignore
             input_batch=NumPyAugmentedControlInputBatch,
+            temperature=temperature,
             update_function=update_function,
             padding_function=padding_function,
             filter_function=filter_function,

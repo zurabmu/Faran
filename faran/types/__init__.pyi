@@ -38,6 +38,7 @@ from .mppi import (
     UpdateFunction as UpdateFunction,
     PaddingFunction as PaddingFunction,
     FilterFunction as FilterFunction,
+    TemperatureProvider as TemperatureProvider,
     Weights as Weights,
     Control as Control,
     DebugData as DebugData,

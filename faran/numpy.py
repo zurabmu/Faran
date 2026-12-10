@@ -6,6 +6,7 @@ from faran.factory import (
     update as _update,
     padding as _padding,
     filters as _filters,
+    temperature as _temperature,
 )
 from faran.costs import (
     costs as _costs,
@@ -29,6 +30,7 @@ mppi: Final = _mppi.numpy
 update: Final = _update.numpy
 padding: Final = _padding.numpy
 filters: Final = _filters.numpy
+temperature: Final = _temperature.numpy
 costs: Final = _costs.numpy
 distance: Final = _distance.numpy
 boundary: Final = _boundary.numpy

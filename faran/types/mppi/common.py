@@ -197,7 +197,6 @@ class Mppi[StateT, InputSequenceT, WeightsT = Any](Protocol):
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
@@ -227,4 +226,11 @@ class PaddingFunction[NominalT, PaddingT](Protocol):
 class FilterFunction[InputSequenceT](Protocol):
     def __call__(self, *, optimal_input: InputSequenceT) -> InputSequenceT:
         """Filters the optimal control input sequence."""
+        ...
+
+
+class TemperatureProvider(Protocol):
+    def __call__(self) -> float:
+        """Returns the temperature for the next planner step. The temperature is
+        positive."""
         ...

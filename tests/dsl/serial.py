@@ -1,6 +1,13 @@
 from typing import Callable, Protocol, Sequence
 
-from faran import model as create_model, mppi as create_mppi, models, types, Mppi
+from faran import (
+    model as create_model,
+    mppi as create_mppi,
+    temperature,
+    models,
+    types,
+    Mppi,
+)
 from faran.types import NumPyControlInputBatch, PlanarPose, PlanarPoint
 from faran.models import (
     NumPySerialLink,
@@ -253,12 +260,13 @@ class numpy:
         samples: NumPyControlInputBatch,
         nominal_input: NumPySerialControlInputSequence,
     ) -> Mppi[NumPySerialState, NumPySerialControlInputSequence]:
-        """Returns an MPPI planner that always evaluates the given samples and penalizes
-        the squared distance of the states from the origin."""
+        """Returns an MPPI planner with unit temperature that always evaluates the given
+        samples and penalizes the squared distance of the states from the origin."""
         return create_mppi.numpy.base(
             model=model,
             cost_function=numpy_costs.quadratic_distance_to_origin(),
             sampler=Sampler.returns(samples, when_nominal_input_is=nominal_input),
+            temperature=temperature.numpy.constant(1.0),
         )
 
     @staticmethod
@@ -268,10 +276,9 @@ class numpy:
         nominal_input: NumPySerialControlInputSequence,
         initial_state: NumPySerialState,
     ) -> Float[Array, "T D_u"]:
-        """Returns the optimal input of one planner step at unit temperature."""
+        """Returns the optimal input of one planner step."""
         return np.asarray(
             planner.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ).optimal
@@ -426,12 +433,13 @@ class jax:
         samples: JaxControlInputBatch,
         nominal_input: JaxSerialControlInputSequence,
     ) -> Mppi[JaxSerialState, JaxSerialControlInputSequence]:
-        """Returns an MPPI planner that always evaluates the given samples and penalizes
-        the squared distance of the states from the origin."""
+        """Returns an MPPI planner with unit temperature that always evaluates the given
+        samples and penalizes the squared distance of the states from the origin."""
         return create_mppi.jax.base(
             model=model,
             cost_function=jax_costs.quadratic_distance_to_origin(),
             sampler=Sampler.returns(samples, when_nominal_input_is=nominal_input),
+            temperature=temperature.jax.constant(1.0),
         )
 
     @staticmethod
@@ -441,10 +449,9 @@ class jax:
         nominal_input: JaxSerialControlInputSequence,
         initial_state: JaxSerialState,
     ) -> Float[Array, "T D_u"]:
-        """Returns the optimal input of one planner step at unit temperature."""
+        """Returns the optimal input of one planner step."""
         return np.asarray(
             planner.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ).optimal

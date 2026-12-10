@@ -16,6 +16,7 @@ from faran.types import (
     JaxUpdateFunction,
     JaxPaddingFunction,
     JaxFilterFunction,
+    TemperatureProvider,
     Mppi,
     DebugData,
     Control,
@@ -81,6 +82,7 @@ class JaxMppi[
     ]
     cost_function: JaxCostFunction
     sampler: JaxSampler[ControlInputSequenceT, ControlInputBatchT]
+    temperature: TemperatureProvider
     update_function: JaxUpdateFunction[ControlInputSequenceT]
     padding_function: JaxPaddingFunction[ControlInputSequenceT, ControlInputPaddingT]
     filter_function: JaxFilterFunction[ControlInputSequenceT]
@@ -98,6 +100,7 @@ class JaxMppi[
         model: JaxDynamicalModel[S, Any, SB, CIS, CIB],
         cost_function: JaxCostFunction,
         sampler: JaxSampler[CIS, CIB],
+        temperature: TemperatureProvider,
         update_function: JaxUpdateFunction[CIS] | None = None,
         padding_function: JaxPaddingFunction[CIS, CIP] | None = None,
         filter_function: JaxFilterFunction[CIS] | None = None,
@@ -108,6 +111,7 @@ class JaxMppi[
             model: Simulates each rollout.
             cost_function: Scores each rollout at each time step.
             sampler: Draws the control perturbations of the rollouts.
+            temperature: Provides the temperature of each planner step.
             planning_interval: The number of time steps by which the nominal
                 sequence is shifted after each planner step. The interval must be
                 positive.
@@ -126,6 +130,7 @@ class JaxMppi[
             model=model,
             cost_function=cost_function,
             sampler=sampler,
+            temperature=temperature,
             update_function=update_function
             or cast(JaxUpdateFunction[CIS], UseOptimalControlUpdate()),
             padding_function=padding_function
@@ -139,22 +144,14 @@ class JaxMppi[
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: ControlInputSequenceT,
         initial_state: StateT,
     ) -> Control[ControlInputSequenceT, JaxWeights]:
         """Samples control sequences around the nominal input and computes the optimal
         control as an average of the samples, in which a sample whose rollout has a lower
-        cost has a higher weight. The temperature must be positive.
+        cost has a higher weight.
         """
-        assert temperature > 0.0, "Temperature must be positive."
-
-        return step(
-            self,
-            temperature=jnp.asarray(temperature),
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
+        return step(self, nominal_input=nominal_input, initial_state=initial_state)
 
 
 @compiled
@@ -164,7 +161,6 @@ def step[
 ](
     planner: JaxMppi[StateT, Any, ControlInputSequenceT, Any, Any],
     *,
-    temperature: Scalar,
     nominal_input: ControlInputSequenceT,
     initial_state: StateT,
 ) -> Control[ControlInputSequenceT, JaxWeights]:
@@ -174,7 +170,7 @@ def step[
     costs = planner.cost_function(inputs=samples, states=rollouts)
 
     optimal_control, weights = compute_weighted_control(
-        samples.array, costs.array, temperature
+        samples.array, costs.array, jnp.asarray(planner.temperature())
     )
     optimal_input = planner.filter_function(
         optimal_input=nominal_input.similar(array=optimal_control)

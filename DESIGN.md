@@ -116,8 +116,7 @@ Tests typically use the **Arrange-Act-Assert** pattern:
 ```python
 def test_that_mppi_favors_samples_with_lower_costs():
     # Arrange: Set up test data
-    mppi = create_mppi(...)
-    temperature = 0.1
+    mppi = create_mppi(..., temperature=temperature.constant(0.1))
     nominal_input = ...
     initial_state = ...
     expected = ...
@@ -125,7 +124,6 @@ def test_that_mppi_favors_samples_with_lower_costs():
 
     # Act: Call the function under test
     result = mppi.step(
-        temperature=temperature,
         nominal_input=nominal_input,
         initial_state=initial_state,
     )
@@ -141,12 +139,11 @@ Sometimes we use parameterized tests to run the same logic against multiple comp
 ```python
 class test_that_mppi_favors_samples_with_lower_costs:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 # Arrange: Set up test data agnostic to backend
-                mppi := create_mppi.base(...),
-                temperature := 0.1,
+                mppi := create_mppi.base(..., temperature=temperature.constant(0.1)),
                 nominal_input,
                 initial_state,
                 expected := ...,
@@ -155,16 +152,25 @@ class test_that_mppi_favors_samples_with_lower_costs:
         ]
 
     @mark.parametrize(
-        ["mppi", "temperature", "nominal_input", "initial_state", "expected", "tolerance"],
+        ["mppi", "nominal_input", "initial_state", "expected", "tolerance"],
         [
-            *cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
-            *cases(create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax),
+            *cases(
+                create_mppi=create_mppi.numpy,
+                temperature=temperature.numpy,
+                data=data.numpy,
+                costs=costs.numpy,
+            ),
+            *cases(
+                create_mppi=create_mppi.jax,
+                temperature=temperature.jax,
+                data=data.jax,
+                costs=costs.jax,
+            ),
         ],
     )
     def test(
         self, 
         mppi: Mppi, 
-        temperature: float, 
         nominal_input: ControlInputSequence, 
         initial_state: State, 
         expected: ControlInputSequence, 
@@ -172,7 +178,6 @@ class test_that_mppi_favors_samples_with_lower_costs:
     ) -> None:
         # Act
         result = mppi.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

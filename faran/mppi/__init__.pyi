@@ -2,6 +2,7 @@ from .common import (
     NoUpdate as NoUpdate,
     UseOptimalControlUpdate as UseOptimalControlUpdate,
     NoFilter as NoFilter,
+    ConstantTemperature as ConstantTemperature,
 )
 from .basic import (
     NumPyWeights as NumPyWeights,

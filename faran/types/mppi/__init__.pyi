@@ -11,6 +11,7 @@ from .common import (
     UpdateFunction as UpdateFunction,
     PaddingFunction as PaddingFunction,
     FilterFunction as FilterFunction,
+    TemperatureProvider as TemperatureProvider,
     Weights as Weights,
     DebugData as DebugData,
     Control as Control,

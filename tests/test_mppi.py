@@ -14,6 +14,7 @@ from faran import (
     padding,
     sampler,
     types,
+    temperature,
 )
 
 import numpy as np
@@ -25,10 +26,12 @@ from tests.dsl import backends
 
 class test_that_mppi_favors_samples_with_lower_costs:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    # Low temperature, optimal should be close to best.
+                    temperature=temperature.constant(0.1),
                     model=stubs.DynamicalModel.returns(
                         rollouts=data.state_batch(  # Doesn't matter for this test case.
                             np.random.uniform(
@@ -76,7 +79,6 @@ class test_that_mppi_favors_samples_with_lower_costs:
                         ),
                     ),
                 ),
-                temperature := 0.1,  # Low temperature, optimal should be close to best.
                 nominal_input,
                 initial_state,
                 expected_optimal_control := data.control_input_sequence(
@@ -90,41 +92,46 @@ class test_that_mppi_favors_samples_with_lower_costs:
     @backends.parametrize(
         [
             "mppi",
-            "temperature",
             "nominal_input",
             "initial_state",
             "expected_optimal_control",
             "tolerance",
         ],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
         self,
         mppi: Mppi[StateT, ControlInputSequenceT],
-        temperature: float,
         nominal_input: ControlInputSequenceT,
         initial_state: StateT,
         expected_optimal_control: ControlInputSequenceT,
         tolerance: float,
     ) -> None:
-        control = mppi.step(
-            temperature=temperature,
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
+        control = mppi.step(nominal_input=nominal_input, initial_state=initial_state)
 
         assert np.allclose(control.optimal, expected_optimal_control, atol=tolerance)
 
 
 class test_that_mppi_shifts_control_sequence_left_when_replanning:
     @staticmethod
-    def cases(create_mppi, update, padding, data, costs) -> Sequence[tuple]:
+    def cases(
+        create_mppi, temperature, update, padding, data, costs
+    ) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     planning_interval=3,
                     update_function=update.none(),
                     padding_function=padding.zero(),
@@ -184,6 +191,7 @@ class test_that_mppi_shifts_control_sequence_left_when_replanning:
         ["mppi", "nominal_input", "initial_state", "expected_nominal_control"],
         numpy=cases(
             create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
             update=update.numpy,
             padding=padding.numpy,
             data=data.numpy,
@@ -191,6 +199,7 @@ class test_that_mppi_shifts_control_sequence_left_when_replanning:
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
             update=update.jax,
             padding=padding.jax,
             data=data.jax,
@@ -205,7 +214,6 @@ class test_that_mppi_shifts_control_sequence_left_when_replanning:
         expected_nominal_control: ControlInputSequenceT,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -215,10 +223,12 @@ class test_that_mppi_shifts_control_sequence_left_when_replanning:
 
 class test_that_mppi_uses_samples_with_higher_costs_when_temperature_is_high:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    # High temperature, should use all samples equally.
+                    temperature=temperature.constant(3e3),
                     model=stubs.DynamicalModel.returns(
                         rollouts := data.state_batch(
                             np.zeros((T := 2, D_x := 1, M := 3))
@@ -270,9 +280,17 @@ class test_that_mppi_uses_samples_with_higher_costs_when_temperature_is_high:
 
     @backends.parametrize(
         ["mppi", "nominal_input", "initial_state", "expected_optimal_control"],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
@@ -283,7 +301,6 @@ class test_that_mppi_uses_samples_with_higher_costs_when_temperature_is_high:
         expected_optimal_control: ControlInputSequenceT,
     ) -> None:
         control = mppi.step(
-            temperature=3e3,  # High temperature, should use all samples equally.
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -291,14 +308,115 @@ class test_that_mppi_uses_samples_with_higher_costs_when_temperature_is_high:
         assert np.allclose(control.optimal, expected_optimal_control, rtol=0.1)
 
 
+class test_that_a_changed_temperature_is_used_in_the_next_step:
+    @staticmethod
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
+        return [
+            (
+                temperature_provider := stubs.TemperatureProvider.returns(0.1),
+                high_temperature := 3e3,
+                mppi := create_mppi.base(
+                    temperature=temperature_provider,
+                    model=(
+                        model := stubs.DynamicalModel.returns(
+                            data.state_batch(np.zeros((T := 2, D_x := 1, M := 3))),
+                            when_control_inputs_are=(
+                                sampled_inputs := data.control_input_batch(
+                                    array(
+                                        np.array(
+                                            [
+                                                [[10.0, 10.0], [10.0, 10.0]],
+                                                [[1.0, 1.0], [1.0, 1.0]],
+                                                [[5.0, 5.0], [5.0, 5.0]],
+                                            ]
+                                        )
+                                        .transpose(1, 2, 0)
+                                        .tolist(),
+                                        shape=(T, D_u := 2, M),
+                                    )
+                                )
+                            ),
+                            and_initial_state_is=(
+                                initial_state := data.state(array([0.0], shape=(D_x,)))
+                            ),
+                        )
+                    ),
+                    cost_function=costs.energy(),
+                    sampler=(
+                        sampler := stubs.Sampler.returns(
+                            sampled_inputs,
+                            when_nominal_input_is=(
+                                nominal_input := data.control_input_sequence(
+                                    np.zeros((T, D_u))
+                                )
+                            ),
+                        )
+                    ),
+                ),
+                mppi_with_high_temperature := create_mppi.base(
+                    temperature=temperature.constant(high_temperature),
+                    model=model,
+                    cost_function=costs.energy(),
+                    sampler=sampler,
+                ),
+                nominal_input,
+                initial_state,
+            )
+        ]
+
+    @backends.parametrize(
+        [
+            "temperature_provider",
+            "high_temperature",
+            "mppi",
+            "mppi_with_high_temperature",
+            "nominal_input",
+            "initial_state",
+        ],
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
+        self,
+        temperature_provider: stubs.TemperatureProvider,
+        high_temperature: float,
+        mppi: Mppi[StateT, ControlInputSequenceT],
+        mppi_with_high_temperature: Mppi[StateT, ControlInputSequenceT],
+        nominal_input: ControlInputSequenceT,
+        initial_state: StateT,
+    ) -> None:
+        before = mppi.step(nominal_input=nominal_input, initial_state=initial_state)
+        temperature_provider.change_to(high_temperature)
+        after = mppi.step(nominal_input=nominal_input, initial_state=initial_state)
+
+        assert not np.allclose(after.optimal, before.optimal)
+        assert np.allclose(
+            after.optimal,
+            mppi_with_high_temperature.step(
+                nominal_input=nominal_input, initial_state=initial_state
+            ).optimal,
+        )
+
+
 class test_that_mppi_optimal_control_is_convex_combination_of_samples:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 # If the weights sum to 1, then the optimal control should be a convex combination
                 # of the samples, meaning it must be within the convex hull of the samples.
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     model=stubs.DynamicalModel.returns(
                         rollouts := data.state_batch(
                             np.zeros((T := 2, D_x := 1, M := 2))
@@ -337,9 +455,17 @@ class test_that_mppi_optimal_control_is_convex_combination_of_samples:
 
     @backends.parametrize(
         ["mppi", "nominal_input", "initial_state", "sampled_inputs"],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
@@ -350,7 +476,6 @@ class test_that_mppi_optimal_control_is_convex_combination_of_samples:
         sampled_inputs: ControlInputBatch,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -368,11 +493,12 @@ class test_that_mppi_optimal_control_is_convex_combination_of_samples:
 class test_that_mppi_converges_to_target_state:
     @staticmethod
     def cases(
-        create_mppi, create_model, data, costs, sampler, types
+        create_mppi, temperature, create_model, data, costs, sampler, types
     ) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     model=(
                         model := create_model.integrator.dynamical(
                             time=types.time(step_size=0.1)
@@ -389,7 +515,6 @@ class test_that_mppi_converges_to_target_state:
                 model,
                 current_state := data.state(array([224.0, 52.0], shape=(D_x := 2,))),
                 nominal_input := data.control_input_sequence(np.zeros((T := 10, D_u))),
-                temperature := 1.0,
                 max_iterations := 100,
                 convergence_threshold := 0.1,
             ),
@@ -401,12 +526,12 @@ class test_that_mppi_converges_to_target_state:
             "model",
             "current_state",
             "nominal_input",
-            "temperature",
             "max_iterations",
             "convergence_threshold",
         ],
         numpy=cases(
             create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
             create_model=create_model.numpy,
             data=data.numpy,
             costs=costs.numpy,
@@ -415,6 +540,7 @@ class test_that_mppi_converges_to_target_state:
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
             create_model=create_model.jax,
             data=data.jax,
             costs=costs.jax,
@@ -430,15 +556,12 @@ class test_that_mppi_converges_to_target_state:
         ],
         current_state: StateT,
         nominal_input: ControlInputSequenceT,
-        temperature: float,
         max_iterations: int,
         convergence_threshold: float,
     ) -> None:
         for _ in range(max_iterations):
             control = mppi.step(
-                temperature=temperature,
-                nominal_input=nominal_input,
-                initial_state=current_state,
+                nominal_input=nominal_input, initial_state=current_state
             )
             nominal_input = control.nominal
 
@@ -460,10 +583,11 @@ class test_that_mppi_converges_to_target_state:
 
 class test_that_mppi_does_not_overflow_when_sample_cost_differences_are_very_large:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1e-10),
                     model=stubs.DynamicalModel.returns(
                         rollouts := data.state_batch(
                             np.zeros((T := 2, D_x := 1, M := 3))
@@ -505,9 +629,17 @@ class test_that_mppi_does_not_overflow_when_sample_cost_differences_are_very_lar
 
     @backends.parametrize(
         ["mppi", "nominal_input", "initial_state"],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
@@ -517,7 +649,6 @@ class test_that_mppi_does_not_overflow_when_sample_cost_differences_are_very_lar
         initial_state: StateT,
     ) -> None:
         control = mppi.step(
-            temperature=1e-10,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -529,10 +660,11 @@ class test_that_mppi_does_not_overflow_when_sample_cost_differences_are_very_lar
 
 class test_that_mppi_does_not_underflow_when_sample_cost_differences_are_very_small:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     model=stubs.DynamicalModel.returns(
                         rollouts := data.state_batch(
                             np.zeros((T := 2, D_x := 1, M := 3))
@@ -574,9 +706,17 @@ class test_that_mppi_does_not_underflow_when_sample_cost_differences_are_very_sm
 
     @backends.parametrize(
         ["mppi", "nominal_input", "initial_state"],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
@@ -586,7 +726,6 @@ class test_that_mppi_does_not_underflow_when_sample_cost_differences_are_very_sm
         initial_state: StateT,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -601,10 +740,11 @@ class test_that_mppi_does_not_underflow_when_sample_cost_differences_are_very_sm
 
 class test_that_mppi_uses_update_function_to_update_nominal_input:
     @staticmethod
-    def cases(create_mppi, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     update_function=stubs.UpdateFunction.returns(
                         data.control_input_sequence(
                             array([[9.0, 9.0], [10.0, 10.0]], shape=(T := 2, D_u := 2))
@@ -648,9 +788,17 @@ class test_that_mppi_uses_update_function_to_update_nominal_input:
 
     @backends.parametrize(
         ["mppi", "nominal_input", "initial_state", "expected_updated_input"],
-        numpy=cases(create_mppi=create_mppi.numpy, data=data.numpy, costs=costs.numpy),
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            data=data.numpy,
+            costs=costs.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax, data=data.jax, costs=costs.jax
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            data=data.jax,
+            costs=costs.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
@@ -661,7 +809,6 @@ class test_that_mppi_uses_update_function_to_update_nominal_input:
         expected_updated_input: ControlInputSequenceT,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -674,10 +821,11 @@ class test_that_mppi_uses_update_function_to_update_nominal_input:
 
 class test_that_mppi_uses_padding_function_to_pad_nominal_input:
     @staticmethod
-    def cases(create_mppi, update, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, update, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     planning_interval=(padding_size := 2),
                     update_function=update.none(),
                     padding_function=stubs.PaddingFunction.returns(
@@ -728,12 +876,14 @@ class test_that_mppi_uses_padding_function_to_pad_nominal_input:
         ["mppi", "nominal_input", "initial_state", "expected_nominal_control"],
         numpy=cases(
             create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
             update=update.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
             update=update.jax,
             data=data.jax,
             costs=costs.jax,
@@ -747,7 +897,6 @@ class test_that_mppi_uses_padding_function_to_pad_nominal_input:
         expected_nominal_control: ControlInputSequenceT,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -760,10 +909,11 @@ class test_that_mppi_uses_padding_function_to_pad_nominal_input:
 
 class test_that_mppi_uses_filter_function_to_filter_optimal_control:
     @staticmethod
-    def cases(create_mppi, update, data, costs) -> Sequence[tuple]:
+    def cases(create_mppi, temperature, update, data, costs) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
+                    temperature=temperature.constant(1.0),
                     update_function=update.use_optimal_control(),
                     filter_function=stubs.FilterFunction.returns(
                         expected_optimal_control := data.control_input_sequence(
@@ -820,12 +970,14 @@ class test_that_mppi_uses_filter_function_to_filter_optimal_control:
         ],
         numpy=cases(
             create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
             update=update.numpy,
             data=data.numpy,
             costs=costs.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
             update=update.jax,
             data=data.jax,
             costs=costs.jax,
@@ -840,7 +992,6 @@ class test_that_mppi_uses_filter_function_to_filter_optimal_control:
         expected_nominal_control: ControlInputSequenceT,
     ) -> None:
         control = mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

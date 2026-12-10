@@ -1926,7 +1926,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
         expected_total: Array,
     ) -> None:
         for state in states:
-            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+            mppi.step(nominal_input=nominal_input, initial_state=state)
 
         result = registry.get(metric)
 
@@ -2016,7 +2016,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
         expected_x: Array,
     ) -> None:
         for state in states:
-            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+            mppi.step(nominal_input=nominal_input, initial_state=state)
 
         result = registry.get(metric)
 

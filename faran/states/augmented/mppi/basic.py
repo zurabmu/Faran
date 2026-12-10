@@ -12,6 +12,7 @@ from faran.types import (
     NumPyUpdateFunction,
     NumPyPaddingFunction,
     NumPyFilterFunction,
+    TemperatureProvider,
     AugmentedStateCreator,
     AugmentedStateSequenceCreator,
     AugmentedStateBatchCreator,
@@ -58,6 +59,7 @@ class NumPyAugmentedMppi:
         ],
         samplers: tuple[NumPySampler[PCS, PCB], NumPySampler[VCS, VCB]],
         cost: NumPyCostFunction,
+        temperature: TemperatureProvider,
         state: AugmentedStateCreator[PS, VS, AS],
         state_sequence: AugmentedStateSequenceCreator[PSS, VSS, ASS],
         state_batch: AugmentedStateBatchCreator[PSB, VSB, ASB],
@@ -79,6 +81,7 @@ class NumPyAugmentedMppi:
             models: The physical and the virtual dynamical model.
             samplers: Samplers for the physical and the virtual control inputs.
             cost: Scores each rollout of the augmented state.
+            temperature: Provides the temperature of each planner step.
             state: Creates an augmented state from a physical and a virtual state.
             state_sequence: Creates an augmented state sequence.
             state_batch: Creates an augmented state batch.
@@ -106,6 +109,7 @@ class NumPyAugmentedMppi:
                 model=model,
                 cost_function=cost,
                 sampler=sampler,
+                temperature=temperature,
                 update_function=update_function,
                 padding_function=padding_function,
                 filter_function=filter_function,

@@ -47,7 +47,7 @@ pip install faran-visualizer
 Here's how you can configure an MPPI planner for the [MPCC](https://risk-metrics.gitlab.io/faran/guide/concepts/mpcc/) formulation, assuming a kinematic bicycle model:
 
 ```python
-from faran.numpy import mppi, model, sampler, path, types, extract
+from faran.numpy import mppi, model, sampler, path, types, extract, temperature
 import numpy as np
 
 # The reference path to follow.
@@ -71,6 +71,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         standard_deviation=[0.5, 0.05], rollout_count=256, seed=42,
         to_batch=types.bicycle.control_input_batch.create
     ),
+    temperature=temperature.constant(50.0),
     reference=reference,
     # Components do not implicitly assume any semantic meaning for state dimensions.
     position_extractor=extract.from_physical(extract.planar.positions()),
@@ -124,7 +125,7 @@ nominal = types.augmented.control_input_sequence.of(
 )
 
 for _ in range(100):
-    control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
+    control = planner.step(nominal_input=nominal, initial_state=state)
     state = augmented_model.step(inputs=control.optimal, state=state)
     nominal = control.nominal
 ```

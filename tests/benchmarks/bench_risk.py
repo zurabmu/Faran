@@ -36,6 +36,7 @@ class bench_mpcc_risk:
                     lambda sample_count, *, create_risk_metric: MpccConfiguration(
                         planner=(
                             configuration := mpcc.planner_from_mpcc(
+                                temperature=50.0,
                                 reference=reference.slalom,
                                 obstacles=obstacles.dynamic.slalom,
                                 sampling=sampling(rollout_count=1024),
@@ -130,7 +131,6 @@ class bench_mpcc_risk:
 
         def single_step() -> ControlInputSequence:
             control = planner.step(
-                temperature=50,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             )

@@ -12,6 +12,7 @@ from faran import (
     model,
     obstacles,
     mppi as create_mppi,
+    temperature,
 )
 from faran.collectors import Collector, Retention
 
@@ -109,7 +110,6 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
     ) -> None:
         def mppi_step(step: int) -> None:
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=state_at(step),
             )
@@ -219,7 +219,7 @@ class test_that_collector_registry_returns_only_steps_that_every_collector_retai
         expected_obstacle_states: Sequence[ObstacleStatesForTimeStepT],
     ) -> None:
         for state in states:
-            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+            mppi.step(nominal_input=nominal_input, initial_state=state)
 
         for obstacle_states_for_step in obstacle_states:
             observer.observe(obstacle_states_for_step)
@@ -269,7 +269,6 @@ class test_that_collector_registry_emits_warnings_when_collectors_do_not_collect
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=state_at(step),
             )
@@ -378,6 +377,7 @@ class test_that_collectors_collect_data:
         collectors,
         create_mppi,
         retention,
+        temperature,
     ) -> Sequence[tuple]:
         def states() -> tuple:
             mppi = collectors.states.decorating(
@@ -391,7 +391,6 @@ class test_that_collectors_collect_data:
                 items_in := lambda registry: registry.data(access.states.require()),
                 collector := mppi,
                 collect := lambda step: mppi.step(
-                    temperature=1.0,
                     nominal_input=nominal_input,
                     initial_state=data.state(
                         array([positions[step]], shape=(D_x := 1,))
@@ -416,7 +415,7 @@ class test_that_collectors_collect_data:
                 items_in := lambda registry: registry.data(access.controls.require()),
                 collector := mppi,
                 collect := lambda step: mppi.step(
-                    temperature=1.0, nominal_input=inputs[step], initial_state=state
+                    nominal_input=inputs[step], initial_state=state
                 ),
                 read := lambda controls: [it.optimal for it in controls],
                 expected := inputs,
@@ -438,7 +437,6 @@ class test_that_collectors_collect_data:
                 ),
                 collector := mppi,
                 collect := lambda step: mppi.step(
-                    temperature=1.0,
                     nominal_input=no_input,
                     initial_state=data.state(
                         array([initial_states[step]], shape=(D_x := 1,))
@@ -467,7 +465,10 @@ class test_that_collectors_collect_data:
             )
             planner = collectors.rollouts.decorating(
                 create_mppi.base(
-                    model=integrator, cost_function=costs.energy(), sampler=sampler
+                    model=integrator,
+                    cost_function=costs.energy(),
+                    sampler=sampler,
+                    temperature=temperature.constant(1.0),
                 ),
                 model=integrator,
                 samples=sampler,
@@ -485,7 +486,6 @@ class test_that_collectors_collect_data:
                 items_in := lambda registry: registry.data(access.rollouts.require()),
                 collector := planner,
                 collect := lambda step: planner.step(
-                    temperature=1.0,
                     nominal_input=nominal_input,
                     initial_state=initial_states[step],
                 ),
@@ -710,6 +710,7 @@ class test_that_collectors_collect_data:
                 collectors=collectors.numpy,
                 create_mppi=create_mppi.numpy,
                 retention=retention(collectors.numpy.retention),
+                temperature=temperature.numpy,
             ),
             jax=lambda: cases(
                 data=data.jax,
@@ -721,6 +722,7 @@ class test_that_collectors_collect_data:
                 collectors=collectors.jax,
                 create_mppi=create_mppi.jax,
                 retention=retention(collectors.jax.retention),
+                temperature=temperature.jax,
             ),
         )
 

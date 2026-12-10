@@ -84,11 +84,6 @@ class MpccBicyclePlannerConfiguration[
         ...
 
     @property
-    def temperature(self) -> float:
-        """Returns the temperature parameter to be used by the MPPI planner."""
-        ...
-
-    @property
     def wheelbase(self) -> float:
         """Returns the vehicle wheelbase (to be used in the visualization)."""
         ...
@@ -187,11 +182,6 @@ class MpccUnicyclePlannerConfiguration[
     @property
     def time(self) -> Time:
         """Returns the time configuration of the model."""
-        ...
-
-    @property
-    def temperature(self) -> float:
-        """Returns the temperature parameter to be used by the MPPI planner."""
         ...
 
     @property
@@ -305,7 +295,6 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     reference = configuration.reference
     planner = configuration.planner
     model = configuration.model
-    temperature = configuration.temperature
     registry = configuration.registry
     error_metric, _ = configuration.metrics
 
@@ -317,7 +306,6 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
 
     for t in range(max_steps := 150):
         control = planner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=current_state,
         )
@@ -501,7 +489,6 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     reference = configuration.reference
     planner = configuration.planner
     model = configuration.model
-    temperature = configuration.temperature
     registry = configuration.registry
     error_metric, collision_metric = configuration.metrics
     obstacle_simulator = configuration.obstacle_simulator
@@ -525,7 +512,6 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
 
     for t in range(max_steps := 350):
         control = planner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=current_state,
         )
@@ -639,7 +625,6 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     reference = configuration.reference
     planner = configuration.planner
     model = configuration.model
-    temperature = configuration.temperature
     registry = configuration.registry
     error_metric, collision_metric = configuration.metrics
     obstacle_simulator = configuration.obstacle_simulator
@@ -661,7 +646,6 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
 
     for t in range(max_steps := 450):
         control = planner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=current_state,
         )
@@ -779,7 +763,6 @@ def test_that_planner_avoids_pedestrians[
     reference = configuration.reference
     planner = configuration.planner
     model = configuration.model
-    temperature = configuration.temperature
     registry = configuration.registry
     error_metric, collision_metric = configuration.metrics
     obstacle_simulator = configuration.obstacle_simulator
@@ -803,7 +786,6 @@ def test_that_planner_avoids_pedestrians[
 
     for t in range(max_steps := 350):
         control = planner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=current_state,
         )

@@ -24,6 +24,7 @@ from faran.numpy import (
     obstacles as create_obstacles,
     predictor,
     sampler,
+    temperature,
     path,
     types,
 )
@@ -158,6 +159,7 @@ def create():
             to_batch=types.bicycle.control_input_batch.create,
             seed=42,
         ),
+        temperature=temperature.constant(TEMPERATURE),
         costs=(
             costs.comfort.control_smoothing(
                 weights=array([5.0, 20.0, 5.0], shape=(3,)),
@@ -256,7 +258,6 @@ def run(
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
     for step in bar:
         control = planner.step(
-            temperature=TEMPERATURE,
             nominal_input=nominal,
             initial_state=current_state,
         )

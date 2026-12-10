@@ -19,7 +19,9 @@ from pytest_benchmark.fixture import BenchmarkFixture
         (
             NumPyBenchmarkRunner.create(),
             MpccConfiguration(
-                planner=(np_configuration := mpcc.numpy.planner_from_mpcc()).planner,
+                planner=(
+                    np_configuration := mpcc.numpy.planner_from_mpcc(temperature=0.05)
+                ).planner,
                 initial_state=np_configuration.initial_state,
                 nominal_input=np_configuration.nominal_input,
             ),
@@ -27,7 +29,9 @@ from pytest_benchmark.fixture import BenchmarkFixture
         (
             JaxBenchmarkRunner.create(),
             MpccConfiguration(
-                planner=(jax_configuration := mpcc.jax.planner_from_mpcc()).planner,
+                planner=(
+                    jax_configuration := mpcc.jax.planner_from_mpcc(temperature=0.05)
+                ).planner,
                 initial_state=jax_configuration.initial_state,
                 nominal_input=jax_configuration.nominal_input,
             ),
@@ -47,7 +51,6 @@ def bench_mpcc_single_step(
 
     def single_step() -> ControlInputSequence:
         control = planner.step(
-            temperature=0.05,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -64,6 +67,7 @@ def bench_mpcc_single_step(
             MpccConfiguration(
                 planner=(
                     np_configuration := mpcc.numpy.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.numpy.small_circle,
                         obstacles=obstacles.numpy.static.loop,
                     )
@@ -79,6 +83,7 @@ def bench_mpcc_single_step(
             MpccConfiguration(
                 planner=(
                     jax_configuration := mpcc.jax.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.jax.small_circle,
                         obstacles=obstacles.jax.static.loop,
                     )
@@ -106,7 +111,6 @@ def bench_mpcc_static_obstacles_single_step(
 
     def single_step() -> ControlInputSequence:
         control = planner.step(
-            temperature=0.05,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -123,6 +127,7 @@ def bench_mpcc_static_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     np_configuration := mpcc.numpy.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.numpy.slalom,
                         obstacles=obstacles.numpy.dynamic.slalom,
                     )
@@ -138,6 +143,7 @@ def bench_mpcc_static_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     jax_configuration := mpcc.jax.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.jax.slalom,
                         obstacles=obstacles.jax.dynamic.slalom,
                     )
@@ -165,7 +171,6 @@ def bench_mpcc_dynamic_obstacles_single_step(
 
     def single_step() -> ControlInputSequence:
         control = planner.step(
-            temperature=0.05,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -182,6 +187,7 @@ def bench_mpcc_dynamic_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     np_configuration := mpcc.numpy.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.numpy.slalom,
                         obstacles=obstacles.numpy.dynamic.slalom,
                         use_risk_metric=True,
@@ -198,6 +204,7 @@ def bench_mpcc_dynamic_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     jax_configuration := mpcc.jax.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.jax.slalom,
                         obstacles=obstacles.jax.dynamic.slalom,
                         use_risk_metric=True,
@@ -226,7 +233,6 @@ def bench_mpcc_dynamic_uncertain_obstacles_single_step(
 
     def single_step() -> ControlInputSequence:
         control = planner.step(
-            temperature=0.05,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -243,6 +249,7 @@ def bench_mpcc_dynamic_uncertain_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     np_configuration := mpcc.numpy.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.numpy.slalom,
                         obstacles=obstacles.numpy.dynamic.slalom,
                     )
@@ -258,6 +265,7 @@ def bench_mpcc_dynamic_uncertain_obstacles_single_step(
             MpccConfiguration(
                 planner=(
                     jax_configuration := mpcc.jax.planner_from_mpcc(
+                        temperature=0.05,
                         reference=reference.jax.slalom,
                         obstacles=obstacles.jax.dynamic.slalom,
                     )
@@ -292,7 +300,6 @@ def bench_mpcc_dynamic_obstacles_observe_and_step(
     def observe_and_step() -> ControlInputSequence:
         observer.observe(simulator.step())
         control = planner.step(
-            temperature=0.05,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

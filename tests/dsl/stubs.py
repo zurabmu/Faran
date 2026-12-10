@@ -27,6 +27,7 @@ from faran import (
     UpdateFunction as UpdateFunctionLike,
     PaddingFunction as PaddingFunctionLike,
     FilterFunction as FilterFunctionLike,
+    TemperatureProvider as TemperatureProviderLike,
     DynamicalModel as DynamicalModelLike,
     DistanceExtractor as DistanceExtractorLike,
     BoundaryDistanceExtractor as BoundaryDistanceExtractorLike,
@@ -198,6 +199,21 @@ class FilterFunction[SequenceT: ControlInputSequence](FilterFunctionLike[Sequenc
             message="FilterFunction received an unexpected optimal input.",
         )
         return self.result
+
+
+@dataclass
+class TemperatureProvider(TemperatureProviderLike):
+    temperature: float
+
+    @staticmethod
+    def returns(temperature: float) -> "TemperatureProvider":
+        return TemperatureProvider(temperature)
+
+    def __call__(self) -> float:
+        return self.temperature
+
+    def change_to(self, temperature: float) -> None:
+        self.temperature = temperature
 
 
 @dataclass(frozen=True)
@@ -544,7 +560,6 @@ class Mppi(MppiLike):
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: Any,
         initial_state: Any,
     ) -> Control[Any, Any]:

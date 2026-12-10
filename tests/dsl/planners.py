@@ -1,6 +1,6 @@
 from typing import Any, NamedTuple, Protocol
 
-from faran import Control, Sampler, mppi as create_mppi, types
+from faran import Control, Sampler, mppi as create_mppi, temperature, types
 
 import numpy as np
 
@@ -75,11 +75,11 @@ class numpy:
                     )
                 )
             ),
+            temperature=temperature.numpy.constant(1.0),
         )
 
         return PlannerWithSampler(
             step=lambda: mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),
@@ -127,11 +127,11 @@ class jax:
                     )
                 )
             ),
+            temperature=temperature.jax.constant(1.0),
         )
 
         return PlannerWithSampler(
             step=lambda: mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             ),

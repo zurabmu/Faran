@@ -109,6 +109,18 @@ This page shows the classes of the [MPPI](index.md) planner and the `create` met
       show_root_heading: true
       heading_level: 4
 
+### Temperature
+
+::: faran.types.TemperatureProvider
+    options:
+      show_root_heading: true
+      heading_level: 4
+
+::: faran.mppi.common.ConstantTemperature
+    options:
+      show_root_heading: true
+      heading_level: 4
+
 ### Update Functions
 
 ::: faran.mppi.common.UseOptimalControlUpdate
