@@ -50,9 +50,7 @@ class ObstacleObservationCollector[ObstacleStatesForTimeStepT](
     ListCollectorMixin,
 ):
     """The obstacle observation collector decorates an obstacle state observer and
-    collects the observed obstacle states of each time step. When a noisy observer
-    passes the states to the decorated observer, the collector collects the noisy
-    states."""
+    collects the observed obstacle states of each time step."""
 
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     transformer: DataTransformer[ObstacleStatesForTimeStepT]

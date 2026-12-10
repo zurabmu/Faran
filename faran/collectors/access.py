@@ -24,8 +24,7 @@ class access:
         samples: Sampled control input batch of each planning step.
         rollouts: Simulated states of the sampled control inputs of each planning step.
         obstacle_states: Obstacle states of each time step, before noise is added.
-        obstacle_observations: Observed obstacle states of each time step, such as the
-            states with noise added.
+        obstacle_observations: Observed obstacle states of each time step.
         obstacle_forecasts: Predicted obstacle states of each planning step.
     """
 
