@@ -22,7 +22,7 @@ A collector wraps a component of a simulation, such as a planner, a sampler or a
 
 Import `collectors` from the backend you use, such as `faran.numpy` or `faran.jax`.
 
-Every collector takes an optional `transformer`, which converts each collected item before the item is stored. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
+Every collector takes an optional `transformer`, which converts the collected items into the data that the registry returns for the collector. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
 
 ## Retention
 
