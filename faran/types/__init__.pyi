@@ -184,6 +184,9 @@ from .trajectories import (
 from .ilqr import (
     IlqrDebugData as IlqrDebugData,
     IlqrControl as IlqrControl,
+    IlqrRegularization as IlqrRegularization,
+    IlqrStepSizeSelection as IlqrStepSizeSelection,
+    IlqrLineSearch as IlqrLineSearch,
     Ilqr as Ilqr,
 )
 from .samplers import (

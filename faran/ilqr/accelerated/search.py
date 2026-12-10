@@ -1,14 +1,12 @@
-from typing import Final, NamedTuple
+from typing import NamedTuple
 
+from faran.types import IlqrLineSearch
 from faran.ilqr.accelerated.backward import Policy
 from faran.ilqr.accelerated.problem import Problem, Rollouts, Trajectory
 
 from jaxtyping import Array as JaxArray, Bool, Float, Int
 
 import jax.numpy as jnp
-import numpy as np
-
-STEP_SIZES: Final = np.logspace(0.0, -3.0, 11)
 
 
 class Candidate(NamedTuple):
@@ -16,31 +14,31 @@ class Candidate(NamedTuple):
     accepted: Bool[JaxArray, ""]
 
 
-def line_search(problem: Problem, nominal: Trajectory, policy: Policy) -> Candidate:
-    step_sizes = jnp.asarray(STEP_SIZES)
+def line_search(
+    problem: Problem,
+    nominal: Trajectory,
+    policy: Policy,
+    *,
+    search: IlqrLineSearch,
+) -> Candidate:
+    step_sizes = search.step_sizes
     rollouts = closed_loop_rollouts(problem, nominal, policy, step_sizes=step_sizes)
     costs = problem.costs(rollouts)
-    totals = costs.sum(axis=0)
-    # NOTE: A rollout with a cost of NaN, such as a rollout that diverged, is never
-    # the best rollout.
-    best = jnp.argmin(jnp.where(jnp.isnan(totals), jnp.inf, totals))
+    selection = search.select(
+        actual_reductions=nominal.cost - costs.sum(axis=0),
+        expected_reductions=-policy.expected_change(step_sizes),
+    )
+    selected = selection.index
 
     return Candidate(
         trajectory=Trajectory(
             states=jnp.concatenate(
-                [nominal.states[:1], rollouts.states[..., best]], axis=0
+                [nominal.states[:1], rollouts.states[..., selected]], axis=0
             ),
-            inputs=rollouts.inputs[..., best],
-            costs=costs[:, best],
+            inputs=rollouts.inputs[..., selected],
+            costs=costs[:, selected],
         ),
-        accepted=~policy.failed
-        & (
-            reduction_ratio(
-                actual=nominal.cost - totals[best],
-                expected=-policy.expected_change(step_sizes[best]),
-            )
-            > 0.0
-        ),
+        accepted=~policy.failed & selection.accepted,
     )
 
 
@@ -68,11 +66,3 @@ def closed_loop_rollouts(
         horizon=nominal.inputs.shape[0],
         rollout_count=step_sizes.shape[0],
     )
-
-
-def reduction_ratio(
-    *, actual: Float[JaxArray, ""], expected: Float[JaxArray, ""]
-) -> Float[JaxArray, ""]:
-    # NOTE: A step that is expected to reduce nothing is judged by the sign of the
-    # actual reduction alone.
-    return jnp.where(expected > 0.0, actual / expected, jnp.sign(actual))

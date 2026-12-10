@@ -1,9 +1,9 @@
 from typing import NamedTuple
 
+from faran.types import IlqrLineSearch, IlqrRegularization
 from faran.ilqr.accelerated.backward import backward_pass
 from faran.ilqr.accelerated.expansion import expansion_around
 from faran.ilqr.accelerated.problem import Problem, Trajectory
-from faran.ilqr.accelerated.regularization import Regularization
 from faran.ilqr.accelerated.search import line_search
 
 from jaxtyping import Array as JaxArray, Bool, Float
@@ -14,7 +14,7 @@ import jax.numpy as jnp
 
 class Iteration(NamedTuple):
     trajectory: Trajectory
-    regularization: Regularization
+    regularization: IlqrRegularization
 
 
 class Attempt(NamedTuple):
@@ -23,32 +23,39 @@ class Attempt(NamedTuple):
 
 
 def improved(
-    problem: Problem, trajectory: Trajectory, *, iterations: int
+    problem: Problem,
+    trajectory: Trajectory,
+    *,
+    iterations: int,
+    regularization: IlqrRegularization,
+    search: IlqrLineSearch,
 ) -> tuple[Trajectory, Float[JaxArray, "I T"]]:
     def iterate(
         iteration: Iteration, _: None
     ) -> tuple[Iteration, Float[JaxArray, " T"]]:
-        next_iteration = iterated(problem, iteration)
+        next_iteration = iterated(problem, iteration, search=search)
 
         return next_iteration, next_iteration.trajectory.costs
 
     last, costs = jax.lax.scan(
         iterate,
-        Iteration(trajectory=trajectory, regularization=Regularization.none()),
+        Iteration(trajectory=trajectory, regularization=regularization),
         length=iterations,
     )
 
     return last.trajectory, costs
 
 
-def iterated(problem: Problem, iteration: Iteration) -> Iteration:
+def iterated(
+    problem: Problem, iteration: Iteration, *, search: IlqrLineSearch
+) -> Iteration:
     nominal = iteration.trajectory
     expansion = expansion_around(problem, nominal)
 
     def attempt(previous: Attempt) -> Attempt:
         regularization = previous.iteration.regularization
         policy = backward_pass(expansion, regularization=regularization.value)
-        candidate = line_search(problem, nominal, policy)
+        candidate = line_search(problem, nominal, policy, search=search)
         increased = regularization.increased()
 
         return Attempt(

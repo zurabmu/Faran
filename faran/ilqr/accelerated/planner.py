@@ -15,10 +15,14 @@ from faran.types import (
     Ilqr,
     IlqrControl,
     IlqrDebugData,
+    IlqrLineSearch,
+    IlqrRegularization,
 )
 from faran.mppi import JaxZeroPadding, compiled, shift_control_left
 from faran.ilqr.accelerated.iteration import improved
+from faran.ilqr.accelerated.parallel import JaxParallelLineSearch
 from faran.ilqr.accelerated.problem import Problem
+from faran.ilqr.accelerated.regularization import JaxAdaptiveRegularization
 
 import jax.numpy as jnp
 
@@ -39,6 +43,8 @@ class JaxIlqr[
     planning_interval: int
     padding_function: JaxPaddingFunction[InputSequenceT, PaddingT]
     iterations: int
+    regularization: IlqrRegularization
+    line_search: IlqrLineSearch
 
     @staticmethod
     def create[
@@ -55,6 +61,8 @@ class JaxIlqr[
         planning_interval: int = 1,
         padding_function: JaxPaddingFunction[IS, P] | None = None,
         iterations: int = 1,
+        regularization: IlqrRegularization | None = None,
+        line_search: IlqrLineSearch | None = None,
     ) -> "JaxIlqr[SB, IS, IB, P]":
         """Creates an iLQR planner.
 
@@ -74,6 +82,11 @@ class JaxIlqr[
                 By default, the time steps are filled with zero control inputs.
             iterations: The number of iLQR iterations in each planner step. The number
                 must be positive.
+            regularization: The regularization that each planner step starts from,
+                and the rule by which the regularization changes. By default,
+                `ilqr.regularization.adaptive()`.
+            line_search: Selects the step size of each iteration from a batch of
+                rollouts. By default, `ilqr.line_search.parallel()`.
         """
         return JaxIlqr(
             model=model,
@@ -84,6 +97,8 @@ class JaxIlqr[
             padding_function=padding_function
             or cast(JaxPaddingFunction[IS, P], JaxZeroPadding()),
             iterations=iterations,
+            regularization=regularization or JaxAdaptiveRegularization.create(),
+            line_search=line_search or JaxParallelLineSearch.create(),
         )
 
     def __post_init__(self) -> None:
@@ -118,7 +133,13 @@ def step[InputSequenceT: JaxControlInputSequence](
         to_inputs=planner.to_inputs,
     )
     nominal = problem.trajectory(initial_state.array, nominal_input.array)
-    optimal, costs = improved(problem, nominal, iterations=planner.iterations)
+    optimal, costs = improved(
+        problem,
+        nominal,
+        iterations=planner.iterations,
+        regularization=planner.regularization,
+        search=planner.line_search,
+    )
     optimal_input = nominal_input.similar(array=optimal.inputs)
 
     return IlqrControl(

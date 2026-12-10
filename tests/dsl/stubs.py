@@ -39,7 +39,16 @@ from faran import (
 )
 from faran.types import Metric as MetricLike, Measurements as MeasurementsLike
 
+from jaxtyping import Bool, Float
+
 import numpy as np
+from needy import needs
+from tests.dsl.optional import probe
+
+with needs.modules(probe.jax):
+    from faran.types import IlqrStepSizeSelection
+    from jaxtyping import Array as JaxArray
+    import jax.numpy as jnp
 
 
 def generate_from[T](reference: T) -> T:
@@ -221,6 +230,42 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 
     def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
+
+
+class IlqrRegularization(NamedTuple):
+    value: "Float[JaxArray, '']"
+    exceeded: "Bool[JaxArray, '']"
+
+    @staticmethod
+    def exceeded_at(value: float) -> "IlqrRegularization":
+        return IlqrRegularization(value=jnp.asarray(value), exceeded=jnp.asarray(True))
+
+    def increased(self) -> "IlqrRegularization":
+        return self
+
+    def decreased(self) -> "IlqrRegularization":
+        return self
+
+
+@dataclass(frozen=True)
+class IlqrLineSearch:
+    _step_sizes: "Float[JaxArray, ' A']"
+
+    @staticmethod
+    def rejecting(*, step_sizes: Sequence[float]) -> "IlqrLineSearch":
+        return IlqrLineSearch(jnp.asarray(step_sizes))
+
+    @property
+    def step_sizes(self) -> "Float[JaxArray, ' A']":
+        return self._step_sizes
+
+    def select(
+        self,
+        *,
+        actual_reductions: "Float[JaxArray, ' A']",
+        expected_reductions: "Float[JaxArray, ' A']",
+    ) -> "IlqrStepSizeSelection":
+        return IlqrStepSizeSelection(index=jnp.asarray(0), accepted=jnp.asarray(False))
 
 
 @dataclass(frozen=True)

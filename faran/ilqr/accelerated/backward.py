@@ -16,8 +16,10 @@ class Policy(NamedTuple):
     quadratic_change: Float[JaxArray, ""]
     failed: Bool[JaxArray, ""]
 
-    def expected_change(self, step_size: Float[JaxArray, ""]) -> Float[JaxArray, ""]:
-        return step_size * self.linear_change + step_size**2 * self.quadratic_change
+    def expected_change(
+        self, step_sizes: Float[JaxArray, " A"]
+    ) -> Float[JaxArray, " A"]:
+        return step_sizes * self.linear_change + step_sizes**2 * self.quadratic_change
 
 
 class Value(NamedTuple):

@@ -10,7 +10,7 @@ from faran.mppi import (
     JaxConstantTemperature,
 )
 from faran.states import JaxAugmentedMppi
-from faran.ilqr import JaxIlqr
+from faran.ilqr import JaxIlqr, JaxAdaptiveRegularization, JaxParallelLineSearch
 from faran.mpcc import JaxMpccMppi
 
 
@@ -22,6 +22,12 @@ class mppi:
 
 class ilqr:
     base: Final = JaxIlqr.create
+
+    class regularization:
+        adaptive: Final = JaxAdaptiveRegularization.create
+
+    class line_search:
+        parallel: Final = JaxParallelLineSearch.create
 
 
 class update:

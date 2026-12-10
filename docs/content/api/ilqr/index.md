@@ -12,8 +12,8 @@ A planner step uses a dynamical model with a transition $f_t$ for each time step
 
 1. Linearize each transition $f_t$ around $\bar{\mathsf{x}}_t$ and $\bar{\mathsf{u}}_t$, and approximate the cost by a quadratic function of the states and inputs. The derivatives are computed by automatic differentiation. Second derivatives that relate different time steps, such as those of the control smoothing cost, are left out.
 2. Compute a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step, backward from the last time step, with equation [](#equation-ilqr-gains).
-3. Simulate one rollout for each step size $\alpha$ of a fixed set of decreasing step sizes, starting at 1, with equation [](#equation-ilqr-rollout), and evaluate the cost of each rollout.
-4. Accept the rollout with the lowest cost when the cost is lower than the cost of the nominal states and inputs. The accepted rollout becomes the nominal trajectory of the next iteration. Otherwise, increase the regularization $\mu$ and return to stage 2.
+3. Simulate one rollout for each step size $\alpha$ of the line search with equation [](#equation-ilqr-rollout), and evaluate the cost of each rollout.
+4. Let the line search select a rollout and decide whether the rollout is accepted. By default, the rollout with the lowest cost is selected, and the rollout is accepted when the cost is lower than the cost of the nominal states and inputs. The accepted rollout becomes the nominal trajectory of the next iteration. Otherwise, increase the regularization $\mu$ and return to stage 2.
 
 /// equation | equation-ilqr-gains
 
@@ -41,7 +41,7 @@ $$
 
 ///
 
-The regularization starts at zero in each planner step, decreases after an accepted rollout, and increases when the matrix $Q_{uu} + \mu I$ is not positive definite or no rollout is accepted, as Tassa, Erez and Todorov describe[@Tassa2012]. When the regularization exceeds an upper bound, the iteration ends, and the nominal trajectory stays as it was.
+The regularization decreases after an accepted rollout, and increases when the matrix $Q_{uu} + \mu I$ is not positive definite or no rollout is accepted. By default, the regularization starts at zero in each planner step and changes as Tassa, Erez and Todorov describe[@Tassa2012]. When an increase takes the regularization above its upper bound, the iteration ends, and the nominal trajectory stays as it was.
 
 The optimal sequence is the input sequence after the last iteration. The optimal sequence is shifted forward by $P$ time steps, and the time steps at the end are filled by the padding function, which gives the nominal sequence of the next planner step.
 
@@ -57,6 +57,23 @@ planner = ilqr.base(
     cost_function=costs.combined(...),
     to_states=types.serial.state_batch.wrap,
     to_inputs=types.simple.control_input_batch.create,
+)
+```
+
+## Regularization and Line Search
+
+The regularization and the line search of a planner can be replaced. `ilqr.base` takes any [`IlqrRegularization`](#faran.types.IlqrRegularization) as `regularization` and any [`IlqrLineSearch`](#faran.types.IlqrLineSearch) as `line_search`. The default regularization, which `ilqr.regularization.adaptive` creates, follows the schedule of Tassa, Erez and Todorov[@Tassa2012]. The default line search, which `ilqr.line_search.parallel` creates, rolls out a fixed set of step sizes in one batch.
+
+```python
+from faran.jax import ilqr, types
+
+planner = ilqr.base(
+    model=arm,
+    cost_function=cost_function,
+    to_states=types.serial.state_batch.wrap,
+    to_inputs=types.simple.control_input_batch.create,
+    regularization=ilqr.regularization.adaptive(minimum=1e-4, maximum=1e8),
+    line_search=ilqr.line_search.parallel(step_sizes=[1.0, 0.5, 0.25, 0.125]),
 )
 ```
 
@@ -98,5 +115,34 @@ for step in range(max_steps):
     options:
       show_root_heading: true
       heading_level: 3
+
+::: faran.types.IlqrRegularization
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.ilqr.accelerated.JaxAdaptiveRegularization
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.types.IlqrLineSearch
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.IlqrStepSizeSelection
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.ilqr.accelerated.JaxParallelLineSearch
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
 
 \bibliography
