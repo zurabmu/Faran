@@ -16,6 +16,8 @@ Post-simulation evaluation metrics operating on data recorded by [collectors](..
 | [Planar Pose Tracking Error](#planar-pose-tracking-error) | `metrics.planar_pose_tracking_error(...)` | `PlanarPoseTrackingErrorMetricResult` | Distance of a frame to a pose trajectory |
 | [Constraint Violation](#constraint-violation) | `metrics.constraint_violation(...)` | `ConstraintViolationMetricResult` | Boundary distance and violations |
 | [Comfort](#comfort) | `metrics.comfort(...)` | `ComfortMetricResult` | Lateral acceleration and jerk |
+| [Energy](#energy) | `metrics.energy(...)` | `EnergyMetricResult` | Kinetic, potential and total energy |
+| [Momentum](#momentum) | `metrics.momentum(...)` | `MomentumMetricResult` | Linear momentum |
 
 ## Setup
 
@@ -61,6 +63,14 @@ Reports boundary distances and flags violations where the vehicle leaves the cor
 ## Comfort
 
 Reports lateral acceleration and jerk derived from lateral deviations via finite differences. [`ComfortMetric`](available.md#faran.metrics.comfort.ComfortMetric) documents the parameters, and [`ComfortMetricResult`](available.md#faran.metrics.comfort.ComfortMetricResult) the result fields.
+
+## Energy
+
+The energy metric reports the kinetic, potential and total energy of each collected state. The energy is measured by a model, such as a [serial chain model](../model/serial.md#quantities). The parameters are described at [`EnergyMetric`](available.md#faran.metrics.energy.EnergyMetric), and the result fields at [`EnergyMetricResult`](available.md#faran.metrics.energy.EnergyMetricResult).
+
+## Momentum
+
+The momentum metric reports the linear momentum of each collected state. The momentum is measured by a model, such as a [serial chain model](../model/serial.md#quantities). The parameters are described at [`MomentumMetric`](available.md#faran.metrics.momentum.MomentumMetric), and the result fields at [`MomentumMetricResult`](available.md#faran.metrics.momentum.MomentumMetricResult).
 
 ## Live Evaluation
 

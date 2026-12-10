@@ -508,6 +508,8 @@ energy = arm.energy.sequence(state_sequence)
 
 On a moving mount, the state at time step $t$ of a batch or a sequence is measured with the mount at the end of time step $t$, because `simulate` and `forward` return the state after each time step. A single state is measured with the mount at the end of the first time step.
 
+The [energy](../metrics/index.md#energy) and [momentum](../metrics/index.md#momentum) metrics report the energy and the momentum of the states that a collector collects in a simulation.
+
 `extract.serial.frame` creates an extractor of the pose and the velocity of a point on a link, for the [planar pose tracking cost](../costs/tracking.md#planar-pose-tracking-cost).
 
 ::: faran.types.SerialPointQuantity

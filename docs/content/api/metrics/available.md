@@ -45,6 +45,32 @@ API reference for all metric implementations and their result dataclasses. For u
       heading_level: 3
       show_docstring_attributes: true
 
+## Energy
+
+::: faran.metrics.energy.EnergyMetric
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.metrics.energy.EnergyMetricResult
+    options:
+      show_root_heading: true
+      heading_level: 3
+      show_docstring_attributes: true
+
+## Momentum
+
+::: faran.metrics.momentum.MomentumMetric
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.metrics.momentum.MomentumMetricResult
+    options:
+      show_root_heading: true
+      heading_level: 3
+      show_docstring_attributes: true
+
 ## MPCC Error
 
 ::: faran.metrics.error.MpccErrorMetric
