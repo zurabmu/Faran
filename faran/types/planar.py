@@ -72,6 +72,26 @@ class PlanarVelocity(NamedTuple):
         return PlanarVelocity.of()
 
 
+class PlanarWrench(NamedTuple):
+    """A planar wrench, in N and N m. The moment is counterclockwise."""
+
+    force_x: float
+    force_y: float
+    moment: float
+
+    @staticmethod
+    def of(
+        *, force_x: float = 0.0, force_y: float = 0.0, moment: float = 0.0
+    ) -> "PlanarWrench":
+        """Creates a planar wrench."""
+        return PlanarWrench(force_x=force_x, force_y=force_y, moment=moment)
+
+    @staticmethod
+    def zero() -> "PlanarWrench":
+        """Returns the wrench with no force and no moment."""
+        return PlanarWrench.of()
+
+
 class PlanarMomentum(NamedTuple):
     """A planar linear momentum, in kg m/s."""
 
