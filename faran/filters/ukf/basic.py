@@ -229,14 +229,12 @@ class NumPyUnscentedKalmanFilter(NamedTuple):
         *,
         initial_state_covariance: Float[Array, "D_x D_x"],
     ) -> NumPyGaussianBelief:
-        """Creates the belief before the first observation, with a NaN mean and covariance
-        for every obstacle. `update` initializes the belief of an obstacle from the first
-        observation of the obstacle.
+        """Creates the belief before the first observation.
 
         Args:
-            observations: The observations, from which the number of obstacles is taken.
+            observations: The observation of each obstacle at each time step.
             initial_state_covariance: The covariance of the state of an obstacle when the
-                obstacle is first observed, from which the state dimension is taken.
+                obstacle is first observed.
         """
         return numpy_kalman_filter.initial_belief_from(
             observations, initial_state_covariance=initial_state_covariance
