@@ -1,4 +1,4 @@
-from typing import Any, Callable, Protocol, Sequence
+from typing import Any, Callable, Protocol
 from dataclasses import dataclass, field
 
 from faran.types import Control, DynamicalModel, Mppi
@@ -14,8 +14,8 @@ from faran.collectors.history import History, HistoryMixin
 
 
 class CollectedSamples[InputBatchT](Protocol):
-    def head(self, *, steps: int) -> Sequence[InputBatchT]:
-        """Returns the control input batches of the first `steps` steps."""
+    def latest(self) -> InputBatchT:
+        """Returns the control input batch of the last step."""
         ...
 
 
@@ -85,9 +85,9 @@ class RolloutCollector[
             initial_state=initial_state,
         )
 
-        step = self._history.count
+        samples = self.samples.latest()
         self._history.add_lazy(
-            lambda: self._rollouts(step=step, initial_state=initial_state)
+            lambda: self._rollouts(samples, initial_state=initial_state)
         )
         self.notify()
 
@@ -97,8 +97,9 @@ class RolloutCollector[
     def key(self) -> str:
         return access.rollouts.key
 
-    def _rollouts(self, *, step: int, initial_state: PlannerStateT) -> StateBatchT:
+    def _rollouts(
+        self, samples: InputBatchT, *, initial_state: PlannerStateT
+    ) -> StateBatchT:
         return self.model.simulate(
-            inputs=self.samples.head(steps=step + 1)[step],
-            initial_state=self.model_state(initial_state),
+            inputs=samples, initial_state=self.model_state(initial_state)
         )
