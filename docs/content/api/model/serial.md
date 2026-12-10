@@ -67,6 +67,7 @@ arm = serial.dynamical(
         - momentum
         - motion
         - joint_wrenches
+        - joint_wrench
         - equilibrium_inputs
         - split
 
@@ -82,6 +83,7 @@ arm = serial.dynamical(
         - momentum
         - motion
         - joint_wrenches
+        - joint_wrench
         - equilibrium_inputs
         - split
 

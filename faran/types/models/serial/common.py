@@ -2,7 +2,13 @@ from typing import Callable, NamedTuple, Protocol
 
 from faran.types.array import Array, DataType
 from faran.types.mppi import DynamicalModel
-from faran.types.planar import PlanarPoint, PlanarPose, PlanarVelocity, PlanarMomentum
+from faran.types.planar import (
+    PlanarPoint,
+    PlanarPose,
+    PlanarVelocity,
+    PlanarWrench,
+    PlanarMomentum,
+)
 from faran.types.trajectories import PlanarPoseCoordinates
 
 from jaxtyping import Float
@@ -452,6 +458,14 @@ class SerialModel[
         """Returns the wrench that link k + 1 exerts on link k at joint k, where k is
         `joint`, while `inputs` are simulated from `initial_state`. Link 0 is the mount.
         The moment is about the origin of joint k."""
+        ...
+
+    def joint_wrench(
+        self, inputs: InputSequenceT, initial_state: StateT, *, joint: int
+    ) -> PlanarWrench:
+        """Returns the wrench that link k + 1 exerts on link k at joint k, where k is
+        `joint`, while the first input of `inputs` is simulated from `initial_state`.
+        Link 0 is the mount. The moment is about the origin of joint k."""
         ...
 
     def equilibrium_inputs(self, state: StateT, *, horizon: int) -> InputSequenceT:

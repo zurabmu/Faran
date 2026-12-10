@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `costs.tracking.reference.following(trajectory, horizon=..., time=...)`, which provides the reference of a pose trajectory at the end of each time step of the planning horizon. `start_at(step=...)` sets the first step of the horizon, also for the compiled JAX planner step. Before the first call, the horizon starts at step 0. The protocol of the provider is `FollowingPoseReference`.
 - `model.serial.mount.motion.following(trajectory, horizon=..., time=...)`, which provides a mount motion that follows a pose trajectory, for example for a moving mount. As with the following reference, `start_at(step=...)` sets the first step of the horizon. The velocity at the end of each time step is the velocity of the trajectory. The protocol of the provider is `types.serial.FollowingMountMotion`.
 - `PlanarWrench`, a planar wrench in N and N m, created with `PlanarWrench.of(force_x=..., force_y=..., moment=...)` or `PlanarWrench.zero()`. Elements that are not given to `of` are zero.
+- `joint_wrench(inputs, initial_state, joint=k)` on serial chain models, which simulates only the first input and returns the wrench that link k + 1 exerts on link k as a `PlanarWrench`.
 
 ### Changed
 

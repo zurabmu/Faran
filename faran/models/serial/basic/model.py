@@ -11,6 +11,7 @@ from faran.types import (
     SerialChainQuantity,
     PlanarPose,
     PlanarVelocity,
+    PlanarWrench,
     PlanarMomentum,
     Energy,
     PlanarPoint,
@@ -21,6 +22,7 @@ from faran.models.serial.common import (
     ChainQuantity,
     pose_from,
     velocity_from,
+    wrench_from,
     energy_from,
     momentum_from,
     joint_ranges_split_at,
@@ -347,6 +349,20 @@ class NumPySerialModel(
             integration_scheme=self.integration_scheme,
             joint=joint,
         )
+
+    def joint_wrench(
+        self,
+        inputs: NumPySerialControlInputSequence,
+        initial_state: NumPySerialState,
+        *,
+        joint: int,
+    ) -> PlanarWrench:
+        """Returns the wrench that link k + 1 exerts on link k at joint k, while the first
+        input is simulated. Link 0 is the mount. The moment is about the origin of joint
+        k."""
+        first_input = inputs.similar(array=inputs.array[:1])
+
+        return wrench_from(self.joint_wrenches(first_input, initial_state, joint=joint))
 
     def equilibrium_inputs(
         self, state: NumPySerialState, *, horizon: int
