@@ -24,6 +24,24 @@ Import `collectors` from the backend you use, such as `faran.numpy` or `faran.ja
 
 Every collector takes an optional `transformer`, which converts each collected item before the item is stored. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
 
+## Retention
+
+By default, a collector keeps the item of every step. A collector created with `retention=collectors.retention.last(steps=n)` keeps only the items of the last `n` steps. The items of older steps are dropped, so that the memory of the dropped items can be released:
+
+```python
+from faran.numpy import collectors
+
+sampler = collectors.samples.decorating(
+    sampler, retention=collectors.retention.last(steps=1)
+)
+```
+
+A registry needs the items of every step, so pyright reports an error when a collector that drops items is passed to `collectors.registry`. Since `collectors.rollouts` takes the samples of each step from the sample collector when the planner step returns, the sample collector of a rollout collector can have any retention.
+
+## Reading Collected Items
+
+`latest()` returns the item of the last step, and `tail(steps=n)` returns the items of the last `n` kept steps. The number of collected steps, dropped steps included, is `count`. A collector that keeps every step also has `head(steps=n)`, which returns the items of the first `n` steps.
+
 ## Usage
 
 ```python
