@@ -73,16 +73,16 @@ class model:
             fixed: Final = NumPySerialFixedMount.create
             moving: Final = NumPySerialMovingMount.create
 
+        class motion:
+            external: Final = NumPySerialExternalMotion.create
+
         class split:
             at: Final = NumPySerialSplitDescription.create
 
         class tip_wrench:
             none: Final = NumPySerialNoTipWrench
             provided: Final = NumPySerialProvidedTipWrench.create
-
-        class provider:
-            external_tip_wrench: Final = NumPySerialExternalTipWrench.create
-            external_motion: Final = NumPySerialExternalMotion.create
+            external: Final = NumPySerialExternalTipWrench.create
 
         class integration_scheme:
             semi_implicit_euler: Final = NumPySerialSemiImplicitEuler.create

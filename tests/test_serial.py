@@ -482,7 +482,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                             inertia=0.1,
                         )
                     ],
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.create(
                             velocity=serial_types.velocity.of(x=(mount_speed := 1.0)),
                             accelerations=serial_types.acceleration_sequence.create(
@@ -856,7 +856,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         )
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.provider.external_tip_wrench(
+                        create_serial.tip_wrench.external(
                             serial_types.wrench_sequence.constant(
                                 horizon=(horizon := 50),
                                 force_x=(force_x := 2.0),
@@ -1104,7 +1104,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links(),
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.create(
                             pose=serial_types.pose.of(angle=0.4),
                             velocity=serial_types.velocity.of(x=1.0),
@@ -1158,7 +1158,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                         ),
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.provider.external_tip_wrench(
+                        create_serial.tip_wrench.external(
                             serial_types.wrench_sequence.create(
                                 force_x=np.array([3.0, -2.0, 1.0]),
                                 force_y=np.array([-4.0, -6.0, -1.0]),
@@ -1320,7 +1320,7 @@ class test_that_mount_pose_follows_mount_motion:
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links()[2:],
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.create(
                             pose=serial_types.pose.of(
                                 x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.5)
@@ -1362,7 +1362,7 @@ class test_that_mount_pose_follows_mount_motion:
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links()[2:],
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.at_rest(
                             horizon=(horizon := 3),
                             pose=serial_types.pose.of(
@@ -1386,7 +1386,7 @@ class test_that_mount_pose_follows_mount_motion:
             (
                 model := create_serial.dynamical(
                     mount=create_serial.mount.moving(
-                        motion=create_serial.provider.external_motion(
+                        motion=create_serial.motion.external(
                             serial_types.motion.at_rest(
                                 horizon=(horizon := 3),
                                 pose=serial_types.pose.of(
@@ -1483,7 +1483,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
         def chain_on_mount(*, motion, point):
             return create_serial.dynamical(
                 mount=create_serial.mount.moving(
-                    motion=create_serial.provider.external_motion(motion), point=point
+                    motion=create_serial.motion.external(motion), point=point
                 ),
                 links=serial.triple_pendulum_links(),
                 tip_wrench=create_serial.tip_wrench.none(),
@@ -2075,13 +2075,13 @@ class test_that_split_chain_reproduces_full_chain:
                     velocities=np.array([0.1, -0.3, 0.8, 0.0]),
                 ),
                 tip_wrenches := [
-                    create_serial.provider.external_tip_wrench(
+                    create_serial.tip_wrench.external(
                         serial_types.wrench_sequence.constant(horizon=horizon)
                     )
                     for _ in split_joints
                 ],
                 mount_motions := [
-                    create_serial.provider.external_motion(
+                    create_serial.motion.external(
                         serial_types.motion.at_rest(horizon=horizon)
                     )
                     for _ in split_joints
@@ -2226,10 +2226,10 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
             return [
                 create_serial.split.at(
                     joint=joint,
-                    tip_wrench=create_serial.provider.external_tip_wrench(
+                    tip_wrench=create_serial.tip_wrench.external(
                         serial_types.wrench_sequence.constant(horizon=(horizon := 1))
                     ),
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.at_rest(horizon=horizon)
                     ),
                 )
@@ -2346,7 +2346,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
 
         return [
             (
-                external := create_serial.provider.external_tip_wrench(
+                external := create_serial.tip_wrench.external(
                     serial_types.wrench_sequence.constant(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.wrench_sequence.constant(
@@ -2377,9 +2377,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                     serial.lower_body(
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
-                        tip_wrench=create_serial.provider.external_tip_wrench(
-                            replacement
-                        ),
+                        tip_wrench=create_serial.tip_wrench.external(replacement),
                         tip_point=serial_types.point.of(x=tip_x),
                         gravity=9.81,
                         time=types.time(step_size=0.05),
@@ -2461,7 +2459,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
 
         return [
             (
-                external := create_serial.provider.external_motion(
+                external := create_serial.motion.external(
                     serial.resting_motion(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.motion.create(
@@ -2495,9 +2493,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
                 planner_with_replacement := serial.planner(
                     serial.upper_body(
                         links=serial.triple_pendulum_links()[1:],
-                        mount_motion=create_serial.provider.external_motion(
-                            replacement
-                        ),
+                        mount_motion=create_serial.motion.external(replacement),
                         gravity=9.81,
                         time=types.time(step_size=0.05),
                         substep_count=5,
@@ -2685,7 +2681,7 @@ class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_
             (
                 model := serial.upper_body(
                     links=serial.triple_pendulum_links()[:2],
-                    mount_motion=create_serial.provider.external_motion(
+                    mount_motion=create_serial.motion.external(
                         serial_types.motion.create(
                             pose=serial_types.pose.of(x=1.0, y=0.5, angle=0.2),
                             velocity=serial_types.velocity.of(x=0.5, angular=0.3),

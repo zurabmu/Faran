@@ -71,16 +71,16 @@ class model:
             fixed: Final = JaxSerialFixedMount.create
             moving: Final = JaxSerialMovingMount.create
 
+        class motion:
+            external: Final = JaxSerialExternalMotion.create
+
         class split:
             at: Final = JaxSerialSplitDescription.create
 
         class tip_wrench:
             none: Final = JaxSerialNoTipWrench
             provided: Final = JaxSerialProvidedTipWrench.create
-
-        class provider:
-            external_tip_wrench: Final = JaxSerialExternalTipWrench.create
-            external_motion: Final = JaxSerialExternalMotion.create
+            external: Final = JaxSerialExternalTipWrench.create
 
         class integration_scheme:
             semi_implicit_euler: Final = JaxSerialSemiImplicitEuler.create
