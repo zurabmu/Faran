@@ -1061,7 +1061,7 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
         assert np.allclose(wrenches.moment(), expected_moment, atol=1e-5)
 
 
-class test_that_a_chain_at_rest_stays_at_rest_under_its_equilibrium_inputs:
+class test_that_equilibrium_inputs_hold_a_chain_at_rest:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         return [
