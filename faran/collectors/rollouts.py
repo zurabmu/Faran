@@ -32,8 +32,7 @@ class RolloutCollector[
     WeightsT = Any,
 ](Mppi[PlannerStateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
     """The rollout collector decorates an MPPI planner and collects the rollouts of
-    each planning step. The rollouts are simulated from the collected samples when the
-    rollouts are first read."""
+    each planning step."""
 
     @dataclass(frozen=True)
     class LazyRollouts[T]:

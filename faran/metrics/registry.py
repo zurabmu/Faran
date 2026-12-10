@@ -8,9 +8,7 @@ from faran.collectors import CollectorRegistry
 
 @dataclass
 class MetricRegistry:
-    """The metric registry computes the results of a metric from the collected data
-    when the results are first requested. The results are computed again after the
-    collectors collect new data."""
+    """The metric registry computes the results of metrics from the collected data."""
 
     metrics_by_name: Mapping[str, Metric]
     computed_metrics_by_name: dict[str, Any]

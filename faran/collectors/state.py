@@ -121,8 +121,7 @@ class TrajectoryCollector[
     WeightsT = Any,
 ](Mppi[StateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
     """The trajectory collector decorates an MPPI planner and collects the optimal and
-    nominal trajectories of each planning step. The trajectories are simulated with the
-    model when the trajectories are first read."""
+    nominal trajectories of each planning step."""
 
     @dataclass(frozen=True)
     class LazyTrajectories[T]:
