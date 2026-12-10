@@ -398,10 +398,17 @@ The tip wrench is a force and a moment that act on the last link. For example, t
 
 ```python
 weight = serial.tip.wrench.external(
-    types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
+    types.serial.wrench_sequence.constant(
+        horizon=horizon, wrench=PlanarWrench.of(force_y=-0.5 * 9.81)
+    )
 )
 tip_wrench = serial.tip.loaded(wrench=weight, point=PlanarPoint.of(x=0.4))
 ```
+
+::: faran.types.PlanarWrench
+    options:
+      show_root_heading: true
+      heading_level: 3
 
 /// backends
 

@@ -103,9 +103,11 @@ class test_that_constant_wrench_sequence_has_the_given_wrench_at_every_time_step
             (
                 sequence := serial_types.wrench_sequence.constant(
                     horizon=3,
-                    force_x=(force_x := 2.0),
-                    force_y=(force_y := -3.0),
-                    moment=(moment := 0.5),
+                    wrench=serial_types.wrench.of(
+                        force_x=(force_x := 2.0),
+                        force_y=(force_y := -3.0),
+                        moment=(moment := 0.5),
+                    ),
                 ),
                 expected_force_x := np.array([force_x, force_x, force_x]),
                 expected_force_y := np.array([force_y, force_y, force_y]),
@@ -862,9 +864,11 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         wrench=create_serial.tip.wrench.external(
                             serial_types.wrench_sequence.constant(
                                 horizon=(horizon := 50),
-                                force_x=(force_x := 2.0),
-                                force_y=(force_y := -3.0),
-                                moment=0.0,
+                                wrench=serial_types.wrench.of(
+                                    force_x=(force_x := 2.0),
+                                    force_y=(force_y := -3.0),
+                                    moment=0.0,
+                                ),
                             )
                         ),
                         # Relative to the last link's frame

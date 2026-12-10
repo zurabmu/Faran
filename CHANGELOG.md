@@ -31,7 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `retention.last(steps=...)` decides which frames a visualization keeps. The default keeps the last 1000 frames, and the file is written while the run goes on.
 - `extract.mpcc.path_parameters` in `faran.numpy` and `faran.jax`, which extracts the path parameters of the states of a planner created with `mppi.mpcc`. `of_state(state)` returns the path parameter of a single state.
 - `extract.planar.obstacle_position_covariances` in `faran.numpy` and `faran.jax`, which extracts the covariances of the x and y coordinates of planar obstacle poses.
-- `types.serial.wrench_sequence.constant(horizon=..., force_x=..., force_y=..., moment=...)`, which creates a wrench sequence with the same wrench at every time step. Elements of the wrench that are not given are zero.
+- `types.serial.wrench_sequence.constant(horizon=..., wrench=...)`, which creates a wrench sequence with the same `PlanarWrench` at every time step. The default wrench is zero.
 - `types.serial.motion.at_rest(horizon=..., pose=...)` takes the pose at which the link is at rest. The default pose is the origin.
 - `sequence` and `state` on the `pose`, `velocity`, `energy` and `momentum` of serial chain models. `sequence` takes a state sequence, and `state` takes a single state. For example, `model.pose.sequence(states, link=...)` returns `PlanarPoseCoordinates`, and `model.pose.state(state, link=...)` returns a `PlanarPose`. Calls with a state batch, such as `model.pose(states, link=...)`, work as before.
 - A page of the API reference for the serial chain model. The metrics pages describe the energy and momentum metrics.

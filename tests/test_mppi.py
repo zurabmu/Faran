@@ -1149,7 +1149,10 @@ class test_that_mppi_does_not_reuse_provided_values:
                 change_provider := partial(
                     tip_wrench.replace,
                     serial_types.wrench_sequence.constant(
-                        horizon=horizon, force_x=5.0, force_y=-40.0, moment=2.0
+                        horizon=horizon,
+                        wrench=serial_types.wrench.of(
+                            force_x=5.0, force_y=-40.0, moment=2.0
+                        ),
                     ),
                 ),
                 new_planner := cart_planner(tip_wrench),
