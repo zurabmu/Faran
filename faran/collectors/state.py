@@ -1,6 +1,5 @@
-from typing import Sequence, Callable, Any
+from typing import Any
 from dataclasses import dataclass, field
-from functools import cached_property
 
 from faran.types import (
     State,
@@ -17,24 +16,25 @@ from faran.collectors.registry import (
     DataTransformer,
     IdentityTransformer,
     ModificationNotifierMixin,
-    ListCollectorMixin,
     OnModifyCallback,
 )
+from faran.collectors.retention import EveryStep
+from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
 class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
     Mppi[StateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The state collector decorates an MPPI planner and collects the initial state of
     each planning step."""
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[StateT, Any]
+    _history: History[StateT, EveryStep]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[StateT] = field(default_factory=list)
 
     @staticmethod
     def decorating[S: State, IS, W](
@@ -42,7 +42,9 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
         *,
         transformer: DataTransformer[S, Any] = IdentityTransformer(),
     ) -> "StateCollector[S, IS, W]":
-        return StateCollector(mppi, transformer=transformer)
+        return StateCollector(
+            mppi, transformer=transformer, _history=History(EveryStep())
+        )
 
     def step(
         self,
@@ -51,7 +53,7 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
-        self._collected.append(initial_state)
+        self._history.add(initial_state)
         self.notify()
 
         return self.inner.step(
@@ -73,15 +75,15 @@ class ControlCollector[
 ](
     Mppi[StateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The control collector decorates an MPPI planner and collects the control that
     each planning step returns."""
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     transformer: DataTransformer[Control[InputSequenceT, WeightsT]]
+    _history: History[Control[InputSequenceT, WeightsT], EveryStep]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[Control[InputSequenceT, WeightsT]] = field(default_factory=list)
 
     @staticmethod
     def decorating[S, IS, W](
@@ -89,7 +91,9 @@ class ControlCollector[
         *,
         transformer: DataTransformer[Control[IS, W]] = IdentityTransformer(),
     ) -> "ControlCollector[S, IS, W]":
-        return ControlCollector(mppi, transformer=transformer)
+        return ControlCollector(
+            mppi, transformer=transformer, _history=History(EveryStep())
+        )
 
     def step(
         self,
@@ -98,7 +102,7 @@ class ControlCollector[
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
-        self._collected.append(
+        self._history.add(
             control := self.inner.step(
                 temperature=temperature,
                 nominal_input=nominal_input,
@@ -119,23 +123,19 @@ class TrajectoryCollector[
     TrajectoriesT = StateSequence,
     InputSequenceT = Any,
     WeightsT = Any,
-](Mppi[StateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
+](
+    Mppi[StateT, InputSequenceT, WeightsT],
+    ModificationNotifierMixin,
+    HistoryMixin,
+):
     """The trajectory collector decorates an MPPI planner and collects the optimal and
     nominal trajectories of each planning step."""
-
-    @dataclass(frozen=True)
-    class LazyTrajectories[T]:
-        factory: Callable[[], StateTrajectories[T]]
-
-        @cached_property
-        def value(self) -> StateTrajectories[T]:
-            return self.factory()
 
     inner: Mppi[StateT, InputSequenceT, WeightsT]
     model: DynamicalModel[StateT, TrajectoriesT, Any, InputSequenceT, Any]
     transformer: DataTransformer[StateTrajectories[TrajectoriesT]]
+    _history: History[StateTrajectories[TrajectoriesT], EveryStep]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[LazyTrajectories[TrajectoriesT]] = field(default_factory=list)
 
     @staticmethod
     def decorating[S, SS, IS, W](
@@ -144,7 +144,9 @@ class TrajectoryCollector[
         model: DynamicalModel[S, SS, Any, IS, Any],
         transformer: DataTransformer[StateTrajectories[SS]] = IdentityTransformer(),
     ) -> "TrajectoryCollector[S, SS, IS, W]":
-        return TrajectoryCollector(mppi, model=model, transformer=transformer)
+        return TrajectoryCollector(
+            mppi, model=model, transformer=transformer, _history=History(EveryStep())
+        )
 
     def step(
         self,
@@ -159,29 +161,21 @@ class TrajectoryCollector[
             initial_state=initial_state,
         )
 
-        self._collected.append(self._lazy_trajectories(control, initial_state))
+        self._history.add_lazy(
+            lambda: self._trajectories(control, initial_state=initial_state)
+        )
         self.notify()
 
         return control
-
-    def collected(self, *, take: int) -> Sequence[StateTrajectories[TrajectoriesT]]:
-        return [it.value for it in self._collected[:take]]
 
     @property
     def key(self) -> str:
         return access.trajectories.key
 
-    @property
-    def count(self) -> int:
-        return len(self._collected)
-
-    def _lazy_trajectories(
-        self, control: Control[InputSequenceT, WeightsT], initial_state: StateT
-    ) -> LazyTrajectories[TrajectoriesT]:
-        def trajectories() -> StateTrajectories[TrajectoriesT]:
-            return StateTrajectories(
-                optimal=self.model.forward(control.optimal, state=initial_state),
-                nominal=self.model.forward(control.nominal, state=initial_state),
-            )
-
-        return self.LazyTrajectories(trajectories)
+    def _trajectories(
+        self, control: Control[InputSequenceT, WeightsT], *, initial_state: StateT
+    ) -> StateTrajectories[TrajectoriesT]:
+        return StateTrajectories(
+            optimal=self.model.forward(control.optimal, state=initial_state),
+            nominal=self.model.forward(control.nominal, state=initial_state),
+        )

@@ -618,7 +618,7 @@ class test_that_collected_samples_are_released_when_the_planner_is_no_longer_use
     def test(self, create: Callable[[], Any]) -> None:
         planner = create()
         planner.step()
-        samples = memory.weak_reference(planner.sampler.collected(take=1)[0])
+        samples = memory.weak_reference(planner.sampler.latest())
 
         del planner
 

@@ -27,13 +27,13 @@ class Collector[T](Protocol):
         """Registers `callback`, which is called whenever new data is collected."""
         ...
 
-    def collected(self, *, take: int) -> Sequence[T]:
-        """Returns the first `take` collected items."""
+    def head(self, *, steps: int) -> Sequence[T]:
+        """Returns the items of the first `steps` steps."""
         ...
 
     @property
     def count(self) -> int:
-        """Number of collected items."""
+        """Number of collected steps."""
         ...
 
     @property
@@ -55,13 +55,6 @@ class HasCallbacks(Protocol):
         ...
 
 
-class HasList[T](Protocol):
-    @property
-    def _collected(self) -> list[T]:
-        """Collected items, in the order of collection."""
-        ...
-
-
 class IdentityTransformer[InputT]:
     def __call__(self, data: Sequence[InputT], /) -> Sequence[InputT]:
         return data
@@ -74,15 +67,6 @@ class ModificationNotifierMixin:
 
     def on_modified(self: HasCallbacks, callback: OnModifyCallback) -> None:
         self._callbacks.append(callback)
-
-
-class ListCollectorMixin:
-    def collected[T](self: HasList[T], *, take: int) -> Sequence[T]:
-        return self._collected[:take]
-
-    @property
-    def count(self: HasList[Any]) -> int:
-        return len(self._collected)
 
 
 @dataclass
@@ -141,7 +125,7 @@ class CollectorRegistry:
         return SimulationData.create(
             {
                 collector.key: collector.transformer(
-                    collector.collected(take=time_step_count)
+                    collector.head(steps=time_step_count)
                 )
                 for collector in collectors
             }

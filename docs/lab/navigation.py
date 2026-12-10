@@ -214,7 +214,7 @@ class Moving:
         self.arrived = distance(reached, self.goal) < NAVIGATION_CONFIG.arrival_distance
 
     def rollout_paths(self, state: State) -> list[Positions]:
-        rollouts = self.planner.collected(take=self.planner.count)[-1]
+        rollouts = self.planner.latest()
         return [
             path_from(state, rollouts.rollout(index))
             for index in range(NAVIGATION_CONFIG.rollouts_drawn)
