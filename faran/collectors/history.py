@@ -64,15 +64,12 @@ class HasHistory[T](Protocol):
 
 class HistoryMixin:
     def head[T](self: HasHistory[T], *, steps: int) -> Sequence[T]:
-        """Returns the items of the first `steps` retained steps."""
         return self._history.head(steps=steps)
 
     def tail[T](self: HasHistory[T], *, steps: int) -> Sequence[T]:
-        """Returns the items of the last `steps` retained steps."""
         return self._history.tail(steps=steps)
 
     def latest[T](self: HasHistory[T]) -> T:
-        """Returns the item of the last step."""
         assert self._history.count > 0, (
             f"Expected at least one collected step in the collector of '{self.key}', "
             "but no step was collected."

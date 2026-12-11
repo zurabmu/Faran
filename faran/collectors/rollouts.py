@@ -1,9 +1,10 @@
-from typing import Any, Callable, Protocol
+from typing import Any, Callable
 from dataclasses import dataclass, field
 
 from faran.types import Control, DynamicalModel, Mppi
 from faran.collectors.access import access
 from faran.collectors.registry import (
+    Collector,
     DataTransformer,
     IdentityTransformer,
     ModificationNotifierMixin,
@@ -11,12 +12,6 @@ from faran.collectors.registry import (
 )
 from faran.collectors.retention import Retention, EveryStep
 from faran.collectors.history import History, HistoryMixin
-
-
-class CollectedSamples[InputBatchT](Protocol):
-    def latest(self) -> InputBatchT:
-        """Returns the control input batch of the last step."""
-        ...
 
 
 def unchanged[S](state: S, /) -> S:
@@ -41,7 +36,7 @@ class RolloutCollector[
 
     inner: Mppi[PlannerStateT, InputSequenceT, WeightsT]
     model: DynamicalModel[StateT, Any, StateBatchT, Any, InputBatchT]
-    samples: CollectedSamples[InputBatchT]
+    samples: Collector[InputBatchT]
     model_state: Callable[[PlannerStateT], StateT]
     transformer: DataTransformer[StateBatchT]
     _history: History[StateBatchT]
@@ -52,7 +47,7 @@ class RolloutCollector[
         mppi: Mppi[PS, IS, W],
         *,
         model: DynamicalModel[S, Any, SB, Any, IB],
-        samples: CollectedSamples[IB],
+        samples: Collector[IB],
         model_state: Callable[[PS], S] = unchanged,
         transformer: DataTransformer[SB] = IdentityTransformer(),
         retention: Retention = EveryStep(),

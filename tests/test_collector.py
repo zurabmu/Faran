@@ -13,7 +13,7 @@ from faran import (
     obstacles,
     mppi as create_mppi,
 )
-from faran.collectors import Retention
+from faran.collectors import Collector, Retention
 
 from numtypes import array
 
@@ -23,25 +23,6 @@ from tests.dsl import stubs, costs, planners, memory, mppi as data
 from pytest import MarkDecorator, mark, warns
 from pytest_subtests import SubTests
 from tests.dsl import backends
-
-
-class CollectedItems[ItemT](Protocol):
-    def head(self, *, steps: int) -> Sequence[ItemT]:
-        """Returns the items of the first `steps` retained steps."""
-        ...
-
-    def tail(self, *, steps: int) -> Sequence[ItemT]:
-        """Returns the items of the last `steps` retained steps."""
-        ...
-
-    def latest(self) -> ItemT:
-        """Returns the item of the last step."""
-        ...
-
-    @property
-    def count(self) -> int:
-        """Number of collected steps, discarded steps included."""
-        ...
 
 
 class RetentionFactory(Protocol):
@@ -728,7 +709,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -746,7 +727,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -762,7 +743,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -777,7 +758,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -792,7 +773,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -807,7 +788,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -822,7 +803,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],
@@ -837,7 +818,7 @@ class test_that_collectors_collect_data:
         self,
         registry: CollectorRegistry,
         items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
-        collector: CollectedItems[ItemT],
+        collector: Collector[ItemT],
         collect: Callable[[int], Any],
         read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
         expected: Sequence[ValueT],

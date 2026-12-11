@@ -1,4 +1,5 @@
 from .registry import (
+    Collector as Collector,
     NoCollectedDataWarning as NoCollectedDataWarning,
     CollectorRegistry as CollectorRegistry,
 )

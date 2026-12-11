@@ -32,6 +32,18 @@ class Collector[T](Protocol):
         """Returns the items of `steps`, which must be steps that the collector retains."""
         ...
 
+    def head(self, *, steps: int) -> Sequence[T]:
+        """Returns the items of the first `steps` retained steps."""
+        ...
+
+    def tail(self, *, steps: int) -> Sequence[T]:
+        """Returns the items of the last `steps` retained steps."""
+        ...
+
+    def latest(self) -> T:
+        """Returns the item of the last step."""
+        ...
+
     @property
     def retained_steps(self) -> range:
         """Steps whose items the collector retains."""
