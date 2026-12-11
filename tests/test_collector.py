@@ -372,7 +372,7 @@ class test_that_collectors_collect_data:
                 stubs.Mppi.create(), retention=retention
             )
             nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
-            positions = [1.0, 2.0, 3.0]
+            positions = [1.0, 2.0, 3.0, 4.0]
 
             return (
                 registry := collectors.registry(mppi),
@@ -386,7 +386,7 @@ class test_that_collectors_collect_data:
                     ),
                 ),
                 read := lambda items: items,
-                expected := [[1.0], [2.0], [3.0]],
+                expected := [[1.0], [2.0], [3.0], [4.0]],
             )
 
         def controls() -> tuple:
@@ -396,7 +396,7 @@ class test_that_collectors_collect_data:
             state = data.state(array([0.0], shape=(D_x := 1,)))
             inputs = [
                 data.control_input_sequence(np.random.rand(T := 3, D_u := 2))
-                for _ in range(3)
+                for _ in range(4)
             ]
 
             return (
@@ -417,7 +417,7 @@ class test_that_collectors_collect_data:
                 retention=retention,
             )
             no_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
-            initial_states = [1.0, 2.0, 3.0]
+            initial_states = [1.0, 2.0, 3.0, 4.0]
 
             return (
                 registry := collectors.registry(mppi),
@@ -463,6 +463,7 @@ class test_that_collectors_collect_data:
                 data.state(array([x_1 := 1.0], shape=(D_x := 1,))),
                 data.state(array([x_2 := 2.0], shape=(D_x,))),
                 data.state(array([x_3 := 3.0], shape=(D_x,))),
+                data.state(array([x_4 := 4.0], shape=(D_x,))),
             ]
 
             return (
@@ -477,7 +478,7 @@ class test_that_collectors_collect_data:
                 read := lambda items: items,
                 expected := [
                     np.full((T, D_x, M), [[[x + dt]], [[x + 2 * dt]], [[x + 3 * dt]]])
-                    for x in [x_1, x_2, x_3]
+                    for x in [x_1, x_2, x_3, x_4]
                 ],
             )
 
@@ -512,14 +513,14 @@ class test_that_collectors_collect_data:
                     sampler=sampler,
                 ),
                 read := lambda items: items,
-                expected := [risk, risk, risk],
+                expected := [risk, risk, risk, risk],
             )
 
         def obstacle_states() -> tuple:
             observer = collectors.obstacle_states.decorating(
                 stubs.ObstacleStateObserver.create(), retention=retention
             )
-            x, y = np.random.rand(T := 3, K := 2), np.random.rand(T, K)
+            x, y = np.random.rand(T := 4, K := 2), np.random.rand(T, K)
 
             return (
                 registry := collectors.registry(observer),
@@ -541,7 +542,7 @@ class test_that_collectors_collect_data:
             observer = collectors.obstacle_observations.decorating(
                 stubs.ObstacleStateObserver.create(), retention=retention
             )
-            x, y = np.random.rand(T := 3, K := 2), np.random.rand(T, K)
+            x, y = np.random.rand(T := 4, K := 2), np.random.rand(T, K)
 
             return (
                 registry := collectors.registry(observer),
@@ -577,7 +578,7 @@ class test_that_collectors_collect_data:
                 collector := provider,
                 collect := lambda step: provider(),
                 read := lambda items: items,
-                expected := [forecast, forecast, forecast],
+                expected := [forecast, forecast, forecast, forecast],
             )
 
         def risks_in_planner() -> tuple:
@@ -597,7 +598,7 @@ class test_that_collectors_collect_data:
                 collector := metric,
                 collect := lambda step: step_planner(),
                 read := lambda items: items,
-                expected := [risk, risk, risk],
+                expected := [risk, risk, risk, risk],
             )
 
         def obstacle_forecasts_in_planner() -> tuple:
@@ -617,7 +618,7 @@ class test_that_collectors_collect_data:
                     costs.energy(), reading_obstacle_states_from=forecasts
                 )
             )
-            poses = [np.random.rand(D_o := 3, K) for _ in range(3)]
+            poses = [np.random.rand(D_o := 3, K) for _ in range(4)]
             observations = [
                 data.planar_obstacle_poses_for_time_step(x=x, y=y, heading=heading)
                 for x, y, heading in poses
@@ -657,7 +658,12 @@ class test_that_collectors_collect_data:
                 collector := planner.sampler,
                 collect := lambda step: planner.step(),
                 read := lambda items: items,
-                expected := [planner.samples, planner.samples, planner.samples],
+                expected := [
+                    planner.samples,
+                    planner.samples,
+                    planner.samples,
+                    planner.samples,
+                ],
             )
 
         return [
@@ -753,7 +759,7 @@ class test_that_collectors_collect_data:
 
         assert np.allclose(read(items_in(registry)), expected[-2:])
 
-    @every_backend(retention=lambda retention: retention.last(steps=2))
+    @every_backend(retention=lambda retention: retention.last(steps=3))
     def test_that_head_returns_the_items_of_the_first_retained_steps[ItemT, ValueT](
         self,
         registry: CollectorRegistry,
@@ -766,9 +772,9 @@ class test_that_collectors_collect_data:
         for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(read(collector.head(steps=1)), expected[-2:][:1])
+        assert np.allclose(read(collector.head(steps=2)), expected[-3:][:2])
 
-    @every_backend(retention=lambda retention: retention.last(steps=2))
+    @every_backend(retention=lambda retention: retention.last(steps=3))
     def test_that_tail_returns_the_items_of_the_last_retained_steps[ItemT, ValueT](
         self,
         registry: CollectorRegistry,
@@ -781,7 +787,7 @@ class test_that_collectors_collect_data:
         for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(read(collector.tail(steps=1)), expected[-1:])
+        assert np.allclose(read(collector.tail(steps=2)), expected[-2:])
 
     @every_backend(retention=lambda retention: retention.last(steps=2))
     def test_that_latest_returns_the_item_of_the_last_step[ItemT, ValueT](
