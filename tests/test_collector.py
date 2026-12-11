@@ -1,4 +1,4 @@
-from typing import Any, Sequence, Callable
+from typing import Any, Protocol, Sequence, Callable
 
 from faran import (
     CollectorRegistry,
@@ -23,6 +23,35 @@ from tests.dsl import stubs, costs, planners, memory, mppi as data
 from pytest import MarkDecorator, mark, warns
 from pytest_subtests import SubTests
 from tests.dsl import backends
+
+
+class CollectedItems[ItemT](Protocol):
+    def head(self, *, steps: int) -> Sequence[ItemT]:
+        """Returns the items of the first `steps` retained steps."""
+        ...
+
+    def tail(self, *, steps: int) -> Sequence[ItemT]:
+        """Returns the items of the last `steps` retained steps."""
+        ...
+
+    def latest(self) -> ItemT:
+        """Returns the item of the last step."""
+        ...
+
+    @property
+    def count(self) -> int:
+        """Number of collected steps, discarded steps included."""
+        ...
+
+
+class RetentionFactory(Protocol):
+    def every_step(self) -> Retention:
+        """Returns the retention that retains the item of every step."""
+        ...
+
+    def last(self, *, steps: int) -> Retention:
+        """Returns the retention that retains the items of the last `steps` steps."""
+        ...
 
 
 class test_that_collector_registry_discards_incomplete_data_for_time_step:
@@ -366,6 +395,7 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(mppi),
+                items_in := lambda registry: registry.data(access.states.require()),
                 collector := mppi,
                 collect := lambda step: mppi.step(
                     temperature=1.0,
@@ -374,7 +404,7 @@ class test_that_collectors_collect_data:
                         array([positions[step]], shape=(D_x := 1,))
                     ),
                 ),
-                read := lambda registry: registry.data(access.states.require()),
+                read := lambda items: items,
                 expected := [[1.0], [2.0], [3.0]],
             )
 
@@ -390,13 +420,12 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(mppi),
+                items_in := lambda registry: registry.data(access.controls.require()),
                 collector := mppi,
                 collect := lambda step: mppi.step(
                     temperature=1.0, nominal_input=inputs[step], initial_state=state
                 ),
-                read := lambda registry: [
-                    it.optimal for it in registry.data(access.controls.require())
-                ],
+                read := lambda controls: [it.optimal for it in controls],
                 expected := inputs,
             )
 
@@ -411,6 +440,9 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(mppi),
+                items_in := lambda registry: registry.data(
+                    access.trajectories.require()
+                ),
                 collector := mppi,
                 collect := lambda step: mppi.step(
                     temperature=1.0,
@@ -419,9 +451,8 @@ class test_that_collectors_collect_data:
                         array([initial_states[step]], shape=(D_x := 1,))
                     ),
                 ),
-                read := lambda registry: [
-                    (it.optimal, it.nominal)
-                    for it in registry.data(access.trajectories.require())
+                read := lambda trajectories: [
+                    (it.optimal, it.nominal) for it in trajectories
                 ],
                 expected := [
                     (np.full((T, 1), state), np.full((T, 1), state))
@@ -455,13 +486,14 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(planner),
+                items_in := lambda registry: registry.data(access.rollouts.require()),
                 collector := planner,
                 collect := lambda step: planner.step(
                     temperature=1.0,
                     nominal_input=nominal_input,
                     initial_state=initial_states[step],
                 ),
-                read := lambda registry: registry.data(access.rollouts.require()),
+                read := lambda items: items,
                 expected := [
                     np.full((T, D_x, M), [[[x + dt]], [[x + 2 * dt]], [[x + 3 * dt]]])
                     for x in [x_1, x_2, x_3]
@@ -490,6 +522,7 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(metric),
+                items_in := lambda registry: registry.data(access.risks.require()),
                 collector := metric,
                 collect := lambda step: metric.compute(
                     cost_function,
@@ -497,7 +530,7 @@ class test_that_collectors_collect_data:
                     obstacle_states=obstacle_states,
                     sampler=sampler,
                 ),
-                read := lambda registry: registry.data(access.risks.require()),
+                read := lambda items: items,
                 expected := [risk, risk, risk],
             )
 
@@ -509,13 +542,14 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(observer),
+                items_in := lambda registry: registry.data(
+                    access.obstacle_states.require()
+                ),
                 collector := observer,
                 collect := lambda step: observer.observe(
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                 ),
-                read := lambda registry: registry.data(
-                    access.obstacle_states.require()
-                ),
+                read := lambda items: items,
                 expected := [
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                     for step in range(T)
@@ -530,13 +564,14 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(observer),
+                items_in := lambda registry: registry.data(
+                    access.obstacle_observations.require()
+                ),
                 collector := observer,
                 collect := lambda step: observer.observe(
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                 ),
-                read := lambda registry: registry.data(
-                    access.obstacle_observations.require()
-                ),
+                read := lambda items: items,
                 expected := [
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                     for step in range(T)
@@ -555,11 +590,12 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(provider),
-                collector := provider,
-                collect := lambda step: provider(),
-                read := lambda registry: registry.data(
+                items_in := lambda registry: registry.data(
                     access.obstacle_forecasts.require()
                 ),
+                collector := provider,
+                collect := lambda step: provider(),
+                read := lambda items: items,
                 expected := [forecast, forecast, forecast],
             )
 
@@ -576,9 +612,10 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(metric),
+                items_in := lambda registry: registry.data(access.risks.require()),
                 collector := metric,
                 collect := lambda step: step_planner(),
-                read := lambda registry: registry.data(access.risks.require()),
+                read := lambda items: items,
                 expected := [risk, risk, risk],
             )
 
@@ -611,11 +648,12 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(forecasts),
-                collector := forecasts,
-                collect := observe_and_step,
-                read := lambda registry: registry.data(
+                items_in := lambda registry: registry.data(
                     access.obstacle_forecasts.require()
                 ),
+                collector := forecasts,
+                collect := observe_and_step,
+                read := lambda items: items,
                 expected := [
                     data.planar_obstacle_poses(
                         x=x[np.newaxis], y=y[np.newaxis], heading=heading[np.newaxis]
@@ -634,9 +672,10 @@ class test_that_collectors_collect_data:
 
             return (
                 registry := collectors.registry(planner.sampler),
+                items_in := lambda registry: registry.data(access.samples.require()),
                 collector := planner.sampler,
                 collect := lambda step: planner.step(),
-                read := lambda registry: registry.data(access.samples.require()),
+                read := lambda items: items,
                 expected := [planner.samples, planner.samples, planner.samples],
             )
 
@@ -656,10 +695,10 @@ class test_that_collectors_collect_data:
 
     @staticmethod
     def every_backend(
-        *, retention: Callable[[Any], Retention], cases=cases
+        *, retention: Callable[[RetentionFactory], Retention], cases=cases
     ) -> MarkDecorator:
         return backends.parametrize(
-            ["registry", "collector", "collect", "read", "expected"],
+            ["registry", "items_in", "collector", "collect", "read", "expected"],
             numpy=cases(
                 data=data.numpy,
                 model=model.numpy,
@@ -685,56 +724,123 @@ class test_that_collectors_collect_data:
         )
 
     @every_backend(retention=lambda retention: retention.every_step())
-    def test_that_data_from_every_step_is_collected(
+    def test_that_data_from_every_step_is_collected[ItemT, ValueT](
         self,
         registry: CollectorRegistry,
-        collector: Any,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
         collect: Callable[[int], Any],
-        read: Callable[[CollectorRegistry], Sequence[Any]],
-        expected: Sequence[Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
     ) -> None:
         for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(read(registry), expected)
+        assert np.allclose(read(items_in(registry)), expected)
 
     @every_backend(retention=lambda retention: retention.every_step())
-    def test_that_new_data_is_collected_in_registry_when_registry_data_was_previously_read(
+    def test_that_new_data_is_collected_in_registry_when_registry_data_was_previously_read[
+        ItemT,
+        ValueT,
+    ](
         self,
         registry: CollectorRegistry,
-        collector: Any,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
         collect: Callable[[int], Any],
-        read: Callable[[CollectorRegistry], Sequence[Any]],
-        expected: Sequence[Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
     ) -> None:
         for step in range(len(expected)):
             collect(step)
-            read(registry)
+            read(items_in(registry))
 
-        assert np.allclose(read(registry), expected)
+        assert np.allclose(read(items_in(registry)), expected)
 
     @every_backend(retention=lambda retention: retention.last(steps=2))
-    def test_that_only_data_from_the_last_steps_is_retained(
+    def test_that_only_data_from_the_last_steps_is_retained[ItemT, ValueT](
         self,
         registry: CollectorRegistry,
-        collector: Any,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
         collect: Callable[[int], Any],
-        read: Callable[[CollectorRegistry], Sequence[Any]],
-        expected: Sequence[Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
     ) -> None:
         for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(read(registry), expected[-2:])
+        assert np.allclose(read(items_in(registry)), expected[-2:])
 
-    @every_backend(retention=lambda retention: retention.last(steps=1))
-    def test_that_the_item_of_a_discarded_step_is_released(
+    @every_backend(retention=lambda retention: retention.last(steps=2))
+    def test_that_head_returns_the_items_of_the_first_retained_steps[ItemT, ValueT](
         self,
         registry: CollectorRegistry,
-        collector: Any,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
         collect: Callable[[int], Any],
-        read: Callable[[CollectorRegistry], Sequence[Any]],
-        expected: Sequence[Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
+    ) -> None:
+        for step in range(len(expected)):
+            collect(step)
+
+        assert np.allclose(read(collector.head(steps=1)), expected[-2:][:1])
+
+    @every_backend(retention=lambda retention: retention.last(steps=2))
+    def test_that_tail_returns_the_items_of_the_last_retained_steps[ItemT, ValueT](
+        self,
+        registry: CollectorRegistry,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
+        collect: Callable[[int], Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
+    ) -> None:
+        for step in range(len(expected)):
+            collect(step)
+
+        assert np.allclose(read(collector.tail(steps=1)), expected[-1:])
+
+    @every_backend(retention=lambda retention: retention.last(steps=2))
+    def test_that_latest_returns_the_item_of_the_last_step[ItemT, ValueT](
+        self,
+        registry: CollectorRegistry,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
+        collect: Callable[[int], Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
+    ) -> None:
+        for step in range(len(expected)):
+            collect(step)
+
+        assert np.allclose(read([collector.latest()]), expected[-1:])
+
+    @every_backend(retention=lambda retention: retention.last(steps=2))
+    def test_that_count_includes_discarded_steps[ItemT, ValueT](
+        self,
+        registry: CollectorRegistry,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
+        collect: Callable[[int], Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
+    ) -> None:
+        for step in range(len(expected)):
+            collect(step)
+
+        assert collector.count == len(expected)
+
+    @every_backend(retention=lambda retention: retention.last(steps=1))
+    def test_that_the_item_of_a_discarded_step_is_released[ItemT, ValueT](
+        self,
+        registry: CollectorRegistry,
+        items_in: Callable[[CollectorRegistry], Sequence[ItemT]],
+        collector: CollectedItems[ItemT],
+        collect: Callable[[int], Any],
+        read: Callable[[Sequence[ItemT]], Sequence[ValueT]],
+        expected: Sequence[ValueT],
     ) -> None:
         collect(0)
         item = memory.weak_reference(collector.latest())
@@ -742,74 +848,6 @@ class test_that_collectors_collect_data:
         collect(1)
 
         assert item.is_released()
-
-
-class test_that_a_collector_returns_the_items_of_the_retained_steps:
-    @staticmethod
-    def cases(data, collectors) -> Sequence[tuple]:
-        nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
-
-        def state_collector(*, retention: Retention, positions: Sequence[float]) -> Any:
-            mppi = collectors.states.decorating(
-                stubs.Mppi.create(), retention=retention
-            )
-
-            for position in positions:
-                mppi.step(
-                    temperature=1.0,
-                    nominal_input=nominal_input,
-                    initial_state=data.state(array([position], shape=(D_x := 1,))),
-                )
-
-            return mppi
-
-        return [(state_collector, retention := collectors.retention)]
-
-    every_backend = backends.parametrize(
-        ["state_collector", "retention"],
-        numpy=cases(data=data.numpy, collectors=collectors.numpy),
-        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
-    )
-
-    @every_backend
-    def test_that_head_returns_the_items_of_the_first_retained_steps(
-        self, state_collector: Callable[..., Any], retention: Any
-    ) -> None:
-        collector = state_collector(
-            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
-        )
-
-        assert np.allclose(collector.head(steps=2), [[2.0], [3.0]])
-
-    @every_backend
-    def test_that_tail_returns_the_items_of_the_last_retained_steps(
-        self, state_collector: Callable[..., Any], retention: Any
-    ) -> None:
-        collector = state_collector(
-            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
-        )
-
-        assert np.allclose(collector.tail(steps=2), [[3.0], [4.0]])
-
-    @every_backend
-    def test_that_latest_returns_the_item_of_the_last_step(
-        self, state_collector: Callable[..., Any], retention: Any
-    ) -> None:
-        collector = state_collector(
-            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
-        )
-
-        assert np.allclose(collector.latest(), [4.0])
-
-    @every_backend
-    def test_that_count_includes_discarded_steps(
-        self, state_collector: Callable[..., Any], retention: Any
-    ) -> None:
-        collector = state_collector(
-            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
-        )
-
-        assert collector.count == 4
 
 
 class test_that_collected_samples_are_released_when_the_planner_is_no_longer_used:
