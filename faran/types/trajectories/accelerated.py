@@ -48,6 +48,9 @@ class JaxPlanarPoseCoordinates(PlanarPoseCoordinates):
     def angle(self) -> Float[Array, " T"]:
         return self._numpy_array[:, 2]
 
+    def positions(self) -> Float[Array, "T 2"]:
+        return self._numpy_array[:, :2]
+
     @property
     def x_array(self) -> Float[JaxArray, " T"]:
         """The x coordinate per time step."""

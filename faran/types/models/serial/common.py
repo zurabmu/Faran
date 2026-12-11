@@ -190,6 +190,10 @@ class SerialPoses(Protocol):
         """Returns the angles, counterclockwise from the x axis, in rad."""
         ...
 
+    def positions(self) -> Float[Array, "T 2 M"]:
+        """Returns the positions [x, y], in m."""
+        ...
+
     @property
     def horizon(self) -> int:
         """Time horizon of the poses."""

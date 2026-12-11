@@ -138,8 +138,8 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
         target = self.reference.query(self.time.at(np.arange(poses.horizon))).poses()
 
         return PlanarPoseTrackingErrorMetricResult(
-            position=np.hypot(
-                poses.x()[:, 0] - target.x(), poses.y()[:, 0] - target.y()
+            position=np.linalg.norm(
+                poses.positions()[..., 0] - target.positions(), axis=1
             ),
             target=target,
         )

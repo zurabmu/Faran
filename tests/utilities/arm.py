@@ -1,7 +1,7 @@
 from typing import Sequence
 
 from faran import PlanarPoseTrackingErrorMetricResult, StateSequence, Time
-from faran.types import PlanarFramePoses, PlanarFramePoseExtractor, StateTrajectories
+from faran.types import PlanarFramePoseExtractor, StateTrajectories
 
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render
 
@@ -22,24 +22,20 @@ def arm_visualization[StateBatchT](
 ) -> VisualizationDescription:
     batch = states.batched()
     chain = np.stack(
-        [positions_of(frame.poses(batch)) for frame in [*joints, tip]], axis=1
+        [frame.poses(batch).positions()[..., 0] for frame in [*joints, tip]], axis=1
     )
     plans = [
-        positions_of(tip.poses(trajectory.optimal.batched()))
+        tip.poses(trajectory.optimal.batched()).positions()[..., 0]
         for trajectory in trajectories
     ]
 
     return describe(
         chain=chain,
         plans=plans,
-        references=np.stack([errors.target.x(), errors.target.y()], axis=1),
+        references=errors.target.positions(),
         errors=errors.position,
         time=time,
     )
-
-
-def positions_of(poses: PlanarFramePoses) -> Float[Array, "T 2"]:
-    return np.stack([poses.x()[:, 0], poses.y()[:, 0]], axis=1)
 
 
 def describe(

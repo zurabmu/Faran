@@ -41,6 +41,9 @@ class NumPyPlanarPoseCoordinates(PlanarPoseCoordinates):
     def angle(self) -> Float[Array, " T"]:
         return self.array[:, 2]
 
+    def positions(self) -> Float[Array, "T 2"]:
+        return self.array[:, :2]
+
 
 @dataclass(kw_only=True, frozen=True)
 class NumPyPlanarPoseReference(PlanarPoseReference):

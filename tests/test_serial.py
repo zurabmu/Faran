@@ -2628,6 +2628,70 @@ class test_that_point_on_link_moves_with_link:
         ) == approx(expected_velocity)
 
 
+class test_that_positions_of_poses_are_their_x_and_y_coordinates:
+    @staticmethod
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
+        return [
+            (
+                model := serial.chain_on_fixed_mount(
+                    links=serial.triple_pendulum_links()[:1],
+                    gravity=9.81,
+                    time=types.time(step_size=0.01),
+                    substep_count=1,
+                ),
+                states := serial_types.state_sequence.of_states(
+                    [
+                        serial_types.state.create(
+                            positions=np.array([angle]), velocities=np.array([0.0])
+                        )
+                        for angle in [0.0, np.pi / 2]
+                    ]
+                ).batched(),
+                link := 1,
+                point := PlanarPoint.of(x=0.6, y=0.0),
+                # The link points along x at 0 rad and along y at pi / 2 rad
+                expected_positions := np.array([[[0.6], [0.0]], [[0.0], [0.6]]]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["model", "states", "link", "point", "expected_positions"],
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT,
+        WrenchSequenceT,
+    ](
+        self,
+        model: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        states: StateBatchT,
+        link: int,
+        point: PlanarPoint,
+        expected_positions: Array,
+    ) -> None:
+        positions = model.pose(states, link=link, point=point).positions()
+
+        assert np.allclose(positions, expected_positions, atol=1e-6)
+
+
 class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_a_batch:
     @staticmethod
     def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:

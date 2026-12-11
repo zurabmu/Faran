@@ -46,6 +46,9 @@ class NumPySerialPoses(SerialPoses):
     def angle(self) -> Float[Array, "T M"]:
         return self._angle
 
+    def positions(self) -> Float[Array, "T 2 M"]:
+        return self.array[:, :2]
+
     @property
     def horizon(self) -> int:
         return self._x.shape[0]

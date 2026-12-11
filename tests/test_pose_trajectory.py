@@ -291,3 +291,36 @@ class test_that_summed_trajectory_adds_poses_velocities_and_accelerations:
         assert np.allclose(reference.poses(), expected_poses, atol=1e-6)
         assert np.allclose(reference.velocities(), expected_velocities, atol=1e-6)
         assert np.allclose(reference.accelerations(), expected_accelerations, atol=1e-6)
+
+
+class test_that_positions_of_poses_are_their_x_and_y_coordinates:
+    @staticmethod
+    def cases(trajectory) -> Sequence[tuple]:
+        return [
+            (
+                trajectory.planar.pose.circle(
+                    center=PlanarPoint.of(x=1.0, y=2.0),
+                    radius=0.5,
+                    period=4.0,
+                    phase=0.0,
+                    angle=0.3,
+                ),
+                times := np.array([0.0, 1.0, 2.0]),
+                expected_positions := np.array([[1.5, 2.0], [1.0, 2.5], [0.5, 2.0]]),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["trajectory", "times", "expected_positions"],
+        numpy=cases(trajectory=trajectory.numpy),
+        jax=lambda cases=cases: cases(trajectory=trajectory.jax),
+    )
+    def test(
+        self,
+        trajectory: PlanarPoseTrajectory[PlanarPoseReference],
+        times: Array,
+        expected_positions: Array,
+    ) -> None:
+        positions = trajectory.query(times).poses().positions()
+
+        assert np.allclose(positions, expected_positions, atol=1e-6)

@@ -46,10 +46,7 @@ states = pendulum.forward(
 shoulder = pendulum.pose.sequence(states, link=1)
 elbow = pendulum.pose.sequence(states, link=2)
 tip = pendulum.pose.sequence(states, link=2, point=PlanarPoint.of(x=1.0))
-chain = np.stack(
-    [np.column_stack([pose.x(), pose.y()]) for pose in (shoulder, elbow, tip)],
-    axis=1,
-)
+chain = np.stack([pose.positions() for pose in (shoulder, elbow, tip)], axis=1)
 energy = pendulum.energy.sequence(states)
 
 asyncio.run(

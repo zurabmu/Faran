@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `model.serial.mount.motion.following(trajectory, horizon=..., time=...)`, which provides a mount motion that follows a pose trajectory, for example for a moving mount. As with the following reference, `start_at(step=...)` sets the first step of the horizon. The velocity at the end of each time step is the velocity of the trajectory. The protocol of the provider is `types.serial.FollowingMountMotion`.
 - `PlanarWrench`, a planar wrench in N and N m, created with `PlanarWrench.of(force_x=..., force_y=..., moment=...)` or `PlanarWrench.zero()`. Elements that are not given to `of` are zero.
 - `joint_wrench(inputs, initial_state, joint=k)` on serial chain models, which simulates only the first input and returns the wrench that link k + 1 exerts on link k as a `PlanarWrench`.
+- `positions()` on `PlanarPoseCoordinates`, `PlanarFramePoses` and `SerialPoses`, which returns the x and y coordinates of the poses in one array.
 
 ### Changed
 
