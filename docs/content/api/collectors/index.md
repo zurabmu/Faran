@@ -4,7 +4,7 @@ status: draft
 
 # collectors
 
-A collector wraps a component of a simulation, such as a planner, a sampler or an obstacle observer, and records data of the component for [metrics](../metrics/index.md) and visualization. The wrapped component behaves the same as without the collector.
+A collector wraps a component of a simulation, such as a planner, a sampler or an obstacle observer, and records data of the component for [metrics](../metrics/index.md) and visualization. The wrapped component behaves the same as without the collector. The collected data is read from a registry of collectors, as described under [Data Access](#data-access). A single collector also returns the item of the last step with `latest()`, and the items of the first or the last `n` kept steps with `head(steps=n)` or `tail(steps=n)`. `count` is the number of collected steps, discarded steps included.
 
 ## Available Collectors
 
@@ -26,7 +26,7 @@ Every collector takes an optional `transformer`, which converts the collected it
 
 ## Retention
 
-By default, a collector keeps the item of every step. A collector created with `retention=collectors.retention.last(steps=n)` keeps only the items of the last `n` steps. The items of older steps are dropped, so that the memory of the dropped items can be released:
+By default, a collector keeps the item of every step, as with `retention=collectors.retention.every_step()`. A collector created with `retention=collectors.retention.last(steps=n)` keeps only the items of the last `n` steps. The items of older steps are discarded, so that the memory of the discarded items can be released:
 
 ```python
 from faran.numpy import collectors
@@ -36,11 +36,7 @@ sampler = collectors.samples.decorating(
 )
 ```
 
-A registry needs the items of every step, so pyright reports an error when a collector that drops items is passed to `collectors.registry`. Since `collectors.rollouts` takes the samples of each step from the sample collector when the planner step returns, the sample collector of a rollout collector can have any retention.
-
-## Reading Collected Items
-
-`latest()` returns the item of the last step, and `tail(steps=n)` returns the items of the last `n` kept steps. The number of collected steps, dropped steps included, is `count`. A collector that keeps every step also has `head(steps=n)`, which returns the items of the first `n` steps.
+Every collector of a registry must have the same retention.
 
 ## Usage
 
