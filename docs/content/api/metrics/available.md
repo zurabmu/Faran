@@ -116,3 +116,10 @@ This page describes each metric and the result of each metric. [Metrics](index.m
     options:
       show_root_heading: true
       heading_level: 3
+
+## Namespaced Metric
+
+::: faran.metrics.namespaced.NamespacedMetric
+    options:
+      show_root_heading: true
+      heading_level: 3

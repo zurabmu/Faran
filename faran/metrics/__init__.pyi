@@ -1,5 +1,6 @@
 from .factory import metrics as metrics
 from .registry import MetricRegistry as MetricRegistry
+from .namespaced import NamespacedMetric as NamespacedMetric
 from .collision import (
     CollisionMetricResult as CollisionMetricResult,
     CollisionMetric as CollisionMetric,

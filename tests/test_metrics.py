@@ -7,6 +7,7 @@ from faran import (
     ComfortMetric,
     ConstraintViolationMetric,
     PlanarPoseTrackingErrorMetric,
+    PlanarPoseTrackingErrorMetricResult,
     TaskCompletionMetric,
     Mppi,
     ObstacleStateObserver,
@@ -17,6 +18,7 @@ from faran import (
     path,
     trajectory,
     PlanarPoint,
+    PlanarPose,
 )
 
 from faran.types import Metric
@@ -1899,3 +1901,103 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
 
         with raises(DiscardedStepsError):
             registry.get(metric)
+
+
+class test_that_metrics_in_different_namespaces_have_separate_results:
+    @staticmethod
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
+        def tracking_error_of(reference: PlanarPose) -> PlanarPoseTrackingErrorMetric:
+            return metrics.planar_pose_tracking_error(
+                reference=trajectory.planar.pose.constant(reference),
+                frame=costs.frame(
+                    poses=lambda states: types.serial.poses.create(
+                        x=states.array[:, 0],
+                        y=states.array[:, 1],
+                        angle=states.array[:, 2],
+                    ),
+                    velocities=lambda states: types.serial.velocities.create(
+                        x=states.array[:, 3],
+                        y=states.array[:, 4],
+                        angular=states.array[:, 5],
+                    ),
+                ),
+                time=types.time(step_size=0.1),
+            )
+
+        return [
+            (
+                registry := metrics.registry(
+                    elbow := metrics.namespaced(
+                        "elbow", tracking_error_of(PlanarPose.of(x=1.0, y=0.0))
+                    ),
+                    tip := metrics.namespaced(
+                        "tip", tracking_error_of(PlanarPose.of(x=1.0, y=2.0))
+                    ),
+                    collectors=collectors.registry(
+                        mppi := collectors.states.decorating(
+                            stubs.Mppi.create(),
+                            transformer=types.simple.state_sequence.of_states,
+                        ),
+                    ),
+                ),
+                elbow,
+                tip,
+                mppi,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                state := data.state(np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])),
+                expected_elbow_error := 0.0,
+                expected_tip_error := 2.0,
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "registry",
+            "elbow",
+            "tip",
+            "mppi",
+            "nominal_input",
+            "state",
+            "expected_elbow_error",
+            "expected_tip_error",
+        ],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        registry: MetricRegistry,
+        elbow: Metric[Any, PlanarPoseTrackingErrorMetricResult],
+        tip: Metric[Any, PlanarPoseTrackingErrorMetricResult],
+        mppi: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        state: StateT,
+        expected_elbow_error: float,
+        expected_tip_error: float,
+    ) -> None:
+        mppi.step(nominal_input=nominal_input, initial_state=state)
+
+        assert np.allclose(registry.get(elbow).position, [expected_elbow_error])
+        assert np.allclose(registry.get(tip).position, [expected_tip_error])
+
+
+def test_that_nested_namespaces_are_joined_in_the_metric_name() -> None:
+    metric = metrics.namespaced(
+        "arm", metrics.namespaced("elbow", stubs.StepRecordingMetric.create())
+    )
+
+    assert metric.name == "arm/elbow/step-recording"

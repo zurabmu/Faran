@@ -42,6 +42,27 @@ registry = metrics.registry(
 )
 ```
 
+## Namespaces
+
+The metrics of a registry must have different names. To register several metrics of the same kind, put each metric in a namespace with `metrics.namespaced`:
+
+```python
+registry = metrics.registry(
+    elbow_error := metrics.namespaced(
+        "elbow", metrics.planar_pose_tracking_error(frame=elbow, ...)
+    ),
+    tip_error := metrics.namespaced(
+        "tip", metrics.planar_pose_tracking_error(frame=tip, ...)
+    ),
+    collectors=collectors.registry(state_collector),
+)
+
+registry.get(elbow_error)
+registry.get("tip/planar-pose-tracking-error")
+```
+
+Namespaces can be nested, and `metrics.namespaced("arm", metrics.namespaced("tip", metric))` is named `arm/tip/<name of metric>`.
+
 ## Live Evaluation
 
 A metric is measured step by step, as described for [`registry.get`](available.md#faran.metrics.registry.MetricRegistry.get). Reading a metric after every step measures each step once:
