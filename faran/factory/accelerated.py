@@ -10,7 +10,12 @@ from faran.mppi import (
     JaxConstantTemperature,
 )
 from faran.states import JaxAugmentedMppi
-from faran.ilqr import JaxIlqr, JaxAdaptiveRegularization, JaxParallelLineSearch
+from faran.ilqr import (
+    JaxIlqr,
+    JaxAutomaticDifferentiation,
+    JaxAdaptiveRegularization,
+    JaxParallelLineSearch,
+)
 from faran.mpcc import JaxMpccMppi
 
 
@@ -22,6 +27,9 @@ class mppi:
 
 class ilqr:
     base: Final = JaxIlqr.create
+
+    class derivatives:
+        automatic: Final = JaxAutomaticDifferentiation.create
 
     class regularization:
         adaptive: Final = JaxAdaptiveRegularization.create

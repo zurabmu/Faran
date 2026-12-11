@@ -15,10 +15,12 @@ from faran.types import (
     Ilqr,
     IlqrControl,
     IlqrDebugData,
+    IlqrDerivativeProvider,
     IlqrLineSearch,
     IlqrRegularization,
 )
 from faran.mppi import JaxZeroPadding, compiled, shift_control_left
+from faran.ilqr.accelerated.automatic import JaxAutomaticDifferentiation
 from faran.ilqr.accelerated.iteration import improved
 from faran.ilqr.accelerated.parallel import JaxParallelLineSearch
 from faran.ilqr.accelerated.problem import Problem
@@ -43,6 +45,7 @@ class JaxIlqr[
     planning_interval: int
     padding_function: JaxPaddingFunction[InputSequenceT, PaddingT]
     iterations: int
+    derivatives: IlqrDerivativeProvider
     regularization: IlqrRegularization
     line_search: IlqrLineSearch
 
@@ -61,16 +64,15 @@ class JaxIlqr[
         planning_interval: int = 1,
         padding_function: JaxPaddingFunction[IS, P] | None = None,
         iterations: int = 1,
+        derivatives: IlqrDerivativeProvider | None = None,
         regularization: IlqrRegularization | None = None,
         line_search: IlqrLineSearch | None = None,
     ) -> "JaxIlqr[SB, IS, IB, P]":
         """Creates an iLQR planner.
 
         Args:
-            model: Simulates each time step, and is differentiated with respect to
-                the state and the control input.
-            cost_function: Scores each time step, and is differentiated twice with
-                respect to the states and the control inputs.
+            model: Simulates the rollouts with the transition of each time step.
+            cost_function: Computes the cost of each time step.
             to_states: Creates the state batches that the model and the cost function
                 take.
             to_inputs: Creates the control input batches that the model and the cost
@@ -82,11 +84,14 @@ class JaxIlqr[
                 By default, the time steps are filled with zero control inputs.
             iterations: The number of iLQR iterations in each planner step. The number
                 must be positive.
+            derivatives: Computes the derivatives of the transitions and the cost. By
+                default, the derivatives of `model` and `cost_function` are computed with
+                `ilqr.derivatives.automatic()`.
             regularization: The regularization that each planner step starts from,
                 and the rule by which the regularization changes. By default,
                 `ilqr.regularization.adaptive()`.
-            line_search: Selects the step size of each iteration from a batch of
-                rollouts. By default, `ilqr.line_search.parallel()`.
+            line_search: Selects the step size of each iteration. By default,
+                `ilqr.line_search.parallel()`.
         """
         return JaxIlqr(
             model=model,
@@ -97,6 +102,13 @@ class JaxIlqr[
             padding_function=padding_function
             or cast(JaxPaddingFunction[IS, P], JaxZeroPadding()),
             iterations=iterations,
+            derivatives=derivatives
+            or JaxAutomaticDifferentiation.create(
+                model=model,
+                cost_function=cost_function,
+                to_states=to_states,
+                to_inputs=to_inputs,
+            ),
             regularization=regularization or JaxAdaptiveRegularization.create(),
             line_search=line_search or JaxParallelLineSearch.create(),
         )
@@ -113,9 +125,7 @@ class JaxIlqr[
         self, *, nominal_input: InputSequenceT, initial_state: JaxState
     ) -> IlqrControl[InputSequenceT]:
         """Improves `nominal_input` with iLQR iterations, starting from
-        `initial_state`. An iteration changes the input sequence only when the change
-        lowers the cost, so the cost of the optimal sequence is never higher than the
-        cost of the nominal sequence."""
+        `initial_state`."""
         return step(self, nominal_input=nominal_input, initial_state=initial_state)
 
 
@@ -137,6 +147,7 @@ def step[InputSequenceT: JaxControlInputSequence](
         problem,
         nominal,
         iterations=planner.iterations,
+        derivatives=planner.derivatives,
         regularization=planner.regularization,
         search=planner.line_search,
     )

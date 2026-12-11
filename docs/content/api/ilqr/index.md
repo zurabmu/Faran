@@ -4,16 +4,16 @@ status: draft
 
 # ilqr
 
-The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../guide/concepts/mpc.md) algorithm for trajectory planning[@Li2004][@Tassa2012]. The iLQR planner is only available in `faran.jax`, because the planner differentiates the model and the cost function with JAX.
+The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../guide/concepts/mpc.md) algorithm for trajectory planning[@Li2004][@Tassa2012]. The iLQR planner is available only in `faran.jax`.
 
 ## Algorithm
 
-A planner step uses a dynamical model with a transition $f_t$ for each time step $t$, a cost function, a time horizon $T$, a planning interval $P$ and a number of iterations. The planner step simulates the nominal sequence $\bar{\mathbf{u}}$ from the initial state $\mathsf{x}_0$, which gives the nominal states $\bar{\mathbf{x}}$. Each iteration then proceeds in four stages.
+A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition](../model/index.md#transitions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of four stages.
 
-1. Linearize each transition $f_t$ around $\bar{\mathsf{x}}_t$ and $\bar{\mathsf{u}}_t$, and approximate the cost by a quadratic function of the states and inputs. The derivatives are computed by automatic differentiation. Second derivatives that relate different time steps, such as those of the control smoothing cost, are left out.
-2. Compute a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step, backward from the last time step, with equation [](#equation-ilqr-gains).
-3. Simulate one rollout for each step size $\alpha$ of the line search with equation [](#equation-ilqr-rollout), and evaluate the cost of each rollout.
-4. Let the line search select a rollout and decide whether the rollout is accepted. By default, the rollout with the lowest cost is selected, and the rollout is accepted when the cost is lower than the cost of the nominal states and inputs. The accepted rollout becomes the nominal trajectory of the next iteration. Otherwise, increase the regularization $\mu$ and return to stage 2.
+1. The derivatives of the transitions and the cost are computed at the nominal states and inputs. With the derivatives, the transitions are approximated by linear functions and the cost by a quadratic function. The second derivatives of the cost between the states or inputs of different time steps are left out, as are the second derivatives between states and inputs. The control smoothing cost, for example, has second derivatives between the inputs of consecutive time steps.
+2. The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains), starting at the last time step.
+3. One rollout is simulated for each step size $\alpha$ of the line search, with the inputs of equation [](#equation-ilqr-rollout), and the cost of each rollout is computed.
+4. The line search selects a rollout and decides whether the rollout is accepted. The states and inputs of an accepted rollout are the nominal states and inputs of the next iteration.
 
 /// equation | equation-ilqr-gains
 
@@ -22,9 +22,9 @@ $$
 \mathsf{K}_t = -\left(Q_{uu} + \mu I\right)^{-1} Q_{ux}
 $$
 
-- $Q_u$ is the derivative of the cost from time step $t$ onward with respect to $\mathsf{u}_t$.
-- $Q_{uu}$ and $Q_{ux}$ are the second derivatives of the same cost with respect to $\mathsf{u}_t$, and with respect to $\mathsf{u}_t$ and $\mathsf{x}_t$.
-- $\mu$ is the regularization, which keeps the matrix positive definite.
+- $Q_u$ and $Q_{uu}$ are the first and the second derivative of the approximate cost from time step $t$ to the end of the horizon with respect to the input $\mathsf{u}_t$.
+- $Q_{ux}$ is the second derivative of the same cost with respect to $\mathsf{u}_t$ and the state $\mathsf{x}_t$.
+- $\mu$ is the regularization.
 
 ///
 
@@ -41,13 +41,13 @@ $$
 
 ///
 
-The regularization decreases after an accepted rollout, and increases when the matrix $Q_{uu} + \mu I$ is not positive definite or no rollout is accepted. By default, the regularization starts at zero in each planner step and changes as Tassa, Erez and Todorov describe[@Tassa2012]. When an increase takes the regularization above its upper bound, the iteration ends, and the nominal trajectory stays as it was.
+The regularization $\mu$ decreases when the line search accepts a rollout. When the line search accepts no rollout, or $Q_{uu} + \mu I$ is not positive definite, $\mu$ increases and the iteration returns to stage 2. An iteration ends without changing the nominal states and inputs when an increase puts $\mu$ above its upper bound.
 
-The optimal sequence is the input sequence after the last iteration. The optimal sequence is shifted forward by $P$ time steps, and the time steps at the end are filled by the padding function, which gives the nominal sequence of the next planner step.
+The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence shifted forward by the planning interval $P$, with the time steps at the end filled by the padding function.
 
 ## Creating a Planner
 
-`ilqr.base` creates a planner from a [model](../model/index.md) and a [cost function](../costs/index.md). The model must offer a [transition](../model/index.md#transitions) for each time step, as the JAX models do. `to_states` and `to_inputs` create the state and control input batches that the model and the cost function take. For the parameters, see [`JaxIlqr.create`](#faran.ilqr.accelerated.JaxIlqr.create).
+`ilqr.base` creates a planner from a [model](../model/index.md) and a [cost function](../costs/index.md). The model must offer a [transition](../model/index.md#transitions), as the JAX models do. For the parameters, see [`JaxIlqr.create`](#faran.ilqr.accelerated.JaxIlqr.create).
 
 ```python
 from faran.jax import ilqr, model, costs, types
@@ -60,9 +60,15 @@ planner = ilqr.base(
 )
 ```
 
-## Regularization and Line Search
+## Derivatives, Regularization and Line Search
 
-The regularization and the line search of a planner can be replaced. `ilqr.base` takes any [`IlqrRegularization`](#faran.types.IlqrRegularization) as `regularization` and any [`IlqrLineSearch`](#faran.types.IlqrLineSearch) as `line_search`. The default regularization, which `ilqr.regularization.adaptive` creates, follows the schedule of Tassa, Erez and Todorov[@Tassa2012]. The default line search, which `ilqr.line_search.parallel` creates, rolls out a fixed set of step sizes in one batch.
+`ilqr.base` takes any [`IlqrDerivativeProvider`](#faran.types.IlqrDerivativeProvider) as `derivatives`, any [`IlqrRegularization`](#faran.types.IlqrRegularization) as `regularization` and any [`IlqrLineSearch`](#faran.types.IlqrLineSearch) as `line_search`. The defaults are these:
+
+- `ilqr.derivatives.automatic` computes the derivatives with automatic differentiation in JAX.
+- `ilqr.regularization.adaptive` starts $\mu$ at zero in each planner step and changes $\mu$ as Tassa, Erez and Todorov describe[@Tassa2012].
+- `ilqr.line_search.parallel` selects the rollout with the lowest cost among the rollouts of a fixed set of step sizes. The selected rollout is accepted when the cost of the rollout is lower than the cost of the nominal states and inputs.
+
+A derivative provider written for a specific model is useful when the model clips its inputs, because the derivative with respect to a clipped input is zero when the derivative is computed with automatic differentiation.
 
 ```python
 from faran.jax import ilqr, types
@@ -115,6 +121,23 @@ for step in range(max_steps):
     options:
       show_root_heading: true
       heading_level: 3
+
+::: faran.types.IlqrDerivativeProvider
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.IlqrDerivatives
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.ilqr.accelerated.JaxAutomaticDifferentiation
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
 
 ::: faran.types.IlqrRegularization
     options:

@@ -163,7 +163,14 @@ time = types.time(step_size=0.1)
 
 ## iLQR Types
 
-- [`Ilqr`](../ilqr/index.md), in [ilqr](../ilqr/index.md)
+- [`Ilqr`](../ilqr/index.md#faran.types.Ilqr), in [ilqr](../ilqr/index.md)
+- [`IlqrControl`](../ilqr/index.md#faran.types.IlqrControl), in [ilqr](../ilqr/index.md)
+- [`IlqrDebugData`](../ilqr/index.md#faran.types.IlqrDebugData), in [ilqr](../ilqr/index.md)
+- [`IlqrDerivativeProvider`](../ilqr/index.md#faran.types.IlqrDerivativeProvider), in [ilqr](../ilqr/index.md)
+- [`IlqrDerivatives`](../ilqr/index.md#faran.types.IlqrDerivatives), in [ilqr](../ilqr/index.md)
+- [`IlqrRegularization`](../ilqr/index.md#faran.types.IlqrRegularization), in [ilqr](../ilqr/index.md)
+- [`IlqrLineSearch`](../ilqr/index.md#faran.types.IlqrLineSearch), in [ilqr](../ilqr/index.md)
+- [`IlqrStepSizeSelection`](../ilqr/index.md#faran.types.IlqrStepSizeSelection), in [ilqr](../ilqr/index.md)
 
 ## Compilation
 

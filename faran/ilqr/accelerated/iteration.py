@@ -1,8 +1,7 @@
 from typing import NamedTuple
 
-from faran.types import IlqrLineSearch, IlqrRegularization
+from faran.types import IlqrDerivativeProvider, IlqrLineSearch, IlqrRegularization
 from faran.ilqr.accelerated.backward import backward_pass
-from faran.ilqr.accelerated.expansion import expansion_around
 from faran.ilqr.accelerated.problem import Problem, Trajectory
 from faran.ilqr.accelerated.search import line_search
 
@@ -27,13 +26,16 @@ def improved(
     trajectory: Trajectory,
     *,
     iterations: int,
+    derivatives: IlqrDerivativeProvider,
     regularization: IlqrRegularization,
     search: IlqrLineSearch,
 ) -> tuple[Trajectory, Float[JaxArray, "I T"]]:
     def iterate(
         iteration: Iteration, _: None
     ) -> tuple[Iteration, Float[JaxArray, " T"]]:
-        next_iteration = iterated(problem, iteration, search=search)
+        next_iteration = iterated(
+            problem, iteration, derivatives=derivatives, search=search
+        )
 
         return next_iteration, next_iteration.trajectory.costs
 
@@ -47,14 +49,22 @@ def improved(
 
 
 def iterated(
-    problem: Problem, iteration: Iteration, *, search: IlqrLineSearch
+    problem: Problem,
+    iteration: Iteration,
+    *,
+    derivatives: IlqrDerivativeProvider,
+    search: IlqrLineSearch,
 ) -> Iteration:
     nominal = iteration.trajectory
-    expansion = expansion_around(problem, nominal)
+    nominal_derivatives = derivatives(
+        initial_state=nominal.states[0],
+        states=nominal.states[1:],
+        inputs=nominal.inputs,
+    )
 
     def attempt(previous: Attempt) -> Attempt:
         regularization = previous.iteration.regularization
-        policy = backward_pass(expansion, regularization=regularization.value)
+        policy = backward_pass(nominal_derivatives, regularization=regularization.value)
         candidate = line_search(problem, nominal, policy, search=search)
         increased = regularization.increased()
 

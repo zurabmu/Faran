@@ -46,9 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `metrics.prefixed(namespace, metric)`, which prefixes the name of a metric with a namespace, so that metrics of the same kind, such as two planar pose tracking error metrics, can be in one registry.
 - `collectors.states.model.decorating(model, ...)`, which decorates a dynamical model and collects the state that each step of the model starts from, under the same key as `collectors.states.planner.decorating(planner, ...)`.
 - `positions()` on `PlanarPoseCoordinates`, `PlanarFramePoses` and `SerialPoses`, which returns the x and y coordinates of the poses in one array.
-- `ilqr.base` in `faran.jax`, which creates an iLQR planner. The planner improves the nominal input sequence with a fixed number of iLQR iterations in each step, and differentiates the model and any JAX cost function with JAX. `planner.step()` returns an `IlqrControl`, whose debug data holds the cost of each time step after each iteration. `ilqr.base` takes any `IlqrRegularization` as `regularization` and any `IlqrLineSearch` as `line_search`, and by default uses the schedule of `ilqr.regularization.adaptive` and the line search of `ilqr.line_search.parallel`.
-- `transition(horizon=...)` on the JAX models, which returns the transition of each time step of the horizon. A transition simulates one time step from the state of each rollout. The transitions of a serial chain on a moving mount or with a tip wrench differ between time steps.
-- The planner state, control and trajectory collectors decorate any `Planner`, such as an iLQR planner, and not only MPPI planners.
+- `ilqr.base` in `faran.jax`, which creates an iLQR planner. Each planner step improves the nominal control input sequence with a fixed number of iLQR iterations. The debug data of the returned `IlqrControl` holds the cost of each time step before the first iteration and after each iteration.
+- `ilqr.derivatives.automatic`, `ilqr.regularization.adaptive` and `ilqr.line_search.parallel`, which create the default derivative provider, regularization and line search of an iLQR planner. `ilqr.base` also takes any `IlqrDerivativeProvider`, `IlqrRegularization` and `IlqrLineSearch` in place of the defaults.
+- `transition(horizon=...)` on the JAX models, which returns a transition that simulates a single time step of the horizon for each rollout.
+- The state, control and trajectory collectors decorate any `Planner`, including an iLQR planner.
 
 ### Changed
 

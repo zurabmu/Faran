@@ -46,7 +46,7 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
-    from faran.types import IlqrStepSizeSelection
+    from faran.types import IlqrDerivatives, IlqrStepSizeSelection
     from jaxtyping import Array as JaxArray
     import jax.numpy as jnp
 
@@ -230,6 +230,31 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 
     def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
+
+
+@dataclass(frozen=True)
+class IlqrDerivativeProvider:
+    @staticmethod
+    def zero() -> "IlqrDerivativeProvider":
+        return IlqrDerivativeProvider()
+
+    def __call__(
+        self,
+        *,
+        initial_state: "Float[JaxArray, ' D_x']",
+        states: "Float[JaxArray, 'T D_x']",
+        inputs: "Float[JaxArray, 'T D_u']",
+    ) -> "IlqrDerivatives":
+        (horizon, state_dimension), input_dimension = states.shape, inputs.shape[1]
+
+        return IlqrDerivatives(
+            transition_states=jnp.zeros((horizon, state_dimension, state_dimension)),
+            transition_inputs=jnp.zeros((horizon, state_dimension, input_dimension)),
+            cost_states=jnp.zeros((horizon, state_dimension)),
+            cost_inputs=jnp.zeros((horizon, input_dimension)),
+            cost_states_states=jnp.zeros((horizon, state_dimension, state_dimension)),
+            cost_inputs_inputs=jnp.zeros((horizon, input_dimension, input_dimension)),
+        )
 
 
 class IlqrRegularization(NamedTuple):

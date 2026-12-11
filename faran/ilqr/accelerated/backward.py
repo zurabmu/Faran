@@ -1,6 +1,6 @@
 from typing import NamedTuple
 
-from faran.ilqr.accelerated.expansion import Expansion
+from faran.types import IlqrDerivatives
 
 from jaxtyping import Array as JaxArray, Bool, Float
 
@@ -36,22 +36,18 @@ class StagePolicy(NamedTuple):
 
 
 def backward_pass(
-    expansion: Expansion, *, regularization: Float[JaxArray, ""]
+    derivatives: IlqrDerivatives, *, regularization: Float[JaxArray, ""]
 ) -> Policy:
-    cost, transition = expansion
-
     def stage(
         value: Value,
         derivatives: tuple[JaxArray, ...],
     ) -> tuple[Value, StagePolicy]:
-        cost_x, cost_u, cost_xx, cost_uu, cost_ux, transition_x, transition_u = (
-            derivatives
-        )
+        cost_x, cost_u, cost_xx, cost_uu, transition_x, transition_u = derivatives
         q_x = cost_x + transition_x.T @ value.x
         q_u = cost_u + transition_u.T @ value.x
         q_xx = cost_xx + transition_x.T @ value.xx @ transition_x
         q_uu = cost_uu + transition_u.T @ value.xx @ transition_u
-        q_ux = cost_ux + transition_u.T @ value.xx @ transition_x
+        q_ux = transition_u.T @ value.xx @ transition_x
 
         factor = jnp.linalg.cholesky(q_uu + regularization * jnp.eye(q_uu.shape[0]))
         feedforward = -cho_solve((factor, True), q_u)
@@ -76,15 +72,14 @@ def backward_pass(
 
     _, stages = jax.lax.scan(
         stage,
-        Value(x=cost.final_x, xx=cost.final_xx),
+        Value(x=derivatives.cost_states[-1], xx=derivatives.cost_states_states[-1]),
         (
-            cost.x,
-            cost.u,
-            cost.xx,
-            cost.uu,
-            cost.ux,
-            transition.x,
-            transition.u,
+            of_states_before_time_steps(derivatives.cost_states),
+            derivatives.cost_inputs,
+            of_states_before_time_steps(derivatives.cost_states_states),
+            derivatives.cost_inputs_inputs,
+            derivatives.transition_states,
+            derivatives.transition_inputs,
         ),
         reverse=True,
     )
@@ -96,3 +91,10 @@ def backward_pass(
         quadratic_change=stages.quadratic_change.sum(),
         failed=stages.failed.any(),
     )
+
+
+def of_states_before_time_steps(derivatives: JaxArray) -> JaxArray:
+    # NOTE: Row t of the derivatives belongs to the state after time step t, and row t
+    # of the result to the state before time step t. The initial state is given, so
+    # the derivatives with respect to the initial state are zero.
+    return jnp.concatenate([jnp.zeros_like(derivatives[:1]), derivatives[:-1]])
