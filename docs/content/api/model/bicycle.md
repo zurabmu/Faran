@@ -61,6 +61,7 @@ When $l_r = 0$, the slip angle in equation [](#equation-slip-angle) is $\beta = 
       heading_level: 2
       members:
         - create
+        - transition
 
 ::: faran.models.bicycle.accelerated.JaxBicycleModel
     options:

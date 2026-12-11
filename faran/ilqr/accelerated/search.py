@@ -1,68 +1,60 @@
-from typing import NamedTuple
+from dataclasses import dataclass
 
-from faran.types import IlqrLineSearch
+from faran.types import JaxIlqrSearchDirection
 from faran.ilqr.accelerated.backward import Policy
 from faran.ilqr.accelerated.problem import Problem, Rollouts, Trajectory
 
-from jaxtyping import Array as JaxArray, Bool, Float, Int
+from jaxtyping import Array as JaxArray, Float, Int
 
 import jax.numpy as jnp
 
 
-class Candidate(NamedTuple):
-    trajectory: Trajectory
-    accepted: Bool[JaxArray, ""]
+@dataclass(frozen=True)
+class Direction(JaxIlqrSearchDirection):
+    problem: Problem
+    nominal: Trajectory
+    policy: Policy
 
+    @property
+    def nominal_cost(self) -> Float[JaxArray, ""]:
+        return self.nominal.cost
 
-def line_search(
-    problem: Problem,
-    nominal: Trajectory,
-    policy: Policy,
-    *,
-    search: IlqrLineSearch,
-) -> Candidate:
-    step_sizes = search.step_sizes
-    rollouts = closed_loop_rollouts(problem, nominal, policy, step_sizes=step_sizes)
-    costs = problem.costs(rollouts)
-    selection = search.select(
-        actual_reductions=nominal.cost - costs.sum(axis=0),
-        expected_reductions=-policy.expected_change(step_sizes),
-    )
-    selected = selection.index
+    def costs(self, step_sizes: Float[JaxArray, " A"]) -> Float[JaxArray, " A"]:
+        return self.problem.costs(self.rollouts(step_sizes)).sum(axis=0)
 
-    return Candidate(
-        trajectory=Trajectory(
+    def expected_reductions(
+        self, step_sizes: Float[JaxArray, " A"]
+    ) -> Float[JaxArray, " A"]:
+        return -self.policy.expected_change(step_sizes)
+
+    def trajectory(self, step_size: Float[JaxArray, ""]) -> Trajectory:
+        rollouts = self.rollouts(step_size[None])
+
+        return Trajectory(
             states=jnp.concatenate(
-                [nominal.states[:1], rollouts.states[..., selected]], axis=0
+                [self.nominal.states[:1], rollouts.states[..., 0]], axis=0
             ),
-            inputs=rollouts.inputs[..., selected],
-            costs=costs[:, selected],
-        ),
-        accepted=~policy.failed & selection.accepted,
-    )
-
-
-def closed_loop_rollouts(
-    problem: Problem,
-    nominal: Trajectory,
-    policy: Policy,
-    *,
-    step_sizes: Float[JaxArray, " A"],
-) -> Rollouts:
-    def control(
-        states: Float[JaxArray, "D_x A"], time_step: Int[JaxArray, ""]
-    ) -> Float[JaxArray, "D_u A"]:
-        deviations = states - nominal.states[time_step][:, None]
-
-        return (
-            nominal.inputs[time_step][:, None]
-            + step_sizes[None, :] * policy.feedforward[time_step][:, None]
-            + policy.gains[time_step] @ deviations
+            inputs=rollouts.inputs[..., 0],
+            costs=self.problem.costs(rollouts)[:, 0],
         )
 
-    return problem.rollouts(
-        nominal.states[0],
-        control=control,
-        horizon=nominal.inputs.shape[0],
-        rollout_count=step_sizes.shape[0],
-    )
+    def rollouts(self, step_sizes: Float[JaxArray, " A"]) -> Rollouts:
+        nominal, policy = self.nominal, self.policy
+
+        def control(
+            states: Float[JaxArray, "D_x A"], time_step: Int[JaxArray, ""]
+        ) -> Float[JaxArray, "D_u A"]:
+            deviations = states - nominal.states[time_step][:, None]
+
+            return (
+                nominal.inputs[time_step][:, None]
+                + step_sizes[None, :] * policy.feedforward[time_step][:, None]
+                + policy.gains[time_step] @ deviations
+            )
+
+        return self.problem.rollouts(
+            nominal.states[0],
+            control=control,
+            horizon=nominal.inputs.shape[0],
+            rollout_count=step_sizes.shape[0],
+        )

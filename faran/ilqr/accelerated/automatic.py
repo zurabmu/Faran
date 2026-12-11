@@ -8,8 +8,8 @@ from faran.types import (
     JaxTransitionModel,
     JaxStateBatchCreator,
     JaxControlInputBatchCreator,
-    IlqrDerivatives,
-    IlqrDerivativeProvider,
+    JaxIlqrDerivatives,
+    JaxIlqrDerivativeProvider,
 )
 from faran.ilqr.accelerated.problem import Problem, Rollouts
 
@@ -23,7 +23,7 @@ import jax.numpy as jnp
 class JaxAutomaticDifferentiation[
     StateBatchT: JaxStateBatch,
     InputBatchT: JaxControlInputBatch,
-](IlqrDerivativeProvider):
+](JaxIlqrDerivativeProvider):
     """Computes the derivatives of the transitions of a model and of a cost function
     with automatic differentiation in JAX."""
 
@@ -61,7 +61,7 @@ class JaxAutomaticDifferentiation[
         initial_state: Float[JaxArray, " D_x"],
         states: Float[JaxArray, "T D_x"],
         inputs: Float[JaxArray, "T D_u"],
-    ) -> IlqrDerivatives:
+    ) -> JaxIlqrDerivatives:
         problem = Problem(
             transition=self.model.transition(horizon=inputs.shape[0]),
             cost_function=self.cost_function,
@@ -77,7 +77,7 @@ class JaxAutomaticDifferentiation[
             cost_derivatives(problem, states=states, inputs=inputs)
         )
 
-        return IlqrDerivatives(
+        return JaxIlqrDerivatives(
             transition_states=transition_states,
             transition_inputs=transition_inputs,
             cost_states=cost_states,

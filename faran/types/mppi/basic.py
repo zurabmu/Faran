@@ -85,6 +85,35 @@ class NumPyDynamicalModel[
 ): ...
 
 
+class NumPyTransition[StateBatchT, InputBatchT](Protocol):
+    def __call__(
+        self,
+        *,
+        inputs: InputBatchT,
+        states: StateBatchT,
+        time_step: int,
+    ) -> StateBatchT:
+        """Returns the state of each rollout after time step `time_step` of the
+        horizon. `states` holds the state of each rollout before the time step, and
+        `inputs` holds the control input of each rollout. Both batches have a horizon
+        of one time step."""
+        ...
+
+
+class NumPyTransitionModel[StateBatchT, InputBatchT](Protocol):
+    def transition(self, *, horizon: int) -> NumPyTransition[StateBatchT, InputBatchT]:
+        """Returns the transition of the model for a horizon of `horizon` time steps.
+        Fails when a part of the model that changes over time, such as the motion of a
+        moving mount, covers fewer time steps."""
+        ...
+
+
+class NumPyStateBatchCreator[StateBatchT](Protocol):
+    def __call__(self, *, array: Float[Array, "T D_x M"]) -> StateBatchT:
+        """Creates a state batch from the given array."""
+        ...
+
+
 class NumPySampler[InputSequenceT, InputBatchT](
     Sampler[InputSequenceT, InputBatchT], Protocol
 ): ...

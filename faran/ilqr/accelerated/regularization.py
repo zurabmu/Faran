@@ -1,15 +1,17 @@
 from dataclasses import dataclass, replace
 
-from faran.types import pytree, IlqrRegularization
+from faran.types import pytree, JaxIlqrRegularization
+from faran.ilqr.common import assert_valid_regularization_schedule
 
 from jaxtyping import Array as JaxArray, Bool, Float
 
+import jax
 import jax.numpy as jnp
 
 
 @pytree
 @dataclass(frozen=True)
-class JaxAdaptiveRegularization(IlqrRegularization):
+class JaxAdaptiveRegularization(JaxIlqrRegularization):
     """The regularization schedule of Tassa, Erez and Todorov (2012). μ starts at
     zero. Consecutive increases multiply μ by growing factors, and consecutive
     decreases divide μ by growing factors."""
@@ -33,11 +35,9 @@ class JaxAdaptiveRegularization(IlqrRegularization):
             factor: The smallest factor by which an increase or a decrease changes μ.
                 The factor must be greater than 1.
         """
-        assert 0.0 < minimum < maximum, (
-            f"The minimum must be positive and below the maximum, found the minimum "
-            f"{minimum} and the maximum {maximum}."
+        assert_valid_regularization_schedule(
+            minimum=minimum, maximum=maximum, factor=factor
         )
-        assert factor > 1.0, f"The factor must be greater than 1, found {factor}."
 
         return JaxAdaptiveRegularization(
             _value=jnp.asarray(0.0),
@@ -56,7 +56,20 @@ class JaxAdaptiveRegularization(IlqrRegularization):
             _change=change,
         )
 
-    def decreased(self) -> "JaxAdaptiveRegularization":
+    def after_line_search(
+        self,
+        *,
+        accepted: Bool[JaxArray, ""],
+        actual_reduction: Float[JaxArray, ""],
+        expected_reduction: Float[JaxArray, ""],
+    ) -> "JaxAdaptiveRegularization":
+        return jax.tree.map(
+            lambda decreased, increased: jnp.where(accepted, decreased, increased),
+            self._decreased(),
+            self.increased(),
+        )
+
+    def _decreased(self) -> "JaxAdaptiveRegularization":
         change = jnp.minimum(1.0 / self.factor, self._change / self.factor)
         value = self._value * change
 

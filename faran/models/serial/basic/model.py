@@ -5,6 +5,8 @@ from dataclasses import dataclass, replace
 from faran.types import (
     Array,
     NumPyControlInputBatch,
+    NumPyTransition,
+    NumPyTransitionModel,
     NumPyPlanarPoseCoordinates,
     SerialModel,
     SerialPointQuantity,
@@ -27,9 +29,8 @@ from faran.models.serial.common import (
     momentum_from,
     joint_ranges_split_at,
 )
-from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount, clipped
+from faran.models.serial.basic.chain import NumPySerialChain, NumPySerialMount
 from faran.models.serial.basic.dynamics import (
-    accelerations_of,
     equilibrium_efforts,
     joint_wrenches,
 )
@@ -43,7 +44,6 @@ from faran.models.serial.basic.frames import (
     Frame,
     MountFrames,
     RolloutValues,
-    frame_at,
 )
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
@@ -77,7 +77,8 @@ from faran.models.serial.basic.velocity import (
     velocities_of,
     velocity_sequence_from,
 )
-from faran.models.serial.basic.spatial import wrench_at, Wrench
+from faran.models.serial.basic.simulation import integrated_rollouts
+from faran.models.serial.basic.spatial import Wrench
 from faran.models.serial.basic.states import (
     NumPySerialState,
     NumPySerialStateSequence,
@@ -89,6 +90,7 @@ from faran.models.serial.basic.tip import (
     NumPySerialTip,
     NumPySerialLoadedTip,
 )
+from faran.models.serial.basic.transition import NumPySerialTransition
 
 from jaxtyping import Float
 
@@ -105,7 +107,8 @@ class NumPySerialModel(
         NumPyControlInputBatch,
         NumPySerialMotion,
         NumPySerialWrenchSequence,
-    ]
+    ],
+    NumPyTransitionModel[NumPySerialStateBatch, NumPyControlInputBatch],
 ):
     """Planar serial chain of links on a mount, with gravity along -y.
 
@@ -169,6 +172,19 @@ class NumPySerialModel(
         self, inputs: NumPySerialControlInputSequence, state: NumPySerialState
     ) -> NumPySerialStateSequence:
         return self.simulate(NumPySimpleControlInputBatch.of(inputs), state).rollout(0)
+
+    def transition(
+        self, *, horizon: int
+    ) -> NumPyTransition[NumPySerialStateBatch, NumPyControlInputBatch]:
+        """Returns the transition of the model for a horizon of `horizon` time steps.
+        Fails when the motion of a moving mount or the tip wrench covers fewer time
+        steps."""
+        return NumPySerialTransition(
+            mount=self._mount_frames(horizon=horizon).evaluations,
+            tips=self.tip.sequence(horizon=horizon),
+            chain=self._chain,
+            integration_scheme=self.integration_scheme,
+        )
 
     @property
     def pose(
@@ -426,14 +442,14 @@ class NumPySerialModel(
         )
         horizon, _, rollout_count = inputs.shape
 
-        return integrated_chain(
-            chain=chain,
-            integration_scheme=self.integration_scheme,
-            inputs=clipped(inputs, chain=chain),
+        return integrated_rollouts(
+            inputs=inputs,
             positions=rollouts_of(initial_state.positions(), count=rollout_count),
             velocities=rollouts_of(initial_state.velocities(), count=rollout_count),
             mount=self._mount_frames(horizon=horizon).evaluations,
             tips=self.tip.sequence(horizon=horizon),
+            chain=chain,
+            integration_scheme=self.integration_scheme,
         )
 
     def _mount_frames(self, *, horizon: int) -> MountFrames:
@@ -494,40 +510,6 @@ class NumPySerialModel(
             f"The state batch must have one value per joint of the chain. Expected "
             f"{len(self.links)}, found {states.coordinate_count}."
         )
-
-
-def integrated_chain(
-    *,
-    chain: NumPySerialChain,
-    integration_scheme: NumPySerialIntegrationScheme,
-    inputs: Float[Array, "T D M"],
-    positions: Float[Array, "D M"],
-    velocities: Float[Array, "D M"],
-    mount: Frame,
-    tips: Wrench,
-) -> Integration:
-    def accelerations(
-        positions: Float[Array, "D M"],
-        velocities: Float[Array, "D M"],
-        *,
-        time_step: int,
-        evaluation: int,
-    ) -> Float[Array, "D M"]:
-        return accelerations_of(
-            chain=chain,
-            mount=frame_at(mount, time_step=time_step, evaluation=evaluation),
-            positions=positions,
-            velocities=velocities,
-            inputs=inputs[time_step],
-            tip=wrench_at(tips, time_step=time_step),
-        )
-
-    return integration_scheme.integrate(
-        positions=positions,
-        velocities=velocities,
-        horizon=inputs.shape[0],
-        accelerations=accelerations,
-    )
 
 
 def motion_of(

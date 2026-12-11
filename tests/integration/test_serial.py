@@ -109,6 +109,13 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
                 max_mean_error := 0.04,
                 configuration_name := f"{backend}-tip-following-circle",
             ),
+            (
+                configuration := arm.tip_following_circle_with_ilqr(),
+                step_count := 400,
+                settling_step_count := 200,
+                max_mean_error := 0.001,
+                configuration_name := f"{backend}-ilqr-tip-following-circle",
+            ),
         ]
 
     @backends.parametrize(
@@ -120,16 +127,7 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
             "configuration_name",
         ],
         numpy=cases(arm=arm.numpy, backend="numpy"),
-        jax=lambda cases=cases: [
-            *cases(arm=arm.jax, backend="jax"),
-            (
-                configuration := arm.jax.tip_following_circle_with_ilqr(),
-                step_count := 400,
-                settling_step_count := 200,
-                max_mean_error := 0.001,
-                configuration_name := "jax-ilqr-tip-following-circle",
-            ),
-        ],
+        jax=lambda cases=cases: cases(arm=arm.jax, backend="jax"),
     )
     @mark.visualize.with_args(visualizer.simulation, lambda seed: f"arm-{seed}")
     @mark.filterwarnings("error")

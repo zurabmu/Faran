@@ -1,6 +1,7 @@
-from typing import Any, Protocol, Sequence
+from typing import Any, Callable, Protocol, Sequence
 
 from faran import DynamicalModel, PlanarPoint, model as create_model, types
+from faran.types import Array, NumPyState
 
 import numpy as np
 
@@ -8,29 +9,38 @@ from needy import needs
 from tests.dsl import backends, probe, serial
 
 with needs.modules(probe.jax):
-    from faran.types import (
-        JaxState,
-        JaxStateBatch,
-        JaxControlInputBatch,
-        JaxTransition,
-        JaxStateBatchCreator,
-        JaxControlInputBatchCreator,
-    )
+    from faran.types import JaxState
 
     import jax.numpy as jnp
 
 
-class TransitionModel[StateT, StateBatchT, InputBatchT](
+class Transition[StateBatchT, InputBatchT, TimeStepT](Protocol):
+    def __call__(
+        self, *, inputs: InputBatchT, states: StateBatchT, time_step: TimeStepT
+    ) -> StateBatchT:
+        """Returns the state of each rollout after the time step."""
+        ...
+
+
+class TransitionModel[StateT, StateBatchT, InputBatchT, TimeStepT](
     DynamicalModel[StateT, Any, StateBatchT, Any, InputBatchT], Protocol
 ):
-    def transition(self, *, horizon: int) -> "JaxTransition[StateBatchT, InputBatchT]":
+    def transition(
+        self, *, horizon: int
+    ) -> Transition[StateBatchT, InputBatchT, TimeStepT]:
         """Returns the transition for each time step of a horizon."""
+        ...
+
+
+class BatchCreator[BatchT](Protocol):
+    def __call__(self, *, array: Array) -> BatchT:
+        """Creates a batch from the given array."""
         ...
 
 
 class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_step:
     @staticmethod
-    def cases(create_model, types, serial) -> Sequence[tuple]:
+    def cases(create_model, types, serial, time_step_of) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
         horizon, rollout_count = 12, 3
 
@@ -52,6 +62,7 @@ class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_s
                 ),
                 to_states := types.bicycle.state_batch.wrap,
                 to_inputs := types.bicycle.control_input_batch.create,
+                time_step_of,
             ),
             (
                 model := create_model.unicycle.dynamical(
@@ -63,6 +74,7 @@ class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_s
                 initial_state := types.unicycle.state.create(x=1.0, y=2.0, heading=0.3),
                 to_states := types.unicycle.state_batch.wrap,
                 to_inputs := types.unicycle.control_input_batch.create,
+                time_step_of,
             ),
             (
                 model := create_model.integrator.dynamical(
@@ -72,6 +84,7 @@ class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_s
                 initial_state := types.simple.state.create(np.array([0.5, -0.5])),
                 to_states := types.simple.state_batch.wrap,
                 to_inputs := types.simple.control_input_batch.create,
+                time_step_of,
             ),
             (
                 model := create_model.serial.dynamical(
@@ -109,32 +122,43 @@ class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_s
                 ),
                 to_states := types.serial.state_batch.wrap,
                 to_inputs := types.simple.control_input_batch.create,
+                time_step_of,
             ),
         ]
 
     @backends.parametrize(
-        ["model", "inputs", "initial_state", "to_states", "to_inputs"],
-        numpy=[],
+        ["model", "inputs", "initial_state", "to_states", "to_inputs", "time_step_of"],
+        numpy=cases(
+            create_model=create_model.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+            time_step_of=int,
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, types=types.jax, serial=serial.jax
+            create_model=create_model.jax,
+            types=types.jax,
+            serial=serial.jax,
+            time_step_of=jnp.asarray,
         ),
     )
     def test[
-        StateT: JaxState,
-        StateBatchT: JaxStateBatch,
-        InputBatchT: JaxControlInputBatch,
+        StateT: "NumPyState | JaxState",
+        StateBatchT,
+        InputBatchT,
+        TimeStepT,
     ](
         self,
-        model: TransitionModel[StateT, StateBatchT, InputBatchT],
+        model: TransitionModel[StateT, StateBatchT, InputBatchT, TimeStepT],
         inputs: InputBatchT,
         initial_state: StateT,
-        to_states: "JaxStateBatchCreator[StateBatchT]",
-        to_inputs: "JaxControlInputBatchCreator[InputBatchT]",
+        to_states: BatchCreator[StateBatchT],
+        to_inputs: BatchCreator[InputBatchT],
+        time_step_of: Callable[[int], TimeStepT],
     ) -> None:
         transition = model.transition(horizon=inputs.horizon)
         states = to_states(
-            array=jnp.tile(
-                initial_state.array[None, :, None], (1, 1, inputs.rollout_count)
+            array=initial_state.array[None, :, None].repeat(
+                inputs.rollout_count, axis=2
             )
         )
         stepped = []
@@ -143,7 +167,7 @@ class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_s
             states = transition(
                 inputs=to_inputs(array=inputs.array[time_step : time_step + 1]),
                 states=states,
-                time_step=jnp.asarray(time_step),
+                time_step=time_step_of(time_step),
             )
             stepped.append(np.asarray(states)[0])
 

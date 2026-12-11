@@ -40,6 +40,7 @@ integrator = model.integrator.dynamical(
       heading_level: 2
       members:
         - create
+        - transition
 
 ::: faran.models.integrator.accelerated.JaxIntegratorModel
     options:

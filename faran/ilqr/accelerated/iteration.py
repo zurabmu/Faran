@@ -1,9 +1,13 @@
 from typing import NamedTuple
 
-from faran.types import IlqrDerivativeProvider, IlqrLineSearch, IlqrRegularization
+from faran.types import (
+    JaxIlqrDerivativeProvider,
+    JaxIlqrLineSearch,
+    JaxIlqrRegularization,
+)
 from faran.ilqr.accelerated.backward import backward_pass
 from faran.ilqr.accelerated.problem import Problem, Trajectory
-from faran.ilqr.accelerated.search import line_search
+from faran.ilqr.accelerated.search import Direction
 
 from jaxtyping import Array as JaxArray, Bool, Float
 
@@ -13,7 +17,7 @@ import jax.numpy as jnp
 
 class Iteration(NamedTuple):
     trajectory: Trajectory
-    regularization: IlqrRegularization
+    regularization: JaxIlqrRegularization
 
 
 class Attempt(NamedTuple):
@@ -26,9 +30,9 @@ def improved(
     trajectory: Trajectory,
     *,
     iterations: int,
-    derivatives: IlqrDerivativeProvider,
-    regularization: IlqrRegularization,
-    search: IlqrLineSearch,
+    derivatives: JaxIlqrDerivativeProvider,
+    regularization: JaxIlqrRegularization,
+    search: JaxIlqrLineSearch,
 ) -> tuple[Trajectory, Float[JaxArray, "I T"]]:
     def iterate(
         iteration: Iteration, _: None
@@ -52,8 +56,8 @@ def iterated(
     problem: Problem,
     iteration: Iteration,
     *,
-    derivatives: IlqrDerivativeProvider,
-    search: IlqrLineSearch,
+    derivatives: JaxIlqrDerivativeProvider,
+    search: JaxIlqrLineSearch,
 ) -> Iteration:
     nominal = iteration.trajectory
     nominal_derivatives = derivatives(
@@ -65,16 +69,35 @@ def iterated(
     def attempt(previous: Attempt) -> Attempt:
         regularization = previous.iteration.regularization
         policy = backward_pass(nominal_derivatives, regularization=regularization.value)
-        candidate = line_search(problem, nominal, policy, search=search)
-        increased = regularization.increased()
 
-        return Attempt(
-            iteration=selected(
-                candidate.accepted,
-                Iteration(candidate.trajectory, regularization.decreased()),
-                Iteration(nominal, increased),
-            ),
-            finished=candidate.accepted | increased.exceeded,
+        def after_failed_backward_pass() -> Attempt:
+            increased = regularization.increased()
+
+            return Attempt(
+                iteration=Iteration(nominal, increased), finished=increased.exceeded
+            )
+
+        def after_line_search() -> Attempt:
+            direction = Direction(problem=problem, nominal=nominal, policy=policy)
+            selection = search.search(direction)
+            candidate = direction.trajectory(selection.step_size)
+            changed = regularization.after_line_search(
+                accepted=selection.accepted,
+                actual_reduction=nominal.cost - candidate.cost,
+                expected_reduction=direction.expected_reductions(
+                    selection.step_size[None]
+                )[0],
+            )
+
+            return Attempt(
+                iteration=Iteration(
+                    selected(selection.accepted, candidate, nominal), changed
+                ),
+                finished=selection.accepted | changed.exceeded,
+            )
+
+        return jax.lax.cond(
+            policy.failed, after_failed_backward_pass, after_line_search
         )
 
     return jax.lax.while_loop(
@@ -84,9 +107,7 @@ def iterated(
     ).iteration
 
 
-def selected(
-    condition: Bool[JaxArray, ""], when_true: Iteration, when_false: Iteration
-) -> Iteration:
+def selected[T](condition: Bool[JaxArray, ""], when_true: T, when_false: T) -> T:
     return jax.tree.map(
         lambda true, false: jnp.where(condition, true, false), when_true, when_false
     )

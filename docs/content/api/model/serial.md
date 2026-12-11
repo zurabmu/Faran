@@ -70,6 +70,7 @@ arm = serial.dynamical(
         - joint_wrench
         - equilibrium_inputs
         - split
+        - transition
 
 ::: faran.models.serial.accelerated.JaxSerialModel
     options:

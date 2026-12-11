@@ -15,9 +15,9 @@ from faran.types import (
     Ilqr,
     IlqrControl,
     IlqrDebugData,
-    IlqrDerivativeProvider,
-    IlqrLineSearch,
-    IlqrRegularization,
+    JaxIlqrDerivativeProvider,
+    JaxIlqrLineSearch,
+    JaxIlqrRegularization,
 )
 from faran.mppi import JaxZeroPadding, compiled, shift_control_left
 from faran.ilqr.accelerated.automatic import JaxAutomaticDifferentiation
@@ -25,6 +25,8 @@ from faran.ilqr.accelerated.iteration import improved
 from faran.ilqr.accelerated.parallel import JaxParallelLineSearch
 from faran.ilqr.accelerated.problem import Problem
 from faran.ilqr.accelerated.regularization import JaxAdaptiveRegularization
+
+from jaxtyping import Array as JaxArray, Float
 
 import jax.numpy as jnp
 
@@ -35,7 +37,7 @@ class JaxIlqr[
     InputSequenceT: JaxControlInputSequence,
     InputBatchT: JaxControlInputBatch,
     PaddingT: JaxControlInputSequence = InputSequenceT,
-](Ilqr[JaxState, InputSequenceT]):
+](Ilqr[JaxState, InputSequenceT, Float[JaxArray, "I T"]]):
     """Plans control inputs with the iterative linear quadratic regulator (iLQR)."""
 
     model: JaxTransitionModel[StateBatchT, InputBatchT]
@@ -45,9 +47,9 @@ class JaxIlqr[
     planning_interval: int
     padding_function: JaxPaddingFunction[InputSequenceT, PaddingT]
     iterations: int
-    derivatives: IlqrDerivativeProvider
-    regularization: IlqrRegularization
-    line_search: IlqrLineSearch
+    derivatives: JaxIlqrDerivativeProvider
+    regularization: JaxIlqrRegularization
+    line_search: JaxIlqrLineSearch
 
     @staticmethod
     def create[
@@ -64,9 +66,9 @@ class JaxIlqr[
         planning_interval: int = 1,
         padding_function: JaxPaddingFunction[IS, P] | None = None,
         iterations: int = 1,
-        derivatives: IlqrDerivativeProvider | None = None,
-        regularization: IlqrRegularization | None = None,
-        line_search: IlqrLineSearch | None = None,
+        derivatives: JaxIlqrDerivativeProvider | None = None,
+        regularization: JaxIlqrRegularization | None = None,
+        line_search: JaxIlqrLineSearch | None = None,
     ) -> "JaxIlqr[SB, IS, IB, P]":
         """Creates an iLQR planner.
 
@@ -123,7 +125,7 @@ class JaxIlqr[
 
     def step(
         self, *, nominal_input: InputSequenceT, initial_state: JaxState
-    ) -> IlqrControl[InputSequenceT]:
+    ) -> IlqrControl[InputSequenceT, Float[JaxArray, "I T"]]:
         """Improves `nominal_input` with iLQR iterations, starting from
         `initial_state`."""
         return step(self, nominal_input=nominal_input, initial_state=initial_state)
@@ -135,7 +137,7 @@ def step[InputSequenceT: JaxControlInputSequence](
     *,
     nominal_input: InputSequenceT,
     initial_state: JaxState,
-) -> IlqrControl[InputSequenceT]:
+) -> IlqrControl[InputSequenceT, Float[JaxArray, "I T"]]:
     problem = Problem(
         transition=planner.model.transition(horizon=nominal_input.horizon),
         cost_function=planner.cost_function,

@@ -1,6 +1,6 @@
 from typing import NamedTuple
 
-from faran.types import IlqrDerivatives
+from faran.types import JaxIlqrDerivatives
 
 from jaxtyping import Array as JaxArray, Bool, Float
 
@@ -36,7 +36,7 @@ class StagePolicy(NamedTuple):
 
 
 def backward_pass(
-    derivatives: IlqrDerivatives, *, regularization: Float[JaxArray, ""]
+    derivatives: JaxIlqrDerivatives, *, regularization: Float[JaxArray, ""]
 ) -> Policy:
     def stage(
         value: Value,

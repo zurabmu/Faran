@@ -10,6 +10,12 @@ from faran.mppi import (
     NumPyConstantTemperature,
 )
 from faran.states import NumPyAugmentedMppi
+from faran.ilqr import (
+    NumPyIlqr,
+    NumPyCentralDifferences,
+    NumPyAdaptiveRegularization,
+    NumPyParallelLineSearch,
+)
 from faran.mpcc import NumPyMpccMppi
 
 
@@ -17,6 +23,19 @@ class mppi:
     base: Final = NumPyMppi.create
     augmented: Final = NumPyAugmentedMppi.create
     mpcc: Final = NumPyMpccMppi.create
+
+
+class ilqr:
+    base: Final = NumPyIlqr.create
+
+    class derivatives:
+        central_differences: Final = NumPyCentralDifferences.create
+
+    class regularization:
+        adaptive: Final = NumPyAdaptiveRegularization.create
+
+    class line_search:
+        parallel: Final = NumPyParallelLineSearch.create
 
 
 class update:

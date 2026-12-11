@@ -1,6 +1,7 @@
-from typing import Sequence
+from typing import Callable, Sequence
 
 from faran import (
+    Ilqr,
     PlanarPoint,
     PlanarPose,
     ilqr as create_ilqr,
@@ -10,6 +11,16 @@ from faran import (
     trajectory as create_trajectory,
     types,
 )
+from faran.types import (
+    Array,
+    State,
+    ControlInputSequence,
+    NumPyIlqrDerivatives,
+    NumPyIlqrDerivativeProvider,
+    NumPyIlqrLineSearch,
+    NumPyIlqrRegularization,
+    NumPyIlqrSearchDirection,
+)
 
 import numpy as np
 from pytest import approx
@@ -18,16 +29,21 @@ from needy import needs
 from tests.dsl import backends, probe, serial, stubs
 
 with needs.modules(probe.jax):
-    from faran import (
-        Ilqr,
-        IlqrDerivatives,
-        IlqrDerivativeProvider,
-        IlqrLineSearch,
-        IlqrRegularization,
+    from faran.types import (
+        JaxIlqrDerivatives,
+        JaxIlqrDerivativeProvider,
+        JaxIlqrLineSearch,
+        JaxIlqrRegularization,
+        JaxIlqrSearchDirection,
     )
-    from faran.types import JaxState, JaxControlInputSequence
 
     import jax.numpy as jnp
+
+type DerivativeProvider = NumPyIlqrDerivativeProvider | JaxIlqrDerivativeProvider
+type Derivatives = NumPyIlqrDerivatives | JaxIlqrDerivatives
+type Regularization = NumPyIlqrRegularization | JaxIlqrRegularization
+type LineSearch = NumPyIlqrLineSearch | JaxIlqrLineSearch
+type SearchDirection = NumPyIlqrSearchDirection | JaxIlqrSearchDirection
 
 
 def planner_tracking_a_cart_position(
@@ -40,9 +56,9 @@ def planner_tracking_a_cart_position(
     serial,
     horizon: int,
     iterations: int = 1,
-    derivatives: "IlqrDerivativeProvider | None" = None,
-    regularization: "IlqrRegularization | None" = None,
-    line_search: "IlqrLineSearch | None" = None,
+    derivatives: DerivativeProvider | None = None,
+    regularization: Regularization | None = None,
+    line_search: LineSearch | None = None,
 ):
     # NOTE: A cart that slides along x is not affected by gravity, so the dynamics are
     # linear, and the tracking cost of the cart position is quadratic.
@@ -106,7 +122,14 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
 
     @backends.parametrize(
         ["planner", "nominal_input", "initial_state"],
-        numpy=[],
+        numpy=cases(
+            create_ilqr=create_ilqr.numpy,
+            create_costs=create_costs.numpy,
+            create_extract=create_extract.numpy,
+            create_trajectory=create_trajectory.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+        ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
             create_costs=create_costs.jax,
@@ -116,11 +139,11 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
             serial=serial.jax,
         ),
     )
-    def test[InputSequenceT: JaxControlInputSequence](
+    def test[StateT: State, InputSequenceT: ControlInputSequence](
         self,
-        planner: "Ilqr[JaxState, InputSequenceT]",
+        planner: Ilqr[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
-        initial_state: "JaxState",
+        initial_state: StateT,
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
         nominal_cost, first_cost, second_cost = np.asarray(control.debug.costs).sum(
@@ -134,7 +157,13 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
 class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_step_size:
     @staticmethod
     def cases(
-        create_ilqr, create_costs, create_extract, create_trajectory, types, serial
+        create_ilqr,
+        create_costs,
+        create_extract,
+        create_trajectory,
+        types,
+        serial,
+        ilqr_stubs,
     ) -> Sequence[tuple]:
         return [
             (
@@ -146,7 +175,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    line_search=stubs.IlqrLineSearch.rejecting(step_sizes=[1.0, 0.1]),
+                    line_search=ilqr_stubs.rejecting_line_search(),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -159,7 +188,15 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
 
     @backends.parametrize(
         ["planner", "nominal_input", "initial_state"],
-        numpy=[],
+        numpy=cases(
+            create_ilqr=create_ilqr.numpy,
+            create_costs=create_costs.numpy,
+            create_extract=create_extract.numpy,
+            create_trajectory=create_trajectory.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+            ilqr_stubs=stubs.ilqr.numpy,
+        ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
             create_costs=create_costs.jax,
@@ -167,13 +204,14 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
+            ilqr_stubs=stubs.ilqr.jax,
         ),
     )
-    def test[InputSequenceT: JaxControlInputSequence](
+    def test[StateT: State, InputSequenceT: ControlInputSequence](
         self,
-        planner: "Ilqr[JaxState, InputSequenceT]",
+        planner: Ilqr[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
-        initial_state: "JaxState",
+        initial_state: StateT,
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
 
@@ -208,7 +246,14 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
 
     @backends.parametrize(
         ["planner", "nominal_input", "initial_state"],
-        numpy=[],
+        numpy=cases(
+            create_ilqr=create_ilqr.numpy,
+            create_costs=create_costs.numpy,
+            create_extract=create_extract.numpy,
+            create_trajectory=create_trajectory.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+        ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
             create_costs=create_costs.jax,
@@ -218,11 +263,11 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
             serial=serial.jax,
         ),
     )
-    def test[InputSequenceT: JaxControlInputSequence](
+    def test[StateT: State, InputSequenceT: ControlInputSequence](
         self,
-        planner: "Ilqr[JaxState, InputSequenceT]",
+        planner: Ilqr[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
-        initial_state: "JaxState",
+        initial_state: StateT,
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
 
@@ -232,7 +277,13 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
 class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
     @staticmethod
     def cases(
-        create_ilqr, create_costs, create_extract, create_trajectory, types, serial
+        create_ilqr,
+        create_costs,
+        create_extract,
+        create_trajectory,
+        types,
+        serial,
+        ilqr_stubs,
     ) -> Sequence[tuple]:
         return [
             (
@@ -244,7 +295,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    derivatives=stubs.IlqrDerivativeProvider.zero(),
+                    derivatives=ilqr_stubs.zero_derivatives(),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -257,7 +308,15 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
 
     @backends.parametrize(
         ["planner", "nominal_input", "initial_state"],
-        numpy=[],
+        numpy=cases(
+            create_ilqr=create_ilqr.numpy,
+            create_costs=create_costs.numpy,
+            create_extract=create_extract.numpy,
+            create_trajectory=create_trajectory.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+            ilqr_stubs=stubs.ilqr.numpy,
+        ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
             create_costs=create_costs.jax,
@@ -265,25 +324,28 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
+            ilqr_stubs=stubs.ilqr.jax,
         ),
     )
-    def test[InputSequenceT: JaxControlInputSequence](
+    def test[StateT: State, InputSequenceT: ControlInputSequence](
         self,
-        planner: "Ilqr[JaxState, InputSequenceT]",
+        planner: Ilqr[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
-        initial_state: "JaxState",
+        initial_state: StateT,
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
 
         assert np.allclose(control.optimal, nominal_input)
 
 
-class test_that_derivatives_computed_by_automatic_differentiation_are_exact_for_a_linear_model_with_quadratic_costs:
+class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_linear_model_with_quadratic_costs:
     @staticmethod
-    def cases(create_ilqr, create_model, create_costs, types) -> Sequence[tuple]:
+    def cases(
+        create_derivatives, create_model, create_costs, types, as_array, tolerance
+    ) -> Sequence[tuple]:
         return [
             (
-                derivatives := create_ilqr.derivatives.automatic(
+                derivatives := create_derivatives(
                     model=create_model.integrator.dynamical(
                         time=types.time(step_size=0.1)
                     ),
@@ -303,10 +365,10 @@ class test_that_derivatives_computed_by_automatic_differentiation_are_exact_for_
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                 ),
-                initial_state := np.array([0.0, 0.0]),
-                states := np.array([[0.1, 0.0], [0.1, 0.1]]),
-                inputs := np.array([[1.0, 0.0], [0.0, 1.0]]),
-                expected := IlqrDerivatives(
+                initial_state := as_array([0.0, 0.0]),
+                states := as_array([[0.1, 0.0], [0.1, 0.1]]),
+                inputs := as_array([[1.0, 0.0], [0.0, 1.0]]),
+                expected := NumPyIlqrDerivatives(
                     transition_states=np.array([np.eye(2), np.eye(2)]),
                     transition_inputs=np.array([0.1 * np.eye(2), 0.1 * np.eye(2)]),
                     cost_states=np.array([[-1.8, -2.0], [-1.8, -1.8]]),
@@ -316,163 +378,204 @@ class test_that_derivatives_computed_by_automatic_differentiation_are_exact_for_
                         [np.diag([2.0, 4.0]), np.diag([2.0, 4.0])]
                     ),
                 ),
+                tolerance,
             ),
         ]
 
     @backends.parametrize(
-        ["derivatives", "initial_state", "states", "inputs", "expected"],
-        numpy=[],
+        ["derivatives", "initial_state", "states", "inputs", "expected", "tolerance"],
+        numpy=cases(
+            create_derivatives=create_ilqr.numpy.derivatives.central_differences,
+            create_model=create_model.numpy,
+            create_costs=create_costs.numpy,
+            types=types.numpy,
+            as_array=np.asarray,
+            tolerance=1e-6,
+        ),
         jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax,
+            create_derivatives=create_ilqr.jax.derivatives.automatic,
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
+            as_array=jnp.asarray,
+            tolerance=1e-6,
         ),
     )
     def test(
         self,
-        derivatives: "IlqrDerivativeProvider",
-        initial_state: np.ndarray,
-        states: np.ndarray,
-        inputs: np.ndarray,
-        expected: "IlqrDerivatives",
+        derivatives: DerivativeProvider,
+        initial_state: Array,
+        states: Array,
+        inputs: Array,
+        expected: NumPyIlqrDerivatives,
+        tolerance: float,
     ) -> None:
-        actual = derivatives(
-            initial_state=jnp.asarray(initial_state),
-            states=jnp.asarray(states),
-            inputs=jnp.asarray(inputs),
+        actual: Derivatives = derivatives(
+            initial_state=initial_state, states=states, inputs=inputs
         )
 
-        assert np.allclose(actual.transition_states, expected.transition_states)
-        assert np.allclose(actual.transition_inputs, expected.transition_inputs)
-        assert np.allclose(actual.cost_states, expected.cost_states)
-        assert np.allclose(actual.cost_inputs, expected.cost_inputs)
-        assert np.allclose(actual.cost_states_states, expected.cost_states_states)
-        assert np.allclose(actual.cost_inputs_inputs, expected.cost_inputs_inputs)
+        assert np.allclose(
+            actual.transition_states, expected.transition_states, atol=tolerance
+        )
+        assert np.allclose(
+            actual.transition_inputs, expected.transition_inputs, atol=tolerance
+        )
+        assert np.allclose(actual.cost_states, expected.cost_states, atol=tolerance)
+        assert np.allclose(actual.cost_inputs, expected.cost_inputs, atol=tolerance)
+        assert np.allclose(
+            actual.cost_states_states, expected.cost_states_states, atol=tolerance
+        )
+        assert np.allclose(
+            actual.cost_inputs_inputs, expected.cost_inputs_inputs, atol=tolerance
+        )
 
 
-class test_that_the_parallel_line_search_selects_the_step_size_with_the_largest_cost_reduction:
+class test_that_the_parallel_line_search_selects_the_step_size_whose_rollout_has_the_lowest_cost:
     @staticmethod
-    def cases(create_ilqr) -> Sequence[tuple]:
+    def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
                     step_sizes=[1.0, 0.5, 0.25]
                 ),
-                actual_reductions := [1.0, 3.0, 2.0],
-                expected_reductions := [4.0, 3.0, 2.0],
-                expected_index := 1,
+                direction := ilqr_stubs.search_direction(
+                    nominal=10.0, costs={1.0: 9.0, 0.5: 7.0, 0.25: 8.0}
+                ),
+                expected_step_size := 0.5,
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
                     step_sizes=[1.0, 0.5, 0.25]
                 ),
-                actual_reductions := [np.nan, 0.5, 0.2],
-                expected_reductions := [4.0, 3.0, 2.0],
-                expected_index := 1,
+                direction := ilqr_stubs.search_direction(
+                    nominal=10.0, costs={1.0: np.nan, 0.5: 9.5, 0.25: 9.8}
+                ),
+                expected_step_size := 0.5,
             ),
         ]
 
     @backends.parametrize(
-        ["line_search", "actual_reductions", "expected_reductions", "expected_index"],
-        numpy=[],
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
+        ["line_search", "direction", "expected_step_size"],
+        numpy=cases(create_ilqr=create_ilqr.numpy, ilqr_stubs=stubs.ilqr.numpy),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax, ilqr_stubs=stubs.ilqr.jax
+        ),
     )
     def test(
         self,
-        line_search: "IlqrLineSearch",
-        actual_reductions: Sequence[float],
-        expected_reductions: Sequence[float],
-        expected_index: int,
+        line_search: LineSearch,
+        direction: SearchDirection,
+        expected_step_size: float,
     ) -> None:
-        selection = line_search.select(
-            actual_reductions=jnp.asarray(actual_reductions),
-            expected_reductions=jnp.asarray(expected_reductions),
-        )
+        selection = line_search.search(direction)
 
-        assert selection.index == expected_index
+        assert selection.step_size == expected_step_size
         assert selection.accepted
 
 
 class test_that_the_parallel_line_search_accepts_no_step_size_when_no_rollout_costs_less_than_the_nominal_trajectory:
     @staticmethod
-    def cases(create_ilqr) -> Sequence[tuple]:
+    def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
                     step_sizes=[1.0, 0.5, 0.25]
                 ),
-                actual_reductions := [-1.0, -0.5, -0.2],
-                expected_reductions := [4.0, 3.0, 2.0],
+                direction := ilqr_stubs.search_direction(
+                    nominal=10.0, costs={1.0: 11.0, 0.5: 10.5, 0.25: 10.2}
+                ),
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
                     step_sizes=[1.0, 0.5, 0.25]
                 ),
-                actual_reductions := [np.nan, np.nan, np.nan],
-                expected_reductions := [4.0, 3.0, 2.0],
+                direction := ilqr_stubs.search_direction(
+                    nominal=10.0, costs={1.0: np.nan, 0.5: np.nan, 0.25: np.nan}
+                ),
             ),
         ]
 
     @backends.parametrize(
-        ["line_search", "actual_reductions", "expected_reductions"],
-        numpy=[],
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
+        ["line_search", "direction"],
+        numpy=cases(create_ilqr=create_ilqr.numpy, ilqr_stubs=stubs.ilqr.numpy),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax, ilqr_stubs=stubs.ilqr.jax
+        ),
     )
-    def test(
-        self,
-        line_search: "IlqrLineSearch",
-        actual_reductions: Sequence[float],
-        expected_reductions: Sequence[float],
-    ) -> None:
-        selection = line_search.select(
-            actual_reductions=jnp.asarray(actual_reductions),
-            expected_reductions=jnp.asarray(expected_reductions),
-        )
-
-        assert not selection.accepted
+    def test(self, line_search: LineSearch, direction: SearchDirection) -> None:
+        assert not line_search.search(direction).accepted
 
 
 class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_increase:
     @staticmethod
-    def cases(create_ilqr) -> Sequence[tuple]:
+    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     minimum=(minimum := 0.01), maximum=100.0, factor=2.0
+                ),
+                increase := lambda regularization: regularization.increased(),
+                minimum,
+            ),
+            (
+                regularization := create_ilqr.regularization.adaptive(
+                    minimum=(minimum := 0.01), maximum=100.0, factor=2.0
+                ),
+                increase := lambda regularization: regularization.after_line_search(
+                    accepted=as_scalar(False),
+                    actual_reduction=as_scalar(-1.0),
+                    expected_reduction=as_scalar(1.0),
                 ),
                 minimum,
             ),
         ]
 
     @backends.parametrize(
-        ["regularization", "minimum"],
-        numpy=[],
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
+        ["regularization", "increase", "minimum"],
+        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
+        ),
     )
-    def test(self, regularization: "IlqrRegularization", minimum: float) -> None:
+    def test(
+        self,
+        regularization: Regularization,
+        increase: Callable[[Regularization], Regularization],
+        minimum: float,
+    ) -> None:
         assert regularization.value == 0.0
-        assert regularization.increased().value == approx(minimum)
+        assert increase(regularization).value == approx(minimum)
 
 
-class test_that_the_adaptive_regularization_is_zero_after_a_decrease_below_the_minimum:
+class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_search_from_the_minimum:
     @staticmethod
-    def cases(create_ilqr) -> Sequence[tuple]:
+    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     minimum=0.01, maximum=100.0, factor=2.0
                 ),
+                decrease := lambda regularization: regularization.after_line_search(
+                    accepted=as_scalar(True),
+                    actual_reduction=as_scalar(1.0),
+                    expected_reduction=as_scalar(1.0),
+                ),
             ),
         ]
 
     @backends.parametrize(
-        ["regularization"],
-        numpy=[],
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
+        ["regularization", "decrease"],
+        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
+        ),
     )
-    def test(self, regularization: "IlqrRegularization") -> None:
-        assert regularization.increased().decreased().value == 0.0
+    def test(
+        self,
+        regularization: Regularization,
+        decrease: Callable[[Regularization], Regularization],
+    ) -> None:
+        assert decrease(regularization.increased()).value == 0.0
 
 
 class test_that_the_adaptive_regularization_exceeds_the_maximum_after_repeated_increases:
@@ -489,10 +592,10 @@ class test_that_the_adaptive_regularization_exceeds_the_maximum_after_repeated_i
 
     @backends.parametrize(
         ["regularization", "increase_count"],
-        numpy=[],
+        numpy=cases(create_ilqr=create_ilqr.numpy),
         jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
-    def test(self, regularization: "IlqrRegularization", increase_count: int) -> None:
+    def test(self, regularization: Regularization, increase_count: int) -> None:
         increased = regularization.increased()
 
         assert not increased.exceeded
