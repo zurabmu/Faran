@@ -34,9 +34,14 @@ data = registry.data
       show_root_heading: true
       heading_level: 3
 
-## Warning Types
+## Warning and Error Types
 
 ::: faran.collectors.NoCollectedDataWarning
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.collectors.DiscardedStepsError
     options:
       show_root_heading: true
       heading_level: 3

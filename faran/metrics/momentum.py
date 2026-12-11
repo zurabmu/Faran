@@ -6,16 +6,19 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     MomentumModel,
 )
 from faran.collectors import access
 
 from jaxtyping import Float
 
+import numpy as np
+
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class MomentumMetricResult:
+class MomentumMetricResult(Measurements):
     """Linear momentum of the simulated system at each collected time step, in kg m/s.
 
     Attributes:
@@ -26,9 +29,14 @@ class MomentumMetricResult:
     x: Float[Array, " T"]
     y: Float[Array, " T"]
 
+    def append(self, later: "MomentumMetricResult") -> "MomentumMetricResult":
+        return MomentumMetricResult(
+            x=np.concatenate([self.x, later.x]), y=np.concatenate([self.y, later.y])
+        )
+
 
 @dataclass(kw_only=True, frozen=True)
-class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
+class MomentumMetric[StateBatchT](Metric[MomentumMetricResult, MomentumMetricResult]):
     """The momentum metric reports the linear momentum of the collected states, as
     measured by the model that the metric is created with."""
 
@@ -43,7 +51,7 @@ class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
         """
         return MomentumMetric(model=model)
 
-    def compute(self, data: SimulationData) -> MomentumMetricResult:
+    def measure(self, data: SimulationData) -> MomentumMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         momentum = self.model.momentum(states.batched())
 
@@ -51,6 +59,9 @@ class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
             x=momentum.x()[:, 0],
             y=momentum.y()[:, 0],
         )
+
+    def result(self, measurements: MomentumMetricResult) -> MomentumMetricResult:
+        return measurements
 
     @property
     def name(self) -> str:

@@ -8,6 +8,7 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     Positions,
     PositionExtractor,
     Path,
@@ -34,8 +35,21 @@ class ComfortMetricResult:
     lateral_jerk: Float[Array, " T"]
 
 
+@jaxtyped
+@dataclass(frozen=True)
+class ComfortMeasurements(Measurements):
+    lateral_deviations: Float[Array, " T"]
+
+    def append(self, later: "ComfortMeasurements") -> "ComfortMeasurements":
+        return ComfortMeasurements(
+            np.concatenate([self.lateral_deviations, later.lateral_deviations])
+        )
+
+
 @dataclass(kw_only=True, frozen=True)
-class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResult]):
+class ComfortMetric[StateBatchT, PositionsT, LateralT](
+    Metric[ComfortMeasurements, ComfortMetricResult]
+):
     """The comfort metric computes the lateral acceleration and jerk of the vehicle
     relative to a reference path."""
 
@@ -65,15 +79,18 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
             position_extractor=position_extractor,
         )
 
-    def compute(self, data: SimulationData) -> ComfortMetricResult:
+    def measure(self, data: SimulationData) -> ComfortMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
-        state_batch = states.batched()
+        lateral_deviations = self.reference.lateral(
+            self.position_extractor(states.batched())
+        )
 
-        positions = self.position_extractor(state_batch)
-        lateral = self.reference.lateral(positions)
+        return ComfortMeasurements(np.asarray(lateral_deviations)[:, 0])
 
-        lateral_array = np.asarray(lateral)[:, 0]
-        lateral_velocity = checked_gradient(lateral_array, self.time.step_size)
+    def result(self, measurements: ComfortMeasurements) -> ComfortMetricResult:
+        lateral_velocity = checked_gradient(
+            measurements.lateral_deviations, self.time.step_size
+        )
         lateral_acceleration = checked_gradient(lateral_velocity, self.time.step_size)
         lateral_jerk = checked_gradient(lateral_acceleration, self.time.step_size)
 

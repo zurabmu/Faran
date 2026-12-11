@@ -29,11 +29,18 @@ class SimulationDataAccessor[T, RequiredT: IsRequired]:
 
 @dataclass(kw_only=True, frozen=True)
 class SimulationData:
+    """Data that collectors collected during a simulation.
+
+    Attributes:
+        first_step: Step of the first item in the data of each collector.
+    """
+
     data: Mapping[str, Any]
+    first_step: int
 
     @staticmethod
-    def create(data: Mapping[str, Any]) -> "SimulationData":
-        return SimulationData(data=data)
+    def create(data: Mapping[str, Any], *, first_step: int) -> "SimulationData":
+        return SimulationData(data=data, first_step=first_step)
 
     @overload
     def __call__[T](self, accessor: SimulationDataAccessor[T, Required]) -> T:

@@ -34,7 +34,10 @@ from faran import (
     Mppi as MppiLike,
     RiskMetric as RiskMetricLike,
     ObstacleStateObserver as ObstacleStateObserverLike,
+    SimulationData,
+    access,
 )
+from faran.types import Metric as MetricLike, Measurements as MeasurementsLike
 
 import numpy as np
 
@@ -609,3 +612,34 @@ class NoiseModelProvider[NoiseT](NamedTuple):
         self, *, obstacle_count: int, observation_matrix: Any, noise: NoiseT
     ) -> NoiseModel[NoiseT]:
         return NoiseModel(noise)
+
+
+@dataclass(frozen=True)
+class MeasuredSteps(MeasurementsLike):
+    steps: Sequence[int]
+
+    def append(self, later: "MeasuredSteps") -> "MeasuredSteps":
+        return MeasuredSteps([*self.steps, *later.steps])
+
+
+@dataclass(frozen=True)
+class StepRecordingMetric(MetricLike[MeasuredSteps, Sequence[int]]):
+    measured: list[Sequence[int]]
+
+    @staticmethod
+    def create() -> "StepRecordingMetric":
+        return StepRecordingMetric(measured=[])
+
+    def measure(self, data: SimulationData) -> MeasuredSteps:
+        states = data(access.states.assume(Sequence[Any]).require())
+        steps = list(range(data.first_step, data.first_step + len(states)))
+        self.measured.append(steps)
+
+        return MeasuredSteps(steps)
+
+    def result(self, measurements: MeasuredSteps) -> Sequence[int]:
+        return measurements.steps
+
+    @property
+    def name(self) -> str:
+        return "step-recording"

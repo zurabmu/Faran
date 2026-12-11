@@ -10,6 +10,7 @@ from faran.types import (
     ObstacleStates,
     SimulationData,
     Metric,
+    Measurements,
 )
 from faran.collectors import access
 
@@ -20,7 +21,7 @@ import numpy as np
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class CollisionMetricResult:
+class CollisionMetricResult(Measurements):
     """Results of the collision metric.
 
     Attributes:
@@ -48,10 +49,16 @@ class CollisionMetricResult:
         """Whether any ego part collided at any time step."""
         return bool(self.collisions.any())
 
+    def append(self, later: "CollisionMetricResult") -> "CollisionMetricResult":
+        return CollisionMetricResult(
+            distances=np.concatenate([self.distances, later.distances]),
+            distance_threshold=self.distance_threshold,
+        )
+
 
 @dataclass(kw_only=True, frozen=True)
 class CollisionMetric[StateBatchT, SampledObstacleStatesT](
-    Metric[CollisionMetricResult]
+    Metric[CollisionMetricResult, CollisionMetricResult]
 ):
     """The collision metric measures the distance between each ego part and the
     nearest obstacle at each time step."""
@@ -76,7 +83,7 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
         """
         return CollisionMetric(distance=distance, distance_threshold=distance_threshold)
 
-    def compute(self, data: SimulationData) -> CollisionMetricResult:
+    def measure(self, data: SimulationData) -> CollisionMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         obstacle_states = data(
             access.obstacle_states.assume(
@@ -93,6 +100,9 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
         return CollisionMetricResult(
             distances=distances, distance_threshold=self.distance_threshold
         )
+
+    def result(self, measurements: CollisionMetricResult) -> CollisionMetricResult:
+        return measurements
 
     @property
     def name(self) -> str:

@@ -8,6 +8,7 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     Positions,
     LateralPositions,
     PositionExtractor,
@@ -24,7 +25,7 @@ import numpy as np
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class ConstraintViolationMetricResult:
+class ConstraintViolationMetricResult(Measurements):
     """Results of the constraint violation metric.
 
     Attributes:
@@ -47,10 +48,22 @@ class ConstraintViolationMetricResult:
         """Whether the vehicle was outside the corridor at any time step."""
         return bool(self.violations.any())
 
+    def append(
+        self, later: "ConstraintViolationMetricResult"
+    ) -> "ConstraintViolationMetricResult":
+        return ConstraintViolationMetricResult(
+            lateral_deviations=np.concatenate(
+                [self.lateral_deviations, later.lateral_deviations]
+            ),
+            boundary_distances=np.concatenate(
+                [self.boundary_distances, later.boundary_distances]
+            ),
+        )
+
 
 @dataclass(kw_only=True, frozen=True)
 class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDistanceT](
-    Metric[ConstraintViolationMetricResult]
+    Metric[ConstraintViolationMetricResult, ConstraintViolationMetricResult]
 ):
     """The constraint violation metric detects the time steps at which the vehicle is
     outside the corridor."""
@@ -81,7 +94,7 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
             position_extractor=position_extractor,
         )
 
-    def compute(self, data: SimulationData) -> ConstraintViolationMetricResult:
+    def measure(self, data: SimulationData) -> ConstraintViolationMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         state_batch = states.batched()
 
@@ -95,6 +108,11 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
         return ConstraintViolationMetricResult(
             lateral_deviations=lateral_array, boundary_distances=boundary_array
         )
+
+    def result(
+        self, measurements: ConstraintViolationMetricResult
+    ) -> ConstraintViolationMetricResult:
+        return measurements
 
     @property
     def name(self) -> str:

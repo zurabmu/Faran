@@ -319,6 +319,7 @@ from .collectors import (
     StateTrajectories as StateTrajectories,
 )
 from .metrics import (
+    Measurements as Measurements,
     Metric as Metric,
 )
 from .filters import (

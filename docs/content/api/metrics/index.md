@@ -44,7 +44,7 @@ registry = metrics.registry(
 
 ## Live Evaluation
 
-When a collector records new data, the registry discards the computed results. The next call to `registry.get` then computes the metric again from all collected data.
+A metric is measured step by step, as described for [`registry.get`](available.md#faran.metrics.registry.MetricRegistry.get). Reading a metric after every step measures each step once:
 
 ```python
 for step in range(horizon):
@@ -54,3 +54,50 @@ for step in range(horizon):
     if registry.get(collision_metric).collision_detected:
         break
 ```
+
+When the collectors retain only the last `n` steps, as described under [Retention](../collectors/index.md#retention), a metric must be read within the first `n` steps and then at least once every `n` steps. Otherwise `registry.get` raises `DiscardedStepsError`.
+
+## Custom Metrics
+
+A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.first_step`, the step of the first item in the data.
+
+A metric whose result holds one value per step, such as the speed of a bicycle model at each step, can use the result as the measurements:
+
+```python
+from dataclasses import dataclass
+
+import numpy as np
+from faran import SimulationData, access
+
+
+@dataclass(frozen=True)
+class SpeedResult:
+    speeds: np.ndarray
+
+    def append(self, later: "SpeedResult") -> "SpeedResult":
+        return SpeedResult(np.concatenate([self.speeds, later.speeds]))
+
+
+@dataclass(frozen=True)
+class SpeedMetric:
+    def measure(self, data: SimulationData) -> SpeedResult:
+        states = data(access.states.require())
+        return SpeedResult(np.asarray(states.batched().speed())[:, 0])
+
+    def result(self, measurements: SpeedResult) -> SpeedResult:
+        return measurements
+
+    @property
+    def name(self) -> str:
+        return "speed"
+```
+
+::: faran.types.Metric
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.Measurements
+    options:
+      show_root_heading: true
+      heading_level: 3

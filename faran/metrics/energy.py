@@ -6,16 +6,19 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     EnergyModel,
 )
 from faran.collectors import access
 
 from jaxtyping import Float
 
+import numpy as np
+
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class EnergyMetricResult:
+class EnergyMetricResult(Measurements):
     """Energy of the simulated system at each collected time step, in joules.
 
     Attributes:
@@ -28,9 +31,16 @@ class EnergyMetricResult:
     potential: Float[Array, " T"]
     total: Float[Array, " T"]
 
+    def append(self, later: "EnergyMetricResult") -> "EnergyMetricResult":
+        return EnergyMetricResult(
+            kinetic=np.concatenate([self.kinetic, later.kinetic]),
+            potential=np.concatenate([self.potential, later.potential]),
+            total=np.concatenate([self.total, later.total]),
+        )
+
 
 @dataclass(kw_only=True, frozen=True)
-class EnergyMetric[StateBatchT](Metric[EnergyMetricResult]):
+class EnergyMetric[StateBatchT](Metric[EnergyMetricResult, EnergyMetricResult]):
     """The energy metric reports the energy of the collected states, as measured by
     the model that the metric is created with."""
 
@@ -45,7 +55,7 @@ class EnergyMetric[StateBatchT](Metric[EnergyMetricResult]):
         """
         return EnergyMetric(model=model)
 
-    def compute(self, data: SimulationData) -> EnergyMetricResult:
+    def measure(self, data: SimulationData) -> EnergyMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         energy = self.model.energy(states.batched())
         kinetic = energy.kinetic()[:, 0]
@@ -54,6 +64,9 @@ class EnergyMetric[StateBatchT](Metric[EnergyMetricResult]):
         return EnergyMetricResult(
             kinetic=kinetic, potential=potential, total=kinetic + potential
         )
+
+    def result(self, measurements: EnergyMetricResult) -> EnergyMetricResult:
+        return measurements
 
     @property
     def name(self) -> str:

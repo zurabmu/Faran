@@ -1,7 +1,8 @@
-from typing import Sequence, Callable, NamedTuple
+from typing import Any, Sequence, Callable, NamedTuple
 
 from faran import (
     MetricRegistry,
+    DiscardedStepsError,
     CollisionMetric,
     ComfortMetric,
     ConstraintViolationMetric,
@@ -18,12 +19,15 @@ from faran import (
     PlanarPoint,
 )
 
+from faran.types import Metric
+
 from numtypes import Array, array
 from jaxtyping import Bool
 
 import numpy as np
 
 from tests.dsl import stubs, costs, mppi as data
+from pytest import raises
 from pytest_subtests import SubTests
 from tests.dsl import backends
 
@@ -172,47 +176,39 @@ class test_that_collision_is_detected_when_distance_is_below_threshold:
             assert isinstance(results.collision_detected, bool)
 
 
-class test_that_metrics_are_recomputed_when_new_data_is_collected:
+class test_that_results_include_steps_collected_after_the_previous_read:
     @staticmethod
     def cases(data, types, collectors) -> Sequence[tuple]:
+        distances = array(
+            [
+                [[[1.0]], [[2.0]], [[3.0]]],  # t=0
+                [[[0.4]], [[0.6]], [[0.8]]],  # t=1
+                [[[2.0]], [[2.0]], [[-0.1]]],  # t=2
+                [[[0.3]], [[0.2]], [[0.1]]],  # t=3
+            ],
+            shape=(T := 4, V := 3, M := 1, N := 1),
+        )
+        states = np.random.rand(T, D_x := 5, M)
+        obstacle_x, obstacle_y = np.random.rand(T, K := 5, N), np.random.rand(T, K, N)
+
         return [
             (
                 registry := metrics.registry(
                     metric := metrics.collision(
                         distance_threshold=0.5,
                         distance=stubs.DistanceExtractor.returns(
-                            # Distances for final call.
-                            data.distance(
-                                distance_data := array(
-                                    [
-                                        [[[1.0]], [[2.0]], [[3.0]]],  # t=0
-                                        [[[0.4]], [[0.6]], [[0.8]]],  # t=1
-                                        [[[2.0]], [[2.0]], [[-0.1]]],  # t=2
-                                        [[[0.3]], [[0.2]], [[0.1]]],  # t=3
-                                    ],
-                                    shape=(T := 4, V := 3, M := 1, N := 1),
-                                )
-                            ),
-                            when_states_are=(
-                                states := data.state_batch(
-                                    states_data := np.random.rand(T, D_x := 5, M),
-                                )
-                            ),
-                            and_obstacle_states_are=(
-                                obstacle_states := data.planar_obstacle_pose_samples(
-                                    x=(
-                                        obstacles_x_data := np.random.rand(T, K := 5, N)
-                                    ),
-                                    y=(obstacles_y_data := np.random.rand(T, K, N)),
-                                )
+                            # Distances of the steps before the first read.
+                            data.distance(distances[:-1]),
+                            when_states_are=data.state_batch(states[:-1]),
+                            and_obstacle_states_are=data.planar_obstacle_pose_samples(
+                                x=obstacle_x[:-1], y=obstacle_y[:-1]
                             ),
                         ).or_returns(
-                            # Distances for initial call.
-                            data.distance(distance_data[:-1]),
-                            when_states_are=data.state_batch(states_data[:-1]),
+                            # Distances of the step collected after the first read.
+                            data.distance(distances[-1:]),
+                            when_states_are=data.state_batch(states[-1:]),
                             and_obstacle_states_are=data.planar_obstacle_pose_samples(
-                                x=obstacles_x_data[:-1],
-                                y=obstacles_y_data[:-1],
+                                x=obstacle_x[-1:], y=obstacle_y[-1:]
                             ),
                         ),
                     ),
@@ -234,12 +230,12 @@ class test_that_metrics_are_recomputed_when_new_data_is_collected:
                 nominal_input := data.control_input_sequence(
                     np.random.rand(T, D_u := 2)
                 ),
-                states_at := lambda t, states=states: states.at(time_step=t, rollout=0),
-                obstacle_states_at := (
-                    lambda t, obstacle_states=obstacle_states: obstacle_states.at(
-                        time_step=t, sample=0
-                    )
+                states_at := lambda t: data.state_batch(states).at(
+                    time_step=t, rollout=0
                 ),
+                obstacle_states_at := lambda t: data.planar_obstacle_pose_samples(
+                    x=obstacle_x, y=obstacle_y
+                ).at(time_step=t, sample=0),
                 expected_initial_collisions := array(
                     [
                         [False, False, False],  # t=0
@@ -1582,3 +1578,324 @@ class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
             mppi.step(nominal_input=nominal_input, initial_state=state)
 
         assert np.allclose(registry.get(metric).target, expected, atol=1e-6)
+
+
+class test_that_result_read_after_every_step_matches_result_read_at_the_end:
+    @staticmethod
+    def cases(data, types, trajectory, path, collectors, costs) -> Sequence[tuple]:
+        nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
+
+        def case(*, metric: Any, states: Array, values: Callable) -> tuple:
+            mppi = collectors.states.decorating(
+                stubs.Mppi.create(),
+                transformer=types.simple.state_sequence.of_states,
+                retention=collectors.retention.every_step(),
+            )
+            registry = collectors.registry(mppi)
+
+            return (
+                collect := lambda step: mppi.step(
+                    nominal_input=nominal_input,
+                    initial_state=data.state(states[step]),
+                ),
+                read_after_every_step := metrics.registry(metric, collectors=registry),
+                read_at_the_end := metrics.registry(metric, collectors=registry),
+                metric,
+                step_count := len(states),
+                values,
+            )
+
+        def position_extractor(states):
+            return types.positions(x=states.array[:, 0], y=states.array[:, 1])
+
+        return [
+            case(
+                metric=metrics.planar_pose_tracking_error(
+                    reference=trajectory.planar.pose.circle(
+                        center=PlanarPoint.origin(), radius=1.0, period=4.0
+                    ),
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
+                        ),
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
+                        ),
+                    ),
+                    time=types.time(step_size=0.5),
+                ),
+                states=np.array([[x, 0.0, 0.0, 0.0, 0.0, 0.0] for x in range(5)]),
+                values=lambda result: [result.position, result.target],
+            ),
+            case(
+                metric=metrics.comfort(
+                    reference=path.line(
+                        start=(0.0, 0.0), end=(100.0, 0.0), path_length=100.0
+                    ),
+                    time=types.time(step_size=0.1),
+                    position_extractor=position_extractor,
+                ),
+                states=np.array([[10.0 * t, -(t**3), 0.0] for t in range(6)]),
+                values=lambda result: [
+                    result.lateral_acceleration,
+                    result.lateral_jerk,
+                ],
+            ),
+            case(
+                metric=metrics.task_completion(
+                    reference=path.line(
+                        start=(0.0, 0.0), end=(10.0, 0.0), path_length=10.0
+                    ),
+                    distance_threshold=1.0,
+                    time=types.time(step_size=0.1),
+                    position_extractor=position_extractor,
+                ),
+                states=np.array(
+                    [[x, 0.0, 0.0] for x in [5.0, 9.5, 1.0, 5.0, 9.0, 2.0]]
+                ),
+                values=lambda result: [
+                    result.completion,
+                    result.completion_time,
+                    result.stretch,
+                    result.completed_part,
+                ],
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "collect",
+            "read_after_every_step",
+            "read_at_the_end",
+            "metric",
+            "step_count",
+            "values",
+        ],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            path=path.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            path=path.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[ResultT](
+        self,
+        collect: Callable[[int], Any],
+        read_after_every_step: MetricRegistry,
+        read_at_the_end: MetricRegistry,
+        metric: Metric[Any, ResultT],
+        step_count: int,
+        values: Callable[[ResultT], Sequence[Any]],
+    ) -> None:
+        for step in range(step_count):
+            collect(step)
+            read_after_every_step.get(metric)
+
+        for value, expected in zip(
+            values(read_after_every_step.get(metric)),
+            values(read_at_the_end.get(metric)),
+            strict=True,
+        ):
+            assert np.allclose(value, expected)
+
+
+class test_that_each_step_is_measured_once_when_a_metric_is_read_after_every_step:
+    @staticmethod
+    def cases(data, collectors) -> Sequence[tuple]:
+        nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
+        mppi = collectors.states.decorating(
+            stubs.Mppi.create(), retention=collectors.retention.every_step()
+        )
+
+        return [
+            (
+                registry := metrics.registry(
+                    metric := stubs.StepRecordingMetric.create(),
+                    collectors=collectors.registry(mppi),
+                ),
+                metric,
+                collect := lambda step: mppi.step(
+                    nominal_input=nominal_input,
+                    initial_state=data.state(np.zeros(D_x := 1)),
+                ),
+                step_count := 4,
+                expected_measured_steps := [[0], [1], [2], [3]],
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "registry",
+            "metric",
+            "collect",
+            "step_count",
+            "expected_measured_steps",
+        ],
+        numpy=cases(data=data.numpy, collectors=collectors.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
+    )
+    def test(
+        self,
+        registry: MetricRegistry,
+        metric: stubs.StepRecordingMetric,
+        collect: Callable[[int], Any],
+        step_count: int,
+        expected_measured_steps: Sequence[Sequence[int]],
+    ) -> None:
+        for step in range(step_count):
+            collect(step)
+            registry.get(metric)
+
+        assert metric.measured == expected_measured_steps
+
+
+class test_that_tracking_error_is_measured_against_reference_at_each_step_when_older_steps_are_discarded:
+    @staticmethod
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
+        return [
+            (
+                registry := metrics.registry(
+                    metric := metrics.planar_pose_tracking_error(
+                        reference=trajectory.planar.pose.circle(
+                            center=PlanarPoint.origin(), radius=1.0, period=4.0
+                        ),
+                        frame=costs.frame(
+                            poses=lambda states: types.serial.poses.create(
+                                x=states.array[:, 0],
+                                y=states.array[:, 1],
+                                angle=states.array[:, 2],
+                            ),
+                            velocities=lambda states: types.serial.velocities.create(
+                                x=states.array[:, 3],
+                                y=states.array[:, 4],
+                                angular=states.array[:, 5],
+                            ),
+                        ),
+                        time=types.time(step_size=1.0),
+                    ),
+                    collectors=collectors.registry(
+                        mppi := collectors.states.decorating(
+                            stubs.Mppi.create(),
+                            transformer=types.simple.state_sequence.of_states,
+                            retention=collectors.retention.last(steps=1),
+                        ),
+                    ),
+                ),
+                metric,
+                mppi,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                states := [
+                    data.state(np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+                    for _ in range(4)
+                ],
+                # The circle passes (1, 0), (0, 1), (-1, 0) and (0, -1) at 0 s, 1 s,
+                # 2 s and 3 s.
+                expected := [0.0, np.sqrt(2.0), 2.0, np.sqrt(2.0)],
+            ),
+        ]
+
+    @backends.parametrize(
+        ["registry", "metric", "mppi", "nominal_input", "states", "expected"],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        registry: MetricRegistry,
+        metric: PlanarPoseTrackingErrorMetric,
+        mppi: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        states: Sequence[StateT],
+        expected: Sequence[float],
+    ) -> None:
+        for state in states:
+            mppi.step(nominal_input=nominal_input, initial_state=state)
+            registry.get(metric)
+
+        assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
+
+
+class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
+    @staticmethod
+    def cases(data, collectors) -> Sequence[tuple]:
+        nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
+
+        def case(*, steps_before_each_read: Sequence[int]) -> tuple:
+            mppi = collectors.states.decorating(
+                stubs.Mppi.create(), retention=collectors.retention.last(steps=1)
+            )
+
+            def collect(step_count: int) -> None:
+                for _ in range(step_count):
+                    mppi.step(
+                        nominal_input=nominal_input,
+                        initial_state=data.state(np.zeros(D_x := 1)),
+                    )
+
+            return (
+                registry := metrics.registry(
+                    metric := stubs.StepRecordingMetric.create(),
+                    collectors=collectors.registry(mppi),
+                ),
+                metric,
+                collect,
+                steps_before_each_read,
+            )
+
+        return [
+            # Step 0 is discarded before the first read.
+            case(steps_before_each_read=[2]),
+            # Step 1 is discarded before the second read.
+            case(steps_before_each_read=[1, 2]),
+        ]
+
+    @backends.parametrize(
+        ["registry", "metric", "collect", "steps_before_each_read"],
+        numpy=cases(data=data.numpy, collectors=collectors.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
+    )
+    def test(
+        self,
+        registry: MetricRegistry,
+        metric: stubs.StepRecordingMetric,
+        collect: Callable[[int], None],
+        steps_before_each_read: Sequence[int],
+    ) -> None:
+        *earlier_reads, last_read = steps_before_each_read
+
+        for step_count in earlier_reads:
+            collect(step_count)
+            registry.get(metric)
+
+        collect(last_read)
+
+        with raises(DiscardedStepsError):
+            registry.get(metric)

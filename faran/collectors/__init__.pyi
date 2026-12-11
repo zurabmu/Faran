@@ -1,6 +1,7 @@
 from .registry import (
     Collector as Collector,
     NoCollectedDataWarning as NoCollectedDataWarning,
+    DiscardedStepsError as DiscardedStepsError,
     CollectorRegistry as CollectorRegistry,
 )
 from .obstacles import (

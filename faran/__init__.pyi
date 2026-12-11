@@ -151,6 +151,7 @@ from .filters import noise as noise
 from .collectors import (
     CollectorRegistry as CollectorRegistry,
     NoCollectedDataWarning as NoCollectedDataWarning,
+    DiscardedStepsError as DiscardedStepsError,
     RolloutCollector as RolloutCollector,
     collectors as collectors,
     access as access,

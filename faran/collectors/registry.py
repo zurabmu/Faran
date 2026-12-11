@@ -13,6 +13,11 @@ class NoCollectedDataWarning(RuntimeWarning):
     """Warning issued when a collector of a registry has collected no data."""
 
 
+class DiscardedStepsError(Exception):
+    """Raised when the data of a step is requested after a collector discarded the
+    step."""
+
+
 class DataTransformer[InputT, OutputT = Any](Protocol):
     def __call__(self, data: Sequence[InputT], /) -> OutputT:
         """Converts the collected items into the value that the simulation data maps
@@ -129,14 +134,40 @@ class CollectorRegistry:
             NoCollectedDataWarning: For each collector that has not collected any data.
         """
         if self._data is None:
-            self._data = self._collect_data()
+            self._data = self._collect_data(
+                steps=steps_retained_by_all(self._collectors_with_data())
+            )
 
         return self._data
+
+    def data_from(self, *, step: int) -> SimulationData:
+        """Simulation data like `data`, with only the steps from `step` on.
+
+        Raises:
+            DiscardedStepsError: When a collector already discarded `step`.
+
+        Warns:
+            NoCollectedDataWarning: For each collector that has not collected any data.
+        """
+        collectors = self._collectors_with_data()
+        check_that_step_is_retained(step, by=collectors)
+
+        return self._collect_data(
+            steps=range(step, steps_retained_by_all(collectors).stop)
+        )
+
+    @property
+    def count(self) -> int:
+        """Number of steps that every collector collected, discarded steps included.
+        Collectors without data are left out, as in `data`."""
+        return min(
+            (collector.count for collector in self._collectors_with_data()), default=0
+        )
 
     def _modified(self) -> None:
         self._data = None
 
-    def _collect_data(self) -> SimulationData:
+    def _collect_data(self, *, steps: range) -> SimulationData:
         for collector in self.collectors:
             if collector.count == 0:
                 warn(
@@ -144,15 +175,16 @@ class CollectorRegistry:
                     NoCollectedDataWarning,
                 )
 
-        collectors = [it for it in self.collectors if it.count > 0]
-        steps = steps_retained_by_all(collectors)
-
         return SimulationData.create(
             {
                 collector.key: collector.transformer(collector.items(steps=steps))
-                for collector in collectors
-            }
+                for collector in self._collectors_with_data()
+            },
+            first_step=steps.start,
         )
+
+    def _collectors_with_data(self) -> list[Collector]:
+        return [collector for collector in self.collectors if collector.count > 0]
 
     def _with_callback(self, collector: Collector) -> Collector:
         collector.on_modified(self._modified)
@@ -175,3 +207,13 @@ def steps_retained_by_all(collectors: Sequence[Collector]) -> range:
         max(collector.retained_steps.start for collector in collectors),
         min(collector.retained_steps.stop for collector in collectors),
     )
+
+
+def check_that_step_is_retained(step: int, *, by: Sequence[Collector]) -> None:
+    for collector in by:
+        if step < collector.retained_steps.start:
+            raise DiscardedStepsError(
+                f"Expected the collector of '{collector.key}' to retain step {step}, "
+                f"but the collector retains only the steps {collector.retained_steps}. "
+                f"The steps {range(step, collector.retained_steps.start)} were discarded."
+            )
