@@ -11,6 +11,7 @@ class Retention(Protocol):
         ...
 
 
+@dataclass(frozen=True)
 class EveryStep:
     """Keeps the item of every step."""
 
