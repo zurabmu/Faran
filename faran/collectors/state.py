@@ -47,6 +47,18 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
             mppi, transformer=transformer, _history=History(retention)
         )
 
+    @staticmethod
+    def decorating_model[S, SS, SB, IS, IB](
+        model: DynamicalModel[S, SS, SB, IS, IB],
+        *,
+        transformer: DataTransformer[S, Any] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
+    ) -> "ModelStateCollector[S, SS, SB, IS, IB]":
+        """Creates a `ModelStateCollector` that decorates `model`."""
+        return ModelStateCollector(
+            model, transformer=transformer, _history=History(retention)
+        )
+
     def step(
         self,
         *,
@@ -60,6 +72,45 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
+
+    @property
+    def key(self) -> str:
+        return access.states.key
+
+
+@dataclass(frozen=True)
+class ModelStateCollector[
+    StateT = State,
+    StateSequenceT = Any,
+    StateBatchT = Any,
+    InputSequenceT = Any,
+    InputBatchT = Any,
+](
+    DynamicalModel[StateT, StateSequenceT, StateBatchT, InputSequenceT, InputBatchT],
+    ModificationNotifierMixin,
+    HistoryMixin,
+):
+    """The model state collector decorates a dynamical model and collects the state
+    that each step of the model starts from."""
+
+    inner: DynamicalModel[
+        StateT, StateSequenceT, StateBatchT, InputSequenceT, InputBatchT
+    ]
+    transformer: DataTransformer[StateT, Any]
+    _history: History[StateT]
+    _callbacks: list[OnModifyCallback] = field(default_factory=list)
+
+    def simulate(self, inputs: InputBatchT, initial_state: StateT) -> StateBatchT:
+        return self.inner.simulate(inputs, initial_state)
+
+    def step(self, inputs: InputSequenceT, state: StateT) -> StateT:
+        self._history.add(state)
+        self.notify()
+
+        return self.inner.step(inputs, state)
+
+    def forward(self, inputs: InputSequenceT, state: StateT) -> StateSequenceT:
+        return self.inner.forward(inputs, state)
 
     @property
     def key(self) -> str:

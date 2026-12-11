@@ -17,7 +17,8 @@ class access:
     simulation data.
 
     Attributes:
-        states: Initial state of each planning step.
+        states: Initial state of each planning step, or the state that each step of
+            a decorated model starts from.
         controls: Control output of each planning step.
         risks: Risk of each evaluation of the risk metric.
         trajectories: Optimal and nominal trajectories of each planning step.

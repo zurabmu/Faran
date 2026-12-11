@@ -19,6 +19,7 @@ from .accelerated import (
 )
 from .state import (
     StateCollector as StateCollector,
+    ModelStateCollector as ModelStateCollector,
     ControlCollector as ControlCollector,
     TrajectoryCollector as TrajectoryCollector,
 )

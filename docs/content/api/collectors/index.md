@@ -11,6 +11,7 @@ A collector wraps a component of a simulation, such as a planner, a sampler or a
 | Factory | Wraps | Records |
 |---------|-------|---------|
 | `collectors.states.decorating(planner, ...)` | `Mppi` | Initial state per planning step |
+| `collectors.states.decorating_model(model, ...)` | `DynamicalModel` | State that each step of the model starts from |
 | `collectors.controls.decorating(planner, ...)` | `Mppi` | `Control` output per step |
 | `collectors.trajectories.decorating(planner, ...)` | `Mppi` | State trajectories per step |
 | `collectors.samples.decorating(sampler, ...)` | `Sampler` | Sampled control input batch per step |
