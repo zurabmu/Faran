@@ -10,9 +10,9 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxAdaptiveRegularization(IlqrRegularization):
-    """A regularization μ that starts at zero. Each increase multiplies μ by a factor
-    that grows with every consecutive increase. Decreases divide μ in the same way,
-    and a decrease below the minimum sets μ to zero."""
+    """The regularization schedule of Tassa, Erez and Todorov (2012). μ starts at
+    zero. Consecutive increases multiply μ by growing factors, and consecutive
+    decreases divide μ by growing factors."""
 
     _value: Float[JaxArray, ""]
     _change: Float[JaxArray, ""]
@@ -24,7 +24,7 @@ class JaxAdaptiveRegularization(IlqrRegularization):
     def create(
         *, minimum: float = 1e-6, maximum: float = 1e10, factor: float = 2.0
     ) -> "JaxAdaptiveRegularization":
-        """Creates a regularization schedule that starts at zero.
+        """Creates the regularization schedule.
 
         Args:
             minimum: The value of μ after an increase from zero. A decrease below the

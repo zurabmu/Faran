@@ -194,6 +194,8 @@ class Control[InputSequenceT, WeightsT]:
 
 
 class PlannerControl[InputSequenceT](Protocol):
+    """The control input sequences that a planner step returns."""
+
     @property
     def optimal(self) -> InputSequenceT:
         """The control input sequence that the planner step computed."""
@@ -206,14 +208,17 @@ class PlannerControl[InputSequenceT](Protocol):
 
 
 class Planner[StateT, InputSequenceT, ControlT](Protocol):
+    """A planner that computes control input sequences, one planner step at a time."""
+
     def step(
         self,
         *,
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> ControlT:
-        """Computes the next optimal and nominal control input sequences, starting from
-        `initial_state`."""
+        """Computes the optimal control input sequence from `nominal_input` and
+        `initial_state`, and the nominal control input sequence of the next planner
+        step."""
         ...
 
 

@@ -13,9 +13,10 @@ DEFAULT_STEP_SIZES: Final = tuple(np.logspace(0.0, -3.0, 11).tolist())
 
 @dataclass(frozen=True)
 class JaxParallelLineSearch(IlqrLineSearch):
-    """Selects the step size whose rollout has the lowest cost, and accepts the step
-    size when the ratio of the actual to the expected cost reduction is positive. A
-    step size whose rollout has a cost of NaN is never selected."""
+    """Selects the step size whose rollout has the lowest cost among a fixed set of
+    step sizes. The selected step size is accepted when the cost of the rollout is
+    lower than the cost of the nominal states and inputs. A step size whose rollout has
+    a cost of NaN is never selected."""
 
     _step_sizes: Float[JaxArray, " A"]
 
@@ -23,7 +24,7 @@ class JaxParallelLineSearch(IlqrLineSearch):
     def create(
         *, step_sizes: Sequence[float] = DEFAULT_STEP_SIZES
     ) -> "JaxParallelLineSearch":
-        """Creates a line search over the given step sizes.
+        """Creates a line search that selects one of `step_sizes`.
 
         Args:
             step_sizes: The step sizes, which must be positive. By default, 11 step

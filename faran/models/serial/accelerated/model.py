@@ -176,9 +176,9 @@ class JaxSerialModel(
     def transition(
         self, *, horizon: int
     ) -> JaxTransition[JaxSerialStateBatch, JaxControlInputBatch]:
-        """Returns the transition for each time step of a horizon of `horizon` time
-        steps. Fails when the motion of a moving mount or the tip wrench covers fewer
-        time steps."""
+        """Returns the transition of the model for a horizon of `horizon` time steps.
+        Fails when the motion of a moving mount or the tip wrench covers fewer time
+        steps."""
         return JaxSerialTransition(
             mount=self._mount_frames(horizon=horizon).evaluations,
             tips=self.tip.sequence(horizon=horizon),

@@ -260,8 +260,8 @@ class JaxIntegratorModel(
     def transition(
         self, *, horizon: int
     ) -> JaxTransition[JaxIntegratorStateBatch, JaxIntegratorControlInputBatch]:
-        """Returns the transition for each time step of a horizon. The transition is
-        the same at every time step."""
+        """Returns the transition of the model for a horizon of `horizon` time steps.
+        The transition is the same at every time step."""
         return JaxTimeInvariantTransition(self._simulate_from)
 
     def _simulate_from(

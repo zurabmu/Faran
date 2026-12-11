@@ -36,7 +36,7 @@ obstacle_model = model.bicycle.obstacle(
 
 ## Transitions
 
-The JAX models offer a transition for each time step of a horizon, which simulates one time step from the state of each rollout. The [iLQR](../ilqr/index.md) planner simulates and differentiates the model through the transitions. The transitions of a [serial chain](serial.md) on a moving mount or with a tip wrench differ between time steps, and the transitions of the other models are the same at every time step.
+Each JAX model offers a transition, which simulates a single time step of the horizon for each rollout. The [iLQR](../ilqr/index.md) planner simulates the rollouts with the transition, and the default derivative provider of the planner differentiates the transition. For a [serial chain](serial.md) on a moving mount or with a tip wrench, the transition depends on the time step, because the motion of the mount and the tip wrench change over the horizon.
 
 ::: faran.types.JaxTransitionModel
     options:

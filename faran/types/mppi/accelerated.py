@@ -96,17 +96,18 @@ class JaxTransition[StateBatchT, InputBatchT](Protocol):
         states: StateBatchT,
         time_step: Int[JaxArray, ""],
     ) -> StateBatchT:
-        """Simulates time step `time_step` of the horizon for each rollout, from the
-        state and with the control input of that rollout. The batches hold one time
-        step."""
+        """Returns the state of each rollout after time step `time_step` of the
+        horizon. `states` holds the state of each rollout before the time step, and
+        `inputs` holds the control input of each rollout. Both batches have a horizon
+        of one time step."""
         ...
 
 
 class JaxTransitionModel[StateBatchT, InputBatchT](Protocol):
     def transition(self, *, horizon: int) -> JaxTransition[StateBatchT, InputBatchT]:
-        """Returns the transition for each time step of a horizon of `horizon` time
-        steps. Fails when a part of the model that changes over time, such as a
-        prescribed motion, covers fewer time steps."""
+        """Returns the transition of the model for a horizon of `horizon` time steps.
+        Fails when a part of the model that changes over time, such as the motion of a
+        moving mount, covers fewer time steps."""
         ...
 
 

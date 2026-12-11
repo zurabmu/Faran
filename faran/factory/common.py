@@ -32,8 +32,8 @@ class mppi:
 
 
 class ilqr:
-    """Factory namespace for creating iLQR planners. iLQR planners are only
-    available with JAX."""
+    """Factory namespace for creating iLQR planners, which are available only in
+    `faran.jax`."""
 
     if TYPE_CHECKING:
         jax = jax_ilqr
