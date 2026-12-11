@@ -3,6 +3,7 @@ from typing import Protocol, Sequence, Any, Callable
 from dataclasses import dataclass
 
 from faran.types import SimulationData
+from faran.collectors.retention import Retention
 
 
 type OnModifyCallback = Callable[[], None]
@@ -27,13 +28,23 @@ class Collector[T](Protocol):
         """Registers `callback`, which is called whenever new data is collected."""
         ...
 
-    def head(self, *, steps: int) -> Sequence[T]:
-        """Returns the items of the first `steps` steps."""
+    def items(self, *, steps: range) -> Sequence[T]:
+        """Returns the items of `steps`, which must be steps that the collector keeps."""
+        ...
+
+    @property
+    def kept_steps(self) -> range:
+        """Steps whose items the collector keeps."""
+        ...
+
+    @property
+    def retention(self) -> Retention:
+        """Determines which steps the collector keeps."""
         ...
 
     @property
     def count(self) -> int:
-        """Number of collected steps."""
+        """Number of collected steps, discarded steps included."""
         ...
 
     @property
@@ -79,13 +90,15 @@ class CollectorRegistry:
 
     @staticmethod
     def of(*args: Collector) -> "CollectorRegistry":
-        """Creates a registry of the given collectors."""
+        """Creates a registry of the given collectors, which must have the same
+        retention."""
         registry = CollectorRegistry(collectors=(), _data=None)
         registry.collectors = tuple(
             registry._with_callback(collector)
             for collector in args
             if collector is not None
         )
+        assert_same_retention(registry.collectors)
 
         return registry
 
@@ -97,8 +110,8 @@ class CollectorRegistry:
     @property
     def data(self) -> SimulationData:
         """Simulation data that maps the key of each collector to the data of the
-        collector. The data of every collector is cut to the number of items of the
-        collector with the fewest items. Collectors without data are left out.
+        collector. The data of every collector is cut to the steps that every
+        collector kept. Collectors without data are left out.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
@@ -120,13 +133,11 @@ class CollectorRegistry:
                 )
 
         collectors = [it for it in self.collectors if it.count > 0]
-        time_step_count = min(collector.count for collector in collectors)
+        steps = steps_kept_by_all(collectors)
 
         return SimulationData.create(
             {
-                collector.key: collector.transformer(
-                    collector.head(steps=time_step_count)
-                )
+                collector.key: collector.transformer(collector.items(steps=steps))
                 for collector in collectors
             }
         )
@@ -134,3 +145,21 @@ class CollectorRegistry:
     def _with_callback(self, collector: Collector) -> Collector:
         collector.on_modified(self._modified)
         return collector
+
+
+def assert_same_retention(collectors: Sequence[Collector]) -> None:
+    retentions = [collector.retention for collector in collectors]
+    assert all(it == retentions[0] for it in retentions), (
+        "Expected every collector of a registry to have the same retention, but got "
+        + ", ".join(
+            f"{collector.retention} for '{collector.key}'" for collector in collectors
+        )
+        + "."
+    )
+
+
+def steps_kept_by_all(collectors: Sequence[Collector]) -> range:
+    return range(
+        max(collector.kept_steps.start for collector in collectors),
+        min(collector.kept_steps.stop for collector in collectors),
+    )

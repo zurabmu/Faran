@@ -13,10 +13,7 @@ from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
-class ObstacleStateCollector[
-    ObstacleStatesForTimeStepT,
-    RetentionT: Retention = EveryStep,
-](
+class ObstacleStateCollector[ObstacleStatesForTimeStepT](
     ObstacleStateObserver[ObstacleStatesForTimeStepT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -26,16 +23,16 @@ class ObstacleStateCollector[
 
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     transformer: DataTransformer[ObstacleStatesForTimeStepT]
-    _history: History[ObstacleStatesForTimeStepT, RetentionT]
+    _history: History[ObstacleStatesForTimeStepT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[OS, R: Retention = EveryStep](
+    def decorating[OS](
         observer: ObstacleStateObserver[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "ObstacleStateCollector[OS, R]":
+        retention: Retention = EveryStep(),
+    ) -> "ObstacleStateCollector[OS]":
         return ObstacleStateCollector(
             observer, transformer=transformer, _history=History(retention)
         )
@@ -51,10 +48,7 @@ class ObstacleStateCollector[
 
 
 @dataclass(frozen=True)
-class ObstacleObservationCollector[
-    ObstacleStatesForTimeStepT,
-    RetentionT: Retention = EveryStep,
-](
+class ObstacleObservationCollector[ObstacleStatesForTimeStepT](
     ObstacleStateObserver[ObstacleStatesForTimeStepT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -64,16 +58,16 @@ class ObstacleObservationCollector[
 
     inner: ObstacleStateObserver[ObstacleStatesForTimeStepT]
     transformer: DataTransformer[ObstacleStatesForTimeStepT]
-    _history: History[ObstacleStatesForTimeStepT, RetentionT]
+    _history: History[ObstacleStatesForTimeStepT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[OS, R: Retention = EveryStep](
+    def decorating[OS](
         observer: ObstacleStateObserver[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "ObstacleObservationCollector[OS, R]":
+        retention: Retention = EveryStep(),
+    ) -> "ObstacleObservationCollector[OS]":
         return ObstacleObservationCollector(
             observer, transformer=transformer, _history=History(retention)
         )
@@ -89,7 +83,7 @@ class ObstacleObservationCollector[
 
 
 @dataclass(frozen=True)
-class ObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = EveryStep](
+class ObstacleForecastCollector[ObstacleStatesT](
     ObstacleStateProvider[ObstacleStatesT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -99,16 +93,16 @@ class ObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = EverySt
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]
-    _history: History[ObstacleStatesT, RetentionT]
+    _history: History[ObstacleStatesT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[OS, R: Retention = EveryStep](
+    def decorating[OS](
         provider: ObstacleStateProvider[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "ObstacleForecastCollector[OS, R]":
+        retention: Retention = EveryStep(),
+    ) -> "ObstacleForecastCollector[OS]":
         return ObstacleForecastCollector(
             provider, transformer=transformer, _history=History(retention)
         )

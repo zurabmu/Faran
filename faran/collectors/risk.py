@@ -19,7 +19,6 @@ class RiskCollector[
     ObstacleStatesT,
     SamplerT,
     RiskT = Risk,
-    RetentionT: Retention = EveryStep,
 ](
     RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT],
     ModificationNotifierMixin,
@@ -30,16 +29,16 @@ class RiskCollector[
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
-    _history: History[RiskT, RetentionT]
+    _history: History[RiskT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[CF, SB, OS, S, R, RT: Retention = EveryStep](
+    def decorating[CF, SB, OS, S, R](
         metric: RiskMetric[CF, SB, OS, S, R],
         *,
         transformer: DataTransformer[R] = IdentityTransformer(),
-        retention: RT = EveryStep(),
-    ) -> "RiskCollector[CF, SB, OS, S, R, RT]":
+        retention: Retention = EveryStep(),
+    ) -> "RiskCollector[CF, SB, OS, S, R]":
         return RiskCollector(
             metric, transformer=transformer, _history=History(retention)
         )

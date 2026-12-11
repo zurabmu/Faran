@@ -26,7 +26,6 @@ class JaxRiskCollector[
     ObstacleStatesT,
     SamplerT,
     RiskT = Risk,
-    RetentionT: Retention = EveryStep,
 ](
     RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT],
     ModificationNotifierMixin,
@@ -37,16 +36,16 @@ class JaxRiskCollector[
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
-    _history: History[RiskT, RetentionT] = pytree.static_field()
+    _history: History[RiskT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[CF, SB, OS, S, R, RT: Retention = EveryStep](
+    def decorating[CF, SB, OS, S, R](
         metric: RiskMetric[CF, SB, OS, S, R],
         *,
         transformer: DataTransformer[R] = IdentityTransformer(),
-        retention: RT = EveryStep(),
-    ) -> "JaxRiskCollector[CF, SB, OS, S, R, RT]":
+        retention: Retention = EveryStep(),
+    ) -> "JaxRiskCollector[CF, SB, OS, S, R]":
         return JaxRiskCollector(
             metric, transformer=transformer, _history=History(retention)
         )
@@ -82,7 +81,7 @@ class JaxRiskCollector[
 
 
 @dataclass(frozen=True)
-class JaxObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = EveryStep](
+class JaxObstacleForecastCollector[ObstacleStatesT](
     ObstacleStateProvider[ObstacleStatesT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -92,16 +91,16 @@ class JaxObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = Ever
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]
-    _history: History[ObstacleStatesT, RetentionT] = pytree.static_field()
+    _history: History[ObstacleStatesT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[OS, R: Retention = EveryStep](
+    def decorating[OS](
         provider: ObstacleStateProvider[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "JaxObstacleForecastCollector[OS, R]":
+        retention: Retention = EveryStep(),
+    ) -> "JaxObstacleForecastCollector[OS]":
         return JaxObstacleForecastCollector(
             provider, transformer=transformer, _history=History(retention)
         )
@@ -121,11 +120,7 @@ class JaxObstacleForecastCollector[ObstacleStatesT, RetentionT: Retention = Ever
 
 
 @dataclass(frozen=True)
-class JaxSampleCollector[
-    InputSequenceT,
-    InputBatchT,
-    RetentionT: Retention = EveryStep,
-](
+class JaxSampleCollector[InputSequenceT, InputBatchT](
     Sampler[InputSequenceT, InputBatchT],
     ModificationNotifierMixin,
     HistoryMixin,
@@ -135,16 +130,16 @@ class JaxSampleCollector[
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]
-    _history: History[InputBatchT, RetentionT] = pytree.static_field()
+    _history: History[InputBatchT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[IS, IB, R: Retention = EveryStep](
+    def decorating[IS, IB](
         sampler: Sampler[IS, IB],
         *,
         transformer: DataTransformer[IB] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "JaxSampleCollector[IS, IB, R]":
+        retention: Retention = EveryStep(),
+    ) -> "JaxSampleCollector[IS, IB]":
         return JaxSampleCollector(
             sampler, transformer=transformer, _history=History(retention)
         )

@@ -31,7 +31,6 @@ class RolloutCollector[
     InputBatchT,
     InputSequenceT = Any,
     WeightsT = Any,
-    RetentionT: Retention = EveryStep,
 ](
     Mppi[PlannerStateT, InputSequenceT, WeightsT],
     ModificationNotifierMixin,
@@ -45,19 +44,19 @@ class RolloutCollector[
     samples: CollectedSamples[InputBatchT]
     model_state: Callable[[PlannerStateT], StateT]
     transformer: DataTransformer[StateBatchT]
-    _history: History[StateBatchT, RetentionT]
+    _history: History[StateBatchT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[PS, S, SB, IB, IS, W, R: Retention = EveryStep](
+    def decorating[PS, S, SB, IB, IS, W](
         mppi: Mppi[PS, IS, W],
         *,
         model: DynamicalModel[S, Any, SB, Any, IB],
         samples: CollectedSamples[IB],
         model_state: Callable[[PS], S] = unchanged,
         transformer: DataTransformer[SB] = IdentityTransformer(),
-        retention: R = EveryStep(),
-    ) -> "RolloutCollector[PS, S, SB, IB, IS, W, R]":
+        retention: Retention = EveryStep(),
+    ) -> "RolloutCollector[PS, S, SB, IB, IS, W]":
         """Creates a rollout collector for `mppi`.
 
         Args:

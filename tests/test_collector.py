@@ -5,7 +5,6 @@ from faran import (
     Mppi,
     ObstacleStateObserver,
     StateSequence,
-    SimulationDataAccessor,
     NoCollectedDataWarning,
     collectors,
     access,
@@ -14,14 +13,14 @@ from faran import (
     obstacles,
     mppi as create_mppi,
 )
-from faran.collectors import EveryStep, Retention
+from faran.collectors import Retention
 
 from numtypes import array
 
 import numpy as np
 
 from tests.dsl import stubs, costs, planners, memory, mppi as data
-from pytest import mark, warns
+from pytest import MarkDecorator, mark, warns
 from pytest_subtests import SubTests
 from tests.dsl import backends
 
@@ -147,6 +146,63 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
                 registry.data(access.obstacle_states),
                 expected_obstacle_states(missing=0),
             )
+
+
+class test_that_collector_registry_returns_only_steps_that_every_collector_kept:
+    @staticmethod
+    def cases(data, collectors) -> Sequence[tuple]:
+        nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
+        obstacle_states = [
+            data.planar_obstacle_poses_for_time_step(
+                x=np.random.rand(K := 2), y=np.random.rand(K)
+            )
+            for _ in range(2)
+        ]
+
+        return [
+            (
+                registry := collectors.registry(
+                    observer := collectors.obstacle_states.decorating(
+                        stubs.ObstacleStateObserver.create(),
+                        retention=collectors.retention.last(steps=2),
+                    ),
+                    mppi := collectors.states.decorating(
+                        stubs.Mppi.create(),
+                        retention=collectors.retention.last(steps=2),
+                    ),
+                ),
+                plan_from := lambda position: mppi.step(
+                    temperature=1.0,
+                    nominal_input=nominal_input,
+                    initial_state=data.state(array([position], shape=(D_x := 1,))),
+                ),
+                observe := lambda step: observer.observe(obstacle_states[step]),
+                expected_obstacle_states := obstacle_states[1:],
+            ),
+        ]
+
+    @backends.parametrize(
+        ["registry", "plan_from", "observe", "expected_obstacle_states"],
+        numpy=cases(data=data.numpy, collectors=collectors.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
+    )
+    def test(
+        self,
+        registry: CollectorRegistry,
+        plan_from: Callable[[float], Any],
+        observe: Callable[[int], Any],
+        expected_obstacle_states: Sequence[Any],
+    ) -> None:
+        for position in [1.0, 2.0, 3.0]:
+            plan_from(position)
+
+        observe(0)
+        observe(1)
+
+        assert np.allclose(registry.data(access.states.require()), [[2.0]])
+        assert np.allclose(
+            registry.data(access.obstacle_states.require()), expected_obstacle_states
+        )
 
 
 class test_that_collector_registry_emits_warnings_when_collectors_do_not_collect_data:
@@ -288,79 +344,81 @@ class test_that_obstacle_state_collector_works_when_number_of_obstacles_varies:
 class test_that_collectors_collect_data:
     @staticmethod
     def cases(
-        data, model, types, obstacles, planners, costs, collectors, create_mppi
+        data,
+        model,
+        types,
+        obstacles,
+        planners,
+        costs,
+        collectors,
+        create_mppi,
+        retention,
     ) -> Sequence[tuple]:
         def states() -> tuple:
+            mppi = collectors.states.decorating(
+                stubs.Mppi.create(), retention=retention
+            )
             nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
             positions = [1.0, 2.0, 3.0]
 
-            def create(retention) -> tuple:
-                mppi = collectors.states.decorating(
-                    stubs.Mppi.create(), retention=retention
-                )
-                return mppi, lambda step: mppi.step(
+            return (
+                registry := collectors.registry(mppi),
+                collector := mppi,
+                collect := lambda step: mppi.step(
                     temperature=1.0,
                     nominal_input=nominal_input,
                     initial_state=data.state(
                         array([positions[step]], shape=(D_x := 1,))
                     ),
-                )
-
-            return (
-                create,
-                retention := collectors.retention,
-                accessor := access.states.require(),
-                values_of := lambda states: states,
+                ),
+                read := lambda registry: registry.data(access.states.require()),
                 expected := [[1.0], [2.0], [3.0]],
             )
 
         def controls() -> tuple:
+            mppi = collectors.controls.decorating(
+                stubs.Mppi.create(), retention=retention
+            )
             state = data.state(array([0.0], shape=(D_x := 1,)))
             inputs = [
                 data.control_input_sequence(np.random.rand(T := 3, D_u := 2))
                 for _ in range(3)
             ]
 
-            def create(retention) -> tuple:
-                mppi = collectors.controls.decorating(
-                    stubs.Mppi.create(), retention=retention
-                )
-                return mppi, lambda step: mppi.step(
-                    temperature=1.0, nominal_input=inputs[step], initial_state=state
-                )
-
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.controls.require(),
-                values_of := lambda controls: [it.optimal for it in controls],
+                registry := collectors.registry(mppi),
+                collector := mppi,
+                collect := lambda step: mppi.step(
+                    temperature=1.0, nominal_input=inputs[step], initial_state=state
+                ),
+                read := lambda registry: [
+                    it.optimal for it in registry.data(access.controls.require())
+                ],
                 expected := inputs,
             )
 
         def trajectories() -> tuple:
+            mppi = collectors.trajectories.decorating(
+                stubs.Mppi.create(),
+                model=model.integrator.dynamical(time_step_size=0.1),
+                retention=retention,
+            )
             no_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
             initial_states = [1.0, 2.0, 3.0]
 
-            def create(retention) -> tuple:
-                mppi = collectors.trajectories.decorating(
-                    stubs.Mppi.create(),
-                    model=model.integrator.dynamical(time_step_size=0.1),
-                    retention=retention,
-                )
-                return mppi, lambda step: mppi.step(
+            return (
+                registry := collectors.registry(mppi),
+                collector := mppi,
+                collect := lambda step: mppi.step(
                     temperature=1.0,
                     nominal_input=no_input,
                     initial_state=data.state(
                         array([initial_states[step]], shape=(D_x := 1,))
                     ),
-                )
-
-            return (
-                create,
-                retention := collectors.retention,
-                accessor := access.trajectories.require(),
-                values_of := lambda trajectories: [
-                    (it.optimal, it.nominal) for it in trajectories
+                ),
+                read := lambda registry: [
+                    (it.optimal, it.nominal)
+                    for it in registry.data(access.trajectories.require())
                 ],
                 expected := [
                     (np.full((T, 1), state), np.full((T, 1), state))
@@ -368,74 +426,50 @@ class test_that_collectors_collect_data:
                 ],
             )
 
-        def samples_in_planner() -> tuple:
-            samples = data.control_input_batch(np.random.rand(T := 3, D_u := 1, M := 2))
-            nominal_input = data.control_input_sequence(np.zeros((T, D_u)))
-            initial_state = data.state(array([0.0], shape=(D_x := 1,)))
-
-            def create(retention) -> tuple:
-                sampler = collectors.samples.decorating(
-                    stubs.Sampler.returns(samples, when_nominal_input_is=nominal_input),
-                    retention=retention,
-                )
-                integrator = model.integrator.dynamical(time_step_size=0.1)
-                planner = create_mppi.base(
-                    model=integrator, cost_function=costs.energy(), sampler=sampler
-                )
-                return sampler, lambda step: planner.step(
-                    temperature=1.0,
-                    nominal_input=nominal_input,
-                    initial_state=initial_state,
-                )
-
-            return (
-                create,
-                retention := collectors.retention,
-                accessor := access.samples.require(),
-                values_of := lambda samples: samples,
-                expected := [samples, samples, samples],
-            )
-
         def rollouts_in_planner() -> tuple:
-            samples = data.control_input_batch(np.ones((T := 3, D_u := 1, M := 2)))
-            nominal_input = data.control_input_sequence(np.zeros((T, D_u)))
-            initial_positions = [1.0, 2.0, 3.0]
-            dt = 0.1
-
-            def create(retention) -> tuple:
-                sampler = collectors.samples.decorating(
-                    stubs.Sampler.returns(samples, when_nominal_input_is=nominal_input)
-                )
-                integrator = model.integrator.dynamical(time_step_size=dt)
-                planner = collectors.rollouts.decorating(
-                    create_mppi.base(
-                        model=integrator, cost_function=costs.energy(), sampler=sampler
-                    ),
-                    model=integrator,
-                    samples=sampler,
-                    retention=retention,
-                )
-                return planner, lambda step: planner.step(
-                    temperature=1.0,
-                    nominal_input=nominal_input,
-                    initial_state=data.state(
-                        array([initial_positions[step]], shape=(D_x := 1,))
+            sampler = collectors.samples.decorating(
+                stubs.Sampler.returns(
+                    data.control_input_batch(np.ones((T := 3, D_u := 1, M := 2))),
+                    when_nominal_input_is=(
+                        nominal_input := data.control_input_sequence(np.zeros((T, D_u)))
                     ),
                 )
+            )
+            integrator = model.integrator.dynamical(time_step_size=(dt := 0.1))
+            planner = collectors.rollouts.decorating(
+                create_mppi.base(
+                    model=integrator, cost_function=costs.energy(), sampler=sampler
+                ),
+                model=integrator,
+                samples=sampler,
+                retention=retention,
+            )
+            initial_states = [
+                data.state(array([x_1 := 1.0], shape=(D_x := 1,))),
+                data.state(array([x_2 := 2.0], shape=(D_x,))),
+                data.state(array([x_3 := 3.0], shape=(D_x,))),
+            ]
 
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.rollouts.require(),
-                values_of := lambda rollouts: rollouts,
+                registry := collectors.registry(planner),
+                collector := planner,
+                collect := lambda step: planner.step(
+                    temperature=1.0,
+                    nominal_input=nominal_input,
+                    initial_state=initial_states[step],
+                ),
+                read := lambda registry: registry.data(access.rollouts.require()),
                 expected := [
-                    np.full((T, 1, M), [[[x + dt]], [[x + 2 * dt]], [[x + 3 * dt]]])
-                    for x in initial_positions
+                    np.full((T, D_x, M), [[[x + dt]], [[x + 2 * dt]], [[x + 3 * dt]]])
+                    for x in [x_1, x_2, x_3]
                 ],
             )
 
         def risks() -> tuple:
-            risk = np.random.rand(T := 3, M := 4)
+            metric = collectors.risk.decorating(
+                stubs.RiskMetric.returns(risk := np.random.rand(T := 3, M := 4)),
+                retention=retention,
+            )
             states = data.state_batch(np.random.rand(T, D_x := 3, M))
             obstacle_states = data.planar_obstacle_poses(
                 x=np.random.rand(T, K := 2), y=np.random.rand(T, K)
@@ -451,41 +485,34 @@ class test_that_collectors_collect_data:
             def cost_function(*, states, samples):
                 return np.zeros((T, M, N))
 
-            def create(retention) -> tuple:
-                metric = collectors.risk.decorating(
-                    stubs.RiskMetric.returns(risk), retention=retention
-                )
-                return metric, lambda step: metric.compute(
+            return (
+                registry := collectors.registry(metric),
+                collector := metric,
+                collect := lambda step: metric.compute(
                     cost_function,
                     states=states,
                     obstacle_states=obstacle_states,
                     sampler=sampler,
-                )
-
-            return (
-                create,
-                retention := collectors.retention,
-                accessor := access.risks.require(),
-                values_of := lambda risks: risks,
+                ),
+                read := lambda registry: registry.data(access.risks.require()),
                 expected := [risk, risk, risk],
             )
 
         def obstacle_states() -> tuple:
+            observer = collectors.obstacle_states.decorating(
+                stubs.ObstacleStateObserver.create(), retention=retention
+            )
             x, y = np.random.rand(T := 3, K := 2), np.random.rand(T, K)
 
-            def create(retention) -> tuple:
-                observer = collectors.obstacle_states.decorating(
-                    stubs.ObstacleStateObserver.create(), retention=retention
-                )
-                return observer, lambda step: observer.observe(
-                    data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
-                )
-
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.obstacle_states.require(),
-                values_of := lambda states: states,
+                registry := collectors.registry(observer),
+                collector := observer,
+                collect := lambda step: observer.observe(
+                    data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
+                ),
+                read := lambda registry: registry.data(
+                    access.obstacle_states.require()
+                ),
                 expected := [
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                     for step in range(T)
@@ -493,21 +520,20 @@ class test_that_collectors_collect_data:
             )
 
         def obstacle_observations() -> tuple:
+            observer = collectors.obstacle_observations.decorating(
+                stubs.ObstacleStateObserver.create(), retention=retention
+            )
             x, y = np.random.rand(T := 3, K := 2), np.random.rand(T, K)
 
-            def create(retention) -> tuple:
-                observer = collectors.obstacle_observations.decorating(
-                    stubs.ObstacleStateObserver.create(), retention=retention
-                )
-                return observer, lambda step: observer.observe(
-                    data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
-                )
-
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.obstacle_observations.require(),
-                values_of := lambda observations: observations,
+                registry := collectors.registry(observer),
+                collector := observer,
+                collect := lambda step: observer.observe(
+                    data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
+                ),
+                read := lambda registry: registry.data(
+                    access.obstacle_observations.require()
+                ),
                 expected := [
                     data.planar_obstacle_poses_for_time_step(x=x[step], y=y[step])
                     for step in range(T)
@@ -515,82 +541,78 @@ class test_that_collectors_collect_data:
             )
 
         def obstacle_forecasts() -> tuple:
-            forecast = data.planar_obstacle_poses(
-                x=np.random.rand(T := 3, K := 2), y=np.random.rand(T, K)
+            provider = collectors.obstacle_forecasts.decorating(
+                stubs.ObstacleStateProvider.returns(
+                    forecast := data.planar_obstacle_poses(
+                        x=np.random.rand(T := 3, K := 2), y=np.random.rand(T, K)
+                    )
+                ),
+                retention=retention,
             )
 
-            def create(retention) -> tuple:
-                provider = collectors.obstacle_forecasts.decorating(
-                    stubs.ObstacleStateProvider.returns(forecast), retention=retention
-                )
-                return provider, lambda step: provider()
-
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.obstacle_forecasts.require(),
-                values_of := lambda forecasts: forecasts,
+                registry := collectors.registry(provider),
+                collector := provider,
+                collect := lambda step: provider(),
+                read := lambda registry: registry.data(
+                    access.obstacle_forecasts.require()
+                ),
                 expected := [forecast, forecast, forecast],
             )
 
         def risks_in_planner() -> tuple:
-            risk = np.random.rand(T := 3, M := 2)
-
-            def create(retention) -> tuple:
-                metric = collectors.risk.decorating(
-                    stubs.RiskMetric.returns(risk), retention=retention
+            metric = collectors.risk.decorating(
+                stubs.RiskMetric.returns(risk := np.random.rand(T := 3, M := 2)),
+                retention=retention,
+            )
+            step_planner = planners.stepping_with(
+                stubs.RiskComputingCostFunction.wrapping(
+                    costs.energy(), computing_risk_with=metric
                 )
-                step_planner = planners.stepping_with(
-                    stubs.RiskComputingCostFunction.wrapping(
-                        costs.energy(), computing_risk_with=metric
-                    )
-                )
-                return metric, lambda step: step_planner()
+            )
 
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.risks.require(),
-                values_of := lambda risks: risks,
+                registry := collectors.registry(metric),
+                collector := metric,
+                collect := lambda step: step_planner(),
+                read := lambda registry: registry.data(access.risks.require()),
                 expected := [risk, risk, risk],
             )
 
         def obstacle_forecasts_in_planner() -> tuple:
-            poses = [np.random.rand(D_o := 3, K := 2) for _ in range(3)]
+            provider = obstacles.provider.predicting(
+                predictor=stubs.EchoingObstacleMotionPredictor.create(),
+                history=types.obstacle_states_running_history.empty(
+                    creator=types.planar_obstacle_poses,
+                    horizon=1,
+                    obstacle_count=(K := 2),
+                ),
+            )
+            forecasts = collectors.obstacle_forecasts.decorating(
+                provider, retention=retention
+            )
+            step_planner = planners.stepping_with(
+                stubs.ObstacleStatesReadingCostFunction.wrapping(
+                    costs.energy(), reading_obstacle_states_from=forecasts
+                )
+            )
+            poses = [np.random.rand(D_o := 3, K) for _ in range(3)]
             observations = [
                 data.planar_obstacle_poses_for_time_step(x=x, y=y, heading=heading)
                 for x, y, heading in poses
             ]
 
-            def create(retention) -> tuple:
-                provider = obstacles.provider.predicting(
-                    predictor=stubs.EchoingObstacleMotionPredictor.create(),
-                    history=types.obstacle_states_running_history.empty(
-                        creator=types.planar_obstacle_poses,
-                        horizon=1,
-                        obstacle_count=K,
-                    ),
-                )
-                forecasts = collectors.obstacle_forecasts.decorating(
-                    provider, retention=retention
-                )
-                step_planner = planners.stepping_with(
-                    stubs.ObstacleStatesReadingCostFunction.wrapping(
-                        costs.energy(), reading_obstacle_states_from=forecasts
-                    )
-                )
-
-                def observe_and_step(step: int) -> None:
-                    provider.observe(observations[step])
-                    step_planner()
-
-                return forecasts, observe_and_step
+            def observe_and_step(step: int) -> None:
+                provider.observe(observations[step])
+                step_planner()
 
             return (
-                create,
-                retention := collectors.retention,
-                accessor := access.obstacle_forecasts.require(),
-                values_of := lambda forecasts: forecasts,
+                registry := collectors.registry(forecasts),
+                collector := forecasts,
+                collect := observe_and_step,
+                read := lambda registry: registry.data(
+                    access.obstacle_forecasts.require()
+                ),
                 expected := [
                     data.planar_obstacle_poses(
                         x=x[np.newaxis], y=y[np.newaxis], heading=heading[np.newaxis]
@@ -599,11 +621,26 @@ class test_that_collectors_collect_data:
                 ],
             )
 
+        def samples_in_planner() -> tuple:
+            planner = planners.stepping_with_sampler(
+                costs.energy(),
+                decorate=lambda sampler: collectors.samples.decorating(
+                    sampler, retention=retention
+                ),
+            )
+
+            return (
+                registry := collectors.registry(planner.sampler),
+                collector := planner.sampler,
+                collect := lambda step: planner.step(),
+                read := lambda registry: registry.data(access.samples.require()),
+                expected := [planner.samples, planner.samples, planner.samples],
+            )
+
         return [
             states(),
             controls(),
             trajectories(),
-            samples_in_planner(),
             rollouts_in_planner(),
             risks(),
             obstacle_states(),
@@ -611,115 +648,165 @@ class test_that_collectors_collect_data:
             obstacle_forecasts(),
             risks_in_planner(),
             obstacle_forecasts_in_planner(),
+            samples_in_planner(),
         ]
 
-    every_backend = backends.parametrize(
-        ["create", "retention", "accessor", "values_of", "expected"],
-        numpy=cases(
-            data=data.numpy,
-            model=model.numpy,
-            types=types.numpy,
-            obstacles=obstacles.numpy,
-            planners=planners.numpy,
-            costs=costs.numpy,
-            collectors=collectors.numpy,
-            create_mppi=create_mppi.numpy,
-        ),
-        jax=lambda cases=cases: cases(
-            data=data.jax,
-            model=model.jax,
-            types=types.jax,
-            obstacles=obstacles.jax,
-            planners=planners.jax,
-            costs=costs.jax,
-            collectors=collectors.jax,
-            create_mppi=create_mppi.jax,
-        ),
-    )
+    @staticmethod
+    def every_backend(
+        *, retention: Callable[[Any], Retention], cases=cases
+    ) -> MarkDecorator:
+        return backends.parametrize(
+            ["registry", "collector", "collect", "read", "expected"],
+            numpy=cases(
+                data=data.numpy,
+                model=model.numpy,
+                types=types.numpy,
+                obstacles=obstacles.numpy,
+                planners=planners.numpy,
+                costs=costs.numpy,
+                collectors=collectors.numpy,
+                create_mppi=create_mppi.numpy,
+                retention=retention(collectors.numpy.retention),
+            ),
+            jax=lambda: cases(
+                data=data.jax,
+                model=model.jax,
+                types=types.jax,
+                obstacles=obstacles.jax,
+                planners=planners.jax,
+                costs=costs.jax,
+                collectors=collectors.jax,
+                create_mppi=create_mppi.jax,
+                retention=retention(collectors.jax.retention),
+            ),
+        )
 
-    @every_backend
+    @every_backend(retention=lambda retention: retention.every_step())
     def test_that_data_from_every_step_is_collected(
         self,
-        create: Callable[[Retention], tuple[Any, Callable[[int], Any]]],
-        retention: Any,
-        accessor: SimulationDataAccessor[Sequence[Any], Any],
-        values_of: Callable[[Sequence[Any]], Sequence[Any]],
+        registry: CollectorRegistry,
+        collector: Any,
+        collect: Callable[[int], Any],
+        read: Callable[[CollectorRegistry], Sequence[Any]],
         expected: Sequence[Any],
     ) -> None:
-        collector, collect = create(EveryStep())
-        registry = CollectorRegistry.of(collector)
-
         for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(values_of(registry.data(accessor)), expected)
+        assert np.allclose(read(registry), expected)
 
-    @every_backend
+    @every_backend(retention=lambda retention: retention.every_step())
     def test_that_new_data_is_collected_in_registry_when_registry_data_was_previously_read(
         self,
-        create: Callable[[Retention], tuple[Any, Callable[[int], Any]]],
-        retention: Any,
-        accessor: SimulationDataAccessor[Sequence[Any], Any],
-        values_of: Callable[[Sequence[Any]], Sequence[Any]],
+        registry: CollectorRegistry,
+        collector: Any,
+        collect: Callable[[int], Any],
+        read: Callable[[CollectorRegistry], Sequence[Any]],
         expected: Sequence[Any],
     ) -> None:
-        collector, collect = create(EveryStep())
-        registry = CollectorRegistry.of(collector)
-
         for step in range(len(expected)):
             collect(step)
-            registry.data(accessor)
+            read(registry)
 
-        assert np.allclose(values_of(registry.data(accessor)), expected)
+        assert np.allclose(read(registry), expected)
 
-    @every_backend
-    def test_that_only_the_items_of_the_last_steps_are_kept(
+    @every_backend(retention=lambda retention: retention.last(steps=2))
+    def test_that_only_data_from_the_last_steps_is_kept(
         self,
-        create: Callable[[Retention], tuple[Any, Callable[[int], Any]]],
-        retention: Any,
-        accessor: SimulationDataAccessor[Sequence[Any], Any],
-        values_of: Callable[[Sequence[Any]], Sequence[Any]],
+        registry: CollectorRegistry,
+        collector: Any,
+        collect: Callable[[int], Any],
+        read: Callable[[CollectorRegistry], Sequence[Any]],
         expected: Sequence[Any],
     ) -> None:
-        collector, collect = create(retention.last(steps=2))
-
-        for step in range(3):
+        for step in range(len(expected)):
             collect(step)
 
-        assert np.allclose(values_of(collector.tail(steps=3)), expected[1:])
+        assert np.allclose(read(registry), expected[-2:])
 
-    @every_backend
-    def test_that_latest_returns_the_item_of_the_last_step(
+    @every_backend(retention=lambda retention: retention.last(steps=1))
+    def test_that_the_item_of_a_discarded_step_is_released(
         self,
-        create: Callable[[Retention], tuple[Any, Callable[[int], Any]]],
-        retention: Any,
-        accessor: SimulationDataAccessor[Sequence[Any], Any],
-        values_of: Callable[[Sequence[Any]], Sequence[Any]],
+        registry: CollectorRegistry,
+        collector: Any,
+        collect: Callable[[int], Any],
+        read: Callable[[CollectorRegistry], Sequence[Any]],
         expected: Sequence[Any],
     ) -> None:
-        collector, collect = create(retention.last(steps=2))
-
-        for step in range(3):
-            collect(step)
-
-        assert np.allclose(values_of([collector.latest()]), expected[2:])
-
-    @every_backend
-    def test_that_the_item_of_a_dropped_step_is_released(
-        self,
-        create: Callable[[Retention], tuple[Any, Callable[[int], Any]]],
-        retention: Any,
-        accessor: SimulationDataAccessor[Sequence[Any], Any],
-        values_of: Callable[[Sequence[Any]], Sequence[Any]],
-        expected: Sequence[Any],
-    ) -> None:
-        collector, collect = create(retention.last(steps=1))
         collect(0)
         item = memory.weak_reference(collector.latest())
 
         collect(1)
 
         assert item.is_released()
+
+
+class test_that_a_collector_returns_the_items_of_the_kept_steps:
+    @staticmethod
+    def cases(data, collectors) -> Sequence[tuple]:
+        nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
+
+        def state_collector(*, retention: Retention, positions: Sequence[float]) -> Any:
+            mppi = collectors.states.decorating(
+                stubs.Mppi.create(), retention=retention
+            )
+
+            for position in positions:
+                mppi.step(
+                    temperature=1.0,
+                    nominal_input=nominal_input,
+                    initial_state=data.state(array([position], shape=(D_x := 1,))),
+                )
+
+            return mppi
+
+        return [(state_collector, retention := collectors.retention)]
+
+    every_backend = backends.parametrize(
+        ["state_collector", "retention"],
+        numpy=cases(data=data.numpy, collectors=collectors.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
+    )
+
+    @every_backend
+    def test_that_head_returns_the_items_of_the_first_kept_steps(
+        self, state_collector: Callable[..., Any], retention: Any
+    ) -> None:
+        collector = state_collector(
+            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
+        )
+
+        assert np.allclose(collector.head(steps=2), [[2.0], [3.0]])
+
+    @every_backend
+    def test_that_tail_returns_the_items_of_the_last_kept_steps(
+        self, state_collector: Callable[..., Any], retention: Any
+    ) -> None:
+        collector = state_collector(
+            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
+        )
+
+        assert np.allclose(collector.tail(steps=2), [[3.0], [4.0]])
+
+    @every_backend
+    def test_that_latest_returns_the_item_of_the_last_step(
+        self, state_collector: Callable[..., Any], retention: Any
+    ) -> None:
+        collector = state_collector(
+            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
+        )
+
+        assert np.allclose(collector.latest(), [4.0])
+
+    @every_backend
+    def test_that_count_includes_discarded_steps(
+        self, state_collector: Callable[..., Any], retention: Any
+    ) -> None:
+        collector = state_collector(
+            retention=retention.last(steps=3), positions=[1.0, 2.0, 3.0, 4.0]
+        )
+
+        assert collector.count == 4
 
 
 class test_that_collected_samples_are_released_when_the_planner_is_no_longer_used:
