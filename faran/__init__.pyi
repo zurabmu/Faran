@@ -159,6 +159,7 @@ from .collectors import (
 from .metrics import (
     metrics as metrics,
     MetricRegistry as MetricRegistry,
+    DuplicateMetricNameError as DuplicateMetricNameError,
     NamespacedMetric as NamespacedMetric,
     CollisionMetricResult as CollisionMetricResult,
     CollisionMetric as CollisionMetric,

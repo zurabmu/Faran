@@ -1,9 +1,15 @@
-from typing import Mapping, Any, overload
+from typing import Mapping, Sequence, Any, overload
 from dataclasses import dataclass
+from collections import Counter
 
 from faran.types import SimulationData, Metric, Measurements
 
 from faran.collectors import CollectorRegistry
+
+
+class DuplicateMetricNameError(Exception):
+    """Raised when a metric registry is created with several metrics of the same
+    name."""
 
 
 @dataclass(frozen=True)
@@ -30,7 +36,13 @@ class MetricRegistry:
 
     @staticmethod
     def of(*metrics: Metric, collectors: CollectorRegistry) -> "MetricRegistry":
-        """Creates a registry that computes `metrics` from the data of `collectors`."""
+        """Creates a registry that computes `metrics` from the data of `collectors`.
+
+        Raises:
+            DuplicateMetricNameError: When several metrics have the same name.
+        """
+        check_that_names_are_unique(metrics)
+
         return MetricRegistry(
             metrics_by_name={metric.name: metric for metric in metrics},
             measured_by_name={},
@@ -102,4 +114,16 @@ class MetricRegistry:
         return Measured(
             measurements=metric.measure(self.collectors.data_from(step=0)),
             step_count=step_count,
+        )
+
+
+def check_that_names_are_unique(metrics: Sequence[Metric]) -> None:
+    counts = Counter(metric.name for metric in metrics)
+
+    if duplicates := [name for name, count in counts.items() if count > 1]:
+        raise DuplicateMetricNameError(
+            "Expected the metrics of a registry to have different names, but several "
+            f"metrics are named {', '.join(repr(name) for name in duplicates)}. "
+            "Metrics of the same kind can be put in different namespaces with "
+            "`metrics.namespaced`."
         )

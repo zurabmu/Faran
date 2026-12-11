@@ -3,6 +3,7 @@ from typing import Any, Sequence, Callable, NamedTuple
 from faran import (
     MetricRegistry,
     DiscardedStepsError,
+    DuplicateMetricNameError,
     CollisionMetric,
     ComfortMetric,
     ConstraintViolationMetric,
@@ -1901,6 +1902,17 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
 
         with raises(DiscardedStepsError):
             registry.get(metric)
+
+
+def test_that_creating_a_registry_fails_when_two_metrics_have_the_same_name() -> None:
+    state_collector = collectors.numpy.states.decorating(stubs.Mppi.create())
+
+    with raises(DuplicateMetricNameError):
+        metrics.registry(
+            stubs.StepRecordingMetric.create(),
+            stubs.StepRecordingMetric.create(),
+            collectors=collectors.numpy.registry(state_collector),
+        )
 
 
 class test_that_metrics_in_different_namespaces_have_separate_results:
