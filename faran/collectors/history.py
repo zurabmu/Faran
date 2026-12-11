@@ -17,42 +17,42 @@ class Lazy[T]:
 @dataclass
 class History[T]:
     retention: Retention
-    kept: Sequence[Lazy[T]] = ()
+    retained: Sequence[Lazy[T]] = ()
     count: int = 0
 
     def add(self, item: T) -> None:
         self.add_lazy(lambda: item)
 
     def add_lazy(self, factory: Callable[[], T]) -> None:
-        self.kept = self.retention.add(Lazy(factory), to=self.kept)
+        self.retained = self.retention.add(Lazy(factory), to=self.retained)
         self.count += 1
 
     @property
-    def kept_steps(self) -> range:
-        return range(self.count - len(self.kept), self.count)
+    def retained_steps(self) -> range:
+        return range(self.count - len(self.retained), self.count)
 
     def items(self, *, steps: range) -> Sequence[T]:
-        kept_steps = self.kept_steps
-        assert all(step in kept_steps for step in steps), (
-            f"Expected the steps {steps} to be kept, but only the steps {kept_steps} "
-            "are kept."
+        retained_steps = self.retained_steps
+        assert all(step in retained_steps for step in steps), (
+            f"Expected the steps {steps} to be retained, but only the steps {retained_steps} "
+            "are retained."
         )
-        return [self.kept[step - kept_steps.start].value for step in steps]
+        return [self.retained[step - retained_steps.start].value for step in steps]
 
     def head(self, *, steps: int) -> Sequence[T]:
-        return [it.value for it in self.kept[:steps]]
+        return [it.value for it in self.retained[:steps]]
 
     def tail(self, *, steps: int) -> Sequence[T]:
         assert steps >= 1, (
             f"Expected the tail to have at least one step, but got steps={steps}."
         )
-        return [it.value for it in self.kept[-steps:]]
+        return [it.value for it in self.retained[-steps:]]
 
 
 class HasHistory[T](Protocol):
     @property
     def _history(self) -> History[T]:
-        """The items that the collector keeps, and the number of steps that the
+        """The items that the collector retains, and the number of steps that the
         collector collected."""
         ...
 
@@ -64,11 +64,11 @@ class HasHistory[T](Protocol):
 
 class HistoryMixin:
     def head[T](self: HasHistory[T], *, steps: int) -> Sequence[T]:
-        """Returns the items of the first `steps` kept steps."""
+        """Returns the items of the first `steps` retained steps."""
         return self._history.head(steps=steps)
 
     def tail[T](self: HasHistory[T], *, steps: int) -> Sequence[T]:
-        """Returns the items of the last `steps` kept steps."""
+        """Returns the items of the last `steps` retained steps."""
         return self._history.tail(steps=steps)
 
     def latest[T](self: HasHistory[T]) -> T:
@@ -83,8 +83,8 @@ class HistoryMixin:
         return self._history.items(steps=steps)
 
     @property
-    def kept_steps(self: HasHistory[Any]) -> range:
-        return self._history.kept_steps
+    def retained_steps(self: HasHistory[Any]) -> range:
+        return self._history.retained_steps
 
     @property
     def retention(self: HasHistory[Any]) -> Retention:

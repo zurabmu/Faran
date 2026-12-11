@@ -29,17 +29,17 @@ class Collector[T](Protocol):
         ...
 
     def items(self, *, steps: range) -> Sequence[T]:
-        """Returns the items of `steps`, which must be steps that the collector keeps."""
+        """Returns the items of `steps`, which must be steps that the collector retains."""
         ...
 
     @property
-    def kept_steps(self) -> range:
-        """Steps whose items the collector keeps."""
+    def retained_steps(self) -> range:
+        """Steps whose items the collector retains."""
         ...
 
     @property
     def retention(self) -> Retention:
-        """Determines which steps the collector keeps."""
+        """Determines which steps the collector retains."""
         ...
 
     @property
@@ -111,7 +111,7 @@ class CollectorRegistry:
     def data(self) -> SimulationData:
         """Simulation data that maps the key of each collector to the data of the
         collector. The data of every collector is cut to the steps that every
-        collector kept. Collectors without data are left out.
+        collector retained. Collectors without data are left out.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
@@ -133,7 +133,7 @@ class CollectorRegistry:
                 )
 
         collectors = [it for it in self.collectors if it.count > 0]
-        steps = steps_kept_by_all(collectors)
+        steps = steps_retained_by_all(collectors)
 
         return SimulationData.create(
             {
@@ -158,8 +158,8 @@ def assert_same_retention(collectors: Sequence[Collector]) -> None:
     )
 
 
-def steps_kept_by_all(collectors: Sequence[Collector]) -> range:
+def steps_retained_by_all(collectors: Sequence[Collector]) -> range:
     return range(
-        max(collector.kept_steps.start for collector in collectors),
-        min(collector.kept_steps.stop for collector in collectors),
+        max(collector.retained_steps.start for collector in collectors),
+        min(collector.retained_steps.stop for collector in collectors),
     )

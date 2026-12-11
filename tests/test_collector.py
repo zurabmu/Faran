@@ -148,7 +148,7 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
             )
 
 
-class test_that_collector_registry_returns_only_steps_that_every_collector_kept:
+class test_that_collector_registry_returns_only_steps_that_every_collector_retained:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
@@ -711,7 +711,7 @@ class test_that_collectors_collect_data:
         assert np.allclose(read(registry), expected)
 
     @every_backend(retention=lambda retention: retention.last(steps=2))
-    def test_that_only_data_from_the_last_steps_is_kept(
+    def test_that_only_data_from_the_last_steps_is_retained(
         self,
         registry: CollectorRegistry,
         collector: Any,
@@ -741,7 +741,7 @@ class test_that_collectors_collect_data:
         assert item.is_released()
 
 
-class test_that_a_collector_returns_the_items_of_the_kept_steps:
+class test_that_a_collector_returns_the_items_of_the_retained_steps:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
@@ -769,7 +769,7 @@ class test_that_a_collector_returns_the_items_of_the_kept_steps:
     )
 
     @every_backend
-    def test_that_head_returns_the_items_of_the_first_kept_steps(
+    def test_that_head_returns_the_items_of_the_first_retained_steps(
         self, state_collector: Callable[..., Any], retention: Any
     ) -> None:
         collector = state_collector(
@@ -779,7 +779,7 @@ class test_that_a_collector_returns_the_items_of_the_kept_steps:
         assert np.allclose(collector.head(steps=2), [[2.0], [3.0]])
 
     @every_backend
-    def test_that_tail_returns_the_items_of_the_last_kept_steps(
+    def test_that_tail_returns_the_items_of_the_last_retained_steps(
         self, state_collector: Callable[..., Any], retention: Any
     ) -> None:
         collector = state_collector(
