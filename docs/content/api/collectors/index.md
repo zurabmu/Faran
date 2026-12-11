@@ -26,7 +26,7 @@ Every collector takes an optional `transformer`, which converts the collected it
 
 ## Retention
 
-By default, a collector retains the item of every step, as with `retention=collectors.retention.every_step()`. A collector created with `retention=collectors.retention.last(steps=n)` retains only the items of the last `n` steps. The items of older steps are discarded, so that the memory of the discarded items can be released:
+By default, a collector retains the item of every step, as with `retention=collectors.retention.every_step()`. A collector created with `retention=collectors.retention.last(steps=n)` retains only the items of the last `n` steps:
 
 ```python
 from faran.numpy import collectors
