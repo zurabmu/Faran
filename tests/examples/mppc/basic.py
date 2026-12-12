@@ -558,7 +558,7 @@ class configure:
         planner = (
             trajectories_collector := collectors.trajectories.decorating(
                 control_collector := collectors.controls.decorating(
-                    state_collector := collectors.states.decorating(
+                    state_collector := collectors.states.planner.decorating(
                         planner,
                         transformer=types.augmented.state_sequence.of_states(
                             physical=types.bicycle.state_sequence.of_states,
@@ -729,7 +729,7 @@ class configure:
         planner = (
             trajectories_collector := collectors.trajectories.decorating(
                 control_collector := collectors.controls.decorating(
-                    state_collector := collectors.states.decorating(
+                    state_collector := collectors.states.planner.decorating(
                         planner,
                         transformer=types.augmented.state_sequence.of_states(
                             physical=types.bicycle.state_sequence.of_states,
@@ -944,7 +944,7 @@ class configure:
         planner = (
             trajectories_collector := collectors.trajectories.decorating(
                 control_collector := collectors.controls.decorating(
-                    state_collector := collectors.states.decorating(
+                    state_collector := collectors.states.planner.decorating(
                         planner,
                         transformer=types.augmented.state_sequence.of_states(
                             physical=types.bicycle.state_sequence.of_states,
@@ -1124,7 +1124,7 @@ class configure:
         planner = (
             trajectories_collector := collectors.trajectories.decorating(
                 control_collector := collectors.controls.decorating(
-                    state_collector := collectors.states.decorating(
+                    state_collector := collectors.states.planner.decorating(
                         planner,
                         transformer=types.augmented.state_sequence.of_states(
                             physical=types.unicycle.state_sequence.of_states,

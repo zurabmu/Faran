@@ -46,7 +46,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     },
     filter_function=filters.savgol(window_length=11, polynomial_order=3),
 )
-planner = state_collector = collectors.states.decorating(
+planner = state_collector = collectors.states.planner.decorating(
     planner,
     transformer=types.augmented.state_sequence.of_states(
         physical=types.bicycle.state_sequence.of_states,

@@ -44,11 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `joint_wrench(inputs, initial_state, joint=k)` on serial chain models, which simulates only the first input and returns the wrench that link k + 1 exerts on link k as a `PlanarWrench`.
 - `registry.data(start_step=...)` on collector and metric registries, which returns the data of the steps from the given step on, and `CollectorRegistry.count`, the number of steps that every collector collected. `data(start_step=...)` raises `DiscardedStepsError` when a collector already discarded the step. As a result, `MetricRegistry.get` raises `DiscardedStepsError` when the collectors discarded a step that the metric has not measured.
 - `metrics.namespaced(namespace, metric)`, which puts a metric in a namespace, so that metrics of the same kind, such as two planar pose tracking error metrics, can be in one registry.
-- `collectors.states.decorating_model(model, ...)`, which decorates a dynamical model and collects the state that each step of the model starts from, under the same key as `collectors.states.decorating(planner, ...)`.
+- `collectors.states.model.decorating(model, ...)`, which decorates a dynamical model and collects the state that each step of the model starts from, under the same key as `collectors.states.planner.decorating(planner, ...)`.
 - `positions()` on `PlanarPoseCoordinates`, `PlanarFramePoses` and `SerialPoses`, which returns the x and y coordinates of the poses in one array.
 
 ### Changed
 
+- **Breaking:** `collectors.states.decorating(planner, ...)` is now `collectors.states.planner.decorating(planner, ...)`, next to `collectors.states.model.decorating(model, ...)`. `StateCollector` is now `PlannerStateCollector`.
 - **Breaking:** `data` on collector and metric registries is a method. The data that `registry.data` returned is now returned by `registry.data()`. Calls with an accessor, such as `registry.data(access.states.require())`, work as before.
 - **Breaking:** Reference paths are named paths instead of trajectories, because they are parameterized by arc length and not by time. The `trajectory` factory is now `path`, so `trajectory.line(...)` and `trajectory.waypoints(...)` are now `path.line(...)` and `path.waypoints(...)`. The protocol `Trajectory` is now `Path`, and `NumPyLineTrajectory`, `NumPyWaypointsTrajectory`, `JaxLineTrajectory` and `JaxWaypointsTrajectory` are now `NumPyLinePath`, `NumPyWaypointsPath`, `JaxLinePath` and `JaxWaypointsPath`.
 - **Breaking:** The obstacle pose types are named for planar poses instead of 2D poses. For example, `Obstacle2dPoses` is now `PlanarObstaclePoses`, and `types.obstacle_2d_poses` is now `types.planar_obstacle_poses`.

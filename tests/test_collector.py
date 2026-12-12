@@ -52,7 +52,7 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
         return [
             (
                 registry := collectors.registry(
-                    mppi := collectors.states.decorating(
+                    mppi := collectors.states.planner.decorating(
                         stubs.Mppi.create(),
                         transformer=types.simple.state_sequence.of_states,
                     ),
@@ -169,7 +169,7 @@ class test_that_collector_registry_returns_only_steps_that_every_collector_retai
                         stubs.ObstacleStateObserver.create(),
                         retention=collectors.retention.last(steps=2),
                     ),
-                    mppi := collectors.states.decorating(
+                    mppi := collectors.states.planner.decorating(
                         stubs.Mppi.create(),
                         retention=collectors.retention.last(steps=2),
                     ),
@@ -241,7 +241,7 @@ class test_that_collector_registry_emits_warnings_when_collectors_do_not_collect
         return [
             (
                 registry := collectors.registry(
-                    mppi := collectors.states.decorating(stubs.Mppi.create()),
+                    mppi := collectors.states.planner.decorating(stubs.Mppi.create()),
                     # This collector is registered, but it never collects any data.
                     # In such cases, the registry ignores this collector and only issues a warning.
                     collectors.controls.decorating(mppi),
@@ -381,7 +381,7 @@ class test_that_collectors_collect_data:
         temperature,
     ) -> Sequence[tuple]:
         def states() -> tuple:
-            mppi = collectors.states.decorating(
+            mppi = collectors.states.planner.decorating(
                 stubs.Mppi.create(), retention=retention
             )
             nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
@@ -402,7 +402,7 @@ class test_that_collectors_collect_data:
             )
 
         def model_states() -> tuple:
-            integrator = collectors.states.decorating_model(
+            integrator = collectors.states.model.decorating(
                 model.integrator.dynamical(time=types.time(step_size=0.1)),
                 retention=retention,
             )
@@ -909,7 +909,7 @@ class test_that_model_state_collector_collects_the_state_that_each_step_starts_f
     def cases(data, model, types, collectors) -> Sequence[tuple]:
         return [
             (
-                integrator := collectors.states.decorating_model(
+                integrator := collectors.states.model.decorating(
                     model.integrator.dynamical(time=types.time(step_size=0.5)),
                     retention=collectors.retention.every_step(),
                 ),

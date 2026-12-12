@@ -11,14 +11,18 @@ from faran.collectors.obstacles import (
 from faran.collectors.risk import RiskCollector
 from faran.collectors.samples import SampleCollector
 from faran.collectors.state import (
-    StateCollector,
+    PlannerStateCollector,
+    ModelStateCollector,
     ControlCollector,
     TrajectoryCollector,
 )
 
 
 class collectors:
-    states: Final = StateCollector
+    class states:
+        planner: Final = PlannerStateCollector
+        model: Final = ModelStateCollector
+
     controls: Final = ControlCollector
     trajectories: Final = TrajectoryCollector
     rollouts: Final = RolloutCollector

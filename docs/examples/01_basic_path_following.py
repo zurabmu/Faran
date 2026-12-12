@@ -87,7 +87,7 @@ def create():
 
     planner = (
         trajectories_collector := collectors.trajectories.decorating(
-            state_collector := collectors.states.decorating(
+            state_collector := collectors.states.planner.decorating(
                 planner,
                 transformer=types.augmented.state_sequence.of_states(
                     physical=types.bicycle.state_sequence.of_states,

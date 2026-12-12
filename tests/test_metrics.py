@@ -69,7 +69,7 @@ class test_that_collision_is_detected_when_distance_is_below_threshold:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -216,7 +216,7 @@ class test_that_results_include_steps_collected_after_the_previous_read:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -337,7 +337,7 @@ class test_that_task_completion_is_detected:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -461,7 +461,7 @@ class test_that_task_stretch_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -577,7 +577,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -619,7 +619,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -661,7 +661,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -701,7 +701,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -742,7 +742,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -782,7 +782,7 @@ class test_that_completed_part_is_computed:
                         ),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -892,7 +892,7 @@ class test_that_constraint_violation_metrics_are_computed:
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1045,7 +1045,7 @@ class test_that_comfort_metrics_are_computed:
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1102,7 +1102,7 @@ class test_that_comfort_metrics_are_computed:
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1225,7 +1225,7 @@ class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1323,7 +1323,7 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1428,7 +1428,7 @@ class test_that_planar_pose_tracking_error_is_distance_to_reference_at_each_time
                         time=types.time(step_size=1.0),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1528,7 +1528,7 @@ class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
                         time=types.time(step_size=1.0),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),
@@ -1589,7 +1589,7 @@ class test_that_result_read_after_every_step_matches_result_read_at_the_end:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
 
         def case(*, metric: Any, states: Array, values: Callable) -> tuple:
-            mppi = collectors.states.decorating(
+            mppi = collectors.states.planner.decorating(
                 stubs.Mppi.create(),
                 transformer=types.simple.state_sequence.of_states,
                 retention=collectors.retention.every_step(),
@@ -1720,7 +1720,7 @@ class test_that_each_step_is_measured_once_when_a_metric_is_read_after_every_ste
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
-        mppi = collectors.states.decorating(
+        mppi = collectors.states.planner.decorating(
             stubs.Mppi.create(), retention=collectors.retention.every_step()
         )
 
@@ -1791,7 +1791,7 @@ class test_that_tracking_error_is_measured_against_reference_at_each_step_when_o
                         time=types.time(step_size=1.0),
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                             retention=collectors.retention.last(steps=1),
@@ -1852,7 +1852,7 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
 
         def case(*, steps_before_each_read: Sequence[int]) -> tuple:
-            mppi = collectors.states.decorating(
+            mppi = collectors.states.planner.decorating(
                 stubs.Mppi.create(), retention=collectors.retention.last(steps=1)
             )
 
@@ -1905,7 +1905,7 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
 
 
 def test_that_creating_a_registry_fails_when_two_metrics_have_the_same_name() -> None:
-    state_collector = collectors.numpy.states.decorating(stubs.Mppi.create())
+    state_collector = collectors.numpy.states.planner.decorating(stubs.Mppi.create())
 
     with raises(DuplicateMetricNameError):
         metrics.registry(
@@ -1946,7 +1946,7 @@ class test_that_metrics_in_different_namespaces_have_separate_results:
                         "tip", tracking_error_of(PlanarPose.of(x=1.0, y=2.0))
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=types.simple.state_sequence.of_states,
                         ),

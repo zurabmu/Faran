@@ -2047,7 +2047,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                         )
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=serial_types.state_sequence.of_states,
                         ),
@@ -2139,7 +2139,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                         )
                     ),
                     collectors=collectors.registry(
-                        mppi := collectors.states.decorating(
+                        mppi := collectors.states.planner.decorating(
                             stubs.Mppi.create(),
                             transformer=serial_types.state_sequence.of_states,
                         ),

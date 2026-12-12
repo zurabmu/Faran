@@ -18,7 +18,7 @@ from .accelerated import (
     JaxSampleCollector as JaxSampleCollector,
 )
 from .state import (
-    StateCollector as StateCollector,
+    PlannerStateCollector as PlannerStateCollector,
     ModelStateCollector as ModelStateCollector,
     ControlCollector as ControlCollector,
     TrajectoryCollector as TrajectoryCollector,

@@ -96,7 +96,7 @@ To see how the planner works, we can collect runtime data as follows:
 from faran import access, metrics
 from faran.numpy import collectors
 
-planner = collectors.states.decorating(
+planner = collectors.states.planner.decorating(
     planner,
     # A tradeoff of the flexibility is that you need to tell the library
     # how things are wired a bit more explicitly. This aspect of the API

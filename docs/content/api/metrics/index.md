@@ -27,7 +27,7 @@ The [Metric & Result Classes](available.md) page describes the parameters of eac
 from faran import metrics
 from faran.numpy import collectors, types
 
-state_collector = collectors.states.decorating(planner, transformer=...)
+state_collector = collectors.states.planner.decorating(planner, transformer=...)
 obstacle_collector = collectors.obstacle_states.decorating(observer)
 
 registry = metrics.registry(
