@@ -2,7 +2,14 @@ from typing import Mapping, Sequence, Any, overload
 from dataclasses import dataclass
 from collections import Counter
 
-from faran.types import SimulationData, Metric, Measurements
+from faran.types import (
+    SimulationData,
+    SimulationDataAccessor,
+    Required,
+    NotRequired,
+    Metric,
+    Measurements,
+)
 
 from faran.collectors import CollectorRegistry
 
@@ -75,10 +82,42 @@ class MetricRegistry:
 
         return found_metric.result(measured.measurements)
 
-    @property
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, Required], /) -> T:
+        """Returns the data of `accessor` from `data()`. The data must be present."""
+        ...
+
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, NotRequired], /) -> T | None:
+        """Returns the data of `accessor` from `data()`, or `None` when the data is
+        missing."""
+        ...
+
+    @overload
     def data(self) -> SimulationData:
-        """Data collected by the collectors of the registry."""
-        return self.collectors.data
+        """Returns the data collected by the collectors of the registry, as
+        `CollectorRegistry.data()` does."""
+        ...
+
+    @overload
+    def data(self, *, start_step: int) -> SimulationData:
+        """Returns the data collected by the collectors of the registry from
+        `start_step` on, as `CollectorRegistry.data(start_step=...)` does."""
+        ...
+
+    def data(
+        self,
+        accessor: SimulationDataAccessor | None = None,
+        *,
+        start_step: int | None = None,
+    ) -> Any:
+        data = (
+            self.collectors.data()
+            if start_step is None
+            else self.collectors.data(start_step=start_step)
+        )
+
+        return data if accessor is None else data(accessor)
 
     def _metric_named(self, name: str) -> Metric:
         found_metric = self.metrics_by_name.get(name)
@@ -99,7 +138,7 @@ class MetricRegistry:
             return measured
 
         return measured.append(
-            metric.measure(self.collectors.data_from(step=measured.step_count)),
+            metric.measure(self.collectors.data(start_step=measured.step_count)),
             step_count=new_step_count,
         )
 
@@ -112,7 +151,7 @@ class MetricRegistry:
         )
 
         return Measured(
-            measurements=metric.measure(self.collectors.data_from(step=0)),
+            measurements=metric.measure(self.collectors.data(start_step=0)),
             step_count=step_count,
         )
 

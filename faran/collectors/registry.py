@@ -1,8 +1,13 @@
 from warnings import warn
-from typing import Protocol, Sequence, Any, Callable
+from typing import Protocol, Sequence, Any, Callable, overload
 from dataclasses import dataclass
 
-from faran.types import SimulationData
+from faran.types import (
+    SimulationData,
+    SimulationDataAccessor,
+    Required,
+    NotRequired,
+)
 from faran.collectors.retention import Retention
 
 
@@ -124,15 +129,66 @@ class CollectorRegistry:
         for collector in self.collectors:
             collector.on_modified(callback)
 
-    @property
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, Required], /) -> T:
+        """Returns the data of `accessor` from `data()`. The data must be present."""
+        ...
+
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, NotRequired], /) -> T | None:
+        """Returns the data of `accessor` from `data()`, or `None` when the data is
+        missing."""
+        ...
+
+    @overload
     def data(self) -> SimulationData:
-        """Simulation data that maps the key of each collector to the data of the
-        collector. The data of every collector is cut to the steps that every
+        """Returns simulation data that maps the key of each collector to the data of
+        the collector. The data of every collector is cut to the steps that every
         collector retained. Collectors without data are left out.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
         """
+        ...
+
+    @overload
+    def data(self, *, start_step: int) -> SimulationData:
+        """Returns simulation data like `data()`, with only the steps from `start_step` on.
+
+        Raises:
+            DiscardedStepsError: When a collector already discarded `start_step`.
+
+        Warns:
+            NoCollectedDataWarning: For each collector that has not collected any data.
+        """
+        ...
+
+    def data(
+        self,
+        accessor: SimulationDataAccessor | None = None,
+        *,
+        start_step: int | None = None,
+    ) -> Any:
+        data = (
+            self._retained_data()
+            if start_step is None
+            else self._data_from(start_step=start_step)
+        )
+
+        return data if accessor is None else data(accessor)
+
+    @property
+    def count(self) -> int:
+        """Number of steps that every collector collected, discarded steps included.
+        Collectors without data are left out, as in `data()`."""
+        return min(
+            (collector.count for collector in self._collectors_with_data()), default=0
+        )
+
+    def _modified(self) -> None:
+        self._data = None
+
+    def _retained_data(self) -> SimulationData:
         if self._data is None:
             self._data = self._collect_data(
                 steps=steps_retained_by_all(self._collectors_with_data())
@@ -140,32 +196,13 @@ class CollectorRegistry:
 
         return self._data
 
-    def data_from(self, *, step: int) -> SimulationData:
-        """Simulation data like `data`, with only the steps from `step` on.
-
-        Raises:
-            DiscardedStepsError: When a collector already discarded `step`.
-
-        Warns:
-            NoCollectedDataWarning: For each collector that has not collected any data.
-        """
+    def _data_from(self, *, start_step: int) -> SimulationData:
         collectors = self._collectors_with_data()
-        check_that_step_is_retained(step, by=collectors)
+        check_that_step_is_retained(start_step, by=collectors)
 
         return self._collect_data(
-            steps=range(step, steps_retained_by_all(collectors).stop)
+            steps=range(start_step, steps_retained_by_all(collectors).stop)
         )
-
-    @property
-    def count(self) -> int:
-        """Number of steps that every collector collected, discarded steps included.
-        Collectors without data are left out, as in `data`."""
-        return min(
-            (collector.count for collector in self._collectors_with_data()), default=0
-        )
-
-    def _modified(self) -> None:
-        self._data = None
 
     def _collect_data(self, *, steps: range) -> SimulationData:
         for collector in self.collectors:
