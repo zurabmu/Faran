@@ -1342,16 +1342,18 @@ class test_that_mount_pose_follows_mount_motion:
                 expected_y := np.full((horizon, 1), y),
                 expected_angle := np.full((horizon, 1), angle),
             ),
-            # Mount that turns about the point (0.5, 0) of the mount by
-            # π rad/s · 0.5 s = π/2 in each time step, with the motion given at the point
+            # Mount that turns about a point on the mount, with the motion given at the
+            # point
             (
                 model := create_serial.dynamical(
                     mount=create_serial.mount.moving(
                         motion=create_serial.provider.external_motion(
                             serial_types.motion.create(
-                                pose=serial_types.pose.of(x=1.0, y=2.0, angle=0.0),
+                                pose=serial_types.pose.of(
+                                    x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.0)
+                                ),
                                 velocity=serial_types.velocity.of(
-                                    x=0.0, y=0.0, angular=np.pi
+                                    x=0.0, y=0.0, angular=(angular_velocity := np.pi)
                                 ),
                                 accelerations=serial_types.acceleration_sequence.create(
                                     x=np.zeros(horizon := 4),
@@ -1360,27 +1362,32 @@ class test_that_mount_pose_follows_mount_motion:
                                 ),
                             )
                         ),
-                        point=serial_types.point.of(x=0.5),
+                        point=serial_types.point.of(x=(distance := 0.5)),
                     ),
                     links=serial.triple_pendulum_links()[2:],
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.5, substep_count=1
+                        time_step_size=(time_step_size := 0.5), substep_count=1
                     ),
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
                 initial_state := serial_types.state.create(
                     positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
-                # The point stays at (1, 2), and the origin of the mount is 0.5 m from
-                # the point, opposite to the x axis of the mount. The origin is at
-                # (1 − 0.5 cos θ, 2 − 0.5 sin θ) for the angle θ of the mount.
-                expected_x := np.array([[1.0], [1.5], [1.0], [0.5]]),
-                expected_y := np.array([[1.5], [2.0], [2.5], [2.0]]),
-                expected_angle := np.array(
-                    [[np.pi / 2], [np.pi], [3 * np.pi / 2], [2 * np.pi]]
+                # The point stays at (x, y), and the origin of the mount is `distance`
+                # from the point, opposite to the x axis of the mount
+                expected_x := (
+                    x
+                    - distance
+                    * np.cos(
+                        angles := uniformly_accelerated_positions(
+                            initial=angle, velocity=angular_velocity, acceleration=0.0
+                        )
+                    )
                 ),
+                expected_y := y - distance * np.sin(angles),
+                expected_angle := angles,
             ),
         ]
 
@@ -1458,37 +1465,53 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
 
         return [
             (
-                # The mount is at the angle π/2 and turns about the origin of its frame,
-                # with an angular velocity of 2 rad/s and an angular acceleration of
-                # 3 rad/s²
-                at_point := chain_on_mount(
-                    motion=serial_types.motion.create(
-                        # The point (0.5, 0) of the mount is at r = (0, 0.5) from the
-                        # origin of the mount
-                        pose=serial_types.pose.of(x=0.0, y=0.5, angle=np.pi / 2),
-                        # The velocity of the point is ω × r = 2 · (−0.5, 0)
-                        velocity=serial_types.velocity.of(x=-1.0, y=0.0, angular=2.0),
-                        # The acceleration of the point is
-                        # α × r − ω² r = 3 · (−0.5, 0) − 2² · (0, 0.5)
-                        accelerations=serial_types.acceleration_sequence.create(
-                            x=np.array([-1.5]),
-                            y=np.array([-2.0]),
-                            angular=np.array([3.0]),
-                        ),
-                    ),
-                    point=serial_types.point.of(x=0.5),
-                ),
+                # The mount turns about the origin of its frame
                 at_origin := chain_on_mount(
                     motion=serial_types.motion.create(
-                        pose=serial_types.pose.of(x=0.0, y=0.0, angle=np.pi / 2),
-                        velocity=serial_types.velocity.of(x=0.0, y=0.0, angular=2.0),
+                        pose=serial_types.pose.of(
+                            x=0.0, y=0.0, angle=(angle := np.pi / 2)
+                        ),
+                        velocity=serial_types.velocity.of(
+                            x=0.0, y=0.0, angular=(angular_velocity := 2.0)
+                        ),
                         accelerations=serial_types.acceleration_sequence.create(
                             x=np.array([0.0]),
                             y=np.array([0.0]),
-                            angular=np.array([3.0]),
+                            angular=np.array([angular_acceleration := 3.0]),
                         ),
                     ),
                     point=serial_types.point.origin(),
+                ),
+                at_point := chain_on_mount(
+                    point=serial_types.point.of(x=(distance := 0.5)),
+                    motion=serial_types.motion.create(
+                        # The origin of the mount is at (0, 0), and r is the position of
+                        # the point
+                        pose=serial_types.pose.of(
+                            x=(r_x := distance * np.cos(angle)),
+                            y=(r_y := distance * np.sin(angle)),
+                            angle=angle,
+                        ),
+                        # The velocity of the point is ω × r
+                        velocity=serial_types.velocity.of(
+                            x=-angular_velocity * r_y,
+                            y=angular_velocity * r_x,
+                            angular=angular_velocity,
+                        ),
+                        # The acceleration of the point is α × r − ω² r
+                        accelerations=serial_types.acceleration_sequence.create(
+                            x=np.array(
+                                [
+                                    -angular_acceleration * r_y
+                                    - angular_velocity**2 * r_x
+                                ]
+                            ),
+                            y=np.array(
+                                [angular_acceleration * r_x - angular_velocity**2 * r_y]
+                            ),
+                            angular=np.array([angular_acceleration]),
+                        ),
+                    ),
                 ),
                 # The acceleration of the point changes direction as the mount turns,
                 # so the two motions describe the same motion of the mount only at the
@@ -1506,7 +1529,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
         ]
 
     @backends.parametrize(
-        ["at_point", "at_origin", "inputs", "initial_state", "last_link"],
+        ["at_origin", "at_point", "inputs", "initial_state", "last_link"],
         numpy=cases(
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
@@ -1528,7 +1551,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
         WrenchSequenceT,
     ](
         self,
-        at_point: types.serial.Model[
+        at_origin: types.serial.Model[
             StateT,
             StateSequenceT,
             StateBatchT,
@@ -1537,7 +1560,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             MotionT,
             WrenchSequenceT,
         ],
-        at_origin: types.serial.Model[
+        at_point: types.serial.Model[
             StateT,
             StateSequenceT,
             StateBatchT,
