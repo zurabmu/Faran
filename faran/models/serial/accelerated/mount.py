@@ -173,8 +173,8 @@ class JaxSerialMovingMount(JaxSerialMount):
         Args:
             motion: Provides the motion of the mount over at least the simulated
                 horizon.
-            point: The point at which `motion` provides the motion of the mount, in
-                the frame of the mount.
+            point: The point on the mount at which `motion` provides the motion of
+                the mount. The point is given in the frame of the mount.
         """
         return JaxSerialMovingMount(motion=motion, point=point)
 

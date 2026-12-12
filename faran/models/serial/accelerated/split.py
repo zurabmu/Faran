@@ -27,8 +27,8 @@ class JaxSerialSplitDescription:
         tip_wrench: Provides the tip wrench of the subchain that ends at the joint.
         mount_motion: Provides the motion of the mount of the subchain that starts at
             the joint. For joint k, the mount is link k of the chain.
-        mount_point: The point at which `mount_motion` provides the motion of the
-            mount, in the frame of the mount.
+        mount_point: The point on the mount at which `mount_motion` provides the
+            motion of the mount. The point is given in the frame of the mount.
     """
 
     joint: int
