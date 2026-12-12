@@ -1342,8 +1342,8 @@ class test_that_mount_pose_follows_mount_motion:
                 expected_y := np.full((horizon, 1), y),
                 expected_angle := np.full((horizon, 1), angle),
             ),
-            # Mount that turns about the point (0.5, 0) of the mount by π/2 in each time
-            # step, with the motion given at the point
+            # Mount that turns about the point (0.5, 0) of the mount by
+            # π rad/s · 0.5 s = π/2 in each time step, with the motion given at the point
             (
                 model := create_serial.dynamical(
                     mount=create_serial.mount.moving(
@@ -1373,8 +1373,9 @@ class test_that_mount_pose_follows_mount_motion:
                 initial_state := serial_types.state.create(
                     positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
-                # The origin of the mount is 0.5 m from the point (1, 2), opposite to
-                # the direction of the x axis of the mount
+                # The point stays at (1, 2), and the origin of the mount is 0.5 m from
+                # the point, opposite to the x axis of the mount. The origin is at
+                # (1 − 0.5 cos θ, 2 − 0.5 sin θ) for the angle θ of the mount.
                 expected_x := np.array([[1.0], [1.5], [1.0], [0.5]]),
                 expected_y := np.array([[1.5], [2.0], [2.5], [2.0]]),
                 expected_angle := np.array(
@@ -1462,11 +1463,13 @@ class test_that_motion_of_chain_does_not_depend_on_point_at_which_mount_motion_i
                 # 3 rad/s²
                 at_point := chain_on_mount(
                     motion=serial_types.motion.create(
-                        # The point (0.5, 0) of the mount is at r = (0, 0.5)
+                        # The point (0.5, 0) of the mount is at r = (0, 0.5) from the
+                        # origin of the mount
                         pose=serial_types.pose.of(x=0.0, y=0.5, angle=np.pi / 2),
-                        # The velocity of the point is ω × r
+                        # The velocity of the point is ω × r = 2 · (−0.5, 0)
                         velocity=serial_types.velocity.of(x=-1.0, y=0.0, angular=2.0),
-                        # The acceleration of the point is α × r − ω² r
+                        # The acceleration of the point is
+                        # α × r − ω² r = 3 · (−0.5, 0) − 2² · (0, 0.5)
                         accelerations=serial_types.acceleration_sequence.create(
                             x=np.array([-1.5]),
                             y=np.array([-2.0]),
