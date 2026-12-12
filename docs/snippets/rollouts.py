@@ -84,7 +84,7 @@ for _ in range(STEPS):
     state = augmented_model.step(inputs=control.optimal, state=state)
 
 rollout_positions = [
-    rollouts.positions.array for rollouts in rollout_collector.collected(take=STEPS)
+    rollouts.positions.array for rollouts in rollout_collector.head(steps=STEPS)
 ]
 reference_points = reference.query(
     types.path_parameters(np.linspace(0, reference.path_length, 200)[:, None])

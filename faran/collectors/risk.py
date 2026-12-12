@@ -6,9 +6,10 @@ from faran.collectors.registry import (
     DataTransformer,
     IdentityTransformer,
     ModificationNotifierMixin,
-    ListCollectorMixin,
     OnModifyCallback,
 )
+from faran.collectors.retention import Retention, EveryStep
+from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
@@ -21,23 +22,26 @@ class RiskCollector[
 ](
     RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The risk collector decorates a risk metric and collects the risk of each
     evaluation of the metric."""
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
+    _history: History[RiskT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[RiskT] = field(default_factory=list)
 
     @staticmethod
     def decorating[CF, SB, OS, S, R](
         metric: RiskMetric[CF, SB, OS, S, R],
         *,
         transformer: DataTransformer[R] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
     ) -> "RiskCollector[CF, SB, OS, S, R]":
-        return RiskCollector(metric, transformer=transformer)
+        return RiskCollector(
+            metric, transformer=transformer, _history=History(retention)
+        )
 
     def compute(
         self,
@@ -47,7 +51,7 @@ class RiskCollector[
         obstacle_states: ObstacleStatesT,
         sampler: SamplerT,
     ) -> RiskT:
-        self._collected.append(
+        self._history.add(
             risk := self.inner.compute(
                 cost_function,
                 states=states,

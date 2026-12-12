@@ -1,4 +1,5 @@
 from .registry import (
+    Collector as Collector,
     NoCollectedDataWarning as NoCollectedDataWarning,
     CollectorRegistry as CollectorRegistry,
 )
@@ -19,6 +20,11 @@ from .state import (
     StateCollector as StateCollector,
     ControlCollector as ControlCollector,
     TrajectoryCollector as TrajectoryCollector,
+)
+from .retention import (
+    Retention as Retention,
+    EveryStep as EveryStep,
+    LastSteps as LastSteps,
 )
 from .access import access as access
 from .factory import collectors as collectors

@@ -13,9 +13,10 @@ from faran.collectors.registry import (
     DataTransformer,
     IdentityTransformer,
     ModificationNotifierMixin,
-    ListCollectorMixin,
     OnModifyCallback,
 )
+from faran.collectors.retention import Retention, EveryStep
+from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
@@ -28,23 +29,26 @@ class JaxRiskCollector[
 ](
     RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The risk collector decorates a risk metric and collects the risk of each
     evaluation of the metric."""
 
     inner: RiskMetric[CostFunctionT, StateBatchT, ObstacleStatesT, SamplerT, RiskT]
     transformer: DataTransformer[RiskT]
+    _history: History[RiskT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[RiskT] = pytree.static_field(default_factory=list)
 
     @staticmethod
     def decorating[CF, SB, OS, S, R](
         metric: RiskMetric[CF, SB, OS, S, R],
         *,
         transformer: DataTransformer[R] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
     ) -> "JaxRiskCollector[CF, SB, OS, S, R]":
-        return JaxRiskCollector(metric, transformer=transformer)
+        return JaxRiskCollector(
+            metric, transformer=transformer, _history=History(retention)
+        )
 
     def compute(
         self,
@@ -64,7 +68,7 @@ class JaxRiskCollector[
         return risk
 
     def receive(self, risk: RiskT, /) -> None:
-        self._collected.append(risk)
+        self._history.add(risk)
         self.notify()
 
     @property
@@ -80,23 +84,26 @@ class JaxRiskCollector[
 class JaxObstacleForecastCollector[ObstacleStatesT](
     ObstacleStateProvider[ObstacleStatesT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The obstacle forecast collector decorates an obstacle state provider and
     collects the predicted obstacle states that the provider returns."""
 
     inner: ObstacleStateProvider[ObstacleStatesT]
     transformer: DataTransformer[ObstacleStatesT]
+    _history: History[ObstacleStatesT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[ObstacleStatesT] = pytree.static_field(default_factory=list)
 
     @staticmethod
     def decorating[OS](
         provider: ObstacleStateProvider[OS],
         *,
         transformer: DataTransformer[OS] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
     ) -> "JaxObstacleForecastCollector[OS]":
-        return JaxObstacleForecastCollector(provider, transformer=transformer)
+        return JaxObstacleForecastCollector(
+            provider, transformer=transformer, _history=History(retention)
+        )
 
     def __call__(self) -> ObstacleStatesT:
         states = self.inner()
@@ -104,7 +111,7 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
         return states
 
     def receive(self, states: ObstacleStatesT, /) -> None:
-        self._collected.append(states)
+        self._history.add(states)
         self.notify()
 
     @property
@@ -116,23 +123,26 @@ class JaxObstacleForecastCollector[ObstacleStatesT](
 class JaxSampleCollector[InputSequenceT, InputBatchT](
     Sampler[InputSequenceT, InputBatchT],
     ModificationNotifierMixin,
-    ListCollectorMixin,
+    HistoryMixin,
 ):
     """The sample collector decorates a sampler and collects the control input batch
     of each sampling."""
 
     inner: Sampler[InputSequenceT, InputBatchT]
     transformer: DataTransformer[InputBatchT]
+    _history: History[InputBatchT] = pytree.static_field()
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[InputBatchT] = pytree.static_field(default_factory=list)
 
     @staticmethod
     def decorating[IS, IB](
         sampler: Sampler[IS, IB],
         *,
         transformer: DataTransformer[IB] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
     ) -> "JaxSampleCollector[IS, IB]":
-        return JaxSampleCollector(sampler, transformer=transformer)
+        return JaxSampleCollector(
+            sampler, transformer=transformer, _history=History(retention)
+        )
 
     def sample(self, *, around: InputSequenceT) -> InputBatchT:
         samples = self.inner.sample(around=around)
@@ -140,7 +150,7 @@ class JaxSampleCollector[InputSequenceT, InputBatchT](
         return samples
 
     def receive(self, samples: InputBatchT, /) -> None:
-        self._collected.append(samples)
+        self._history.add(samples)
         self.notify()
 
     @property

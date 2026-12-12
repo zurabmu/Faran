@@ -4,7 +4,7 @@ status: draft
 
 # collectors
 
-A collector wraps a component of a simulation, such as a planner, a sampler or an obstacle observer, and records data of the component for [metrics](../metrics/index.md) and visualization. The wrapped component behaves the same as without the collector.
+A collector wraps a component of a simulation, such as a planner, a sampler or an obstacle observer, and records data of the component for [metrics](../metrics/index.md) and visualization. The wrapped component behaves the same as without the collector. The collected data is read from a registry of collectors, as described under [Data Access](#data-access). A single collector also returns the item of the last step with `latest()`, and the items of the first or the last `n` retained steps with `head(steps=n)` or `tail(steps=n)`. `count` is the number of collected steps, discarded steps included.
 
 ## Available Collectors
 
@@ -22,7 +22,21 @@ A collector wraps a component of a simulation, such as a planner, a sampler or a
 
 Import `collectors` from the backend you use, such as `faran.numpy` or `faran.jax`.
 
-Every collector takes an optional `transformer`, which converts each collected item before the item is stored. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
+Every collector takes an optional `transformer`, which converts the collected items into the data that the registry returns for the collector. To collect states, pass the function that builds the state sequence of your model, such as `types.augmented.state_sequence.of_states` for MPCC.
+
+## Retention
+
+By default, a collector retains the item of every step, as with `retention=collectors.retention.every_step()`. A collector created with `retention=collectors.retention.last(steps=n)` retains only the items of the last `n` steps:
+
+```python
+from faran.numpy import collectors
+
+sampler = collectors.samples.decorating(
+    sampler, retention=collectors.retention.last(steps=1)
+)
+```
+
+Every collector of a registry must have the same retention.
 
 ## Usage
 

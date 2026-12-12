@@ -1,6 +1,7 @@
 from typing import Final
 
 from faran.collectors.registry import CollectorRegistry
+from faran.collectors.retention import EveryStep, LastSteps
 from faran.collectors.rollouts import RolloutCollector
 from faran.collectors.obstacles import (
     ObstacleStateCollector,
@@ -27,3 +28,7 @@ class collectors:
     obstacle_observations: Final = ObstacleObservationCollector
     obstacle_forecasts: Final = ObstacleForecastCollector
     registry: Final = CollectorRegistry.of
+
+    class retention:
+        every_step: Final = EveryStep
+        last: Final = LastSteps.create

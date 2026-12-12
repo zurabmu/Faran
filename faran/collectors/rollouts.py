@@ -1,21 +1,17 @@
-from typing import Any, Callable, Protocol, Sequence
+from typing import Any, Callable
 from dataclasses import dataclass, field
-from functools import cached_property
 
 from faran.types import Control, DynamicalModel, Mppi
 from faran.collectors.access import access
 from faran.collectors.registry import (
+    Collector,
     DataTransformer,
     IdentityTransformer,
     ModificationNotifierMixin,
     OnModifyCallback,
 )
-
-
-class CollectedSamples[InputBatchT](Protocol):
-    def collected(self, *, take: int) -> Sequence[InputBatchT]:
-        """Returns the first `take` control input batches."""
-        ...
+from faran.collectors.retention import Retention, EveryStep
+from faran.collectors.history import History, HistoryMixin
 
 
 def unchanged[S](state: S, /) -> S:
@@ -30,34 +26,31 @@ class RolloutCollector[
     InputBatchT,
     InputSequenceT = Any,
     WeightsT = Any,
-](Mppi[PlannerStateT, InputSequenceT, WeightsT], ModificationNotifierMixin):
+](
+    Mppi[PlannerStateT, InputSequenceT, WeightsT],
+    ModificationNotifierMixin,
+    HistoryMixin,
+):
     """The rollout collector decorates an MPPI planner and collects the rollouts of
     each planning step."""
 
-    @dataclass(frozen=True)
-    class LazyRollouts[T]:
-        factory: Callable[[], T]
-
-        @cached_property
-        def value(self) -> T:
-            return self.factory()
-
     inner: Mppi[PlannerStateT, InputSequenceT, WeightsT]
     model: DynamicalModel[StateT, Any, StateBatchT, Any, InputBatchT]
-    samples: CollectedSamples[InputBatchT]
+    samples: Collector[InputBatchT]
     model_state: Callable[[PlannerStateT], StateT]
     transformer: DataTransformer[StateBatchT]
+    _history: History[StateBatchT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
-    _collected: list[LazyRollouts[StateBatchT]] = field(default_factory=list)
 
     @staticmethod
     def decorating[PS, S, SB, IB, IS, W](
         mppi: Mppi[PS, IS, W],
         *,
         model: DynamicalModel[S, Any, SB, Any, IB],
-        samples: CollectedSamples[IB],
+        samples: Collector[IB],
         model_state: Callable[[PS], S] = unchanged,
         transformer: DataTransformer[SB] = IdentityTransformer(),
+        retention: Retention = EveryStep(),
     ) -> "RolloutCollector[PS, S, SB, IB, IS, W]":
         """Creates a rollout collector for `mppi`.
 
@@ -72,6 +65,7 @@ class RolloutCollector[
             samples=samples,
             model_state=model_state,
             transformer=transformer,
+            _history=History(retention),
         )
 
     def step(
@@ -87,31 +81,21 @@ class RolloutCollector[
             initial_state=initial_state,
         )
 
-        self._collected.append(
-            self._lazy_rollouts(step=len(self._collected), initial_state=initial_state)
+        samples = self.samples.latest()
+        self._history.add_lazy(
+            lambda: self._rollouts(samples, initial_state=initial_state)
         )
         self.notify()
 
         return control
 
-    def collected(self, *, take: int) -> Sequence[StateBatchT]:
-        return [it.value for it in self._collected[:take]]
-
     @property
     def key(self) -> str:
         return access.rollouts.key
 
-    @property
-    def count(self) -> int:
-        return len(self._collected)
-
-    def _lazy_rollouts(
-        self, *, step: int, initial_state: PlannerStateT
-    ) -> LazyRollouts[StateBatchT]:
-        def rollouts() -> StateBatchT:
-            return self.model.simulate(
-                inputs=self.samples.collected(take=step + 1)[step],
-                initial_state=self.model_state(initial_state),
-            )
-
-        return self.LazyRollouts(rollouts)
+    def _rollouts(
+        self, samples: InputBatchT, *, initial_state: PlannerStateT
+    ) -> StateBatchT:
+        return self.model.simulate(
+            inputs=samples, initial_state=self.model_state(initial_state)
+        )
