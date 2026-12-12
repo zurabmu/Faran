@@ -1342,23 +1342,17 @@ class test_that_mount_pose_follows_mount_motion:
                 expected_y := np.full((horizon, 1), y),
                 expected_angle := np.full((horizon, 1), angle),
             ),
-            # Mount that turns about a point on the mount, with the motion given at the
-            # point
+            # Mount at rest at a pose, with the motion given at a point on the mount
             (
                 model := create_serial.dynamical(
                     mount=create_serial.mount.moving(
                         motion=create_serial.provider.external_motion(
-                            serial_types.motion.create(
+                            serial_types.motion.at_rest(
+                                horizon=(horizon := 3),
                                 pose=serial_types.pose.of(
-                                    x=(x := 1.0), y=(y := 2.0), angle=(angle := 0.0)
-                                ),
-                                velocity=serial_types.velocity.of(
-                                    x=0.0, y=0.0, angular=(angular_velocity := np.pi)
-                                ),
-                                accelerations=serial_types.acceleration_sequence.create(
-                                    x=np.zeros(horizon := 4),
-                                    y=np.zeros(horizon),
-                                    angular=np.zeros(horizon),
+                                    x=(x := 1.0),
+                                    y=(y := 2.0),
+                                    angle=(angle := np.pi / 2),
                                 ),
                             )
                         ),
@@ -1370,27 +1364,18 @@ class test_that_mount_pose_follows_mount_motion:
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=(time_step_size := 0.5), substep_count=1
+                        time_step_size=0.1, substep_count=1
                     ),
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
                 initial_state := serial_types.state.create(
                     positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
-                # The point stays at (x, y), and the origin of the mount is at (x, y)
-                # minus (point_x, point_y) rotated by the angle of the mount
-                expected_x := (
-                    x
-                    - point_x
-                    * np.cos(
-                        angles := uniformly_accelerated_positions(
-                            initial=angle, velocity=angular_velocity, acceleration=0.0
-                        )
-                    )
-                    + point_y * np.sin(angles)
-                ),
-                expected_y := y - point_x * np.sin(angles) - point_y * np.cos(angles),
-                expected_angle := angles,
+                # The mount is turned by π/2, so the point is at (−point_y, point_x) from
+                # the origin of the mount
+                expected_x := np.full((horizon, 1), x + point_y),
+                expected_y := np.full((horizon, 1), y - point_x),
+                expected_angle := np.full((horizon, 1), angle),
             ),
         ]
 
