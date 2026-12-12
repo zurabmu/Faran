@@ -161,56 +161,68 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
 class test_that_collector_registry_returns_only_steps_that_every_collector_retained:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
-        nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
-        states = [
-            data.state(array([position], shape=(D_x := 1,)))
-            for position in [1.0, 2.0, 3.0]
-        ]
-        obstacle_states = [
-            data.planar_obstacle_poses_for_time_step(
-                x=np.random.rand(K := 2), y=np.random.rand(K)
-            )
-            for _ in range(2)
-        ]
-        mppi = collectors.states.decorating(
-            stubs.Mppi.create(), retention=collectors.retention.last(steps=2)
-        )
-        observer = collectors.obstacle_states.decorating(
-            stubs.ObstacleStateObserver.create(),
-            retention=collectors.retention.last(steps=2),
-        )
-
-        def plan_and_observe() -> None:
-            for state in states:
-                mppi.step(
-                    temperature=1.0, nominal_input=nominal_input, initial_state=state
-                )
-
-            for obstacle_states_for_step in obstacle_states:
-                observer.observe(obstacle_states_for_step)
-
         return [
             (
-                registry := collectors.registry(observer, mppi),
-                collect := plan_and_observe,
+                registry := collectors.registry(
+                    observer := collectors.obstacle_states.decorating(
+                        stubs.ObstacleStateObserver.create(),
+                        retention=collectors.retention.last(steps=2),
+                    ),
+                    mppi := collectors.states.decorating(
+                        stubs.Mppi.create(),
+                        retention=collectors.retention.last(steps=2),
+                    ),
+                ),
+                mppi,
+                observer,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                states := [
+                    data.state(array([position], shape=(D_x := 1,)))
+                    for position in [1.0, 2.0, 3.0]
+                ],
+                obstacle_states := [
+                    data.planar_obstacle_poses_for_time_step(
+                        x=np.random.rand(K := 2), y=np.random.rand(K)
+                    )
+                    for _ in range(2)
+                ],
                 expected_states := [states[1]],
                 expected_obstacle_states := [obstacle_states[1]],
             ),
         ]
 
     @backends.parametrize(
-        ["registry", "collect", "expected_states", "expected_obstacle_states"],
+        [
+            "registry",
+            "mppi",
+            "observer",
+            "nominal_input",
+            "states",
+            "obstacle_states",
+            "expected_states",
+            "expected_obstacle_states",
+        ],
         numpy=cases(data=data.numpy, collectors=collectors.numpy),
         jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
     )
-    def test[StateT, ObstacleStatesForTimeStepT](
+    def test[StateT, InputSequenceT, ObstacleStatesForTimeStepT](
         self,
         registry: CollectorRegistry,
-        collect: Callable[[], None],
+        mppi: Mppi[StateT, InputSequenceT],
+        observer: ObstacleStateObserver[ObstacleStatesForTimeStepT],
+        nominal_input: InputSequenceT,
+        states: Sequence[StateT],
+        obstacle_states: Sequence[ObstacleStatesForTimeStepT],
         expected_states: Sequence[StateT],
         expected_obstacle_states: Sequence[ObstacleStatesForTimeStepT],
     ) -> None:
-        collect()
+        for state in states:
+            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+
+        for obstacle_states_for_step in obstacle_states:
+            observer.observe(obstacle_states_for_step)
 
         assert np.allclose(registry.data(access.states.require()), expected_states)
         assert np.allclose(
