@@ -1440,7 +1440,7 @@ class test_that_mount_pose_follows_mount_motion:
         assert np.allclose(pose.angle(), expected_angle, atol=1e-3)
 
 
-class test_that_motion_of_chain_does_not_depend_on_point_at_which_mount_motion_is_given:
+class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_at_different_points:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         def chain_on_mount(*, motion, point):
