@@ -1362,7 +1362,9 @@ class test_that_mount_pose_follows_mount_motion:
                                 ),
                             )
                         ),
-                        point=serial_types.point.of(x=(distance := 0.5)),
+                        point=serial_types.point.of(
+                            x=(point_x := 0.5), y=(point_y := 0.25)
+                        ),
                     ),
                     links=serial.triple_pendulum_links()[2:],
                     tip_wrench=create_serial.tip_wrench.none(),
@@ -1375,18 +1377,19 @@ class test_that_mount_pose_follows_mount_motion:
                 initial_state := serial_types.state.create(
                     positions=np.array([0.0]), velocities=np.array([0.0])
                 ),
-                # The point stays at (x, y), and the origin of the mount is `distance`
-                # from the point, opposite to the x axis of the mount
+                # The point stays at (x, y), and the origin of the mount is at (x, y)
+                # minus (point_x, point_y) rotated by the angle of the mount
                 expected_x := (
                     x
-                    - distance
+                    - point_x
                     * np.cos(
                         angles := uniformly_accelerated_positions(
                             initial=angle, velocity=angular_velocity, acceleration=0.0
                         )
                     )
+                    + point_y * np.sin(angles)
                 ),
-                expected_y := y - distance * np.sin(angles),
+                expected_y := y - point_x * np.sin(angles) - point_y * np.cos(angles),
                 expected_angle := angles,
             ),
         ]
