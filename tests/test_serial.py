@@ -1593,13 +1593,9 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             )
 
         with subtests.test("motion of the last link"):
-            assert np.allclose(
-                serial.motion_coordinates(
-                    at_point.motion(inputs, initial_state, link=last_link)
-                ),
-                serial.motion_coordinates(
-                    at_origin.motion(inputs, initial_state, link=last_link)
-                ),
+            assert serial.motions_are_close(
+                at_point.motion(inputs, initial_state, link=last_link),
+                at_origin.motion(inputs, initial_state, link=last_link),
                 atol=1e-2,
             )
 
