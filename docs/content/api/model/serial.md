@@ -254,13 +254,11 @@ mount = serial.mount.moving(motion=mount_motion)
 mount_motion.replace(motion)
 ```
 
-By default, the motion is given at the origin of the frame of the mount. With `point`, the motion is given at another point on the mount, in the frame of the mount:
+By default, the motion is given at the origin of the frame of the mount. To give the motion at another point on the mount, pass the coordinates of the point in the frame of the mount as `point`:
 
 ```python
 mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
 ```
-
-The provider then provides the motion of a frame at the point, with the orientation of the mount.
 
 !!! info "Important"
 
