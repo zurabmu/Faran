@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from faran.types import (
     PlanarVelocity,
     PlanarPose,
+    PlanarPoint,
     jaxtyped,
     pytree,
     Array,
@@ -14,6 +15,7 @@ from faran.models.serial.accelerated.frames import (
     Frame,
     MountFrames,
     frame_of_coordinates,
+    offset_by,
 )
 from faran.models.serial.accelerated.integration import (
     JaxSerialIntegrationScheme,
@@ -148,6 +150,7 @@ class JaxSerialFixedMount(JaxSerialMount):
     ) -> MountFrames:
         return integrated_mount_frames(
             JaxSerialMotion.at_rest(horizon=horizon),
+            point=PlanarPoint.origin(),
             integration_scheme=integration_scheme,
         )
 
@@ -157,18 +160,23 @@ class JaxSerialMovingMount(JaxSerialMount):
     """Mounts the chain on a base that moves as a motion provider prescribes."""
 
     motion: SerialMotionProvider[JaxSerialMotion]
+    point: PlanarPoint
 
     @staticmethod
     def create(
-        *, motion: SerialMotionProvider[JaxSerialMotion]
+        *,
+        motion: SerialMotionProvider[JaxSerialMotion],
+        point: PlanarPoint = PlanarPoint.origin(),
     ) -> "JaxSerialMovingMount":
         """Creates a moving mount.
 
         Args:
             motion: Provides the motion of the mount over at least the simulated
                 horizon.
+            point: The point on the mount at which `motion` provides the motion of
+                the mount. The point is given in the frame of the mount.
         """
-        return JaxSerialMovingMount(motion=motion)
+        return JaxSerialMovingMount(motion=motion, point=point)
 
     def mount_frames(
         self, *, horizon: int, integration_scheme: JaxSerialIntegrationScheme
@@ -187,19 +195,23 @@ class JaxSerialMovingMount(JaxSerialMount):
                 acceleration_y=motion.acceleration_y[:horizon],
                 angular_acceleration=motion.angular_acceleration[:horizon],
             ),
+            point=self.point,
             integration_scheme=integration_scheme,
         )
 
 
 @jax.jit(static_argnames=("integration_scheme",))
 def integrated_mount_frames(
-    motion: JaxSerialMotion, *, integration_scheme: JaxSerialIntegrationScheme
+    motion: JaxSerialMotion,
+    *,
+    point: PlanarPoint,
+    integration_scheme: JaxSerialIntegrationScheme,
 ) -> MountFrames:
     integration = integrated_motion(motion, integration_scheme=integration_scheme)
 
     return MountFrames(
-        evaluations=evaluation_frames(integration),
-        step_ends=step_end_frames(integration),
+        evaluations=mount_frame_of(evaluation_frames(integration), point=point),
+        step_ends=mount_frame_of(step_end_frames(integration), point=point),
     )
 
 
@@ -230,6 +242,12 @@ def integrated_motion(
         evaluations=(),
         accelerations=given_accelerations,
     )
+
+
+def mount_frame_of(frame_at_point: Frame, *, point: PlanarPoint) -> Frame:
+    x, y = point
+
+    return offset_by(frame_at_point, offset=(-x, -y))
 
 
 def evaluation_frames(integration: Integration) -> Frame:

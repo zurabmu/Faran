@@ -3,13 +3,19 @@ from dataclasses import dataclass
 from faran.types import (
     PlanarVelocity,
     PlanarPose,
+    PlanarPoint,
     jaxtyped,
     Array,
     SerialMotionProvider,
     SerialExternalMotion,
 )
 from faran.models.serial.basic.chain import NumPySerialMount
-from faran.models.serial.basic.frames import Frame, MountFrames, frame_of_coordinates
+from faran.models.serial.basic.frames import (
+    Frame,
+    MountFrames,
+    frame_of_coordinates,
+    offset_by,
+)
 from faran.models.serial.basic.integration import (
     NumPySerialIntegrationScheme,
     Integration,
@@ -132,6 +138,7 @@ class NumPySerialFixedMount(NumPySerialMount):
     ) -> MountFrames:
         return integrated_mount_frames(
             NumPySerialMotion.at_rest(horizon=horizon),
+            point=PlanarPoint.origin(),
             horizon=horizon,
             integration_scheme=integration_scheme,
         )
@@ -142,18 +149,23 @@ class NumPySerialMovingMount(NumPySerialMount):
     """Mounts the chain on a base that moves as a motion provider prescribes."""
 
     motion: SerialMotionProvider[NumPySerialMotion]
+    point: PlanarPoint
 
     @staticmethod
     def create(
-        *, motion: SerialMotionProvider[NumPySerialMotion]
+        *,
+        motion: SerialMotionProvider[NumPySerialMotion],
+        point: PlanarPoint = PlanarPoint.origin(),
     ) -> "NumPySerialMovingMount":
         """Creates a moving mount.
 
         Args:
             motion: Provides the motion of the mount over at least the simulated
                 horizon.
+            point: The point on the mount at which `motion` provides the motion of
+                the mount. The point is given in the frame of the mount.
         """
-        return NumPySerialMovingMount(motion=motion)
+        return NumPySerialMovingMount(motion=motion, point=point)
 
     def mount_frames(
         self, *, horizon: int, integration_scheme: NumPySerialIntegrationScheme
@@ -166,13 +178,17 @@ class NumPySerialMovingMount(NumPySerialMount):
         )
 
         return integrated_mount_frames(
-            motion, horizon=horizon, integration_scheme=integration_scheme
+            motion,
+            point=self.point,
+            horizon=horizon,
+            integration_scheme=integration_scheme,
         )
 
 
 def integrated_mount_frames(
     motion: NumPySerialMotion,
     *,
+    point: PlanarPoint,
     horizon: int,
     integration_scheme: NumPySerialIntegrationScheme,
 ) -> MountFrames:
@@ -181,8 +197,8 @@ def integrated_mount_frames(
     )
 
     return MountFrames(
-        evaluations=evaluation_frames(integration),
-        step_ends=step_end_frames(integration),
+        evaluations=mount_frame_of(evaluation_frames(integration), point=point),
+        step_ends=mount_frame_of(step_end_frames(integration), point=point),
     )
 
 
@@ -214,6 +230,12 @@ def integrated_motion(
         horizon=horizon,
         accelerations=accelerations,
     )
+
+
+def mount_frame_of(frame_at_point: Frame, *, point: PlanarPoint) -> Frame:
+    x, y = point
+
+    return offset_by(frame_at_point, offset=(-x, -y))
 
 
 def evaluation_frames(integration: Integration) -> Frame:

@@ -1,4 +1,5 @@
 from typing import Sequence
+from dataclasses import replace
 
 from faran import (
     model as create_model,
@@ -34,6 +35,7 @@ type State = types.serial.State
 type StateSequence = types.serial.StateSequence
 type ControlInputSequence = types.serial.ControlInputSequence
 type WrenchSequence = types.serial.WrenchSequence
+type Motion = models.NumPySerialMotion | models.JaxSerialMotion
 type SplitDescription = (
     models.NumPySerialSplitDescription | models.JaxSerialSplitDescription
 )
@@ -1340,6 +1342,41 @@ class test_that_mount_pose_follows_mount_motion:
                 expected_y := np.full((horizon, 1), y),
                 expected_angle := np.full((horizon, 1), angle),
             ),
+            # Mount at rest at a pose, with the motion given at a point on the mount
+            (
+                model := create_serial.dynamical(
+                    mount=create_serial.mount.moving(
+                        motion=create_serial.provider.external_motion(
+                            serial_types.motion.at_rest(
+                                horizon=(horizon := 3),
+                                pose=serial_types.pose.of(
+                                    x=(x := 1.0),
+                                    y=(y := 2.0),
+                                    angle=(angle := np.pi / 2),
+                                ),
+                            )
+                        ),
+                        point=serial_types.point.of(
+                            x=(point_x := 0.5), y=(point_y := 0.25)
+                        ),
+                    ),
+                    links=serial.triple_pendulum_links()[2:],
+                    tip_wrench=create_serial.tip_wrench.none(),
+                    gravity=9.81,
+                    integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                        time_step_size=0.1, substep_count=1
+                    ),
+                ),
+                inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0]), velocities=np.array([0.0])
+                ),
+                # The mount is turned by π/2, so the point is at (−point_y, point_x) from
+                # the origin of the mount
+                expected_x := np.full((horizon, 1), x + point_y),
+                expected_y := np.full((horizon, 1), y - point_x),
+                expected_angle := np.full((horizon, 1), angle),
+            ),
         ]
 
     @backends.parametrize(
@@ -1396,6 +1433,128 @@ class test_that_mount_pose_follows_mount_motion:
         assert np.allclose(pose.x(), expected_x, atol=1e-3)
         assert np.allclose(pose.y(), expected_y, atol=1e-3)
         assert np.allclose(pose.angle(), expected_angle, atol=1e-3)
+
+
+class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_at_different_points:
+    @staticmethod
+    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+        def chain_on_mount(*, motion, point):
+            return create_serial.dynamical(
+                mount=create_serial.mount.moving(
+                    motion=create_serial.provider.external_motion(motion), point=point
+                ),
+                links=serial.triple_pendulum_links(),
+                tip_wrench=create_serial.tip_wrench.none(),
+                gravity=9.81,
+                integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                    time_step_size=0.01, substep_count=1
+                ),
+            )
+
+        return [
+            (
+                # The mount accelerates without turning
+                at_origin := chain_on_mount(
+                    motion=serial_types.motion.create(
+                        pose=serial_types.pose.of(x=0.0, y=0.0, angle=np.pi / 2),
+                        velocity=(
+                            velocity := serial_types.velocity.of(
+                                x=0.5, y=-0.2, angular=0.0
+                            )
+                        ),
+                        accelerations=(
+                            accelerations := serial_types.acceleration_sequence.create(
+                                x=np.full(horizon := 10, 0.3),
+                                y=np.full(horizon, -0.4),
+                                angular=np.zeros(horizon),
+                            )
+                        ),
+                    ),
+                    point=serial_types.point.origin(),
+                ),
+                at_point := chain_on_mount(
+                    point=serial_types.point.of(
+                        x=(point_x := 0.5), y=(point_y := 0.25)
+                    ),
+                    motion=serial_types.motion.create(
+                        # The mount is turned by π/2, so the point is at (−point_y, point_x)
+                        pose=serial_types.pose.of(
+                            x=-point_y, y=point_x, angle=np.pi / 2
+                        ),
+                        velocity=velocity,
+                        accelerations=accelerations,
+                    ),
+                ),
+                inputs := serial_types.control_input_sequence.create(
+                    efforts=np.tile([2.0, -1.0, 0.5], (horizon, 1))
+                ),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.3, -0.8, 1.1]),
+                    velocities=np.array([0.5, -0.2, 0.4]),
+                ),
+                last_link := 3,
+            ),
+        ]
+
+    @backends.parametrize(
+        ["at_origin", "at_point", "inputs", "initial_state", "last_link"],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT: Motion,
+        WrenchSequenceT,
+    ](
+        self,
+        at_origin: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        at_point: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        inputs: InputSequenceT,
+        initial_state: StateT,
+        last_link: int,
+        subtests: SubTests,
+    ) -> None:
+        with subtests.test("joint states"):
+            assert np.allclose(
+                at_point.forward(inputs, initial_state),
+                at_origin.forward(inputs, initial_state),
+                atol=1e-3,
+            )
+
+        with subtests.test("motion of the last link"):
+            assert serial.check.motions_are_close(
+                at_point.motion(inputs, initial_state, link=last_link),
+                at_origin.motion(inputs, initial_state, link=last_link),
+                atol=1e-3,
+            )
 
 
 class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
@@ -1805,6 +1964,22 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
 class test_that_split_chain_reproduces_full_chain:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+        def motion_at_link_origin(full, inputs, initial_state, *, joint: int):
+            # Link 0 is the mount, so joint k is mounted on link k
+            return full.motion(inputs, initial_state, link=joint)
+
+        def motion_at_joint_origin(full, inputs, initial_state, *, joint: int):
+            link = full.motion(inputs, initial_state, link=joint)
+
+            # The origin of revolute joint k is the origin of the frame of link k + 1,
+            # and the angle of the motion is the angle of link k
+            return replace(
+                full.motion(inputs, initial_state, link=joint + 1),
+                angle=link.angle,
+                angular_velocity=link.angular_velocity,
+                angular_acceleration=link.angular_acceleration,
+            )
+
         rng = np.random.default_rng(seed=0)
 
         return [
@@ -1851,13 +2026,28 @@ class test_that_split_chain_reproduces_full_chain:
                 ],
                 descriptions := [
                     create_serial.split.at(
-                        joint=joint, tip_wrench=tip_wrench, mount_motion=mount_motion
+                        joint=joint,
+                        tip_wrench=tip_wrench,
+                        mount_motion=mount_motion,
+                        mount_point=mount_point,
                     )
-                    for joint, tip_wrench, mount_motion in zip(
-                        split_joints, tip_wrenches, mount_motions
+                    for joint, tip_wrench, mount_motion, mount_point in zip(
+                        split_joints, tip_wrenches, mount_motions, mount_points
                     )
                 ],
-            ),
+                motion_at_mount_point,
+            )
+            for mount_points, motion_at_mount_point in [
+                (
+                    (serial_types.point.origin(), serial_types.point.origin()),
+                    motion_at_link_origin,
+                ),
+                (
+                    # The origins of joints 2 and 3, in the frames of links 2 and 3
+                    (serial_types.point.of(x=0.6), serial_types.point.of(x=0.5)),
+                    motion_at_joint_origin,
+                ),
+            ]
         ]
 
     @backends.parametrize(
@@ -1871,6 +2061,7 @@ class test_that_split_chain_reproduces_full_chain:
             "tip_wrenches",
             "mount_motions",
             "descriptions",
+            "motion_at_mount_point",
         ],
         numpy=cases(
             create_serial=create_model.numpy.serial,
@@ -1910,6 +2101,20 @@ class test_that_split_chain_reproduces_full_chain:
         tip_wrenches: Sequence[types.serial.ExternalTipWrench[WrenchSequenceT]],
         mount_motions: Sequence[types.serial.ExternalMotion[MotionT]],
         descriptions: Sequence[SplitDescription],
+        motion_at_mount_point: serial.MotionAtMountPoint[
+            types.serial.Model[
+                StateT,
+                StateSequenceT,
+                StateBatchT,
+                InputSequenceT,
+                InputBatchT,
+                MotionT,
+                WrenchSequenceT,
+            ],
+            InputSequenceT,
+            StateT,
+            MotionT,
+        ],
         subtests: SubTests,
     ) -> None:
         full_states = full.forward(inputs, initial_state)
@@ -1919,8 +2124,9 @@ class test_that_split_chain_reproduces_full_chain:
             split_joints, tip_wrenches, mount_motions
         ):
             tip_wrench.replace(full.joint_wrenches(inputs, initial_state, joint=joint))
-            # Link 0 is the mount, so joint k is mounted on link k
-            mount_motion.replace(full.motion(inputs, initial_state, link=joint))
+            mount_motion.replace(
+                motion_at_mount_point(full, inputs, initial_state, joint=joint)
+            )
 
         for index, (subchain, inputs_of_subchain, state, joints) in enumerate(
             zip(

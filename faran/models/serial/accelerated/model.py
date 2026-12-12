@@ -439,7 +439,9 @@ class JaxSerialModel(
         return (
             self.mount,
             *(
-                JaxSerialMovingMount.create(motion=description.mount_motion)
+                JaxSerialMovingMount.create(
+                    motion=description.mount_motion, point=description.mount_point
+                )
                 for description in descriptions
             ),
         )

@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A page of the API reference for the serial chain model. The metrics pages describe the energy and momentum metrics.
 - `equilibrium_inputs(state, horizon=...)` on serial chain models, which returns the joint efforts that hold the chain at rest at the positions of the state.
 - A `retention` for every collector, which determines which steps the collector retains. A collector created with `retention=collectors.retention.last(steps=...)` retains only the items of the last steps. By default, a collector retains every step, as with `collectors.retention.every_step()`. Every collector of a registry must have the same retention.
+- `model.serial.mount.moving(motion=..., point=...)` takes the point on the mount at which `motion` provides the motion of the mount. The point is a `PlanarPoint` in the frame of the mount. `model.serial.split.at(..., mount_point=...)` takes the point for the mount of the subchain that starts at the joint. The default point is the origin of the frame of the mount.
 
 ### Changed
 

@@ -38,6 +38,15 @@ class Drift[ModelT, InputSequenceT, StateT](Protocol):
         ...
 
 
+class MotionAtMountPoint[ModelT, InputSequenceT, StateT, MotionT](Protocol):
+    def __call__(
+        self, full: ModelT, inputs: InputSequenceT, initial_state: StateT, *, joint: int
+    ) -> MotionT:
+        """Returns the motion of link k at the mount point of the split at joint k, over
+        the simulated inputs of the whole chain."""
+        ...
+
+
 class OptimalInput[StateT, InputSequenceT](Protocol):
     def __call__(
         self,
@@ -77,6 +86,47 @@ def triple_pendulum_links[LinkT, JointT](
 
 def largest_change(values: Float[Array, " T"]) -> float:
     return float(np.abs(values - values[0]).max())
+
+
+class check:
+    @staticmethod
+    def motions_are_close(
+        actual: NumPySerialMotion | JaxSerialMotion,
+        expected: NumPySerialMotion | JaxSerialMotion,
+        *,
+        atol: float,
+    ) -> bool:
+        for quantity, actual_value, expected_value in (
+            ("x", actual.x, expected.x),
+            ("y", actual.y, expected.y),
+            ("angle", actual.angle, expected.angle),
+            ("velocity_x", actual.velocity_x, expected.velocity_x),
+            ("velocity_y", actual.velocity_y, expected.velocity_y),
+            ("angular_velocity", actual.angular_velocity, expected.angular_velocity),
+        ):
+            assert abs(actual_value - expected_value) <= atol, (
+                f"The initial {quantity} of the motion is {actual_value}, but "
+                f"{expected_value} was expected, with a tolerance of {atol}."
+            )
+
+        for quantity, actual_values, expected_values in (
+            ("acceleration_x", actual.acceleration_x, expected.acceleration_x),
+            ("acceleration_y", actual.acceleration_y, expected.acceleration_y),
+            (
+                "angular_acceleration",
+                actual.angular_acceleration,
+                expected.angular_acceleration,
+            ),
+        ):
+            step = int(np.argmax(np.abs(actual_values - expected_values)))
+
+            assert abs(actual_values[step] - expected_values[step]) <= atol, (
+                f"The {quantity} of the motion in time step {step} is "
+                f"{actual_values[step]}, but {expected_values[step]} was expected, with a "
+                f"tolerance of {atol}."
+            )
+
+        return True
 
 
 class numpy:
