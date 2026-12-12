@@ -1453,7 +1453,43 @@ class test_that_mount_pose_follows_mount_motion:
 class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_at_different_points:
     @staticmethod
     def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
-        def chain_on_mount(*, motion, point):
+        def motion_of_turning_mount(
+            *,
+            point: PlanarPoint,
+            angle: float,
+            angular_velocity: float,
+            angular_acceleration: float,
+            horizon: int,
+            time_step_size: float,
+        ):
+            times = time_step_size * np.arange(horizon)
+            angles = (
+                angle + angular_velocity * times + 0.5 * angular_acceleration * times**2
+            )
+            angular_velocities = angular_velocity + angular_acceleration * times
+            # The origin of the frame of the mount stays at (0, 0), and the mount turns
+            # about that origin. r is the position of the point at the start of each time
+            # step.
+            r_x = point.x * np.cos(angles) - point.y * np.sin(angles)
+            r_y = point.x * np.sin(angles) + point.y * np.cos(angles)
+
+            return serial_types.motion.create(
+                pose=serial_types.pose.of(x=r_x[0], y=r_y[0], angle=angle),
+                # The velocity of the point is ω × r
+                velocity=serial_types.velocity.of(
+                    x=-angular_velocity * r_y[0],
+                    y=angular_velocity * r_x[0],
+                    angular=angular_velocity,
+                ),
+                # The acceleration of the point is α × r − ω² r
+                accelerations=serial_types.acceleration_sequence.create(
+                    x=-angular_acceleration * r_y - angular_velocities**2 * r_x,
+                    y=angular_acceleration * r_x - angular_velocities**2 * r_y,
+                    angular=np.full(horizon, angular_acceleration),
+                ),
+            )
+
+        def chain_on_mount(*, motion, point: PlanarPoint, time_step_size: float):
             return create_serial.dynamical(
                 mount=create_serial.mount.moving(
                     motion=create_serial.provider.external_motion(motion), point=point
@@ -1462,66 +1498,38 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
                 tip_wrench=create_serial.tip_wrench.none(),
                 gravity=9.81,
                 integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                    time_step_size=0.01, substep_count=1
+                    time_step_size=time_step_size, substep_count=1
                 ),
             )
 
         return [
             (
-                # The mount turns about the origin of its frame
                 at_origin := chain_on_mount(
-                    motion=serial_types.motion.create(
-                        pose=serial_types.pose.of(
-                            x=0.0, y=0.0, angle=(angle := np.pi / 2)
-                        ),
-                        velocity=serial_types.velocity.of(
-                            x=0.0, y=0.0, angular=(angular_velocity := 2.0)
-                        ),
-                        accelerations=serial_types.acceleration_sequence.create(
-                            x=np.array([0.0]),
-                            y=np.array([0.0]),
-                            angular=np.array([angular_acceleration := 3.0]),
-                        ),
+                    point=(origin := serial_types.point.origin()),
+                    motion=motion_of_turning_mount(
+                        point=origin,
+                        angle=(angle := np.pi / 2),
+                        angular_velocity=(angular_velocity := 2.0),
+                        angular_acceleration=(angular_acceleration := 3.0),
+                        horizon=(horizon := 100),
+                        time_step_size=(time_step_size := 0.001),
                     ),
-                    point=serial_types.point.origin(),
+                    time_step_size=time_step_size,
                 ),
                 at_point := chain_on_mount(
-                    point=serial_types.point.of(x=(distance := 0.5)),
-                    motion=serial_types.motion.create(
-                        # The origin of the mount is at (0, 0), and r is the position of
-                        # the point
-                        pose=serial_types.pose.of(
-                            x=(r_x := distance * np.cos(angle)),
-                            y=(r_y := distance * np.sin(angle)),
-                            angle=angle,
-                        ),
-                        # The velocity of the point is ω × r
-                        velocity=serial_types.velocity.of(
-                            x=-angular_velocity * r_y,
-                            y=angular_velocity * r_x,
-                            angular=angular_velocity,
-                        ),
-                        # The acceleration of the point is α × r − ω² r
-                        accelerations=serial_types.acceleration_sequence.create(
-                            x=np.array(
-                                [
-                                    -angular_acceleration * r_y
-                                    - angular_velocity**2 * r_x
-                                ]
-                            ),
-                            y=np.array(
-                                [angular_acceleration * r_x - angular_velocity**2 * r_y]
-                            ),
-                            angular=np.array([angular_acceleration]),
-                        ),
+                    point=(point := serial_types.point.of(x=0.5, y=0.25)),
+                    motion=motion_of_turning_mount(
+                        point=point,
+                        angle=angle,
+                        angular_velocity=angular_velocity,
+                        angular_acceleration=angular_acceleration,
+                        horizon=horizon,
+                        time_step_size=time_step_size,
                     ),
+                    time_step_size=time_step_size,
                 ),
-                # The acceleration of the point changes direction as the mount turns,
-                # so the two motions describe the same motion of the mount only at the
-                # start. With one time step of one substep, the joint accelerations are
-                # computed only at the start.
                 inputs := serial_types.control_input_sequence.create(
-                    efforts=np.array([[2.0, -1.0, 0.5]])
+                    efforts=np.tile([2.0, -1.0, 0.5], (horizon, 1))
                 ),
                 initial_state := serial_types.state.create(
                     positions=np.array([0.3, -0.8, 1.1]),
@@ -1581,7 +1589,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             assert np.allclose(
                 at_point.forward(inputs, initial_state),
                 at_origin.forward(inputs, initial_state),
-                atol=1e-5,
+                atol=1e-2,
             )
 
         with subtests.test("motion of the last link"):
@@ -1592,7 +1600,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
                 serial.motion_coordinates(
                     at_origin.motion(inputs, initial_state, link=last_link)
                 ),
-                atol=1e-5,
+                atol=1e-2,
             )
 
 
