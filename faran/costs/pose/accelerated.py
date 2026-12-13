@@ -13,9 +13,11 @@ from faran.types import (
     JaxPlanarPoseCoordinates,
     JaxPlanarPoseReference,
     PlanarPoseCoordinateWeights,
+    PlanarPoseTrajectory,
     PoseReferenceProvider,
     PlanarPositionErrorWeights,
     ExternalPoseReference,
+    FollowingPoseReference,
 )
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import JaxSimpleCosts
@@ -24,6 +26,7 @@ from jaxtyping import Array as JaxArray, Float, Scalar
 
 import jax
 import jax.numpy as jnp
+import numpy as np
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,55 @@ class JaxExternalPlanarPoseReference(ExternalPoseReference[JaxPlanarPoseReferenc
 
     def replace(self, reference: JaxPlanarPoseReference) -> None:
         self.reference.set(reference)
+
+
+@dataclass(kw_only=True, frozen=True)
+class JaxFollowingPlanarPoseReference(FollowingPoseReference[JaxPlanarPoseReference]):
+    """Provides the pose reference of a trajectory at the end of each time step of a
+    horizon. The horizon starts at the step passed last to `start_at`, or at step 0
+    before the first call.
+
+    A compiled planner step uses the start step that was passed before the planner step.
+    """
+
+    trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference]
+    horizon: int
+    time: JaxTime
+    reference: pytree.Variable[JaxPlanarPoseReference]
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference],
+        *,
+        horizon: int,
+        time: JaxTime,
+    ) -> "JaxFollowingPlanarPoseReference":
+        """Creates a reference that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided reference.
+            time: The time configuration of the planner.
+        """
+        assert horizon > 0, f"The horizon must be positive, found {horizon}."
+
+        return JaxFollowingPlanarPoseReference(
+            trajectory=trajectory,
+            horizon=horizon,
+            time=time,
+            reference=pytree.variable(
+                reference_following(trajectory, start=0, horizon=horizon, time=time)
+            ),
+        )
+
+    def __call__(self) -> JaxPlanarPoseReference:
+        return self.reference.get()
+
+    def start_at(self, *, step: int) -> None:
+        self.reference.set(
+            reference_following(
+                self.trajectory, start=step, horizon=self.horizon, time=self.time
+            )
+        )
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -258,3 +310,13 @@ def weighted_squares(
     weights: CoordinateWeights,
 ) -> Float[JaxArray, "T M"]:
     return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2
+
+
+def reference_following(
+    trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference],
+    *,
+    start: int,
+    horizon: int,
+    time: JaxTime,
+) -> JaxPlanarPoseReference:
+    return trajectory.query(time.at(start + np.arange(1, horizon + 1)))

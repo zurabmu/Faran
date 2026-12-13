@@ -58,6 +58,14 @@ class ExternalPoseReference[PoseReferenceT](
         ...
 
 
+class FollowingPoseReference[PoseReferenceT](
+    PoseReferenceProvider[PoseReferenceT], Protocol
+):
+    def start_at(self, *, step: int) -> None:
+        """Starts the horizon of the provided reference at step `step`."""
+        ...
+
+
 class PlanarFramePoses(Protocol):
     def x(self) -> Float[Array, "T M"]:
         """Returns the x positions, in m."""

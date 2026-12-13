@@ -22,11 +22,12 @@ from faran.models.unicycle import (
 )
 from faran.models.serial import (
     NumPySerialExternalTipWrench,
-    NumPySerialExternalMotion,
+    NumPySerialExternalMountMotion,
+    NumPySerialFollowingMountMotion,
     NumPySerialFixedMount,
     NumPySerialMovingMount,
-    NumPySerialNoTipWrench,
-    NumPySerialProvidedTipWrench,
+    NumPySerialFreeTip,
+    NumPySerialLoadedTip,
     NumPySerialModel,
     NumPySerialSemiImplicitEuler,
     NumPySerialSplitDescription,
@@ -73,16 +74,19 @@ class model:
             fixed: Final = NumPySerialFixedMount.create
             moving: Final = NumPySerialMovingMount.create
 
+            class motion:
+                external: Final = NumPySerialExternalMountMotion.create
+                following: Final = NumPySerialFollowingMountMotion.create
+
+        class tip:
+            free: Final = NumPySerialFreeTip
+            loaded: Final = NumPySerialLoadedTip.create
+
+            class wrench:
+                external: Final = NumPySerialExternalTipWrench.create
+
         class split:
             at: Final = NumPySerialSplitDescription.create
-
-        class tip_wrench:
-            none: Final = NumPySerialNoTipWrench
-            provided: Final = NumPySerialProvidedTipWrench.create
-
-        class provider:
-            external_tip_wrench: Final = NumPySerialExternalTipWrench.create
-            external_motion: Final = NumPySerialExternalMotion.create
 
         class integration_scheme:
             semi_implicit_euler: Final = NumPySerialSemiImplicitEuler.create

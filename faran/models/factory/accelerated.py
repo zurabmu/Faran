@@ -22,11 +22,12 @@ from faran.models.unicycle import (
 )
 from faran.models.serial import (
     JaxSerialExternalTipWrench,
-    JaxSerialExternalMotion,
+    JaxSerialExternalMountMotion,
+    JaxSerialFollowingMountMotion,
     JaxSerialFixedMount,
     JaxSerialMovingMount,
-    JaxSerialNoTipWrench,
-    JaxSerialProvidedTipWrench,
+    JaxSerialFreeTip,
+    JaxSerialLoadedTip,
     JaxSerialModel,
     JaxSerialSemiImplicitEuler,
     JaxSerialSplitDescription,
@@ -71,16 +72,19 @@ class model:
             fixed: Final = JaxSerialFixedMount.create
             moving: Final = JaxSerialMovingMount.create
 
+            class motion:
+                external: Final = JaxSerialExternalMountMotion.create
+                following: Final = JaxSerialFollowingMountMotion.create
+
+        class tip:
+            free: Final = JaxSerialFreeTip
+            loaded: Final = JaxSerialLoadedTip.create
+
+            class wrench:
+                external: Final = JaxSerialExternalTipWrench.create
+
         class split:
             at: Final = JaxSerialSplitDescription.create
-
-        class tip_wrench:
-            none: Final = JaxSerialNoTipWrench
-            provided: Final = JaxSerialProvidedTipWrench.create
-
-        class provider:
-            external_tip_wrench: Final = JaxSerialExternalTipWrench.create
-            external_motion: Final = JaxSerialExternalMotion.create
 
         class integration_scheme:
             semi_implicit_euler: Final = JaxSerialSemiImplicitEuler.create

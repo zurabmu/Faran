@@ -141,10 +141,9 @@ class SerialTipWrenchProvider[WrenchSequenceT](Protocol):
         ...
 
 
-class SerialMotionProvider[MotionT](Protocol):
+class SerialMountMotionProvider[MotionT](Protocol):
     def __call__(self) -> MotionT:
-        """Returns the motion of a link over the planning horizon, starting at the
-        current pose and velocity of the link."""
+        """Returns the mount motion over the planning horizon."""
         ...
 
 
@@ -156,9 +155,15 @@ class SerialExternalTipWrench[WrenchSequenceT](
         ...
 
 
-class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
+class SerialExternalMountMotion[MotionT](SerialMountMotionProvider[MotionT], Protocol):
     def replace(self, motion: MotionT) -> None:
-        """Replaces the motion that later calls of the provider return."""
+        """Replaces the mount motion that later calls of the provider return."""
+        ...
+
+
+class SerialFollowingMountMotion[MotionT](SerialMountMotionProvider[MotionT], Protocol):
+    def start_at(self, *, step: int) -> None:
+        """Starts the horizon of the provided mount motion at step `step`."""
         ...
 
 

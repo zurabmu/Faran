@@ -132,18 +132,18 @@ $$
 
 ///
 
-The cost reads the reference from a provider in every planner step.
+The cost reads the reference from a provider in every planner step. [`costs.tracking.reference.following`](#faran.costs.pose.basic.NumPyFollowingPlanarPoseReference) creates a reference that follows a pose trajectory. A reference that is not given by a trajectory can be passed to `costs.tracking.reference.external` and replaced with `replace` between planner steps. In the example below, the reference follows a circle, and `start_at` starts the planning horizon at each simulation step.
 
 ```python
-import numpy as np
 from faran import PlanarPoint
 from faran.numpy import costs, extract, trajectory
 
 circle = trajectory.planar.pose.circle(
     center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
 )
-horizon_steps = np.arange(1, horizon + 1)
-reference = costs.tracking.reference.external(circle.query(time.at(horizon_steps)))
+reference = costs.tracking.reference.following(
+    circle, horizon=horizon, time=time
+)
 cost = costs.tracking.planar_pose(
     reference=reference,
     frame=extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0)),
@@ -157,7 +157,7 @@ cost = costs.tracking.planar_pose(
 )
 
 for step in range(step_count):
-    reference.replace(circle.query(time.at(step + horizon_steps)))
+    reference.start_at(step=step)
     ...
 ```
 
@@ -178,5 +178,28 @@ for step in range(step_count):
         - create
 
 ///
+
+/// backends
+
+::: faran.costs.pose.basic.NumPyFollowingPlanarPoseReference
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.costs.pose.accelerated.JaxFollowingPlanarPoseReference
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+::: faran.types.FollowingPoseReference
+    options:
+      show_root_heading: true
+      heading_level: 3
 
 \bibliography

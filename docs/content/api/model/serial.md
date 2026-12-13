@@ -45,7 +45,7 @@ arm = serial.dynamical(
             inertia=0.008,
         ),
     ],
-    tip_wrench=serial.tip_wrench.none(),
+    tip=serial.tip.free(),
     gravity=9.81,
     integration_scheme=serial.integration_scheme.semi_implicit_euler(
         time=types.time(step_size=0.02), substep_count=2
@@ -243,10 +243,10 @@ More substeps per time step reduce the drift of the total energy.
 
 ## Mount
 
-The mount of the serial chain can, in general, be in motion. You can specify the mount's motion using a provider object, for example, using the `external_motion` factory shown in the following snippet:
+The mount of the serial chain can, in general, be in motion. You can specify the mount motion using a provider object, for example, using the `mount.motion.external` factory shown in the following snippet:
 
 ```python
-mount_motion = serial.provider.external_motion(
+mount_motion = serial.mount.motion.external(
     types.serial.motion.at_rest(horizon=horizon)
 )
 mount = serial.mount.moving(motion=mount_motion)
@@ -254,10 +254,27 @@ mount = serial.mount.moving(motion=mount_motion)
 mount_motion.replace(motion)
 ```
 
-By default, the motion is given at the origin of the frame of the mount. To give the motion at another point on the mount, pass the coordinates of the point in the frame of the mount as `point`:
+By default, the mount motion is given at the origin of the frame of the mount. To give the mount motion at another point on the mount, pass the coordinates of the point in the frame of the mount as `point`:
 
 ```python
 mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
+```
+
+[`mount.motion.following`](#faran.models.serial.basic.NumPySerialFollowingMountMotion) creates a mount motion that follows a [pose trajectory](../trajectory/pose.md). In the example below, `start_at` starts the planning horizon at each simulation step.
+
+```python
+mount_motion = serial.mount.motion.following(
+    trajectory.planar.pose.circle(
+        center=PlanarPoint.of(x=0.0, y=0.0), radius=0.2, period=4.0
+    ),
+    horizon=horizon,
+    time=time,
+)
+mount = serial.mount.moving(motion=mount_motion)
+
+for step in range(step_count):
+    mount_motion.start_at(step=step)
+    ...
 ```
 
 !!! info "Important"
@@ -338,40 +355,13 @@ mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialExternalMotion
+::: faran.models.serial.basic.NumPySerialExternalMountMotion
     options:
       show_root_heading: true
       heading_level: 3
       members: []
 
-::: faran.models.serial.accelerated.JaxSerialExternalMotion
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: []
-
-///
-
-## Tip Wrench
-
-The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
-
-```python
-weight = serial.provider.external_tip_wrench(
-    types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
-)
-tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
-```
-
-/// backends
-
-::: faran.models.serial.basic.NumPySerialNoTipWrench
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members: []
-
-::: faran.models.serial.accelerated.JaxSerialNoTipWrench
+::: faran.models.serial.accelerated.JaxSerialExternalMountMotion
     options:
       show_root_heading: true
       heading_level: 3
@@ -381,14 +371,64 @@ tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialProvidedTipWrench
+::: faran.models.serial.basic.NumPySerialFollowingMountMotion
     options:
       show_root_heading: true
       heading_level: 3
       members:
         - create
 
-::: faran.models.serial.accelerated.JaxSerialProvidedTipWrench
+::: faran.models.serial.accelerated.JaxSerialFollowingMountMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+///
+
+::: faran.types.SerialFollowingMountMotion
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+## Tip Wrench
+
+The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
+
+```python
+weight = serial.tip.wrench.external(
+    types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
+)
+tip_wrench = serial.tip.loaded(wrench=weight, point=PlanarPoint.of(x=0.4))
+```
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialFreeTip
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+::: faran.models.serial.accelerated.JaxSerialFreeTip
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members: []
+
+///
+
+/// backends
+
+::: faran.models.serial.basic.NumPySerialLoadedTip
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.models.serial.accelerated.JaxSerialLoadedTip
     options:
       show_root_heading: true
       heading_level: 3
@@ -496,10 +536,10 @@ A chain is split into subchains at one or more joints with [`split`](#faran.mode
 The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. To give the motion of the mount at another point on link $k$, such as the origin of joint $k$, pass the point as `mount_point`. The point has the same meaning as the `point` of a [moving mount](#mount). The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
 
 ```python
-tip_wrench = serial.provider.external_tip_wrench(
+tip_wrench = serial.tip.wrench.external(
     types.serial.wrench_sequence.constant(horizon=horizon)
 )
-mount_motion = serial.provider.external_motion(
+mount_motion = serial.mount.motion.external(
     types.serial.motion.at_rest(horizon=horizon)
 )
 splitter, combiner = arm.split(

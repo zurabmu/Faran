@@ -19,6 +19,7 @@ from faran.costs.combined import CombinedCost, NumPyCostSumFunction
 from faran.costs.pose import (
     NumPyPlanarPoseTrackingCost,
     NumPyExternalPlanarPoseReference,
+    NumPyFollowingPlanarPoseReference,
 )
 from faran.costs.collision import NumPyCollisionCost
 from faran.costs.distance import (
@@ -52,6 +53,7 @@ class costs:
 
         class reference:
             external: Final = NumPyExternalPlanarPoseReference.create
+            following: Final = NumPyFollowingPlanarPoseReference.create
 
     class comfort:
         control_smoothing: Final = NumPyControlSmoothingCost.create

@@ -8,14 +8,18 @@ from faran import (
     types,
     Mppi,
 )
-from faran.types import NumPyControlInputBatch, PlanarPose, PlanarPoint
+from faran.types import (
+    NumPyControlInputBatch,
+    PlanarPose,
+    PlanarPoint,
+    SerialMountMotionProvider,
+)
 from faran.models import (
     NumPySerialLink,
     NumPySerialMotion,
     NumPySerialControlInputSequence,
     NumPySerialModel,
     NumPySerialState,
-    NumPySerialExternalMotion,
     NumPySerialExternalTipWrench,
 )
 
@@ -33,7 +37,6 @@ type JaxSerialMotion = types.jax.serial.Motion
 type JaxSerialControlInputSequence = types.jax.serial.ControlInputSequence
 type JaxSerialState = types.jax.serial.State
 type JaxSerialModel = models.JaxSerialModel
-type JaxSerialExternalMotion = models.JaxSerialExternalMotion
 type JaxSerialExternalTipWrench = models.JaxSerialExternalTipWrench
 type NumPyTime = types.numpy.Time
 type JaxTime = types.jax.Time
@@ -172,7 +175,7 @@ class numpy:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -193,7 +196,7 @@ class numpy:
         return serial.dynamical(
             mount=serial.mount.fixed(),
             links=links,
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -223,7 +226,7 @@ class numpy:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
+            tip=serial.tip.loaded(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -234,7 +237,7 @@ class numpy:
     def upper_body(
         *,
         links: Sequence[NumPySerialLink],
-        mount_motion: NumPySerialExternalMotion,
+        mount_motion: SerialMountMotionProvider[NumPySerialMotion],
         gravity: float,
         time: NumPyTime,
         substep_count: int,
@@ -246,7 +249,7 @@ class numpy:
         return serial.dynamical(
             mount=serial.mount.moving(motion=mount_motion),
             links=links,
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -345,7 +348,7 @@ class jax:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -366,7 +369,7 @@ class jax:
         return serial.dynamical(
             mount=serial.mount.fixed(),
             links=links,
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -396,7 +399,7 @@ class jax:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
+            tip=serial.tip.loaded(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -407,7 +410,7 @@ class jax:
     def upper_body(
         *,
         links: Sequence[JaxSerialLink],
-        mount_motion: JaxSerialExternalMotion,
+        mount_motion: SerialMountMotionProvider[JaxSerialMotion],
         gravity: float,
         time: JaxTime,
         substep_count: int,
@@ -419,7 +422,7 @@ class jax:
         return serial.dynamical(
             mount=serial.mount.moving(motion=mount_motion),
             links=links,
-            tip_wrench=serial.tip_wrench.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count

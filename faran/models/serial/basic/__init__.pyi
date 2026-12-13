@@ -20,16 +20,17 @@ from .states import (
 from .mount import (
     NumPySerialMotion as NumPySerialMotion,
     NumPySerialAccelerationSequence as NumPySerialAccelerationSequence,
-    NumPySerialExternalMotion as NumPySerialExternalMotion,
+    NumPySerialExternalMountMotion as NumPySerialExternalMountMotion,
+    NumPySerialFollowingMountMotion as NumPySerialFollowingMountMotion,
     NumPySerialFixedMount as NumPySerialFixedMount,
     NumPySerialMovingMount as NumPySerialMovingMount,
 )
 from .tip import (
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
     NumPySerialExternalTipWrench as NumPySerialExternalTipWrench,
-    NumPySerialTipWrench as NumPySerialTipWrench,
-    NumPySerialNoTipWrench as NumPySerialNoTipWrench,
-    NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
+    NumPySerialTip as NumPySerialTip,
+    NumPySerialFreeTip as NumPySerialFreeTip,
+    NumPySerialLoadedTip as NumPySerialLoadedTip,
 )
 from .pose import (
     NumPySerialPoses as NumPySerialPoses,

@@ -1,14 +1,19 @@
 from dataclasses import dataclass
 
 from faran.types import (
+    NumPyTime,
     PlanarVelocity,
     PlanarPose,
     PlanarPoint,
     jaxtyped,
     Array,
-    SerialMotionProvider,
-    SerialExternalMotion,
+    NumPyPlanarPoseReference,
+    PlanarPoseTrajectory,
+    SerialMountMotionProvider,
+    SerialExternalMountMotion,
+    SerialFollowingMountMotion,
 )
+from faran.models.serial.common import pose_from, velocity_from
 from faran.models.serial.basic.chain import NumPySerialMount
 from faran.models.serial.basic.frames import (
     Frame,
@@ -109,20 +114,63 @@ class NumPySerialMotion:
 
 
 @dataclass
-class NumPySerialExternalMotion(SerialExternalMotion[NumPySerialMotion]):
-    """Provides the motion that was set last, by `create` or `replace`."""
+class NumPySerialExternalMountMotion(SerialExternalMountMotion[NumPySerialMotion]):
+    """Provides the mount motion that was set last, by `create` or `replace`."""
 
     motion: NumPySerialMotion
 
     @staticmethod
-    def create(motion: NumPySerialMotion) -> "NumPySerialExternalMotion":
-        return NumPySerialExternalMotion(motion)
+    def create(motion: NumPySerialMotion) -> "NumPySerialExternalMountMotion":
+        return NumPySerialExternalMountMotion(motion)
 
     def __call__(self) -> NumPySerialMotion:
         return self.motion
 
     def replace(self, motion: NumPySerialMotion) -> None:
         self.motion = motion
+
+
+@dataclass(kw_only=True)
+class NumPySerialFollowingMountMotion(SerialFollowingMountMotion[NumPySerialMotion]):
+    """Provides a mount motion that follows a trajectory. The horizon starts at the step
+    passed last to `start_at`, or at step 0 before the first call. The mount has the
+    pose and the velocity of the trajectory at the start of the horizon, and the
+    velocity of the trajectory at the end of each time step."""
+
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference]
+    horizon: int
+    time: NumPyTime
+    motion: NumPySerialMotion
+
+    @staticmethod
+    def create(
+        trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+        *,
+        horizon: int,
+        time: NumPyTime,
+    ) -> "NumPySerialFollowingMountMotion":
+        """Creates a mount motion that follows `trajectory`.
+
+        Args:
+            horizon: The number of time steps of the provided mount motion.
+            time: The time configuration of the chain.
+        """
+        assert horizon > 0, f"The horizon must be positive, found {horizon}."
+
+        return NumPySerialFollowingMountMotion(
+            trajectory=trajectory,
+            horizon=horizon,
+            time=time,
+            motion=motion_following(trajectory, start=0, horizon=horizon, time=time),
+        )
+
+    def __call__(self) -> NumPySerialMotion:
+        return self.motion
+
+    def start_at(self, *, step: int) -> None:
+        self.motion = motion_following(
+            self.trajectory, start=step, horizon=self.horizon, time=self.time
+        )
 
 
 @dataclass(frozen=True)
@@ -146,24 +194,23 @@ class NumPySerialFixedMount(NumPySerialMount):
 
 @dataclass(kw_only=True, frozen=True)
 class NumPySerialMovingMount(NumPySerialMount):
-    """Mounts the chain on a base that moves as a motion provider prescribes."""
+    """Mounts the chain on a base that moves as a mount motion provider prescribes."""
 
-    motion: SerialMotionProvider[NumPySerialMotion]
+    motion: SerialMountMotionProvider[NumPySerialMotion]
     point: PlanarPoint
 
     @staticmethod
     def create(
         *,
-        motion: SerialMotionProvider[NumPySerialMotion],
+        motion: SerialMountMotionProvider[NumPySerialMotion],
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> "NumPySerialMovingMount":
         """Creates a moving mount.
 
         Args:
-            motion: Provides the motion of the mount over at least the simulated
-                horizon.
-            point: The point on the mount at which `motion` provides the motion of
-                the mount. The point is given in the frame of the mount.
+            motion: Provides the mount motion over at least the simulated horizon.
+            point: The point on the mount at which `motion` provides the mount motion,
+                in the frame of the mount.
         """
         return NumPySerialMovingMount(motion=motion, point=point)
 
@@ -183,6 +230,26 @@ class NumPySerialMovingMount(NumPySerialMount):
             horizon=horizon,
             integration_scheme=integration_scheme,
         )
+
+
+def motion_following(
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+    *,
+    start: int,
+    horizon: int,
+    time: NumPyTime,
+) -> NumPySerialMotion:
+    reference = trajectory.query(time.at(start + np.arange(horizon + 1)))
+    velocities = reference.velocities()
+    accelerations = np.diff(velocities.array, axis=0) / time.step_size
+
+    return NumPySerialMotion.create(
+        pose=pose_from(reference.poses()),
+        velocity=velocity_from(velocities),
+        accelerations=NumPySerialAccelerationSequence.create(
+            x=accelerations[:, 0], y=accelerations[:, 1], angular=accelerations[:, 2]
+        ),
+    )
 
 
 def integrated_mount_frames(

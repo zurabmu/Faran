@@ -31,7 +31,7 @@ serial = model.serial
 pendulum = serial.dynamical(
     mount=serial.mount.fixed(),
     links=[rod(origin=0.0), rod(origin=1.0)],
-    tip_wrench=serial.tip_wrench.none(),
+    tip=serial.tip.free(),
     gravity=9.81,
     integration_scheme=serial.integration_scheme.semi_implicit_euler(
         time=TIME, substep_count=SUBSTEP_COUNT
