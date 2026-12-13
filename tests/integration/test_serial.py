@@ -57,7 +57,7 @@ class ArmPlannerConfiguration[
 
     @property
     def time(self) -> Time:
-        """Returns the time steps of the arm."""
+        """Returns the time configuration of the arm."""
         ...
 
     @property

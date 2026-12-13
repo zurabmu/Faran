@@ -572,7 +572,8 @@ class NumPyBicycleModel(
         """Creates a kinematic bicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time: The time steps of the model. One time step is one integration step.
+            time: The time configuration of the model. One time step is one
+                integration step.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -834,7 +835,7 @@ class NumPyBicycleObstacleModel(
         """Creates a bicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time: The time steps of the prediction.
+            time: The time configuration of the prediction.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -905,8 +906,8 @@ class NumPyFiniteDifferenceBicycleStateEstimator(
         observations.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             wheelbase: Distance between the axles, in meters.
             rear_axle_distance: Distance from the reference point to the rear axle,
                 in meters.
@@ -1100,8 +1101,8 @@ class NumPyKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -1147,8 +1148,8 @@ class NumPyKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.

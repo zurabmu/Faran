@@ -226,7 +226,7 @@ class JaxMpccMppi:
 
         Args:
             model: Simulates the physical state of each rollout.
-            time: The time steps of the model.
+            time: The time configuration of the model.
             sampler: Draws the perturbations of the physical control inputs.
             costs: Cost functions that are added to the contouring, lag and progress
                 costs.

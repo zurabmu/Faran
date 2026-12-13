@@ -157,7 +157,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
 
     Attributes:
         reference: The reference path the ego follows.
-        time: The time steps of the simulation.
+        time: The time configuration of the simulation.
         frames: Provides one frame per step.
         path_parameter: Extracts the path parameter from a state of the ego, such as
             `extract.mpcc.path_parameters().of_state`.

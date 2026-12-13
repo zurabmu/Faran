@@ -80,7 +80,7 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
         """Creates a semi-implicit Euler scheme.
 
         Args:
-            time: The time steps of the integration.
+            time: The time configuration of the integration.
             substep_count: Number of substeps per time step.
         """
         assert substep_count > 0, (

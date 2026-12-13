@@ -13,13 +13,14 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxTime(Time):
-    """Time steps for JAX components. All members also work inside compiled functions."""
+    """The time configuration of JAX components."""
 
     _step_size: float = pytree.static_field()
 
     @staticmethod
     def create(*, step_size: float) -> "JaxTime":
-        """Creates time steps of the duration `step_size`, in s, which must be positive."""
+        """Creates a time configuration. `step_size` is the duration of a time
+        step, in s, and must be positive."""
         assert step_size > 0.0, (
             f"The time step size must be positive, found {step_size}."
         )

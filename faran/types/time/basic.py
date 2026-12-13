@@ -9,13 +9,14 @@ from jaxtyping import Float, Int
 
 @dataclass(frozen=True)
 class NumPyTime(Time):
-    """Time steps for NumPy components."""
+    """The time configuration of NumPy components."""
 
     _step_size: float
 
     @staticmethod
     def create(*, step_size: float) -> "NumPyTime":
-        """Creates time steps of the duration `step_size`, in s, which must be positive."""
+        """Creates a time configuration. `step_size` is the duration of a time
+        step, in s, and must be positive."""
         assert step_size > 0.0, (
             f"The time step size must be positive, found {step_size}."
         )

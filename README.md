@@ -56,7 +56,7 @@ reference = path.waypoints(
     path_length=35.0,
 )
 
-# The time steps of the planner.
+# The time configuration of the planner.
 time = types.time(step_size=0.1)
 
 # The planner setup.

@@ -9,7 +9,7 @@ class ObstacleSimulator[ObstacleStatesForTimeStepT, TimeT: Time = Time](Protocol
         ...
 
     def with_time(self, time: TimeT) -> Self:
-        """Returns a new simulator whose steps are the time steps of `time`."""
+        """Returns a new simulator with the time configuration `time`."""
         ...
 
     @property

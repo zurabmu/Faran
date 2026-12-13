@@ -182,7 +182,7 @@ class NumPyProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, NumPy
 
         Args:
             path_velocity_extractor: Extracts the path velocities from a control input batch.
-            time: The time steps of the states.
+            time: The time configuration of the states.
             weight: The weight of the progress cost.
         """
         return NumPyProgressCost(

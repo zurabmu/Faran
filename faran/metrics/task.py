@@ -85,7 +85,7 @@ class TaskCompletionMetric[
                 positive length.
             distance_threshold: Distance to the goal within which the goal counts as
                 reached, in meters.
-            time: The time steps of the collected states.
+            time: The time configuration of the collected states.
             position_extractor: Extracts the positions from the collected states.
             lap_detection_threshold: Drop in progress, as a fraction of the path
                 length, that counts as starting a new lap.

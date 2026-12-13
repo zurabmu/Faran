@@ -536,7 +536,8 @@ class NumPyUnicycleModel(
         """Creates a kinematic unicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time: The time steps of the model. One time step is one integration step.
+            time: The time configuration of the model. One time step is one
+                integration step.
             speed_limits: The bounds that the linear velocity input is clamped to, in
                 m/s. Without limits, the linear velocity is not clamped.
             angular_velocity_limits: The bounds that the angular velocity input is
@@ -752,7 +753,7 @@ class NumPyUnicycleObstacleModel(
         """Creates a unicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time: The time steps of the prediction.
+            time: The time configuration of the prediction.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -814,8 +815,8 @@ class NumPyFiniteDifferenceUnicycleStateEstimator(
         observations.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
         """
         return NumPyFiniteDifferenceUnicycleStateEstimator(
             time_step_size=time.step_size
@@ -938,8 +939,8 @@ class NumPyKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -978,8 +979,8 @@ class NumPyKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.

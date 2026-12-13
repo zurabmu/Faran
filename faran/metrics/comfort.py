@@ -56,7 +56,7 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
         Args:
             reference: Reference path that the lateral deviations are measured
                 from.
-            time: The time steps of the collected states.
+            time: The time configuration of the collected states.
             position_extractor: Extracts the positions from the collected states.
         """
         return ComfortMetric(

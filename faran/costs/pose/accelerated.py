@@ -78,7 +78,7 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
         Args:
             reference: Provides the reference for at least the planning horizon.
             frame: Extracts the tracked frame from the states.
-            time: The time steps of the states.
+            time: The time configuration of the states.
             position_weights: Weights of the squared position error.
             angle_weight: Weight of the angle error.
             velocity_weights: Weights of the squared velocity error.

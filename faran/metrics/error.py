@@ -126,7 +126,7 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
             reference: Reference trajectory that the frame tracks.
             frame: Extracts the tracked frame from the collected states, such as
                 `extract.serial.frame`.
-            time: The time steps of the collected states.
+            time: The time configuration of the collected states.
         """
         return PlanarPoseTrackingErrorMetric(
             reference=reference, frame=frame, time=time

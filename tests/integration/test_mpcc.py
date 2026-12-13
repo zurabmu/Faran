@@ -80,7 +80,7 @@ class MpccBicyclePlannerConfiguration[
 
     @property
     def time(self) -> Time:
-        """Returns the time steps of the model."""
+        """Returns the time configuration of the model."""
         ...
 
     @property
@@ -186,7 +186,7 @@ class MpccUnicyclePlannerConfiguration[
 
     @property
     def time(self) -> Time:
-        """Returns the time steps of the model."""
+        """Returns the time configuration of the model."""
         ...
 
     @property

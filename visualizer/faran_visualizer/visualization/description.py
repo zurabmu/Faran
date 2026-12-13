@@ -82,7 +82,7 @@ class VisualizationDescription:
     and an info table.
 
     Attributes:
-        time: The time steps of the simulation.
+        time: The time configuration of the simulation.
         frames: Provides one frame per step.
         background: Renderings shown at every step, below the renderings of the step.
         plots: The plots shown next to the scene.

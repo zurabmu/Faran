@@ -193,7 +193,7 @@ class JaxIntegratorModel(
         The state and the control input have the same dimension.
 
         Args:
-            time: The time steps of the model.
+            time: The time configuration of the model.
             state_limits: The lower and upper bound of every state value. Without
                 limits, the state is not bounded.
             velocity_limits: The bounds that every velocity input is clamped to.
@@ -384,7 +384,7 @@ class JaxIntegratorObstacleModel(
         """Creates an obstacle model for obstacles that move at a constant velocity.
 
         Args:
-            time: The time steps of the prediction.
+            time: The time configuration of the prediction.
             state_dimension: The number of position coordinates of an obstacle, such
                 as 2 for a position in the plane.
             process_noise_covariance: The covariance of the process noise of the
@@ -442,8 +442,8 @@ class JaxFiniteDifferenceIntegratorStateEstimator(
         observations.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
         """
         return JaxFiniteDifferenceIntegratorStateEstimator(
             time_step_size=time.step_size_array
@@ -499,8 +499,8 @@ class JaxKfIntegratorStateEstimator(
         """Creates an integrator state estimator that uses the Kalman filter.
 
         Args:
-            time: The time steps of the observations. Consecutive observations are
-                one time step apart.
+            time: The time configuration of the observations. Consecutive
+                observations are one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 positions and velocities, as a full matrix, as the diagonal of the
                 matrix, or as one variance of isotropic noise.

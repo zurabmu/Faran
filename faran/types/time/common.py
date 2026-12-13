@@ -6,7 +6,7 @@ from jaxtyping import Float, Int
 
 
 class Time(Protocol):
-    """The time steps of a simulation or a plan."""
+    """The time configuration of a simulation or a plan."""
 
     @property
     def step_size(self) -> float:
