@@ -225,7 +225,7 @@ class JaxIntegratorModel(
             simulate_periodic(
                 controls=inputs.array,
                 initial_state=initial,
-                time_step=self.time.step_size_array,
+                time_step=self.time.step_size_scalar,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -233,7 +233,7 @@ class JaxIntegratorModel(
             else simulate(
                 controls=inputs.array,
                 initial_state=initial,
-                time_step=self.time.step_size_array,
+                time_step=self.time.step_size_scalar,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -246,7 +246,7 @@ class JaxIntegratorModel(
             step_periodic(
                 control=inputs.array,
                 state=state.array,
-                time_step=self.time.step_size_array,
+                time_step=self.time.step_size_scalar,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -254,7 +254,7 @@ class JaxIntegratorModel(
             else step(
                 control=inputs.array,
                 state=state.array,
-                time_step=self.time.step_size_array,
+                time_step=self.time.step_size_scalar,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -393,7 +393,7 @@ class JaxIntegratorObstacleModel(
         """
         return JaxIntegratorObstacleModel(
             model=JaxIntegratorStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 observation_dimension=state_dimension,
             ),
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(
@@ -446,7 +446,7 @@ class JaxFiniteDifferenceIntegratorStateEstimator(
                 observations are one time step apart.
         """
         return JaxFiniteDifferenceIntegratorStateEstimator(
-            time_step_size=time.step_size_array
+            time_step_size=time.step_size_scalar
         )
 
     def estimate_from(
@@ -531,7 +531,7 @@ class JaxKfIntegratorStateEstimator(
                 observation_noise_covariance, dimension=observation_dimension
             ),
             model=JaxIntegratorStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 observation_dimension=observation_dimension,
                 initial_state_covariance=initial_state_covariance,
             ),

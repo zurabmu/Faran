@@ -86,7 +86,7 @@ class test_that_step_size_as_a_jax_scalar_is_correct:
         jax=lambda cases=cases: cases(types=types.jax),
     )
     def test(self, time: "JaxTime", expected: float) -> None:
-        step_size = time.step_size_array
+        step_size = time.step_size_scalar
 
         assert isinstance(step_size, jax.Array)
         assert step_size.shape == ()

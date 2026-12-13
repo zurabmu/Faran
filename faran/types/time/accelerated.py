@@ -7,6 +7,7 @@ from faran.types.time.common import Time
 
 from jaxtyping import Array as JaxArray, Float, Int, Scalar
 
+import jax
 import jax.numpy as jnp
 
 
@@ -15,7 +16,7 @@ import jax.numpy as jnp
 class JaxTime(Time):
     """The time configuration of JAX components."""
 
-    _step_size: float = pytree.static_field()
+    _step_size: Scalar
 
     @staticmethod
     def create(*, step_size: float) -> "JaxTime":
@@ -25,16 +26,16 @@ class JaxTime(Time):
             f"The time step size must be positive, found {step_size}."
         )
 
-        return JaxTime(step_size)
+        return JaxTime(jnp.asarray(step_size))
 
     @property
     def step_size(self) -> float:
-        return self._step_size
+        return float(self._step_size)
 
     @property
-    def step_size_array(self) -> Scalar:
+    def step_size_scalar(self) -> Scalar:
         """The duration of a time step as a JAX scalar, in s."""
-        return jnp.asarray(self._step_size)
+        return self._step_size
 
     @overload
     def at(self, steps: int) -> float: ...
@@ -51,4 +52,7 @@ class JaxTime(Time):
     def at(
         self, steps: int | Int[Array, "*S"] | Int[JaxArray, "*S"]
     ) -> float | Float[Array, "*S"] | Float[JaxArray, "*S"]:
-        return steps * self._step_size
+        if isinstance(steps, jax.Array):
+            return steps * self._step_size
+
+        return steps * self.step_size

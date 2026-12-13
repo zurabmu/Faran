@@ -710,7 +710,7 @@ class JaxBicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -726,7 +726,7 @@ class JaxBicycleModel(
             step(
                 state.array.reshape(-1, 1),
                 inputs.array[0].reshape(-1, 1),
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -912,7 +912,7 @@ class JaxBicycleObstacleModel(
         )
         return JaxBicycleObstacleModel(
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
             ),
@@ -970,7 +970,7 @@ class JaxFiniteDifferenceBicycleStateEstimator(
                 in meters.
         """
         return JaxFiniteDifferenceBicycleStateEstimator(
-            time_step_size=time.step_size_array,
+            time_step_size=time.step_size_scalar,
             wheelbase=jnp.asarray(wheelbase),
             rear_axle_distance=jnp.asarray(rear_axle_distance),
         )
@@ -1071,7 +1071,7 @@ class JaxKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,
@@ -1122,7 +1122,7 @@ class JaxKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,

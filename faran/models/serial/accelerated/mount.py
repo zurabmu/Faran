@@ -200,7 +200,7 @@ class JaxSerialMovingMount(JaxSerialMount):
         )
 
 
-@jax.jit(static_argnames=("integration_scheme",))
+@jax.jit
 def integrated_mount_frames(
     motion: JaxSerialMotion,
     *,

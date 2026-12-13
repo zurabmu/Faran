@@ -46,7 +46,7 @@ class JaxDynamicObstacleSimulator(
         return self.__class__(
             last=self.last,
             velocities=self.velocities,
-            time_step=time.step_size_array,
+            time_step=time.step_size_scalar,
         )
 
     def step(self) -> JaxPlanarObstaclePosesForTimeStep:

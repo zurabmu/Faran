@@ -57,7 +57,7 @@ The `types` module defines the protocols and types that are not specific to one 
 
 Components that depend on time take a time configuration, `Time`. Create one `Time` and pass the same `Time` to each component.
 
-`step_size` and `at` return floats and NumPy arrays in both backends. In `JaxTime`, `step_size_array` returns a JAX scalar, and `at` returns JAX arrays for JAX steps.
+`step_size` and `at` return floats and NumPy arrays in both backends. In `JaxTime`, `step_size_scalar` returns a JAX scalar, and `at` returns JAX arrays for JAX steps.
 
 ```python
 from faran.numpy import types
@@ -85,7 +85,7 @@ time = types.time(step_size=0.1)
       heading_level: 3
       members:
         - create
-        - step_size_array
+        - step_size_scalar
         - at
 
 ///
