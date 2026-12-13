@@ -36,7 +36,6 @@ class bench_mpcc_risk:
                     lambda sample_count, *, create_risk_metric: MpccConfiguration(
                         planner=(
                             configuration := mpcc.planner_from_mpcc(
-                                temperature=50.0,
                                 reference=reference.slalom,
                                 obstacles=obstacles.dynamic.slalom,
                                 sampling=sampling(rollout_count=1024),

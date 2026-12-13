@@ -480,7 +480,7 @@ class configure:
     def planner_from_base(
         *,
         horizon: int = 30,
-        temperature: float,
+        temperature: float = 50.0,
         reference: Path = reference.small_circle,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
         sampling: NumPySamplingOptions = NumPySamplingOptions(),
@@ -593,7 +593,7 @@ class configure:
     def planner_from_augmented(
         *,
         horizon: int = 30,
-        temperature: float,
+        temperature: float = 50.0,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
@@ -778,7 +778,7 @@ class configure:
     def planner_from_mpcc(
         *,
         horizon: int = 30,
-        temperature: float,
+        temperature: float = 50.0,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
@@ -1017,7 +1017,7 @@ class configure:
     def planner_from_mpcc_unicycle(
         *,
         horizon: int = 30,
-        temperature: float,
+        temperature: float = 50.0,
         reference: Path = reference.small_circle,
         obstacles: ObstacleSimulatorProvider = obstacles.none,
         weights: NumPyMpccPlannerWeights = NumPyMpccPlannerWeights(),
