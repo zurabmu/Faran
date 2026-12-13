@@ -117,7 +117,7 @@ class JaxSerialModel(
 
     mount: JaxSerialMount
     links: tuple[JaxSerialLink, ...]
-    tip_wrench: JaxSerialTipWrench
+    tip: JaxSerialTipWrench
     gravity: float
     integration_scheme: JaxSerialIntegrationScheme
 
@@ -126,7 +126,7 @@ class JaxSerialModel(
         *,
         mount: JaxSerialMount,
         links: Sequence[JaxSerialLink],
-        tip_wrench: JaxSerialTipWrench,
+        tip: JaxSerialTipWrench,
         gravity: float,
         integration_scheme: JaxSerialIntegrationScheme,
     ) -> "JaxSerialModel":
@@ -135,7 +135,7 @@ class JaxSerialModel(
         Args:
             mount: What the first joint attaches the chain to.
             links: The links from the mount outward. The chain needs at least one link.
-            tip_wrench: The wrench applied to the last link.
+            tip: The wrench on the last link.
             gravity: Gravitational acceleration, in m/s².
             integration_scheme: Integrates the motion of the chain over each time step.
         """
@@ -144,7 +144,7 @@ class JaxSerialModel(
         return JaxSerialModel(
             mount=mount,
             links=tuple(links),
-            tip_wrench=tip_wrench,
+            tip=tip,
             gravity=gravity,
             integration_scheme=integration_scheme,
         )
@@ -345,7 +345,7 @@ class JaxSerialModel(
         return joint_wrench_sequence(
             self._integrate(inputs.array[..., None], initial_state),
             self._mount_frames(horizon=inputs.horizon).evaluations,
-            self.tip_wrench.sequence(horizon=inputs.horizon),
+            self.tip.sequence(horizon=inputs.horizon),
             chain=self._chain,
             integration_scheme=self.integration_scheme,
             joint=joint,
@@ -359,7 +359,7 @@ class JaxSerialModel(
         return equilibrium_input_sequence(
             state.array[: self._chain.coordinate_count],
             self._mount_frames(horizon=horizon).step_ends,
-            self.tip_wrench.sequence(horizon=horizon),
+            self.tip.sequence(horizon=horizon),
             chain=self._chain,
         )
 
@@ -379,12 +379,12 @@ class JaxSerialModel(
                 self,
                 mount=mount,
                 links=self.links[start:end],
-                tip_wrench=tip_wrench,
+                tip=tip,
             )
-            for (start, end), mount, tip_wrench in zip(
+            for (start, end), mount, tip in zip(
                 joint_ranges_split_at(joints, link_count=len(self.links)),
                 self._subchain_mounts(ordered),
-                self._subchain_tip_wrenches(ordered),
+                self._subchain_tips(ordered),
             )
         )
 
@@ -396,7 +396,7 @@ class JaxSerialModel(
     @property
     def _chain(self) -> JaxSerialChain:
         return JaxSerialChain(
-            links=self.links, tip_point=self.tip_wrench.point, gravity=self.gravity
+            links=self.links, tip_point=self.tip.point, gravity=self.gravity
         )
 
     def _integrate(
@@ -419,7 +419,7 @@ class JaxSerialModel(
             initial_state.array[:coordinate_count],
             initial_state.array[coordinate_count:],
             self._mount_frames(horizon=horizon).evaluations,
-            self.tip_wrench.sequence(horizon=horizon),
+            self.tip.sequence(horizon=horizon),
             chain=chain,
             integration_scheme=self.integration_scheme,
         )
@@ -442,7 +442,7 @@ class JaxSerialModel(
             ),
         )
 
-    def _subchain_tip_wrenches(
+    def _subchain_tips(
         self, descriptions: Sequence[JaxSerialSplitDescription]
     ) -> tuple[JaxSerialTipWrench, ...]:
         return (
@@ -453,7 +453,7 @@ class JaxSerialModel(
                 )
                 for description in descriptions
             ),
-            self.tip_wrench,
+            self.tip,
         )
 
     def _origin_point_of(self, joint: int) -> PlanarPoint:

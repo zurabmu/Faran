@@ -114,7 +114,7 @@ class NumPySerialModel(
 
     mount: NumPySerialMount
     links: tuple[NumPySerialLink, ...]
-    tip_wrench: NumPySerialTipWrench
+    tip: NumPySerialTipWrench
     gravity: float
     integration_scheme: NumPySerialIntegrationScheme
 
@@ -123,7 +123,7 @@ class NumPySerialModel(
         *,
         mount: NumPySerialMount,
         links: Sequence[NumPySerialLink],
-        tip_wrench: NumPySerialTipWrench,
+        tip: NumPySerialTipWrench,
         gravity: float,
         integration_scheme: NumPySerialIntegrationScheme,
     ) -> "NumPySerialModel":
@@ -132,7 +132,7 @@ class NumPySerialModel(
         Args:
             mount: What the first joint attaches the chain to.
             links: The links from the mount outward. The chain needs at least one link.
-            tip_wrench: The wrench applied to the last link.
+            tip: The wrench on the last link.
             gravity: Gravitational acceleration, in m/s².
             integration_scheme: Integrates the motion of the chain over each time step.
         """
@@ -141,7 +141,7 @@ class NumPySerialModel(
         return NumPySerialModel(
             mount=mount,
             links=tuple(links),
-            tip_wrench=tip_wrench,
+            tip=tip,
             gravity=gravity,
             integration_scheme=integration_scheme,
         )
@@ -343,7 +343,7 @@ class NumPySerialModel(
             chain=self._chain,
             integration=self._integrate(inputs.array[..., None], initial_state),
             mount=self._mount_frames(horizon=inputs.horizon).evaluations,
-            tips=self.tip_wrench.sequence(horizon=inputs.horizon),
+            tips=self.tip.sequence(horizon=inputs.horizon),
             integration_scheme=self.integration_scheme,
             joint=joint,
         )
@@ -357,7 +357,7 @@ class NumPySerialModel(
             chain=self._chain,
             positions=state.positions(),
             mount=self._mount_frames(horizon=horizon).step_ends,
-            tips=self.tip_wrench.sequence(horizon=horizon),
+            tips=self.tip.sequence(horizon=horizon),
         )
 
     def split(
@@ -376,12 +376,12 @@ class NumPySerialModel(
                 self,
                 mount=mount,
                 links=self.links[start:end],
-                tip_wrench=tip_wrench,
+                tip=tip,
             )
-            for (start, end), mount, tip_wrench in zip(
+            for (start, end), mount, tip in zip(
                 joint_ranges_split_at(joints, link_count=len(self.links)),
                 self._subchain_mounts(ordered),
-                self._subchain_tip_wrenches(ordered),
+                self._subchain_tips(ordered),
             )
         )
 
@@ -393,7 +393,7 @@ class NumPySerialModel(
     @property
     def _chain(self) -> NumPySerialChain:
         return NumPySerialChain(
-            links=self.links, tip_point=self.tip_wrench.point, gravity=self.gravity
+            links=self.links, tip_point=self.tip.point, gravity=self.gravity
         )
 
     def _integrate(
@@ -417,7 +417,7 @@ class NumPySerialModel(
             positions=rollouts_of(initial_state.positions(), count=rollout_count),
             velocities=rollouts_of(initial_state.velocities(), count=rollout_count),
             mount=self._mount_frames(horizon=horizon).evaluations,
-            tips=self.tip_wrench.sequence(horizon=horizon),
+            tips=self.tip.sequence(horizon=horizon),
         )
 
     def _mount_frames(self, *, horizon: int) -> MountFrames:
@@ -438,7 +438,7 @@ class NumPySerialModel(
             ),
         )
 
-    def _subchain_tip_wrenches(
+    def _subchain_tips(
         self, descriptions: Sequence[NumPySerialSplitDescription]
     ) -> tuple[NumPySerialTipWrench, ...]:
         return (
@@ -449,7 +449,7 @@ class NumPySerialModel(
                 )
                 for description in descriptions
             ),
-            self.tip_wrench,
+            self.tip,
         )
 
     def _origin_point_of(self, joint: int) -> PlanarPoint:
