@@ -28,9 +28,9 @@ from .mount import (
 from .tip import (
     JaxSerialWrenchSequence as JaxSerialWrenchSequence,
     JaxSerialExternalTipWrench as JaxSerialExternalTipWrench,
-    JaxSerialTipWrench as JaxSerialTipWrench,
-    JaxSerialNoTipWrench as JaxSerialNoTipWrench,
-    JaxSerialProvidedTipWrench as JaxSerialProvidedTipWrench,
+    JaxSerialTip as JaxSerialTip,
+    JaxSerialFreeTip as JaxSerialFreeTip,
+    JaxSerialLoadedTip as JaxSerialLoadedTip,
 )
 from .pose import (
     JaxSerialPoses as JaxSerialPoses,

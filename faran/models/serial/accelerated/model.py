@@ -86,8 +86,8 @@ from faran.models.serial.accelerated.states import (
 )
 from faran.models.serial.accelerated.tip import (
     JaxSerialWrenchSequence,
-    JaxSerialTipWrench,
-    JaxSerialProvidedTipWrench,
+    JaxSerialTip,
+    JaxSerialLoadedTip,
 )
 
 from jaxtyping import Array as JaxArray, Float
@@ -117,7 +117,7 @@ class JaxSerialModel(
 
     mount: JaxSerialMount
     links: tuple[JaxSerialLink, ...]
-    tip: JaxSerialTipWrench
+    tip: JaxSerialTip
     gravity: float
     integration_scheme: JaxSerialIntegrationScheme
 
@@ -126,7 +126,7 @@ class JaxSerialModel(
         *,
         mount: JaxSerialMount,
         links: Sequence[JaxSerialLink],
-        tip: JaxSerialTipWrench,
+        tip: JaxSerialTip,
         gravity: float,
         integration_scheme: JaxSerialIntegrationScheme,
     ) -> "JaxSerialModel":
@@ -444,10 +444,10 @@ class JaxSerialModel(
 
     def _subchain_tips(
         self, descriptions: Sequence[JaxSerialSplitDescription]
-    ) -> tuple[JaxSerialTipWrench, ...]:
+    ) -> tuple[JaxSerialTip, ...]:
         return (
             *(
-                JaxSerialProvidedTipWrench.create(
+                JaxSerialLoadedTip.create(
                     wrench=description.tip_wrench,
                     point=self._origin_point_of(description.joint),
                 )

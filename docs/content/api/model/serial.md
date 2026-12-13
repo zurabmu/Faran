@@ -45,7 +45,7 @@ arm = serial.dynamical(
             inertia=0.008,
         ),
     ],
-    tip=serial.tip.none(),
+    tip=serial.tip.free(),
     gravity=9.81,
     integration_scheme=serial.integration_scheme.semi_implicit_euler(
         time=types.time(step_size=0.02), substep_count=2
@@ -400,18 +400,18 @@ The tip wrench is a force and a moment that act on the last link. For example, t
 weight = serial.tip.wrench.external(
     types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
 )
-tip_wrench = serial.tip.provided(wrench=weight, point=PlanarPoint.of(x=0.4))
+tip_wrench = serial.tip.loaded(wrench=weight, point=PlanarPoint.of(x=0.4))
 ```
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialNoTipWrench
+::: faran.models.serial.basic.NumPySerialFreeTip
     options:
       show_root_heading: true
       heading_level: 3
       members: []
 
-::: faran.models.serial.accelerated.JaxSerialNoTipWrench
+::: faran.models.serial.accelerated.JaxSerialFreeTip
     options:
       show_root_heading: true
       heading_level: 3
@@ -421,14 +421,14 @@ tip_wrench = serial.tip.provided(wrench=weight, point=PlanarPoint.of(x=0.4))
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialProvidedTipWrench
+::: faran.models.serial.basic.NumPySerialLoadedTip
     options:
       show_root_heading: true
       heading_level: 3
       members:
         - create
 
-::: faran.models.serial.accelerated.JaxSerialProvidedTipWrench
+::: faran.models.serial.accelerated.JaxSerialLoadedTip
     options:
       show_root_heading: true
       heading_level: 3

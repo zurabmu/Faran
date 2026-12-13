@@ -96,8 +96,9 @@ class NumPySerialExternalTipWrench(SerialExternalTipWrench[NumPySerialWrenchSequ
         self.sequence = sequence
 
 
-class NumPySerialTipWrench(Protocol):
-    """A wrench on the last link that acts at a point in the frame of the last link."""
+class NumPySerialTip(Protocol):
+    """The tip of the chain, given by the wrench on the last link and the point where the
+    wrench acts."""
 
     point: PlanarPoint
 
@@ -107,7 +108,7 @@ class NumPySerialTipWrench(Protocol):
         ...
 
 
-class NumPySerialNoTipWrench(NumPySerialTipWrench):
+class NumPySerialFreeTip(NumPySerialTip):
     """Applies no wrench to the last link."""
 
     point = PlanarPoint.origin()
@@ -119,8 +120,8 @@ class NumPySerialNoTipWrench(NumPySerialTipWrench):
 
 
 @dataclass(frozen=True)
-class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
-    """A wrench on the last link, given by a wrench provider."""
+class NumPySerialLoadedTip(NumPySerialTip):
+    """A tip with a wrench on the last link, given by a wrench provider."""
 
     wrench: SerialTipWrenchProvider[NumPySerialWrenchSequence]
     point: PlanarPoint
@@ -130,15 +131,15 @@ class NumPySerialProvidedTipWrench(NumPySerialTipWrench):
         *,
         wrench: SerialTipWrenchProvider[NumPySerialWrenchSequence],
         point: PlanarPoint,
-    ) -> "NumPySerialProvidedTipWrench":
-        """Creates a wrench that acts on the last link.
+    ) -> "NumPySerialLoadedTip":
+        """Creates a tip with a wrench on the last link.
 
         Args:
             wrench: Provides the wrench over at least the simulated horizon, with the
                 moment about the point.
             point: The point where the wrench acts, in the frame of the last link.
         """
-        return NumPySerialProvidedTipWrench(wrench=wrench, point=point)
+        return NumPySerialLoadedTip(wrench=wrench, point=point)
 
     def sequence(self, *, horizon: int) -> Wrench:
         wrenches = self.wrench()

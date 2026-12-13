@@ -28,9 +28,9 @@ from .mount import (
 from .tip import (
     NumPySerialWrenchSequence as NumPySerialWrenchSequence,
     NumPySerialExternalTipWrench as NumPySerialExternalTipWrench,
-    NumPySerialTipWrench as NumPySerialTipWrench,
-    NumPySerialNoTipWrench as NumPySerialNoTipWrench,
-    NumPySerialProvidedTipWrench as NumPySerialProvidedTipWrench,
+    NumPySerialTip as NumPySerialTip,
+    NumPySerialFreeTip as NumPySerialFreeTip,
+    NumPySerialLoadedTip as NumPySerialLoadedTip,
 )
 from .pose import (
     NumPySerialPoses as NumPySerialPoses,

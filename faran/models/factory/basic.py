@@ -26,8 +26,8 @@ from faran.models.serial import (
     NumPySerialFollowingMountMotion,
     NumPySerialFixedMount,
     NumPySerialMovingMount,
-    NumPySerialNoTipWrench,
-    NumPySerialProvidedTipWrench,
+    NumPySerialFreeTip,
+    NumPySerialLoadedTip,
     NumPySerialModel,
     NumPySerialSemiImplicitEuler,
     NumPySerialSplitDescription,
@@ -79,8 +79,8 @@ class model:
                 following: Final = NumPySerialFollowingMountMotion.create
 
         class tip:
-            none: Final = NumPySerialNoTipWrench
-            provided: Final = NumPySerialProvidedTipWrench.create
+            free: Final = NumPySerialFreeTip
+            loaded: Final = NumPySerialLoadedTip.create
 
             class wrench:
                 external: Final = NumPySerialExternalTipWrench.create

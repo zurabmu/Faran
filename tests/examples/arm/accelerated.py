@@ -67,7 +67,7 @@ class configure:
                     inertia=0.008,
                 ),
             ],
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=9.81,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=2

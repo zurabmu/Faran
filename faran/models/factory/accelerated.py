@@ -26,8 +26,8 @@ from faran.models.serial import (
     JaxSerialFollowingMountMotion,
     JaxSerialFixedMount,
     JaxSerialMovingMount,
-    JaxSerialNoTipWrench,
-    JaxSerialProvidedTipWrench,
+    JaxSerialFreeTip,
+    JaxSerialLoadedTip,
     JaxSerialModel,
     JaxSerialSemiImplicitEuler,
     JaxSerialSplitDescription,
@@ -77,8 +77,8 @@ class model:
                 following: Final = JaxSerialFollowingMountMotion.create
 
         class tip:
-            none: Final = JaxSerialNoTipWrench
-            provided: Final = JaxSerialProvidedTipWrench.create
+            free: Final = JaxSerialFreeTip
+            loaded: Final = JaxSerialLoadedTip.create
 
             class wrench:
                 external: Final = JaxSerialExternalTipWrench.create

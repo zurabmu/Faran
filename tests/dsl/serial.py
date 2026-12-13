@@ -175,7 +175,7 @@ class numpy:
                 ),
                 *links,
             ],
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -196,7 +196,7 @@ class numpy:
         return serial.dynamical(
             mount=serial.mount.fixed(),
             links=links,
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -226,7 +226,7 @@ class numpy:
                 ),
                 *links,
             ],
-            tip=serial.tip.provided(wrench=tip_wrench, point=tip_point),
+            tip=serial.tip.loaded(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -249,7 +249,7 @@ class numpy:
         return serial.dynamical(
             mount=serial.mount.moving(motion=mount_motion),
             links=links,
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -348,7 +348,7 @@ class jax:
                 ),
                 *links,
             ],
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -369,7 +369,7 @@ class jax:
         return serial.dynamical(
             mount=serial.mount.fixed(),
             links=links,
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -399,7 +399,7 @@ class jax:
                 ),
                 *links,
             ],
-            tip=serial.tip.provided(wrench=tip_wrench, point=tip_point),
+            tip=serial.tip.loaded(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -422,7 +422,7 @@ class jax:
         return serial.dynamical(
             mount=serial.mount.moving(motion=mount_motion),
             links=links,
-            tip=serial.tip.none(),
+            tip=serial.tip.free(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count

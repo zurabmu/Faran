@@ -713,7 +713,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                             inertia=0.036,
                         ),
                     ],
-                    tip=create_serial.tip.none(),
+                    tip=create_serial.tip.free(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
                         time=types.time(step_size=0.01), substep_count=2
@@ -832,7 +832,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                             mass=(mass := 2.0),
                         )
                     ],
-                    tip=create_serial.tip.none(),
+                    tip=create_serial.tip.free(),
                     gravity=(gravity := 9.81),
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
                         time=types.time(step_size=0.01), substep_count=4
@@ -859,7 +859,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                             inertia=0.1,
                         )
                     ],
-                    tip=create_serial.tip.provided(
+                    tip=create_serial.tip.loaded(
                         wrench=create_serial.tip.wrench.external(
                             serial_types.wrench_sequence.constant(
                                 horizon=(horizon := 50),
@@ -1161,7 +1161,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                             inertia=0.01,
                         ),
                     ],
-                    tip=create_serial.tip.provided(
+                    tip=create_serial.tip.loaded(
                         wrench=create_serial.tip.wrench.external(
                             serial_types.wrench_sequence.create(
                                 force_x=np.array([3.0, -2.0, 1.0]),
@@ -1405,7 +1405,7 @@ class test_that_mount_pose_follows_mount_motion:
                         ),
                     ),
                     links=serial.triple_pendulum_links()[2:],
-                    tip=create_serial.tip.none(),
+                    tip=create_serial.tip.free(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
                         time=types.time(step_size=0.1), substep_count=1
@@ -1490,7 +1490,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
                     motion=create_serial.mount.motion.external(motion), point=point
                 ),
                 links=serial.triple_pendulum_links(),
-                tip=create_serial.tip.none(),
+                tip=create_serial.tip.free(),
                 gravity=9.81,
                 integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
                     time=types.time(step_size=0.01), substep_count=1

@@ -109,8 +109,9 @@ class JaxSerialExternalTipWrench(SerialExternalTipWrench[JaxSerialWrenchSequence
         self.sequence.set(sequence)
 
 
-class JaxSerialTipWrench(Protocol):
-    """A wrench on the last link that acts at a point in the frame of the last link."""
+class JaxSerialTip(Protocol):
+    """The tip of the chain, given by the wrench on the last link and the point where the
+    wrench acts."""
 
     point: PlanarPoint
 
@@ -120,7 +121,7 @@ class JaxSerialTipWrench(Protocol):
         ...
 
 
-class JaxSerialNoTipWrench(JaxSerialTipWrench):
+class JaxSerialFreeTip(JaxSerialTip):
     """Applies no wrench to the last link."""
 
     point = PlanarPoint.origin()
@@ -132,8 +133,8 @@ class JaxSerialNoTipWrench(JaxSerialTipWrench):
 
 
 @dataclass(frozen=True)
-class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
-    """A wrench on the last link, given by a wrench provider."""
+class JaxSerialLoadedTip(JaxSerialTip):
+    """A tip with a wrench on the last link, given by a wrench provider."""
 
     wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence]
     point: PlanarPoint
@@ -143,15 +144,15 @@ class JaxSerialProvidedTipWrench(JaxSerialTipWrench):
         *,
         wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence],
         point: PlanarPoint,
-    ) -> "JaxSerialProvidedTipWrench":
-        """Creates a wrench that acts on the last link.
+    ) -> "JaxSerialLoadedTip":
+        """Creates a tip with a wrench on the last link.
 
         Args:
             wrench: Provides the wrench over at least the simulated horizon, with the
                 moment about the point.
             point: The point where the wrench acts, in the frame of the last link.
         """
-        return JaxSerialProvidedTipWrench(wrench=wrench, point=point)
+        return JaxSerialLoadedTip(wrench=wrench, point=point)
 
     def sequence(self, *, horizon: int) -> Wrench:
         wrenches = self.wrench()
