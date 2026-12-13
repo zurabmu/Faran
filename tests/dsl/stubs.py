@@ -1,4 +1,4 @@
-from typing import Protocol, NamedTuple, Sequence, Any, Callable
+from typing import Protocol, NamedTuple, Sequence, Any, Callable, SupportsFloat
 from dataclasses import dataclass
 from copy import copy
 
@@ -27,6 +27,7 @@ from faran import (
     UpdateFunction as UpdateFunctionLike,
     PaddingFunction as PaddingFunctionLike,
     FilterFunction as FilterFunctionLike,
+    TemperatureProvider as TemperatureProviderLike,
     DynamicalModel as DynamicalModelLike,
     DistanceExtractor as DistanceExtractorLike,
     BoundaryDistanceExtractor as BoundaryDistanceExtractorLike,
@@ -198,6 +199,25 @@ class FilterFunction[SequenceT: ControlInputSequence](FilterFunctionLike[Sequenc
             message="FilterFunction received an unexpected optimal input.",
         )
         return self.result
+
+
+@dataclass
+class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
+    temperature: TemperatureT
+
+    @staticmethod
+    def returns[T: SupportsFloat](temperature: T) -> "TemperatureProvider[T]":
+        return TemperatureProvider(temperature)
+
+    def __call__(self) -> float:
+        return float(self.temperature)
+
+    @property
+    def temperature_scalar(self) -> TemperatureT:
+        return self.temperature
+
+    def change_to(self, temperature: TemperatureT) -> None:
+        self.temperature = temperature
 
 
 @dataclass(frozen=True)
@@ -544,7 +564,6 @@ class Mppi(MppiLike):
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: Any,
         initial_state: Any,
     ) -> Control[Any, Any]:

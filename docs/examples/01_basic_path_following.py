@@ -46,7 +46,16 @@ GOAL_PROGRESS = REFERENCE.path_length * GOAL_FRACTION
 # --8<-- [start:setup]
 
 from faran import metrics
-from faran.numpy import collectors, extract, filters, model, mppi, sampler, types
+from faran.numpy import (
+    collectors,
+    extract,
+    filters,
+    model,
+    mppi,
+    sampler,
+    temperature,
+    types,
+)
 from tqdm.auto import tqdm
 
 
@@ -66,6 +75,7 @@ def create():
             to_batch=types.bicycle.control_input_batch.create,
             seed=42,
         ),
+        temperature=temperature.constant(TEMPERATURE),
         reference=REFERENCE,
         position_extractor=extract.from_physical(extract.planar.positions()),
         config={
@@ -189,7 +199,6 @@ def run(planner, augmented_model, registry, error_metric):
     bar = tqdm(range(STEP_LIMIT), desc="Simulation", unit="step")
     for step in bar:
         control = planner.step(
-            temperature=TEMPERATURE,
             nominal_input=nominal,
             initial_state=current_state,
         )

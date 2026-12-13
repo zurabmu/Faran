@@ -52,10 +52,10 @@ The factory functions provide increasing levels of abstraction.
 
 ### `mppi.base`
 
-`mppi.base` creates a planner from a [model](../model/index.md), a [cost function](../costs/index.md) and a [sampler](../sampler/index.md). For the parameters, see [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create).
+`mppi.base` creates a planner from a [model](../model/index.md), a [cost function](../costs/index.md), a [sampler](../sampler/index.md) and a [temperature provider](planner.md#temperature). For the parameters, see [`NumPyMppi.create`](planner.md#faran.mppi.basic.NumPyMppi.create).
 
 ```python
-from faran.numpy import mppi, model, sampler, costs, types
+from faran.numpy import mppi, model, sampler, costs, types, temperature
 import numpy as np
 
 planner = mppi.base(
@@ -67,6 +67,7 @@ planner = mppi.base(
         to_batch=types.bicycle.control_input_batch.create,
         seed=42,
     ),
+    temperature=temperature.constant(50.0),
 )
 ```
 
@@ -75,13 +76,14 @@ planner = mppi.base(
 `mppi.augmented` creates a planner whose state joins the states of a physical and a virtual model. The virtual model extends the state, for example with the path parameter of [MPCC](../../guide/concepts/mpcc.md). For the parameters, see [`NumPyAugmentedMppi.create`](planner.md#faran.states.augmented.mppi.basic.NumPyAugmentedMppi.create).
 
 ```python
-from faran.numpy import mppi, model, sampler, costs, types
+from faran.numpy import mppi, model, sampler, costs, types, temperature
 import numpy as np
 
 setup = mppi.augmented(
     models=(physical_model, virtual_model),
     samplers=(physical_sampler, virtual_sampler),
     cost=costs.combined(...),
+    temperature=temperature.constant(50.0),
     state=types.augmented.state,
     state_sequence=types.augmented.state_sequence,
     state_batch=types.augmented.state_batch,
@@ -95,7 +97,7 @@ planner = setup.mppi
 `mppi.mpcc` is the factory with the highest level of abstraction, for [MPCC](../../guide/concepts/mpcc.md) path following. The planner that `mppi.mpcc` creates augments the state with the path parameter $\phi$ and adds the [contouring, lag and progress costs](../costs/tracking.md) to the given costs. For the parameters and the return value, see [`NumPyMpccMppi.create`](planner.md#faran.mpcc.basic.NumPyMpccMppi.create).
 
 ```python
-from faran.numpy import mppi, model, sampler, costs, types, extract, filters
+from faran.numpy import mppi, model, sampler, costs, types, extract, filters, temperature
 from numtypes import array
 
 time = types.time(step_size=0.1)
@@ -112,6 +114,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         to_batch=types.bicycle.control_input_batch.create,
         seed=42,
     ),
+    temperature=temperature.constant(50.0),
     costs=(
         costs.comfort.control_smoothing(weights=array([5.0, 20.0, 5.0], shape=(3,))),
     ),
@@ -136,9 +139,7 @@ state = initial_state
 nominal = initial_nominal_input
 
 for step in range(max_steps):
-    control = planner.step(
-        temperature=50.0, nominal_input=nominal, initial_state=state,
-    )
+    control = planner.step(nominal_input=nominal, initial_state=state)
     state = dynamics.step(inputs=control.optimal, state=state)
     nominal = control.nominal
 ```

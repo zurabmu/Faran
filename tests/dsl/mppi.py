@@ -12,7 +12,7 @@ from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
     from faran.types import JaxPlanarPoseCoordinates
-    from jaxtyping import Array as JaxArray
+    from jaxtyping import Array as JaxArray, Scalar
     import jax.numpy as jnp
 
 D_O: Final = types.obstacle.POSE_D_O
@@ -44,6 +44,10 @@ type JaxBoundaryDistance = types.jax.BoundaryDistance
 
 
 class numpy:
+    @staticmethod
+    def temperature(value: float) -> float:
+        return value
+
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> NumPyState:
         return types.numpy.simple.state(array)
@@ -149,6 +153,10 @@ class numpy:
 
 
 class jax:
+    @staticmethod
+    def temperature(value: float) -> "Scalar":
+        return jnp.asarray(value)
+
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> JaxState:
         return types.jax.simple.state.create(array=array)

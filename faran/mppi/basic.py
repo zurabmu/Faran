@@ -15,6 +15,7 @@ from faran.types import (
     NumPyUpdateFunction,
     NumPyPaddingFunction,
     NumPyFilterFunction,
+    TemperatureProvider,
     Mppi,
     DebugData,
     Control,
@@ -44,6 +45,25 @@ class NumPyWeights:
     @property
     def array(self) -> Float[Array, " M"]:
         return self._array
+
+
+@dataclass(frozen=True)
+class NumPyConstantTemperature(TemperatureProvider):
+    """Provides the same temperature for every planner step."""
+
+    _temperature: float
+
+    @staticmethod
+    def create(temperature: float) -> "NumPyConstantTemperature":
+        """Creates a provider of `temperature`. The temperature must be positive."""
+        assert temperature > 0.0, (
+            f"The temperature must be positive, found {temperature}."
+        )
+
+        return NumPyConstantTemperature(temperature)
+
+    def __call__(self) -> float:
+        return self._temperature
 
 
 class NumPyZeroPadding(
@@ -77,6 +97,7 @@ class NumPyMppi[
     ]
     cost_function: NumPyCostFunction
     sampler: NumPySampler[ControlInputSequenceT, ControlInputBatchT]
+    temperature: TemperatureProvider
     update_function: NumPyUpdateFunction[ControlInputSequenceT]
     padding_function: NumPyPaddingFunction[ControlInputSequenceT, ControlInputPaddingT]
     filter_function: NumPyFilterFunction[ControlInputSequenceT]
@@ -94,6 +115,7 @@ class NumPyMppi[
         model: NumPyDynamicalModel[S, Any, SB, CIS, CIB],
         cost_function: NumPyCostFunction,
         sampler: NumPySampler[CIS, CIB],
+        temperature: TemperatureProvider,
         update_function: NumPyUpdateFunction[CIS] | None = None,
         padding_function: NumPyPaddingFunction[CIS, CIP] | None = None,
         filter_function: NumPyFilterFunction[CIS] | None = None,
@@ -104,6 +126,7 @@ class NumPyMppi[
             model: Simulates each rollout.
             cost_function: Scores each rollout at each time step.
             sampler: Draws the control perturbations of the rollouts.
+            temperature: Provides the temperature of each planner step.
             planning_interval: The number of time steps by which the nominal
                 sequence is shifted after each planner step. The interval must be
                 positive.
@@ -122,6 +145,7 @@ class NumPyMppi[
             model=model,
             cost_function=cost_function,
             sampler=sampler,
+            temperature=temperature,
             update_function=update_function
             or cast(NumPyUpdateFunction[CIS], UseOptimalControlUpdate()),
             padding_function=padding_function
@@ -131,21 +155,20 @@ class NumPyMppi[
         )
 
     def __post_init__(self) -> None:
-        assert self.planning_interval > 0, "Planning interval must be positive."
+        assert self.planning_interval > 0, (
+            f"The planning interval must be positive, found {self.planning_interval}."
+        )
 
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: ControlInputSequenceT,
         initial_state: StateT,
     ) -> Control[ControlInputSequenceT, NumPyWeights]:
         """Samples control sequences around the nominal input and computes the optimal
         control as an average of the samples, in which a sample whose rollout has a lower
-        cost has a higher weight. The temperature must be positive.
+        cost has a higher weight.
         """
-        assert temperature > 0.0, "Temperature must be positive."
-
         samples = self.sampler.sample(around=nominal_input)
 
         rollouts = self.model.simulate(inputs=samples, initial_state=initial_state)
@@ -153,7 +176,7 @@ class NumPyMppi[
         costs_per_rollout = np.sum(costs.array, axis=0)
 
         min_cost = np.min(costs_per_rollout)
-        exp_costs = np.exp((costs_per_rollout - min_cost) / (-temperature))
+        exp_costs = np.exp((costs_per_rollout - min_cost) / (-self.temperature()))
 
         normalizing_constant = exp_costs.sum()
         weights = exp_costs / normalizing_constant

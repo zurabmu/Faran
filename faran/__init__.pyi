@@ -54,6 +54,7 @@ from .types import (
     UpdateFunction as UpdateFunction,
     PaddingFunction as PaddingFunction,
     FilterFunction as FilterFunction,
+    TemperatureProvider as TemperatureProvider,
     Control as Control,
     Weights as Weights,
     DebugData as DebugData,
@@ -142,6 +143,7 @@ from .factory import (
     update as update,
     padding as padding,
     filters as filters,
+    temperature as temperature,
 )
 from .filters import noise as noise
 from .collectors import (

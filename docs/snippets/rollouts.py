@@ -8,6 +8,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
+    temperature,
     path,
     types,
 )
@@ -48,6 +49,7 @@ planner, augmented_model, _, _ = mppi.mpcc(
     model=bicycle,
     time=TIME,
     sampler=samples,
+    temperature=temperature.constant(TEMPERATURE),
     reference=reference,
     position_extractor=extract.from_physical(extract.planar.positions()),
     config={"weights": {"contouring": 50.0, "lag": 100.0, "progress": 1000.0}},
@@ -72,9 +74,7 @@ nominal = types.augmented.control_input_sequence.of(
 )
 positions, above_average, plans = [], [], []
 for _ in range(STEPS):
-    control = planner.step(
-        temperature=TEMPERATURE, nominal_input=nominal, initial_state=state
-    )
+    control = planner.step(nominal_input=nominal, initial_state=state)
     weights = np.asarray(control.debug.trajectory_weights.array)
     positions.append(np.array([state.physical.x, state.physical.y]))
     average_weight = 1.0 / len(weights)

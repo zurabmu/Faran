@@ -7,6 +7,7 @@ from faran.mppi import (
     UseOptimalControlUpdate,
     NoFilter,
     JaxSavGolFilter,
+    JaxConstantTemperature,
 )
 from faran.states import JaxAugmentedMppi
 from faran.mpcc import JaxMpccMppi
@@ -30,3 +31,7 @@ class padding:
 class filters:
     none: Final = NoFilter
     savgol: Final = JaxSavGolFilter.create
+
+
+class temperature:
+    constant: Final = JaxConstantTemperature.create

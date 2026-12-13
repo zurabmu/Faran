@@ -7,7 +7,16 @@ import msgspec
 import numpy as np
 
 from faran import DynamicalModel, PlanarPoint, RolloutCollector
-from faran.numpy import collectors, costs, extract, model, mppi, sampler, types
+from faran.numpy import (
+    collectors,
+    costs,
+    extract,
+    model,
+    mppi,
+    sampler,
+    temperature,
+    types,
+)
 from faran_visualizer import (
     FrameProvider,
     Region,
@@ -179,6 +188,7 @@ class Moving:
                         ),
                     ),
                     sampler=samples,
+                    temperature=temperature.constant(NAVIGATION_CONFIG.temperature),
                 ),
                 model=dynamics,
                 samples=samples,
@@ -194,7 +204,6 @@ class Moving:
 
     def step(self, state: State) -> MotionStep:
         control = self.planner.step(
-            temperature=NAVIGATION_CONFIG.temperature,
             nominal_input=self.nominal,
             initial_state=state,
         )

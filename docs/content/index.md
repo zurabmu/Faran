@@ -83,7 +83,7 @@ type ControlInputBatchArray = Float[Array, "T UnicycleD_u M"]
 An [MPCC](guide/concepts/mpcc.md) planner tracking a reference path with a [kinematic bicycle model](api/model/bicycle.md):
 
 ```python { .faran-imports-shown }
-from faran.numpy import mppi, model, sampler, path, types, extract
+from faran.numpy import mppi, model, sampler, path, types, extract, temperature
 
 reference = path.waypoints(
     points=[(0, 0), (10, 0), (20, 5), (30, 0), (40, -5), (50, 0)],
@@ -103,6 +103,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         standard_deviation=[0.5, 0.05], rollout_count=256, seed=42,
         to_batch=types.bicycle.control_input_batch.create
     ),
+    temperature=temperature.constant(50.0),
     reference=reference,
     position_extractor=extract.from_physical(extract.planar.positions()),
     config={

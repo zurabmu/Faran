@@ -6,6 +6,7 @@ from faran.factory.basic import (
     update as numpy_update,
     padding as numpy_padding,
     filters as numpy_filters,
+    temperature as numpy_temperature,
 )
 
 if TYPE_CHECKING:
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
         update as jax_update,
         padding as jax_padding,
         filters as jax_filters,
+        temperature as jax_temperature,
     )
 
 
@@ -62,3 +64,14 @@ class filters:
         jax = jax_filters
     else:
         jax = loaded_on_access(module="faran.factory.accelerated", name="filters")
+
+
+class temperature:
+    """Factory namespace for the temperature providers of an MPPI planner."""
+
+    numpy = numpy_temperature
+
+    if TYPE_CHECKING:
+        jax = jax_temperature
+    else:
+        jax = loaded_on_access(module="faran.factory.accelerated", name="temperature")

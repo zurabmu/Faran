@@ -146,7 +146,6 @@ class test_that_collision_is_detected_when_distance_is_below_threshold:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -294,7 +293,6 @@ class test_that_metrics_are_recomputed_when_new_data_is_collected:
     ) -> None:
         for step in range(horizon - 1):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -305,7 +303,6 @@ class test_that_metrics_are_recomputed_when_new_data_is_collected:
 
         # Collect new data.
         mppi.step(
-            temperature=1.0,
             nominal_input=nominal_input,
             initial_state=states_at(horizon - 1),
         )
@@ -430,7 +427,6 @@ class test_that_task_completion_is_detected:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -539,7 +535,6 @@ class test_that_task_stretch_is_computed:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -855,7 +850,6 @@ class test_that_completed_part_is_computed:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -1011,7 +1005,6 @@ class test_that_constraint_violation_metrics_are_computed:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -1198,7 +1191,6 @@ class test_that_comfort_metrics_are_computed:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -1302,7 +1294,6 @@ class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -1402,7 +1393,6 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
     ) -> None:
         for step in range(horizon):
             mppi.step(
-                temperature=1.0,
                 nominal_input=nominal_input,
                 initial_state=states_at(step),
             )
@@ -1506,7 +1496,7 @@ class test_that_planar_pose_tracking_error_is_distance_to_reference_at_each_time
         expected: Sequence[float],
     ) -> None:
         for state in states:
-            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+            mppi.step(nominal_input=nominal_input, initial_state=state)
 
         assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
 
@@ -1589,6 +1579,6 @@ class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
         expected: Array,
     ) -> None:
         for state in states:
-            mppi.step(temperature=1.0, nominal_input=nominal_input, initial_state=state)
+            mppi.step(nominal_input=nominal_input, initial_state=state)
 
         assert np.allclose(registry.get(metric).target, expected, atol=1e-6)

@@ -50,7 +50,6 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
@@ -58,7 +57,6 @@ class StateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
         self.notify()
 
         return self.inner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
@@ -100,13 +98,11 @@ class ControlCollector[
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
         self._history.add(
             control := self.inner.step(
-                temperature=temperature,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             )
@@ -154,12 +150,10 @@ class TrajectoryCollector[
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: InputSequenceT,
         initial_state: StateT,
     ) -> Control[InputSequenceT, WeightsT]:
         control = self.inner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

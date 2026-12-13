@@ -48,7 +48,7 @@ When a collector records new data, the registry discards the computed results. T
 
 ```python
 for step in range(horizon):
-    state_collector.step(temperature=50.0, nominal_input=nominal, initial_state=state)
+    state_collector.step(nominal_input=nominal, initial_state=state)
     obstacle_collector.observe(obstacle_states)
 
     if registry.get(collision_metric).collision_detected:

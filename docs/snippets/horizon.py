@@ -8,6 +8,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
+    temperature,
     path,
     types,
 )
@@ -36,6 +37,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
         to_batch=types.bicycle.control_input_batch.create,
         seed=42,
     ),
+    temperature=temperature.constant(50.0),
     reference=reference,
     position_extractor=extract.from_physical(extract.planar.positions()),
     config={
@@ -68,7 +70,7 @@ nominal = types.augmented.control_input_sequence.of(
     virtual=types.simple.control_input_sequence.zeroes(horizon=HORIZON, dimension=1),
 )
 for _ in range(100):
-    control = planner.step(temperature=50.0, nominal_input=nominal, initial_state=state)
+    control = planner.step(nominal_input=nominal, initial_state=state)
     nominal = control.nominal
     state = augmented_model.step(inputs=control.optimal, state=state)
     if state.virtual.array[0] >= 0.95 * reference.path_length:

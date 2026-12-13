@@ -3,4 +3,5 @@ from .common import (
     update as update,
     padding as padding,
     filters as filters,
+    temperature as temperature,
 )

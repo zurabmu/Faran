@@ -17,6 +17,7 @@ from faran.types import (
     JaxUpdateFunction,
     JaxPaddingFunction,
     JaxFilterFunction,
+    JaxTemperatureProvider,
     JaxPathParameters,
     JaxReferencePoints,
     JaxPositionExtractor,
@@ -183,6 +184,7 @@ class JaxMpccMppi:
         model: JaxDynamicalModel[S, SS, SB, CS, CB],
         time: JaxTime,
         sampler: JaxSampler[CS, CB],
+        temperature: JaxTemperatureProvider,
         costs: tuple[JaxMpccCostFunction[CB, SB, C], ...] = (),
         reference: Path[JaxPathParameters, JaxReferencePoints],
         position_extractor: JaxPositionExtractor[JaxMpccAugmentedStateBatch[SB]],
@@ -228,6 +230,7 @@ class JaxMpccMppi:
             model: Simulates the physical state of each rollout.
             time: The time configuration of the model.
             sampler: Draws the perturbations of the physical control inputs.
+            temperature: Provides the temperature of each planner step.
             costs: Cost functions that are added to the contouring, lag and progress
                 costs.
             reference: The reference path to follow.
@@ -301,6 +304,7 @@ class JaxMpccMppi:
             state_sequence=JaxAugmentedStateSequence,
             state_batch=JaxAugmentedStateBatch,  # type: ignore
             input_batch=JaxAugmentedControlInputBatch,
+            temperature=temperature,
             update_function=update_function,
             padding_function=padding_function,
             filter_function=filter_function,

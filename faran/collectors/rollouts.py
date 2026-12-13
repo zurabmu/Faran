@@ -71,12 +71,10 @@ class RolloutCollector[
     def step(
         self,
         *,
-        temperature: float,
         nominal_input: InputSequenceT,
         initial_state: PlannerStateT,
     ) -> Control[InputSequenceT, WeightsT]:
         control = self.inner.step(
-            temperature=temperature,
             nominal_input=nominal_input,
             initial_state=initial_state,
         )

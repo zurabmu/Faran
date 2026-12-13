@@ -16,6 +16,7 @@ from faran.numpy import (
     model,
     mppi,
     sampler,
+    temperature,
     trajectory,
     types,
 )
@@ -41,7 +42,6 @@ class NumPyArmPlannerConfiguration:
     joints: Sequence[NumPySerialFrameExtractor]
     registry: MetricRegistry
     error_metric: PlanarPoseTrackingErrorMetric[StateBatch]
-    temperature: float
     initial_state: State
     nominal_input: InputSequence
 
@@ -105,6 +105,7 @@ class configure:
                             to_batch=types.simple.control_input_batch.create,
                             seed=0,
                         ),
+                        temperature=temperature.constant(10.0),
                     ),
                     transformer=types.serial.state_sequence.of_states,
                 ),
@@ -127,7 +128,6 @@ class configure:
                 collectors=collectors.registry(state_collector, trajectories_collector),
             ),
             error_metric=error_metric,
-            temperature=10.0,
             initial_state=types.serial.state.create(
                 # The tip starts on the circle, at (0.55, 0.3)
                 positions=np.array([-0.193, 1.616]),

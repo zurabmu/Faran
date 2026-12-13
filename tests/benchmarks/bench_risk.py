@@ -130,7 +130,6 @@ class bench_mpcc_risk:
 
         def single_step() -> ControlInputSequence:
             control = planner.step(
-                temperature=50,
                 nominal_input=nominal_input,
                 initial_state=initial_state,
             )

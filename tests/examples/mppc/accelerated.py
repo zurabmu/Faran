@@ -33,6 +33,7 @@ from faran.jax import (
     obstacles as create_obstacles,
     risk,
     noise,
+    temperature as create_temperature,
 )
 from faran.states import JaxMpccState
 
@@ -124,7 +125,6 @@ class JaxMpccBicyclePlannerConfiguration:
     reference: Path
     planner: BicyclePlanner
     model: DynamicalModel
-    temperature: float
     wheelbase: float
     vehicle_width: float
     registry: MetricRegistry
@@ -175,7 +175,6 @@ class JaxMpccUnicyclePlannerConfiguration:
     reference: Path
     planner: UnicyclePlanner
     model: DynamicalModel
-    temperature: float
     vehicle_radius: float
     obstacle_radius: float
     registry: MetricRegistry
@@ -604,6 +603,7 @@ class configure:
                 ),
                 batch=types.augmented.control_input_batch,
             ),
+            temperature=create_temperature.constant(temperature),
             filter_function=filters.savgol(window_length=11, polynomial_order=3),
         )
 
@@ -625,7 +625,6 @@ class configure:
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
             time=time,
-            temperature=temperature,
             reference=reference,
             planner=planner,
             model=augmented_model,
@@ -775,6 +774,7 @@ class configure:
             state_sequence=types.augmented.state_sequence,
             state_batch=types.augmented.state_batch,
             input_batch=types.augmented.control_input_batch,
+            temperature=create_temperature.constant(temperature),
             filter_function=filters.savgol(window_length=11, polynomial_order=3),
         )
 
@@ -800,7 +800,6 @@ class configure:
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
             time=time,
-            temperature=temperature,
             reference=reference,
             planner=planner,
             model=augmented_model,
@@ -990,6 +989,7 @@ class configure:
                     "periodic": cyclic_reference,
                 },
             },
+            temperature=create_temperature.constant(temperature),
             filter_function=filters.savgol(window_length=15, polynomial_order=3),
         )
 
@@ -1027,7 +1027,6 @@ class configure:
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
             time=time,
-            temperature=temperature,
             reference=reference,
             planner=planner,
             model=augmented_model,
@@ -1170,6 +1169,7 @@ class configure:
                     "sampling_seed": sampling.virtual_seed,
                 },
             },
+            temperature=create_temperature.constant(temperature),
             filter_function=filters.savgol(window_length=15, polynomial_order=3),
         )
 
@@ -1195,7 +1195,6 @@ class configure:
         return JaxMpccUnicyclePlannerConfiguration(
             horizon=horizon,
             time=time,
-            temperature=temperature,
             reference=reference,
             planner=planner,
             model=augmented_model,

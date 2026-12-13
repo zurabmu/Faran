@@ -38,6 +38,7 @@ from .mppi import (
     UpdateFunction as UpdateFunction,
     PaddingFunction as PaddingFunction,
     FilterFunction as FilterFunction,
+    TemperatureProvider as TemperatureProvider,
     Weights as Weights,
     Control as Control,
     DebugData as DebugData,
@@ -66,6 +67,7 @@ from .mppi import (
     JaxUpdateFunction as JaxUpdateFunction,
     JaxPaddingFunction as JaxPaddingFunction,
     JaxFilterFunction as JaxFilterFunction,
+    JaxTemperatureProvider as JaxTemperatureProvider,
 )
 from .models import (
     BICYCLE_D_X as BICYCLE_D_X,

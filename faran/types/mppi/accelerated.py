@@ -13,10 +13,11 @@ from faran.types.mppi.common import (
     UpdateFunction,
     PaddingFunction,
     FilterFunction,
+    TemperatureProvider,
 )
 from faran.types.mppi.register import register_shared_types_as_pytrees
 
-from jaxtyping import Array as JaxArray, Float
+from jaxtyping import Array as JaxArray, Float, Scalar
 
 register_shared_types_as_pytrees()
 
@@ -106,3 +107,10 @@ class JaxPaddingFunction[NominalT, PaddingT](
 
 
 class JaxFilterFunction[InputSequenceT](FilterFunction[InputSequenceT], Protocol): ...
+
+
+class JaxTemperatureProvider(TemperatureProvider, Protocol):
+    @property
+    def temperature_scalar(self) -> Scalar:
+        """The temperature for the next planner step, as a JAX scalar."""
+        ...

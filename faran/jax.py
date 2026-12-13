@@ -6,6 +6,7 @@ from faran.factory import (
     update as _update,
     padding as _padding,
     filters as _filters,
+    temperature as _temperature,
 )
 from faran.costs import (
     costs as _costs,
@@ -30,6 +31,7 @@ mppi: Final = _mppi.jax
 update: Final = _update.jax
 padding: Final = _padding.jax
 filters: Final = _filters.jax
+temperature: Final = _temperature.jax
 costs: Final = _costs.jax
 distance: Final = _distance.jax
 boundary: Final = _boundary.jax
