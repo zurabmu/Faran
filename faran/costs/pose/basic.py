@@ -50,7 +50,8 @@ class NumPyFollowingPlanarPoseReference(
     FollowingPoseReference[NumPyPlanarPoseReference]
 ):
     """Provides the pose reference of a trajectory at the end of each time step of a
-    horizon. Before the first call of `start_at`, the horizon starts at step 0."""
+    horizon. The horizon starts at the step passed last to `start_at`, or at step 0
+    before the first call."""
 
     trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference]
     horizon: int

@@ -51,9 +51,11 @@ class JaxExternalPlanarPoseReference(ExternalPoseReference[JaxPlanarPoseReferenc
 @dataclass(kw_only=True, frozen=True)
 class JaxFollowingPlanarPoseReference(FollowingPoseReference[JaxPlanarPoseReference]):
     """Provides the pose reference of a trajectory at the end of each time step of a
-    horizon. Before the first call of `start_at`, the horizon starts at step 0. Inside a
-    compiled planner step, the horizon starts at the step that was passed to `start_at`
-    before the step."""
+    horizon. The horizon starts at the step passed last to `start_at`, or at step 0
+    before the first call.
+
+    A compiled planner step uses the start step that was passed before the planner step.
+    """
 
     trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference]
     horizon: int
