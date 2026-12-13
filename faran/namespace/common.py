@@ -7,6 +7,7 @@ from faran.types import (
     ControlInputSequence as ControlInputSequence,
     ControlInputBatch as ControlInputBatch,
     Costs as Costs,
+    Time as Time,
     CostFunction as CostFunction,
     BICYCLE_D_X,
     BICYCLE_D_U,
@@ -64,6 +65,7 @@ class types:
     type ControlInputSequence = ControlInputSequence
     type ControlInputBatch = ControlInputBatch
     type Costs = Costs
+    type Time = Time
     type CostFunction[InputBatchT, StateBatchT, CostsT] = CostFunction[
         InputBatchT, StateBatchT, CostsT
     ]
@@ -167,6 +169,7 @@ class classes:
     ControlInputSequence: Final = ControlInputSequence
     ControlInputBatch: Final = ControlInputBatch
     Costs: Final = Costs
+    Time: Final = Time
     CostFunction: Final = CostFunction
     Error: Final = Error
     Risk: Final = Risk

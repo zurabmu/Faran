@@ -1,6 +1,7 @@
 from typing import Final, Any
 
 from faran.types import (
+    JaxTime,
     PlanarPoint,
     PlanarVelocity,
     PlanarPose,
@@ -126,6 +127,7 @@ class types:
     type ControlInputSequence = JaxControlInputSequence
     type ControlInputBatch = JaxControlInputBatch
     type Costs = JaxCosts
+    type Time = JaxTime
     type PathParameters = JaxPathParameters
     type ReferencePoints = JaxReferencePoints
     type Positions = JaxPositions
@@ -195,6 +197,7 @@ class types:
         ObstacleStatesT
     ]
 
+    time: Final = JaxTime.create
     path_parameters: Final = JaxPathParameters.create
     reference_points: Final = JaxReferencePoints.create
     planar_pose_reference: Final = JaxPlanarPoseReference.create
@@ -341,6 +344,7 @@ class classes:
     ControlInputSequence: Final = JaxControlInputSequence
     ControlInputBatch: Final = JaxControlInputBatch
     Costs: Final = JaxCosts
+    Time: Final = JaxTime
     PathParameters: Final = JaxPathParameters
     ReferencePoints: Final = JaxReferencePoints
     Positions: Final = JaxPositions

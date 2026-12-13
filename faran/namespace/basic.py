@@ -1,6 +1,7 @@
 from typing import Final, Any
 
 from faran.types import (
+    NumPyTime,
     PlanarPoint,
     PlanarVelocity,
     PlanarPose,
@@ -126,6 +127,7 @@ class types:
     type ControlInputSequence = NumPyControlInputSequence
     type ControlInputBatch = NumPyControlInputBatch
     type Costs = NumPyCosts
+    type Time = NumPyTime
     type PathParameters = NumPyPathParameters
     type ReferencePoints = NumPyReferencePoints
     type Positions = NumPyPositions
@@ -195,6 +197,7 @@ class types:
         ObstacleStatesT
     ]
 
+    time: Final = NumPyTime.create
     path_parameters: Final = NumPyPathParameters
     reference_points: Final = NumPyReferencePoints.create
     planar_pose_reference: Final = NumPyPlanarPoseReference.create
@@ -342,6 +345,7 @@ class classes:
     ControlInputSequence: Final = NumPyControlInputSequence
     ControlInputBatch: Final = NumPyControlInputBatch
     Costs: Final = NumPyCosts
+    Time: Final = NumPyTime
     PathParameters: Final = NumPyPathParameters
     ReferencePoints: Final = NumPyReferencePoints
     Positions: Final = NumPyPositions

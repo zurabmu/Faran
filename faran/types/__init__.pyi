@@ -11,6 +11,11 @@ from .planar import (
     PlanarVelocity as PlanarVelocity,
     PlanarMomentum as PlanarMomentum,
 )
+from .time import (
+    Time as Time,
+    NumPyTime as NumPyTime,
+    JaxTime as JaxTime,
+)
 from .pytrees import (
     pytree as pytree,
     UntracedStateError as UntracedStateError,
