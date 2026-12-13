@@ -3,7 +3,7 @@ from typing import Final, Sequence
 from faran import types
 from faran.types import NumPyPlanarPoseCoordinates
 
-from jaxtyping import Float, Num, Scalar
+from jaxtyping import Float, Num
 from numtypes import Array
 
 import numpy as np
@@ -12,7 +12,7 @@ from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
     from faran.types import JaxPlanarPoseCoordinates
-    from jaxtyping import Array as JaxArray
+    from jaxtyping import Array as JaxArray, Scalar
     import jax.numpy as jnp
 
 D_O: Final = types.obstacle.POSE_D_O
@@ -154,7 +154,7 @@ class numpy:
 
 class jax:
     @staticmethod
-    def temperature(value: float) -> Scalar:
+    def temperature(value: float) -> "Scalar":
         return jnp.asarray(value)
 
     @staticmethod
