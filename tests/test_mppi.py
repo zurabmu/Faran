@@ -1,4 +1,5 @@
-from typing import Sequence, SupportsFloat
+from typing import Callable, Sequence, SupportsFloat
+from functools import partial
 
 from faran import (
     State,
@@ -8,6 +9,11 @@ from faran import (
     Mppi,
     DynamicalModel,
     ControlInputSequence,
+    PlanarPoint,
+    PlanarPose,
+    costs as create_costs,
+    extract,
+    trajectory,
     mppi as create_mppi,
     model as create_model,
     update,
@@ -20,7 +26,7 @@ from faran import (
 import numpy as np
 from numtypes import array
 
-from tests.dsl import mppi as data, costs, stubs
+from tests.dsl import mppi as data, costs, serial, stubs
 from tests.dsl import backends
 
 
@@ -1009,4 +1015,250 @@ class test_that_mppi_uses_filter_function_to_filter_optimal_control:
         assert np.allclose(control.nominal, expected_nominal_control), (
             f"Expected nominal control to be {expected_nominal_control}, "
             f"but got {control.nominal} instead."
+        )
+
+
+class test_that_mppi_does_not_reuse_provided_values:
+    @staticmethod
+    def cases(
+        create_mppi,
+        temperature,
+        create_costs,
+        create_serial,
+        extract,
+        trajectory,
+        serial,
+        serial_types,
+        data,
+        types,
+    ) -> Sequence[tuple]:
+        time = types.time(step_size=0.05)
+        horizon = 10
+
+        def zero_input():
+            return serial_types.control_input_sequence.create(
+                efforts=np.zeros((horizon, 2))
+            )
+
+        def random_samples(*, scale: float):
+            rng = np.random.default_rng(seed=0)
+
+            return data.control_input_batch(
+                rng.normal(scale=scale, size=(horizon, 2, 16))
+            )
+
+        def tracking_planner(reference):
+            arm = serial.chain_on_fixed_mount(
+                links=serial.triple_pendulum_links()[:2],
+                gravity=9.81,
+                time=time,
+                substep_count=1,
+            )
+
+            return create_mppi.base(
+                model=arm,
+                cost_function=create_costs.tracking.planar_pose(
+                    reference=reference,
+                    # The tip of the second link
+                    frame=extract.serial.frame(
+                        arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
+                    ),
+                    time=time,
+                    position_weights={"along": 1.0, "across": 1.0},
+                ),
+                sampler=stubs.Sampler.returns(
+                    random_samples(scale=5.0), when_nominal_input_is=zero_input()
+                ),
+                temperature=temperature.constant(1.0),
+            )
+
+        def cart_planner(tip_wrench):
+            return serial.planner(
+                serial.lower_body(
+                    links=serial.triple_pendulum_links()[:1],
+                    cart_mass=3.0,
+                    tip_wrench=tip_wrench,
+                    tip_point=serial_types.point.of(x=0.6),
+                    gravity=9.81,
+                    time=time,
+                    substep_count=5,
+                ),
+                samples=random_samples(scale=5.0),
+                nominal_input=zero_input(),
+            )
+
+        def moving_mount_planner(mount_motion):
+            return serial.planner(
+                serial.upper_body(
+                    links=serial.triple_pendulum_links()[1:],
+                    mount_motion=mount_motion,
+                    gravity=9.81,
+                    time=time,
+                    substep_count=5,
+                ),
+                samples=random_samples(scale=0.05),
+                nominal_input=zero_input(),
+            )
+
+        return [
+            (
+                planner := tracking_planner(
+                    reference := create_costs.tracking.reference.external(
+                        trajectory.planar.pose.constant(
+                            PlanarPose.of(x=0.8, y=0.0, angle=0.0)
+                        ).query(np.zeros(horizon))
+                    )
+                ),
+                change_provider := partial(
+                    reference.replace,
+                    trajectory.planar.pose.constant(
+                        PlanarPose.of(x=0.0, y=0.8, angle=0.0)
+                    ).query(np.zeros(horizon)),
+                ),
+                new_planner := tracking_planner(reference),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.3, 0.4]), velocities=np.zeros(2)
+                ),
+                nominal_input := zero_input(),
+                optimal_input := serial.optimal_input,
+            ),
+            (
+                planner := tracking_planner(
+                    reference := create_costs.tracking.reference.following(
+                        trajectory.planar.pose.circle(
+                            center=PlanarPoint.of(x=0.5, y=0.3), radius=0.4, period=2.0
+                        ),
+                        horizon=horizon,
+                        time=time,
+                    )
+                ),
+                change_provider := partial(reference.start_at, step=20),
+                new_planner := tracking_planner(reference),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.3, 0.4]), velocities=np.zeros(2)
+                ),
+                nominal_input := zero_input(),
+                optimal_input := serial.optimal_input,
+            ),
+            (
+                planner := cart_planner(
+                    tip_wrench := create_serial.tip.wrench.external(
+                        serial_types.wrench_sequence.constant(horizon=horizon)
+                    )
+                ),
+                change_provider := partial(
+                    tip_wrench.replace,
+                    serial_types.wrench_sequence.constant(
+                        horizon=horizon, force_x=5.0, force_y=-40.0, moment=2.0
+                    ),
+                ),
+                new_planner := cart_planner(tip_wrench),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.0, 0.5]), velocities=np.zeros(2)
+                ),
+                nominal_input := zero_input(),
+                optimal_input := serial.optimal_input,
+            ),
+            (
+                planner := moving_mount_planner(
+                    mount_motion := create_serial.mount.motion.external(
+                        serial.resting_motion(horizon=horizon)
+                    )
+                ),
+                change_provider := partial(
+                    mount_motion.replace,
+                    serial_types.motion.create(
+                        pose=serial_types.pose.of(x=0.3, y=0.6, angle=0.4),
+                        velocity=serial_types.velocity.of(x=0.2, angular=-0.5),
+                        accelerations=serial_types.acceleration_sequence.create(
+                            x=np.full(horizon, 4.0),
+                            y=np.full(horizon, -2.0),
+                            angular=np.full(horizon, 3.0),
+                        ),
+                    ),
+                ),
+                new_planner := moving_mount_planner(mount_motion),
+                initial_state := serial_types.state.create(
+                    positions=np.array([-1.0, 0.5]), velocities=np.zeros(2)
+                ),
+                nominal_input := zero_input(),
+                optimal_input := serial.optimal_input,
+            ),
+            (
+                planner := moving_mount_planner(
+                    mount_motion := create_serial.mount.motion.following(
+                        trajectory.planar.pose.circle(
+                            center=PlanarPoint.of(x=0.5, y=0.3), radius=0.4, period=2.0
+                        ),
+                        horizon=horizon,
+                        time=time,
+                    )
+                ),
+                change_provider := partial(mount_motion.start_at, step=20),
+                new_planner := moving_mount_planner(mount_motion),
+                initial_state := serial_types.state.create(
+                    positions=np.array([-1.0, 0.5]), velocities=np.zeros(2)
+                ),
+                nominal_input := zero_input(),
+                optimal_input := serial.optimal_input,
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "planner",
+            "change_provider",
+            "new_planner",
+            "initial_state",
+            "nominal_input",
+            "optimal_input",
+        ],
+        numpy=cases(
+            create_mppi=create_mppi.numpy,
+            temperature=temperature.numpy,
+            create_costs=create_costs.numpy,
+            create_serial=create_model.numpy.serial,
+            extract=extract.numpy,
+            trajectory=trajectory.numpy,
+            serial=serial.numpy,
+            serial_types=types.numpy.serial,
+            data=data.numpy,
+            types=types.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_mppi=create_mppi.jax,
+            temperature=temperature.jax,
+            create_costs=create_costs.jax,
+            create_serial=create_model.jax.serial,
+            extract=extract.jax,
+            trajectory=trajectory.jax,
+            serial=serial.jax,
+            serial_types=types.jax.serial,
+            data=data.jax,
+            types=types.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        planner: Mppi[StateT, InputSequenceT],
+        change_provider: Callable[[], None],
+        new_planner: Mppi[StateT, InputSequenceT],
+        initial_state: StateT,
+        nominal_input: InputSequenceT,
+        optimal_input: serial.OptimalInput[StateT, InputSequenceT],
+    ) -> None:
+        before = optimal_input(
+            planner, nominal_input=nominal_input, initial_state=initial_state
+        )
+        change_provider()
+        after = optimal_input(
+            planner, nominal_input=nominal_input, initial_state=initial_state
+        )
+
+        assert not np.allclose(after, before)
+        assert np.allclose(
+            after,
+            optimal_input(
+                new_planner, nominal_input=nominal_input, initial_state=initial_state
+            ),
         )

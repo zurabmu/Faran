@@ -3,17 +3,12 @@ from typing import Sequence
 from faran import (
     Costs,
     CostFunction,
-    Mppi,
     PlanarAmplitude,
     PlanarPoint,
     PlanarPose,
     PlanarPoseReference,
-    ExternalPoseReference,
     FollowingPoseReference,
     costs as create_costs,
-    extract,
-    mppi as create_mppi,
-    temperature,
     trajectory,
     types,
 )
@@ -24,7 +19,7 @@ from numtypes import Array, array
 import numpy as np
 from pytest import approx
 
-from tests.dsl import mppi as data, costs, backends, serial, stubs
+from tests.dsl import mppi as data, costs, backends
 
 
 class test_that_cost_is_zero_when_frame_follows_reference:
@@ -688,139 +683,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
         )
 
 
-class test_that_latest_external_pose_reference_is_used_in_planner_steps:
-    @staticmethod
-    def cases(
-        create_mppi,
-        temperature,
-        create_costs,
-        extract,
-        trajectory,
-        serial,
-        serial_types,
-        data,
-        types,
-    ) -> Sequence[tuple]:
-        rng = np.random.default_rng(seed=0)
-        arm = serial.chain_on_fixed_mount(
-            links=serial.triple_pendulum_links()[:2],
-            gravity=9.81,
-            time=types.time(step_size=0.05),
-            substep_count=1,
-        )
-        times = 0.05 * np.arange(1, (horizon := 10) + 1)
-        samples = data.control_input_batch(rng.normal(scale=5.0, size=(horizon, 2, 16)))
-        nominal_input = serial_types.control_input_sequence.create(
-            efforts=np.zeros((horizon, 2))
-        )
-
-        def planner(reference):
-            return create_mppi.base(
-                model=arm,
-                cost_function=create_costs.tracking.planar_pose(
-                    reference=reference,
-                    # The tip of the second link
-                    frame=extract.serial.frame(
-                        arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
-                    ),
-                    time=types.time(step_size=0.05),
-                    position_weights={"along": 1.0, "across": 1.0},
-                ),
-                sampler=stubs.Sampler.returns(
-                    samples, when_nominal_input_is=nominal_input
-                ),
-                temperature=temperature.constant(1.0),
-            )
-
-        return [
-            (
-                external := create_costs.tracking.reference.external(
-                    trajectory.planar.pose.constant(
-                        PlanarPose.of(x=0.8, y=0.0, angle=0.0)
-                    ).query(times)
-                ),
-                replacement := trajectory.planar.pose.constant(
-                    PlanarPose.of(x=0.0, y=0.8, angle=0.0)
-                ).query(times),
-                planner_with_external := planner(external),
-                planner_with_replacement := planner(
-                    create_costs.tracking.reference.external(replacement)
-                ),
-                nominal_input,
-                initial_state := serial_types.state.create(
-                    positions=np.array([0.3, 0.4]), velocities=np.zeros(2)
-                ),
-                optimal_input := serial.optimal_input,
-            ),
-        ]
-
-    @backends.parametrize(
-        [
-            "external",
-            "replacement",
-            "planner_with_external",
-            "planner_with_replacement",
-            "nominal_input",
-            "initial_state",
-            "optimal_input",
-        ],
-        numpy=cases(
-            create_mppi=create_mppi.numpy,
-            temperature=temperature.numpy,
-            create_costs=create_costs.numpy,
-            extract=extract.numpy,
-            trajectory=trajectory.numpy,
-            serial=serial.numpy,
-            serial_types=types.numpy.serial,
-            data=data.numpy,
-            types=types.numpy,
-        ),
-        jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax,
-            temperature=temperature.jax,
-            create_costs=create_costs.jax,
-            extract=extract.jax,
-            trajectory=trajectory.jax,
-            serial=serial.jax,
-            serial_types=types.jax.serial,
-            data=data.jax,
-            types=types.jax,
-        ),
-    )
-    def test[ReferenceT, StateT, InputSequenceT](
-        self,
-        external: ExternalPoseReference[ReferenceT],
-        replacement: ReferenceT,
-        planner_with_external: Mppi[StateT, InputSequenceT],
-        planner_with_replacement: Mppi[StateT, InputSequenceT],
-        nominal_input: InputSequenceT,
-        initial_state: StateT,
-        optimal_input: serial.OptimalInput[StateT, InputSequenceT],
-    ) -> None:
-        before = optimal_input(
-            planner_with_external,
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
-        external.replace(replacement)
-        after = optimal_input(
-            planner_with_external,
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
-
-        assert not np.allclose(after, before)
-        assert np.allclose(
-            after,
-            optimal_input(
-                planner_with_replacement,
-                nominal_input=nominal_input,
-                initial_state=initial_state,
-            ),
-        )
-
-
-class test_that_following_reference_provides_trajectory_at_end_of_each_time_step_after_latest_start_step:
+class test_that_trajectory_of_following_reference_is_shifted_when_start_step_is_provided:
     @staticmethod
     def cases(create_costs, trajectory, types) -> Sequence[tuple]:
         return [
@@ -830,10 +693,10 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
                     ),
                     horizon=3,
-                    time=types.time(step_size=0.1),
+                    time=types.time(step_size=(step_size := 0.1)),
                 ),
                 start_steps := (),
-                expected := circle.query(np.array([0.1, 0.2, 0.3])),
+                expected := circle.query(step_size * np.array([1, 2, 3])),
             ),
             (
                 reference := create_costs.tracking.reference.following(
@@ -843,10 +706,10 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         period=2.0,
                     ),
                     horizon=2,
-                    time=types.time(step_size=0.25),
+                    time=types.time(step_size=(step_size := 0.25)),
                 ),
                 start_steps := (4,),
-                expected := sinusoid.query(np.array([1.25, 1.5])),
+                expected := sinusoid.query(step_size * np.array([5, 6])),
             ),
             (
                 reference := create_costs.tracking.reference.following(
@@ -856,10 +719,10 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         period=2.0,
                     ),
                     horizon=3,
-                    time=types.time(step_size=0.1),
+                    time=types.time(step_size=(step_size := 0.1)),
                 ),
                 start_steps := (20, 5),
-                expected := sinusoid.query(np.array([0.6, 0.7, 0.8])),
+                expected := sinusoid.query(step_size * np.array([6, 7, 8])),
             ),
         ]
 
@@ -888,135 +751,3 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
         assert np.allclose(provided.poses(), expected.poses())
         assert np.allclose(provided.velocities(), expected.velocities())
         assert np.allclose(provided.accelerations(), expected.accelerations())
-
-
-class test_that_latest_start_step_of_following_reference_is_used_in_planner_steps:
-    @staticmethod
-    def cases(
-        create_mppi,
-        create_costs,
-        extract,
-        trajectory,
-        serial,
-        serial_types,
-        data,
-        types,
-    ) -> Sequence[tuple]:
-        rng = np.random.default_rng(seed=0)
-        time = types.time(step_size=0.05)
-        arm = serial.chain_on_fixed_mount(
-            links=serial.triple_pendulum_links()[:2],
-            gravity=9.81,
-            time=time,
-            substep_count=1,
-        )
-        samples = data.control_input_batch(
-            rng.normal(scale=5.0, size=((horizon := 4), 2, 16))
-        )
-        nominal_input = serial_types.control_input_sequence.create(
-            efforts=np.zeros((horizon, 2))
-        )
-
-        def planner(reference):
-            return create_mppi.base(
-                model=arm,
-                cost_function=create_costs.tracking.planar_pose(
-                    reference=reference,
-                    # The tip of the second link
-                    frame=extract.serial.frame(
-                        arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
-                    ),
-                    time=time,
-                    position_weights={"along": 1.0, "across": 1.0},
-                ),
-                sampler=stubs.Sampler.returns(
-                    samples, when_nominal_input_is=nominal_input
-                ),
-            )
-
-        return [
-            (
-                following := create_costs.tracking.reference.following(
-                    circle := trajectory.planar.pose.circle(
-                        center=PlanarPoint.of(x=0.5, y=0.3), radius=0.4, period=2.0
-                    ),
-                    horizon=horizon,
-                    time=time,
-                ),
-                start_step := 20,
-                planner_with_following := planner(following),
-                planner_with_queried_trajectory := planner(
-                    create_costs.tracking.reference.external(
-                        circle.query(np.array([1.05, 1.1, 1.15, 1.2]))
-                    )
-                ),
-                nominal_input,
-                initial_state := serial_types.state.create(
-                    positions=np.array([0.3, 0.4]), velocities=np.zeros(2)
-                ),
-                optimal_input := serial.optimal_input,
-            ),
-        ]
-
-    @backends.parametrize(
-        [
-            "following",
-            "start_step",
-            "planner_with_following",
-            "planner_with_queried_trajectory",
-            "nominal_input",
-            "initial_state",
-            "optimal_input",
-        ],
-        numpy=cases(
-            create_mppi=create_mppi.numpy,
-            create_costs=create_costs.numpy,
-            extract=extract.numpy,
-            trajectory=trajectory.numpy,
-            serial=serial.numpy,
-            serial_types=types.numpy.serial,
-            data=data.numpy,
-            types=types.numpy,
-        ),
-        jax=lambda cases=cases: cases(
-            create_mppi=create_mppi.jax,
-            create_costs=create_costs.jax,
-            extract=extract.jax,
-            trajectory=trajectory.jax,
-            serial=serial.jax,
-            serial_types=types.jax.serial,
-            data=data.jax,
-            types=types.jax,
-        ),
-    )
-    def test[ReferenceT, StateT, InputSequenceT](
-        self,
-        following: FollowingPoseReference[ReferenceT],
-        start_step: int,
-        planner_with_following: Mppi[StateT, InputSequenceT],
-        planner_with_queried_trajectory: Mppi[StateT, InputSequenceT],
-        nominal_input: InputSequenceT,
-        initial_state: StateT,
-        optimal_input: serial.OptimalInput[StateT, InputSequenceT],
-    ) -> None:
-        before = optimal_input(
-            planner_with_following,
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
-        following.start_at(step=start_step)
-        after = optimal_input(
-            planner_with_following,
-            nominal_input=nominal_input,
-            initial_state=initial_state,
-        )
-
-        assert not np.allclose(after, before)
-        assert np.allclose(
-            after,
-            optimal_input(
-                planner_with_queried_trajectory,
-                nominal_input=nominal_input,
-                initial_state=initial_state,
-            ),
-        )
