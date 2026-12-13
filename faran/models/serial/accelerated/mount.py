@@ -264,7 +264,7 @@ def motion_following(
 ) -> JaxSerialMotion:
     reference = trajectory.query(time.at(start + np.arange(horizon + 1)))
     velocities = reference.velocities()
-    accelerations = jnp.diff(velocities.array, axis=0) / time.step_size_array
+    accelerations = jnp.diff(velocities.array, axis=0) / time.step_size_scalar
 
     return JaxSerialMotion.create(
         pose=pose_from(reference.poses()),
