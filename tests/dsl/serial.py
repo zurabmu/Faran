@@ -226,7 +226,7 @@ class numpy:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
+            tip_wrench=serial.tip_wrench.provided(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count
@@ -399,7 +399,7 @@ class jax:
                 ),
                 *links,
             ],
-            tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
+            tip_wrench=serial.tip_wrench.provided(wrench=tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
                 time=time, substep_count=substep_count

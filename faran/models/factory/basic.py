@@ -78,13 +78,15 @@ class model:
             external: Final = NumPySerialExternalMotion.create
             following: Final = NumPySerialFollowingMotion.create
 
+        class wrench:
+            external: Final = NumPySerialExternalTipWrench.create
+
         class split:
             at: Final = NumPySerialSplitDescription.create
 
         class tip_wrench:
             none: Final = NumPySerialNoTipWrench
             provided: Final = NumPySerialProvidedTipWrench.create
-            external: Final = NumPySerialExternalTipWrench.create
 
         class integration_scheme:
             semi_implicit_euler: Final = NumPySerialSemiImplicitEuler.create

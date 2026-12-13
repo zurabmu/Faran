@@ -76,13 +76,15 @@ class model:
             external: Final = JaxSerialExternalMotion.create
             following: Final = JaxSerialFollowingMotion.create
 
+        class wrench:
+            external: Final = JaxSerialExternalTipWrench.create
+
         class split:
             at: Final = JaxSerialSplitDescription.create
 
         class tip_wrench:
             none: Final = JaxSerialNoTipWrench
             provided: Final = JaxSerialProvidedTipWrench.create
-            external: Final = JaxSerialExternalTipWrench.create
 
         class integration_scheme:
             semi_implicit_euler: Final = JaxSerialSemiImplicitEuler.create

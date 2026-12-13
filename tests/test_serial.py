@@ -860,7 +860,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         )
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.tip_wrench.external(
+                        wrench=create_serial.wrench.external(
                             serial_types.wrench_sequence.constant(
                                 horizon=(horizon := 50),
                                 force_x=(force_x := 2.0),
@@ -1162,7 +1162,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                         ),
                     ],
                     tip_wrench=create_serial.tip_wrench.provided(
-                        create_serial.tip_wrench.external(
+                        wrench=create_serial.wrench.external(
                             serial_types.wrench_sequence.create(
                                 force_x=np.array([3.0, -2.0, 1.0]),
                                 force_y=np.array([-4.0, -6.0, -1.0]),
@@ -2233,7 +2233,7 @@ class test_that_split_chain_reproduces_full_chain:
                     velocities=np.array([0.1, -0.3, 0.8, 0.0]),
                 ),
                 tip_wrenches := [
-                    create_serial.tip_wrench.external(
+                    create_serial.wrench.external(
                         serial_types.wrench_sequence.constant(horizon=horizon)
                     )
                     for _ in split_joints
@@ -2384,7 +2384,7 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
             return [
                 create_serial.split.at(
                     joint=joint,
-                    tip_wrench=create_serial.tip_wrench.external(
+                    tip_wrench=create_serial.wrench.external(
                         serial_types.wrench_sequence.constant(horizon=(horizon := 1))
                     ),
                     mount_motion=create_serial.motion.external(
@@ -2504,7 +2504,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
 
         return [
             (
-                external := create_serial.tip_wrench.external(
+                external := create_serial.wrench.external(
                     serial_types.wrench_sequence.constant(horizon=(horizon := 10))
                 ),
                 replacement := serial_types.wrench_sequence.constant(
@@ -2535,7 +2535,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                     serial.lower_body(
                         links=serial.triple_pendulum_links()[:1],
                         cart_mass=3.0,
-                        tip_wrench=create_serial.tip_wrench.external(replacement),
+                        tip_wrench=create_serial.wrench.external(replacement),
                         tip_point=serial_types.point.of(x=tip_x),
                         gravity=9.81,
                         time=types.time(step_size=0.05),

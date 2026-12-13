@@ -397,10 +397,10 @@ for step in range(step_count):
 The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
 
 ```python
-weight = serial.tip_wrench.external(
+weight = serial.wrench.external(
     types.serial.wrench_sequence.constant(horizon=horizon, force_y=-0.5 * 9.81)
 )
-tip_wrench = serial.tip_wrench.provided(weight, point=PlanarPoint.of(x=0.4))
+tip_wrench = serial.tip_wrench.provided(wrench=weight, point=PlanarPoint.of(x=0.4))
 ```
 
 /// backends
@@ -536,7 +536,7 @@ A chain is split into subchains at one or more joints with [`split`](#faran.mode
 The tip wrench at joint $k$ is computed from the inputs of the whole chain with [`joint_wrenches`](#faran.models.serial.basic.NumPySerialModel.joint_wrenches). [`motion`](#faran.models.serial.basic.NumPySerialModel.motion) computes the motion of link $k$, which is the motion of the mount of the next subchain. To give the motion of the mount at another point on link $k$, such as the origin of joint $k$, pass the point as `mount_point`. The point has the same meaning as the `point` of a [moving mount](#mount). The combiner creates the inputs of the whole chain from the inputs of the subchains. For example, the arm is split at joint 1 with:
 
 ```python
-tip_wrench = serial.tip_wrench.external(
+tip_wrench = serial.wrench.external(
     types.serial.wrench_sequence.constant(horizon=horizon)
 )
 mount_motion = serial.motion.external(

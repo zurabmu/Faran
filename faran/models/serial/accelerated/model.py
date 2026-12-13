@@ -448,7 +448,7 @@ class JaxSerialModel(
         return (
             *(
                 JaxSerialProvidedTipWrench.create(
-                    description.tip_wrench,
+                    wrench=description.tip_wrench,
                     point=self._origin_point_of(description.joint),
                 )
                 for description in descriptions
