@@ -20,7 +20,6 @@ from faran.types import (
 )
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import NumPySimpleCosts
-from faran.horizon import HorizonTimes
 
 from jaxtyping import Float
 
@@ -51,10 +50,11 @@ class NumPyFollowingPlanarPoseReference(
     FollowingPoseReference[NumPyPlanarPoseReference]
 ):
     """Provides the pose reference of a trajectory at the end of each time step of a
-    horizon. Before the first call of `start_at`, the horizon starts at time 0."""
+    horizon. Before the first call of `start_at`, the horizon starts at step 0."""
 
     trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference]
-    times: HorizonTimes
+    horizon: int
+    time: NumPyTime
     reference: NumPyPlanarPoseReference
 
     @staticmethod
@@ -62,27 +62,32 @@ class NumPyFollowingPlanarPoseReference(
         trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
         *,
         horizon: int,
-        time_step_size: float,
+        time: NumPyTime,
     ) -> "NumPyFollowingPlanarPoseReference":
         """Creates a reference that follows `trajectory`.
 
         Args:
             horizon: The number of time steps of the provided reference.
-            time_step_size: The duration of a time step, in s.
+            time: The time configuration of the planner.
         """
-        times = HorizonTimes.create(horizon=horizon, time_step_size=time_step_size)
+        assert horizon > 0, f"The horizon must be positive, found {horizon}."
 
         return NumPyFollowingPlanarPoseReference(
             trajectory=trajectory,
-            times=times,
-            reference=trajectory.query(times.step_ends(start=0.0)),
+            horizon=horizon,
+            time=time,
+            reference=reference_following(
+                trajectory, start=0, horizon=horizon, time=time
+            ),
         )
 
     def __call__(self) -> NumPyPlanarPoseReference:
         return self.reference
 
-    def start_at(self, *, time: float) -> None:
-        self.reference = self.trajectory.query(self.times.step_ends(start=time))
+    def start_at(self, *, step: int) -> None:
+        self.reference = reference_following(
+            self.trajectory, start=step, horizon=self.horizon, time=self.time
+        )
 
 
 @dataclass(kw_only=True, frozen=True)
@@ -236,3 +241,13 @@ def weighted_squares(
     weights: CoordinateWeights,
 ) -> Float[Array, "T M"]:
     return weights.x * x**2 + weights.y * y**2 + weights.angle * angle**2
+
+
+def reference_following(
+    trajectory: PlanarPoseTrajectory[NumPyPlanarPoseReference],
+    *,
+    start: int,
+    horizon: int,
+    time: NumPyTime,
+) -> NumPyPlanarPoseReference:
+    return trajectory.query(time.at(start + np.arange(1, horizon + 1)))

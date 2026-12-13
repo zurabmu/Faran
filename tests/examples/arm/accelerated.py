@@ -77,7 +77,7 @@ class configure:
             center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
         )
         reference = costs.tracking.reference.following(
-            circle, horizon=(horizon := 30), time_step_size=time.step_size
+            circle, horizon=(horizon := 30), time=time
         )
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
         planner = (

@@ -820,9 +820,9 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         )
 
 
-class test_that_following_reference_provides_trajectory_at_end_of_each_time_step_after_latest_start_time:
+class test_that_following_reference_provides_trajectory_at_end_of_each_time_step_after_latest_start_step:
     @staticmethod
-    def cases(create_costs, trajectory) -> Sequence[tuple]:
+    def cases(create_costs, trajectory, types) -> Sequence[tuple]:
         return [
             (
                 reference := create_costs.tracking.reference.following(
@@ -830,9 +830,9 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
                     ),
                     horizon=3,
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                 ),
-                start_times := (),
+                start_steps := (),
                 expected := circle.query(np.array([0.1, 0.2, 0.3])),
             ),
             (
@@ -843,9 +843,9 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         period=2.0,
                     ),
                     horizon=2,
-                    time_step_size=0.25,
+                    time=types.time(step_size=0.25),
                 ),
-                start_times := (1.0,),
+                start_steps := (4,),
                 expected := sinusoid.query(np.array([1.25, 1.5])),
             ),
             (
@@ -856,28 +856,32 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
                         period=2.0,
                     ),
                     horizon=3,
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                 ),
-                start_times := (2.0, 0.5),
+                start_steps := (20, 5),
                 expected := sinusoid.query(np.array([0.6, 0.7, 0.8])),
             ),
         ]
 
     @backends.parametrize(
-        ["reference", "start_times", "expected"],
-        numpy=cases(create_costs=create_costs.numpy, trajectory=trajectory.numpy),
+        ["reference", "start_steps", "expected"],
+        numpy=cases(
+            create_costs=create_costs.numpy,
+            trajectory=trajectory.numpy,
+            types=types.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            create_costs=create_costs.jax, trajectory=trajectory.jax
+            create_costs=create_costs.jax, trajectory=trajectory.jax, types=types.jax
         ),
     )
     def test[ReferenceT: PlanarPoseReference](
         self,
         reference: FollowingPoseReference[ReferenceT],
-        start_times: Sequence[float],
+        start_steps: Sequence[int],
         expected: ReferenceT,
     ) -> None:
-        for time in start_times:
-            reference.start_at(time=time)
+        for step in start_steps:
+            reference.start_at(step=step)
 
         provided = reference()
 
@@ -886,16 +890,24 @@ class test_that_following_reference_provides_trajectory_at_end_of_each_time_step
         assert np.allclose(provided.accelerations(), expected.accelerations())
 
 
-class test_that_latest_start_time_of_following_reference_is_used_in_planner_steps:
+class test_that_latest_start_step_of_following_reference_is_used_in_planner_steps:
     @staticmethod
     def cases(
-        create_mppi, create_costs, extract, trajectory, serial, serial_types, data
+        create_mppi,
+        create_costs,
+        extract,
+        trajectory,
+        serial,
+        serial_types,
+        data,
+        types,
     ) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
+        time = types.time(step_size=0.05)
         arm = serial.chain_on_fixed_mount(
             links=serial.triple_pendulum_links()[:2],
             gravity=9.81,
-            time_step_size=0.05,
+            time=time,
             substep_count=1,
         )
         samples = data.control_input_batch(
@@ -914,7 +926,7 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
                     frame=extract.serial.frame(
                         arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
                     ),
-                    time_step_size=0.05,
+                    time=time,
                     position_weights={"along": 1.0, "across": 1.0},
                 ),
                 sampler=stubs.Sampler.returns(
@@ -929,9 +941,9 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
                         center=PlanarPoint.of(x=0.5, y=0.3), radius=0.4, period=2.0
                     ),
                     horizon=horizon,
-                    time_step_size=0.05,
+                    time=time,
                 ),
-                start_time := 1.0,
+                start_step := 20,
                 planner_with_following := planner(following),
                 planner_with_queried_trajectory := planner(
                     create_costs.tracking.reference.external(
@@ -949,7 +961,7 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
     @backends.parametrize(
         [
             "following",
-            "start_time",
+            "start_step",
             "planner_with_following",
             "planner_with_queried_trajectory",
             "nominal_input",
@@ -964,6 +976,7 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
             serial=serial.numpy,
             serial_types=types.numpy.serial,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
@@ -973,12 +986,13 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
             serial=serial.jax,
             serial_types=types.jax.serial,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[ReferenceT, StateT, InputSequenceT](
         self,
         following: FollowingPoseReference[ReferenceT],
-        start_time: float,
+        start_step: int,
         planner_with_following: Mppi[StateT, InputSequenceT],
         planner_with_queried_trajectory: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
@@ -990,7 +1004,7 @@ class test_that_latest_start_time_of_following_reference_is_used_in_planner_step
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
-        following.start_at(time=start_time)
+        following.start_at(step=start_step)
         after = optimal_input(
             planner_with_following,
             nominal_input=nominal_input,

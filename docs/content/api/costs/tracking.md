@@ -132,7 +132,7 @@ $$
 
 ///
 
-The cost reads the reference from a provider in every planner step. [`costs.tracking.reference.following`](#faran.costs.pose.basic.NumPyFollowingPlanarPoseReference) creates a reference that follows a pose trajectory. A reference that is not given by a trajectory can be passed to `costs.tracking.reference.external` and replaced with `replace` between planner steps. In the example below, the reference follows a circle, and `start_at` sets the start of the planning horizon to the time of each simulation step.
+The cost reads the reference from a provider in every planner step. [`costs.tracking.reference.following`](#faran.costs.pose.basic.NumPyFollowingPlanarPoseReference) creates a reference that follows a pose trajectory. A reference that is not given by a trajectory can be passed to `costs.tracking.reference.external` and replaced with `replace` between planner steps. In the example below, the reference follows a circle, and `start_at` starts the planning horizon at each simulation step.
 
 ```python
 from faran import PlanarPoint
@@ -142,7 +142,7 @@ circle = trajectory.planar.pose.circle(
     center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
 )
 reference = costs.tracking.reference.following(
-    circle, horizon=horizon, time_step_size=time.step_size
+    circle, horizon=horizon, time=time
 )
 cost = costs.tracking.planar_pose(
     reference=reference,
@@ -157,7 +157,7 @@ cost = costs.tracking.planar_pose(
 )
 
 for step in range(step_count):
-    reference.start_at(time=time.at(step))
+    reference.start_at(step=step)
     ...
 ```
 

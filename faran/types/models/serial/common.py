@@ -163,8 +163,8 @@ class SerialExternalMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
 
 
 class SerialFollowingMotion[MotionT](SerialMotionProvider[MotionT], Protocol):
-    def start_at(self, *, time: float) -> None:
-        """Sets the start of the horizon of the provided motion to `time`, in s."""
+    def start_at(self, *, step: int) -> None:
+        """Starts the horizon of the provided motion at step `step`."""
         ...
 
 

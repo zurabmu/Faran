@@ -1605,9 +1605,11 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             )
 
 
-class test_that_mount_follows_trajectory_from_latest_start_time:
+class test_that_mount_follows_trajectory_from_latest_start_step:
     @staticmethod
-    def cases(create_serial, serial_types, serial, trajectory) -> Sequence[tuple]:
+    def cases(
+        create_serial, serial_types, serial, trajectory, types
+    ) -> Sequence[tuple]:
         return [
             (
                 model := serial.upper_body(
@@ -1621,15 +1623,15 @@ class test_that_mount_follows_trajectory_from_latest_start_time:
                                 phase=0.5,
                             ),
                             horizon=(horizon := 4),
-                            time_step_size=(time_step_size := 0.01),
+                            time=(time := types.time(step_size=0.01)),
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=time_step_size,
+                    time=time,
                     substep_count=1,
                 ),
                 mount_motion,
-                start_times := (),
+                start_steps := (),
                 inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
                 ),
@@ -1653,15 +1655,15 @@ class test_that_mount_follows_trajectory_from_latest_start_time:
                                 phase=0.5,
                             ),
                             horizon=(horizon := 4),
-                            time_step_size=(time_step_size := 0.01),
+                            time=(time := types.time(step_size=0.01)),
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=time_step_size,
+                    time=time,
                     substep_count=1,
                 ),
                 mount_motion,
-                start_times := (2.0, 1.0),
+                start_steps := (200, 100),
                 inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
                 ),
@@ -1679,7 +1681,7 @@ class test_that_mount_follows_trajectory_from_latest_start_time:
         [
             "model",
             "mount_motion",
-            "start_times",
+            "start_steps",
             "inputs",
             "initial_state",
             "expected_start",
@@ -1690,12 +1692,14 @@ class test_that_mount_follows_trajectory_from_latest_start_time:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             trajectory=trajectory.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
             trajectory=trajectory.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -1718,15 +1722,15 @@ class test_that_mount_follows_trajectory_from_latest_start_time:
             WrenchSequenceT,
         ],
         mount_motion: types.serial.FollowingMotion[MotionT],
-        start_times: Sequence[float],
+        start_steps: Sequence[int],
         inputs: InputSequenceT,
         initial_state: StateT,
         expected_start: PlanarPoseReference,
         expected_step_ends: PlanarPoseReference,
         subtests: SubTests,
     ) -> None:
-        for time in start_times:
-            mount_motion.start_at(time=time)
+        for step in start_steps:
+            mount_motion.start_at(step=step)
 
         states = model.forward(inputs, initial_state)
 
@@ -2606,10 +2610,13 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
         )
 
 
-class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_steps:
+class test_that_latest_start_step_of_following_mount_motion_is_used_in_planner_steps:
     @staticmethod
-    def cases(create_serial, serial_types, serial, trajectory, data) -> Sequence[tuple]:
+    def cases(
+        create_serial, serial_types, serial, trajectory, data, types
+    ) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
+        time = types.time(step_size=0.05)
 
         return [
             (
@@ -2621,16 +2628,16 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
                         duration=0.5,
                     ),
                     horizon=(horizon := 10),
-                    time_step_size=0.05,
+                    time=time,
                 ),
-                # After 0.5 s, the trajectory is at rest at the end pose
-                start_time := 1.0,
+                # Step 20 is at 1 s, and after 0.5 s the trajectory is at rest at the end pose
+                start_step := 20,
                 planner_with_following := serial.planner(
                     serial.upper_body(
                         links=serial.triple_pendulum_links()[1:],
                         mount_motion=following,
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=time,
                         substep_count=5,
                     ),
                     samples=(
@@ -2651,7 +2658,7 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
                             serial_types.motion.at_rest(horizon=horizon, pose=end)
                         ),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=time,
                         substep_count=5,
                     ),
                     samples=samples,
@@ -2668,7 +2675,7 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
     @backends.parametrize(
         [
             "following",
-            "start_time",
+            "start_step",
             "planner_with_following",
             "planner_at_rest_at_end",
             "nominal_input",
@@ -2681,6 +2688,7 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
             serial=serial.numpy,
             trajectory=trajectory.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
@@ -2688,12 +2696,13 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
             serial=serial.jax,
             trajectory=trajectory.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[ProvidedT, StateT, InputSequenceT](
         self,
         following: types.serial.FollowingMotion[ProvidedT],
-        start_time: float,
+        start_step: int,
         planner_with_following: Mppi[StateT, InputSequenceT],
         planner_at_rest_at_end: Mppi[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
@@ -2705,7 +2714,7 @@ class test_that_latest_start_time_of_following_mount_motion_is_used_in_planner_s
             nominal_input=nominal_input,
             initial_state=initial_state,
         )
-        following.start_at(time=start_time)
+        following.start_at(step=start_step)
         after = optimal_input(
             planner_with_following,
             nominal_input=nominal_input,

@@ -61,8 +61,8 @@ class ExternalPoseReference[PoseReferenceT](
 class FollowingPoseReference[PoseReferenceT](
     PoseReferenceProvider[PoseReferenceT], Protocol
 ):
-    def start_at(self, *, time: float) -> None:
-        """Sets the start of the horizon of the provided reference to `time`, in s."""
+    def start_at(self, *, step: int) -> None:
+        """Starts the horizon of the provided reference at step `step`."""
         ...
 
 

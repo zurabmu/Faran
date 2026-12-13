@@ -147,7 +147,7 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
         nominal_input = configuration.nominal_input
 
         for step in range(step_count):
-            configuration.reference.start_at(time=time.at(step))
+            configuration.reference.start_at(step=step)
             control = planner.step(
                 nominal_input=nominal_input,
                 initial_state=current_state,
