@@ -14,6 +14,7 @@ from faran_visualizer import (
 INITIAL_ANGLES = [0.0, 0.0]  # Joint angles in radians. Try [-1.0, 0.5].
 SUBSTEP_COUNT = 4  # Try 1 to see the total energy drift.
 STEPS = 250
+TIME = types.time(step_size=0.02)
 
 
 def rod(*, origin: float) -> types.serial.Link:
@@ -33,7 +34,7 @@ pendulum = serial.dynamical(
     tip_wrench=serial.tip_wrench.none(),
     gravity=9.81,
     integration_scheme=serial.integration_scheme.semi_implicit_euler(
-        time_step_size=0.02, substep_count=SUBSTEP_COUNT
+        time=TIME, substep_count=SUBSTEP_COUNT
     ),
 )
 states = pendulum.forward(
@@ -54,7 +55,7 @@ energy = pendulum.energy.sequence(states)
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=0.02,
+            time=TIME,
             plots=[
                 Plot(
                     name="Energy",

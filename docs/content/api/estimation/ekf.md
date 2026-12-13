@@ -22,10 +22,10 @@ $$
 ## Bicycle
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 estimator = model.bicycle.estimator.ekf(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     wheelbase=2.5,
     rear_axle_distance=1.0,
     process_noise_covariance=1e-3,
@@ -55,7 +55,7 @@ estimator = model.bicycle.estimator.ekf(
 
 ```python
 estimator = model.unicycle.estimator.ekf(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     process_noise_covariance=1e-3,
     observation_noise_covariance=1e-2,
 )

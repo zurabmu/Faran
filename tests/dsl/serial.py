@@ -28,6 +28,8 @@ type JaxSerialState = types.jax.serial.State
 type JaxSerialModel = models.JaxSerialModel
 type JaxSerialExternalMotion = models.JaxSerialExternalMotion
 type JaxSerialExternalTipWrench = models.JaxSerialExternalTipWrench
+type NumPyTime = types.numpy.Time
+type JaxTime = types.jax.Time
 
 
 class Drift[ModelT, InputSequenceT, StateT](Protocol):
@@ -149,7 +151,7 @@ class numpy:
         links: Sequence[NumPySerialLink],
         cart_mass: float,
         gravity: float,
-        time_step_size: float,
+        time: NumPyTime,
         substep_count: int,
     ) -> NumPySerialModel:
         """Returns the links on a cart that slides along x, with no tip wrench."""
@@ -166,7 +168,7 @@ class numpy:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -175,7 +177,7 @@ class numpy:
         *,
         links: Sequence[NumPySerialLink],
         gravity: float,
-        time_step_size: float,
+        time: NumPyTime,
         substep_count: int,
     ) -> NumPySerialModel:
         """Returns a chain on the world frame with no tip wrench."""
@@ -187,7 +189,7 @@ class numpy:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -199,7 +201,7 @@ class numpy:
         tip_wrench: NumPySerialExternalTipWrench,
         tip_point: PlanarPoint,
         gravity: float,
-        time_step_size: float,
+        time: NumPyTime,
         substep_count: int,
     ) -> NumPySerialModel:
         """Returns the links on a cart that slides along x, with the wrench of
@@ -217,7 +219,7 @@ class numpy:
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -227,7 +229,7 @@ class numpy:
         links: Sequence[NumPySerialLink],
         mount_motion: NumPySerialExternalMotion,
         gravity: float,
-        time_step_size: float,
+        time: NumPyTime,
         substep_count: int,
     ) -> NumPySerialModel:
         """Returns a chain on a mount that moves as `mount_motion` provides, with no tip
@@ -240,7 +242,7 @@ class numpy:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -322,7 +324,7 @@ class jax:
         links: Sequence[JaxSerialLink],
         cart_mass: float,
         gravity: float,
-        time_step_size: float,
+        time: JaxTime,
         substep_count: int,
     ) -> JaxSerialModel:
         """Returns the links on a cart that slides along x, with no tip wrench."""
@@ -339,7 +341,7 @@ class jax:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -348,7 +350,7 @@ class jax:
         *,
         links: Sequence[JaxSerialLink],
         gravity: float,
-        time_step_size: float,
+        time: JaxTime,
         substep_count: int,
     ) -> JaxSerialModel:
         """Returns a chain on the world frame with no tip wrench."""
@@ -360,7 +362,7 @@ class jax:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -372,7 +374,7 @@ class jax:
         tip_wrench: JaxSerialExternalTipWrench,
         tip_point: PlanarPoint,
         gravity: float,
-        time_step_size: float,
+        time: JaxTime,
         substep_count: int,
     ) -> JaxSerialModel:
         """Returns the links on a cart that slides along x, with the wrench of
@@ -390,7 +392,7 @@ class jax:
             tip_wrench=serial.tip_wrench.provided(tip_wrench, point=tip_point),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 
@@ -400,7 +402,7 @@ class jax:
         links: Sequence[JaxSerialLink],
         mount_motion: JaxSerialExternalMotion,
         gravity: float,
-        time_step_size: float,
+        time: JaxTime,
         substep_count: int,
     ) -> JaxSerialModel:
         """Returns a chain on a mount that moves as `mount_motion` provides, with no tip
@@ -413,7 +415,7 @@ class jax:
             tip_wrench=serial.tip_wrench.none(),
             gravity=gravity,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=time_step_size, substep_count=substep_count
+                time=time, substep_count=substep_count
             ),
         )
 

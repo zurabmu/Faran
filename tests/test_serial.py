@@ -129,7 +129,7 @@ class test_that_constant_wrench_sequence_has_the_given_wrench_at_every_time_step
 
 class test_that_revolute_joint_turns_link_about_its_origin:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.chain_on_fixed_mount(
@@ -157,7 +157,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                     ],
                     # Pulls along -y
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -185,8 +185,12 @@ class test_that_revolute_joint_turns_link_about_its_origin:
 
     @backends.parametrize(
         ["model", "states", "link", "expected_x", "expected_y", "expected_angle"],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -222,7 +226,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
 
 class test_that_prismatic_joint_slides_link_along_its_x_axis:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.chain_on_fixed_mount(
@@ -245,7 +249,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                         ),
                     ],
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -269,8 +273,12 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
 
     @backends.parametrize(
         ["model", "states", "link", "expected_x", "expected_y", "expected_angle"],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -306,7 +314,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
 
 class test_that_energy_of_chain_matches_analytically_computed_values:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         return [
             # Resting upright link on a rail
             (
@@ -323,7 +331,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=(gravity := 10.0),
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -352,7 +360,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         )
                     ],
                     gravity=(gravity := 10.0),
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -382,7 +390,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -412,7 +420,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=(cart_mass := 3.0),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -446,7 +454,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         ),
                     ],
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -483,7 +491,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         )
                     ),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -505,11 +513,13 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[StateBatchT](
@@ -530,7 +540,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
 
 class test_that_momentum_of_chain_matches_analytically_computed_values:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             # Resting link on a moving cart
             (
@@ -545,7 +555,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=(cart_mass := 3.0),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -575,7 +585,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -594,8 +604,12 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
 
     @backends.parametrize(
         ["model", "states", "expected_x", "expected_y"],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[StateBatchT](
         self,
@@ -612,7 +626,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
 
 class test_that_simulating_individual_steps_matches_horizon_simulation:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
 
         return [
@@ -621,7 +635,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.02,
+                    time=types.time(step_size=0.02),
                     substep_count=3,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -640,8 +654,12 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
 
     @backends.parametrize(
         ["model", "inputs", "step_inputs", "initial_state"],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT: State,
@@ -670,7 +688,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
 
 class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
     @staticmethod
-    def cases(create_serial, serial_types) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := create_serial.dynamical(
@@ -694,7 +712,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=2
+                        time=types.time(step_size=0.01), substep_count=2
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -712,10 +730,16 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
     @backends.parametrize(
         ["model", "inputs", "inputs_at_limits", "initial_state"],
         numpy=cases(
-            create_serial=create_model.numpy.serial, serial_types=types.numpy.serial
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
-            create_serial=create_model.jax.serial, serial_types=types.jax.serial
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -741,7 +765,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
 
 class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_forces:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         return [
             # Horizontal chain held by joint torques that balance gravity
             (
@@ -767,7 +791,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         ),
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -807,7 +831,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=(gravity := 9.81),
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=types.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -847,7 +871,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     ),
                     gravity=0.0,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=types.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -876,11 +900,13 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -907,7 +933,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
 
 class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.chain_on_fixed_mount(
@@ -928,7 +954,7 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
                         ),
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -954,8 +980,12 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
             "expected_force_y",
             "expected_moment",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -992,7 +1022,7 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
 
 class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_origin:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.chain_on_fixed_mount(
@@ -1002,7 +1032,7 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
                         )
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -1028,8 +1058,12 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
             "expected_force_y",
             "expected_moment",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -1065,7 +1099,7 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
 
 class test_that_equilibrium_inputs_hold_a_chain_at_rest:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.upper_body(
@@ -1082,7 +1116,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=4,
                 ),
                 state := serial_types.state.create(
@@ -1135,7 +1169,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                     ),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=types.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 state := serial_types.state.create(
@@ -1151,11 +1185,13 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -1188,7 +1224,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
 
 class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_small:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.chain_on_fixed_mount(
@@ -1203,7 +1239,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
                         )
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=(time_step_size := 0.001),
+                    time=types.time(step_size=(time_step_size := 0.001)),
                     substep_count=1,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -1237,8 +1273,12 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
             "expected_angle_after_half_period",
             "expected_angle_after_period",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -1267,7 +1307,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
 
 class test_that_mount_pose_follows_mount_motion:
     @staticmethod
-    def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, data, types) -> Sequence[tuple]:
         def uniformly_accelerated_positions(
             *, initial: float, velocity: float, acceleration: float
         ) -> Array:
@@ -1299,7 +1339,7 @@ class test_that_mount_pose_follows_mount_motion:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=(time_step_size := 0.001),
+                    time=types.time(step_size=(time_step_size := 0.001)),
                     substep_count=1,
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1331,7 +1371,7 @@ class test_that_mount_pose_follows_mount_motion:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     substep_count=1,
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1364,7 +1404,7 @@ class test_that_mount_pose_follows_mount_motion:
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.1, substep_count=1
+                        time=types.time(step_size=0.1), substep_count=1
                     ),
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1393,12 +1433,14 @@ class test_that_mount_pose_follows_mount_motion:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -1437,7 +1479,7 @@ class test_that_mount_pose_follows_mount_motion:
 
 class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_at_different_points:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         def chain_on_mount(*, motion, point):
             return create_serial.dynamical(
                 mount=create_serial.mount.moving(
@@ -1447,7 +1489,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
                 tip_wrench=create_serial.tip_wrench.none(),
                 gravity=9.81,
                 integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                    time_step_size=0.01, substep_count=1
+                    time=types.time(step_size=0.01), substep_count=1
                 ),
             )
 
@@ -1502,11 +1544,13 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -1559,7 +1603,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
 
 class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             # Chain on a rail
             (
@@ -1567,14 +1611,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=types.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.001,
+                    time=types.time(step_size=0.001),
                     substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
@@ -1619,11 +1663,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         ]
                     ),
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=types.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_fixed_mount(
-                    links=links, gravity=9.81, time_step_size=0.001, substep_count=1
+                    links=links,
+                    gravity=9.81,
+                    time=types.time(step_size=0.001),
+                    substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((500, 3))
@@ -1673,11 +1720,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         ]
                     ),
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=types.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_fixed_mount(
-                    links=links, gravity=9.81, time_step_size=0.001, substep_count=1
+                    links=links,
+                    gravity=9.81,
+                    time=types.time(step_size=0.001),
+                    substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((500, 3))
@@ -1702,8 +1752,12 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
             "initial_state",
             "energy_drift",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[ModelT, InputSequenceT, StateT](
         self,
@@ -1723,21 +1777,21 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
 
 class test_that_momentum_drift_halves_when_time_step_halves:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 coarse := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=types.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.001,
+                    time=types.time(step_size=0.001),
                     substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
@@ -1763,8 +1817,12 @@ class test_that_momentum_drift_halves_when_time_step_halves:
             "initial_state",
             "momentum_drift",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[ModelT, InputSequenceT, StateT](
         self,
@@ -1784,7 +1842,7 @@ class test_that_momentum_drift_halves_when_time_step_halves:
 
 class test_that_energy_metric_reports_energy_of_collected_states:
     @staticmethod
-    def cases(serial_types, serial, collectors) -> Sequence[tuple]:
+    def cases(serial_types, serial, collectors, types) -> Sequence[tuple]:
         return [
             (
                 registry := metrics.registry(
@@ -1802,7 +1860,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                             ],
                             cart_mass=3.0,
                             gravity=(gravity := 10.0),
-                            time_step_size=0.01,
+                            time=types.time(step_size=0.01),
                             substep_count=1,
                         )
                     ),
@@ -1848,11 +1906,13 @@ class test_that_energy_metric_reports_energy_of_collected_states:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             collectors=collectors.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             serial_types=types.jax.serial,
             serial=serial.jax,
             collectors=collectors.jax,
+            types=types.jax,
         ),
     )
     def test[StateT, InputSequenceT, StateBatchT](
@@ -1876,7 +1936,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
 
 class test_that_momentum_metric_reports_momentum_of_collected_states:
     @staticmethod
-    def cases(serial_types, serial, collectors) -> Sequence[tuple]:
+    def cases(serial_types, serial, collectors, types) -> Sequence[tuple]:
         return [
             (
                 registry := metrics.registry(
@@ -1892,7 +1952,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                             ],
                             cart_mass=(cart_mass := 3.0),
                             gravity=10.0,
-                            time_step_size=0.01,
+                            time=types.time(step_size=0.01),
                             substep_count=1,
                         )
                     ),
@@ -1937,11 +1997,13 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             collectors=collectors.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             serial_types=types.jax.serial,
             serial=serial.jax,
             collectors=collectors.jax,
+            types=types.jax,
         ),
     )
     def test[StateT, InputSequenceT, StateBatchT](
@@ -1963,7 +2025,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
 
 class test_that_split_chain_reproduces_full_chain:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         def motion_at_link_origin(full, inputs, initial_state, *, joint: int):
             # Link 0 is the mount, so joint k is mounted on link k
             return full.motion(inputs, initial_state, link=joint)
@@ -1988,7 +2050,7 @@ class test_that_split_chain_reproduces_full_chain:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 # Joint 0 moves the cart, so the subchains are the cart with the first
@@ -2067,11 +2129,13 @@ class test_that_split_chain_reproduces_full_chain:
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[
@@ -2157,7 +2221,7 @@ class test_that_split_chain_reproduces_full_chain:
 
 class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         def split_at(joints: Sequence[int]):
             return [
                 create_serial.split.at(
@@ -2178,7 +2242,7 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=types.time(step_size=0.01),
                     substep_count=1,
                 ),
                 descriptions := split_at(joints),
@@ -2243,11 +2307,13 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test(
@@ -2275,7 +2341,7 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
 
 class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
     @staticmethod
-    def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, data, types) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
 
         return [
@@ -2293,7 +2359,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                         tip_wrench=external,
                         tip_point=serial_types.point.of(x=(tip_x := 0.6)),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=types.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=(
@@ -2316,7 +2382,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                         ),
                         tip_point=serial_types.point.of(x=tip_x),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=types.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=samples,
@@ -2345,12 +2411,14 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[ProvidedT, StateT, InputSequenceT](
@@ -2388,7 +2456,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
 
 class test_that_latest_external_mount_motion_is_used_in_planner_steps:
     @staticmethod
-    def cases(create_serial, serial_types, serial, data) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, data, types) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
 
         return [
@@ -2410,7 +2478,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
                         links=serial.triple_pendulum_links()[1:],
                         mount_motion=external,
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=types.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=(
@@ -2431,7 +2499,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
                             replacement
                         ),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=types.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=samples,
@@ -2460,12 +2528,14 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
             serial_types=types.numpy.serial,
             serial=serial.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[ProvidedT, StateT, InputSequenceT](
@@ -2503,7 +2573,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
 
 class test_that_point_on_link_moves_with_link:
     @staticmethod
-    def cases(serial_types, serial) -> Sequence[tuple]:
+    def cases(serial_types, serial, types) -> Sequence[tuple]:
         def states_of(*, positions: list[float], velocities: list[float]):
             return serial_types.state_sequence.of_states(
                 [
@@ -2516,14 +2586,14 @@ class test_that_point_on_link_moves_with_link:
         pendulum = serial.chain_on_fixed_mount(
             links=serial.triple_pendulum_links()[:1],
             gravity=9.81,
-            time_step_size=0.01,
+            time=types.time(step_size=0.01),
             substep_count=1,
         )
         cart_pendulum = serial.chain_on_rail(
             links=serial.triple_pendulum_links()[:1],
             cart_mass=3.0,
             gravity=9.81,
-            time_step_size=0.01,
+            time=types.time(step_size=0.01),
             substep_count=1,
         )
 
@@ -2565,8 +2635,12 @@ class test_that_point_on_link_moves_with_link:
             "expected_pose",
             "expected_velocity",
         ],
-        numpy=cases(serial_types=types.numpy.serial, serial=serial.numpy),
-        jax=lambda cases=cases: cases(serial_types=types.jax.serial, serial=serial.jax),
+        numpy=cases(
+            serial_types=types.numpy.serial, serial=serial.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            serial_types=types.jax.serial, serial=serial.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -2606,7 +2680,7 @@ class test_that_point_on_link_moves_with_link:
 
 class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_a_batch:
     @staticmethod
-    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
         return [
             (
                 model := serial.upper_body(
@@ -2623,7 +2697,7 @@ class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -2652,11 +2726,13 @@ class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_
             create_serial=create_model.numpy.serial,
             serial_types=types.numpy.serial,
             serial=serial.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_serial=create_model.jax.serial,
             serial_types=types.jax.serial,
             serial=serial.jax,
+            types=types.jax,
         ),
     )
     def test[

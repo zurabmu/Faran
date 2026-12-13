@@ -56,13 +56,17 @@ reference = path.waypoints(
     path_length=35.0,
 )
 
+# The time configuration of the planner.
+time = types.time(step_size=0.1)
+
 # The planner setup.
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     model=model.bicycle.dynamical(
-        time_step_size=0.1, wheelbase=2.5,
+        time=time, wheelbase=2.5,
         speed_limits=(0.0, 15.0), steering_limits=(-0.5, 0.5),
         acceleration_limits=(-3.0, 3.0),
     ),
+    time=time,
     sampler=sampler.gaussian(
         standard_deviation=[0.5, 0.05], rollout_count=256, seed=42,
         to_batch=types.bicycle.control_input_batch.create
@@ -137,7 +141,7 @@ errors = registry.get(error_metric)
 
 description = MpccVisualizationDescription(
     reference=reference,
-    time_step_size=0.1,
+    time=time,
     path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
         MpccVisualizationDescription.Frame(

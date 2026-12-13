@@ -2,6 +2,7 @@ from typing import Any
 from dataclasses import dataclass
 
 from faran.types import (
+    NumPyTime,
     jaxtyped,
     PlanarPoint,
     Array,
@@ -167,33 +168,33 @@ class NumPyProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, NumPy
     """Rewards forward progress along a reference path."""
 
     path_velocity_extractor: NumPyPathVelocityExtractor[InputBatchT]
-    time_step_size: float
+    time: NumPyTime
     weight: float
 
     @staticmethod
     def create[I](
         *,
         path_velocity_extractor: NumPyPathVelocityExtractor[I],
-        time_step_size: float,
+        time: NumPyTime,
         weight: float,
     ) -> "NumPyProgressCost[I]":
         """Creates a progress cost implemented with NumPy.
 
         Args:
             path_velocity_extractor: Extracts the path velocities from a control input batch.
-            time_step_size: The time between consecutive states.
+            time: The time configuration of the states.
             weight: The weight of the progress cost.
         """
         return NumPyProgressCost(
             path_velocity_extractor=path_velocity_extractor,
-            time_step_size=time_step_size,
+            time=time,
             weight=weight,
         )
 
     def __call__(self, *, inputs: InputBatchT, states: StateBatch) -> NumPyCosts:
         path_velocities = self.path_velocity_extractor(inputs)
 
-        return NumPySimpleCosts(-self.weight * path_velocities * self.time_step_size)
+        return NumPySimpleCosts(-self.weight * path_velocities * self.time.step_size)
 
 
 @jaxtyped

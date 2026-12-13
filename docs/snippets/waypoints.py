@@ -22,7 +22,7 @@ tangents = [
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=frames.empty(),
             background=[
                 render.lines(

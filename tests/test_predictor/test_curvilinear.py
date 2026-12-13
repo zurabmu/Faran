@@ -6,6 +6,7 @@ from faran import (
     model,
     noise,
     predictor as create_predictor,
+    types,
 )
 
 from numtypes import array
@@ -18,17 +19,19 @@ from tests.dsl import backends
 
 class test_that_obstacle_motion_is_predicted_correctly:
     @staticmethod
-    def cases(create_predictor, model, prediction_creator, data) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, prediction_creator, data, types
+    ) -> Sequence[tuple]:
         return [
             *[  # Single Integrator CL model tests
                 (  # No history
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
                         model=model.integrator.obstacle(
-                            time_step_size=(dt := 0.1), state_dimension=3
+                            time=types.time(step_size=(dt := 0.1)), state_dimension=3
                         ),
                         estimator=model.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
@@ -47,10 +50,10 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
                         model=model.integrator.obstacle(
-                            time_step_size=(dt := 0.1), state_dimension=3
+                            time=types.time(step_size=(dt := 0.1)), state_dimension=3
                         ),
                         estimator=model.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
@@ -71,10 +74,10 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.integrator.obstacle(
-                            time_step_size=(dt := 0.1), state_dimension=3
+                            time=types.time(step_size=(dt := 0.1)), state_dimension=3
                         ),
                         estimator=model.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
@@ -114,10 +117,10 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.integrator.obstacle(
-                            time_step_size=(dt := 0.1), state_dimension=3
+                            time=types.time(step_size=(dt := 0.1)), state_dimension=3
                         ),
                         estimator=model.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=prediction_creator.integrator(),
                     ),
@@ -158,10 +161,10 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                            time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -180,10 +183,10 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                            time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -202,12 +205,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -227,12 +230,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -252,12 +255,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -277,12 +280,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 3),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -318,12 +321,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -389,12 +392,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -423,12 +426,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -459,12 +462,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -492,12 +495,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -528,12 +531,12 @@ class test_that_obstacle_motion_is_predicted_correctly:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.bicycle.obstacle(
-                            time_step_size=(dt := 0.1),
+                            time=types.time(step_size=(dt := 0.1)),
                             wheelbase=(L := 1.0),
                             process_noise_covariance=0.0,
                         ),
                         estimator=model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=L
+                            time=types.time(step_size=dt), wheelbase=L
                         ),
                         prediction=model.bicycle.obstacle_prediction(),
                     ),
@@ -606,9 +609,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # No history
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -626,9 +631,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Single state, zero velocity - stays still
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 5),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -646,9 +653,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Straight line motion along x-axis (θ=0, ω=0)
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -667,9 +676,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Stationary obstacle (v=0, ω=0)
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -687,9 +698,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Multiple obstacles with different velocities and headings
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 3),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -722,9 +735,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Turning motion with constant ω
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -797,9 +812,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Pure rotation (v=0, ω≠0) - spinning in place
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -822,9 +839,11 @@ class test_that_obstacle_motion_is_predicted_correctly:
                 (  # Reverse motion
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                        model=model.unicycle.obstacle(
+                            time=types.time(step_size=(dt := 0.1))
+                        ),
                         estimator=model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         prediction=model.unicycle.obstacle_prediction(),
                     ),
@@ -861,12 +880,14 @@ class test_that_obstacle_motion_is_predicted_correctly:
             model=model.numpy,
             prediction_creator=prediction_creator.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             prediction_creator=prediction_creator.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](
@@ -883,18 +904,20 @@ class test_that_obstacle_motion_is_predicted_correctly:
 
 class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
     @staticmethod
-    def cases(create_predictor, model, data, prediction_creator) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, data, prediction_creator, types
+    ) -> Sequence[tuple]:
         return [
             (
                 predictor := create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         wheelbase=(L := 1.0),
                         process_noise_covariance=0.0,
                     ),
                     estimator=model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     prediction=model.bicycle.obstacle_prediction(),
                 ),
@@ -908,10 +931,11 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
                 predictor := create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.unicycle.obstacle(
-                        time_step_size=(dt := 0.1), process_noise_covariance=0.0
+                        time=types.time(step_size=(dt := 0.1)),
+                        process_noise_covariance=0.0,
                     ),
                     estimator=model.unicycle.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=model.unicycle.obstacle_prediction(),
                 ),
@@ -925,12 +949,12 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
                 predictor := create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.integrator.obstacle(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_dimension=3,
                         process_noise_covariance=0.0,
                     ),
                     estimator=model.integrator.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=prediction_creator.integrator(),
                 ),
@@ -949,12 +973,14 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
             model=model.numpy,
             data=data.numpy,
             prediction_creator=prediction_creator.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             data=data.jax,
             prediction_creator=prediction_creator.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](
@@ -969,7 +995,9 @@ class test_that_uncertainty_is_small_when_estimator_does_not_provide_it:
 
 class test_that_covariance_information_is_provided:
     @staticmethod
-    def cases(create_predictor, model, data, prediction_creator) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, data, prediction_creator, types
+    ) -> Sequence[tuple]:
         dt = 0.1
         L = 1.0
 
@@ -978,9 +1006,11 @@ class test_that_covariance_information_is_provided:
                 (
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
-                        model=model.bicycle.obstacle(time_step_size=dt, wheelbase=L),
+                        model=model.bicycle.obstacle(
+                            time=types.time(step_size=dt), wheelbase=L
+                        ),
                         estimator=model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=L,
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
@@ -996,31 +1026,33 @@ class test_that_covariance_information_is_provided:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=L,
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=L,
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                     ),
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                     ),
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                 ]
             ],
             *[
@@ -1028,7 +1060,7 @@ class test_that_covariance_information_is_provided:
                     predictor := create_predictor.curvilinear(
                         horizon=(T_p := 4),
                         model=model.integrator.obstacle(
-                            time_step_size=dt, state_dimension=3
+                            time=types.time(step_size=dt), state_dimension=3
                         ),
                         estimator=estimator,
                         prediction=prediction_creator.integrator(),
@@ -1046,12 +1078,14 @@ class test_that_covariance_information_is_provided:
                 )
                 for estimator in [
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                         observation_dimension=3,
                     ),
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                 ]
             ],
         ]
@@ -1063,12 +1097,14 @@ class test_that_covariance_information_is_provided:
             model=model.numpy,
             data=data.numpy,
             prediction_creator=prediction_creator.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             data=data.jax,
             prediction_creator=prediction_creator.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](
@@ -1090,16 +1126,18 @@ class test_that_covariance_information_is_provided:
 
 class test_that_input_assumptions_are_applied_during_prediction:
     @staticmethod
-    def cases(create_predictor, model, data, prediction_creator) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, data, prediction_creator, types
+    ) -> Sequence[tuple]:
         return [
             (  # Integrator: zero out the heading velocity (index 2), keep x and y
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.integrator.obstacle(
-                        time_step_size=(dt := 0.1), state_dimension=3
+                        time=types.time(step_size=(dt := 0.1)), state_dimension=3
                     ),
                     estimator=model.integrator.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=prediction_creator.integrator(),
                     assumptions=lambda inputs: inputs.zeroed(at=(2,)),
@@ -1124,10 +1162,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                        time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                     ),
                     estimator=model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(steering_angle=True),
@@ -1166,10 +1204,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                        time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                     ),
                     estimator=model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(acceleration=True),
@@ -1200,10 +1238,10 @@ class test_that_input_assumptions_are_applied_during_prediction:
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                        time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                     ),
                     estimator=model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     prediction=model.bicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(
@@ -1247,9 +1285,11 @@ class test_that_input_assumptions_are_applied_during_prediction:
             (  # Unicycle: zero out angular velocity, obstacle goes straight
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
-                    model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                    model=model.unicycle.obstacle(
+                        time=types.time(step_size=(dt := 0.1))
+                    ),
                     estimator=model.unicycle.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(angular_velocity=True),
@@ -1291,9 +1331,11 @@ class test_that_input_assumptions_are_applied_during_prediction:
             (  # Unicycle: zero out linear velocity, obstacle stays in place (spinning)
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
-                    model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                    model=model.unicycle.obstacle(
+                        time=types.time(step_size=(dt := 0.1))
+                    ),
                     estimator=model.unicycle.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(linear_velocity=True),
@@ -1322,9 +1364,11 @@ class test_that_input_assumptions_are_applied_during_prediction:
             (  # Unicycle: zero out both linear and angular velocity, obstacle frozen
                 create_predictor.curvilinear(
                     horizon=(T_p := 4),
-                    model=model.unicycle.obstacle(time_step_size=(dt := 0.1)),
+                    model=model.unicycle.obstacle(
+                        time=types.time(step_size=(dt := 0.1))
+                    ),
                     estimator=model.unicycle.estimator.finite_difference(
-                        time_step_size=dt
+                        time=types.time(step_size=dt)
                     ),
                     prediction=model.unicycle.obstacle_prediction(),
                     assumptions=lambda inputs: inputs.zeroed(
@@ -1352,12 +1396,14 @@ class test_that_input_assumptions_are_applied_during_prediction:
             model=model.numpy,
             data=data.numpy,
             prediction_creator=prediction_creator.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             data=data.jax,
             prediction_creator=prediction_creator.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](
@@ -1375,14 +1421,14 @@ class test_that_input_assumptions_are_applied_during_prediction:
 class test_that_covariance_is_more_isotropic_when_turning:
     @staticmethod
     def cases(
-        create_predictor, model, prediction_creator, data, model_data
+        create_predictor, model, prediction_creator, data, model_data, types
     ) -> Sequence[tuple]:
         T = 20
         dt = 0.1
 
         def history_for(*, wheelbase: float, acceleration: float, steering: float):
             trajectory = model.bicycle.dynamical(
-                time_step_size=dt, wheelbase=wheelbase
+                time=types.time(step_size=dt), wheelbase=wheelbase
             ).simulate(
                 inputs=model_data.bicycle.control_input_batch(
                     time_horizon=T,
@@ -1406,10 +1452,10 @@ class test_that_covariance_is_more_isotropic_when_turning:
                 predictor := create_predictor.curvilinear(
                     horizon=(T_p := 10),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1), wheelbase=(L := 1.0)
+                        time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 1.0)
                     ),
                     estimator=model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=L,
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
@@ -1433,6 +1479,7 @@ class test_that_covariance_is_more_isotropic_when_turning:
             prediction_creator=prediction_creator.numpy,
             data=data.numpy,
             model_data=model_data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
@@ -1440,6 +1487,7 @@ class test_that_covariance_is_more_isotropic_when_turning:
             prediction_creator=prediction_creator.jax,
             data=data.jax,
             model_data=model_data.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT](
@@ -1476,10 +1524,10 @@ class test_that_all_backends_produce_matching_predictions:
                     create_predictor.numpy.curvilinear(
                         horizon=T_p,
                         model=model.numpy.bicycle.obstacle(
-                            time_step_size=dt, wheelbase=L
+                            time=types.numpy.time(step_size=dt), wheelbase=L
                         ),
                         estimator=model.numpy.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.numpy.time(step_size=dt),
                             wheelbase=L,
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
@@ -1498,10 +1546,10 @@ class test_that_all_backends_produce_matching_predictions:
                     create_predictor.jax.curvilinear(
                         horizon=T_p,
                         model=model.jax.bicycle.obstacle(
-                            time_step_size=dt, wheelbase=L
+                            time=types.jax.time(step_size=dt), wheelbase=L
                         ),
                         estimator=model.jax.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.jax.time(step_size=dt),
                             wheelbase=L,
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
@@ -1524,9 +1572,11 @@ class test_that_all_backends_produce_matching_predictions:
                 (
                     create_predictor.numpy.curvilinear(
                         horizon=T_p,
-                        model=model.numpy.unicycle.obstacle(time_step_size=dt),
+                        model=model.numpy.unicycle.obstacle(
+                            time=types.numpy.time(step_size=dt)
+                        ),
                         estimator=model.numpy.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.numpy.time(step_size=dt),
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
@@ -1541,9 +1591,11 @@ class test_that_all_backends_produce_matching_predictions:
                 (
                     create_predictor.jax.curvilinear(
                         horizon=T_p,
-                        model=model.jax.unicycle.obstacle(time_step_size=dt),
+                        model=model.jax.unicycle.obstacle(
+                            time=types.jax.time(step_size=dt)
+                        ),
                         estimator=model.jax.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.jax.time(step_size=dt),
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
                         ),
@@ -1564,10 +1616,10 @@ class test_that_all_backends_produce_matching_predictions:
                     create_predictor.numpy.curvilinear(
                         horizon=T_p,
                         model=model.numpy.integrator.obstacle(
-                            time_step_size=dt, state_dimension=3
+                            time=types.numpy.time(step_size=dt), state_dimension=3
                         ),
                         estimator=model.numpy.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.numpy.time(step_size=dt)
                         ),
                         prediction=prediction_creator.numpy.integrator(),
                     ),
@@ -1583,10 +1635,10 @@ class test_that_all_backends_produce_matching_predictions:
                     create_predictor.jax.curvilinear(
                         horizon=T_p,
                         model=model.jax.integrator.obstacle(
-                            time_step_size=dt, state_dimension=3
+                            time=types.jax.time(step_size=dt), state_dimension=3
                         ),
                         estimator=model.jax.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.jax.time(step_size=dt)
                         ),
                         prediction=prediction_creator.jax.integrator(),
                     ),
@@ -1656,7 +1708,9 @@ class test_that_all_backends_produce_matching_predictions:
 
 class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covariance:
     @staticmethod
-    def cases(create_predictor, model, prediction_creator, data) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, prediction_creator, data, types
+    ) -> Sequence[tuple]:
         dt = 0.1
         L = 1.0
         T_p = 5
@@ -1675,9 +1729,11 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                 lambda covariance_scale, dt=dt, L=L, T_p=T_p: (
                     create_predictor.curvilinear(
                         horizon=T_p,
-                        model=model.bicycle.obstacle(time_step_size=dt, wheelbase=L),
+                        model=model.bicycle.obstacle(
+                            time=types.time(step_size=dt), wheelbase=L
+                        ),
                         estimator=model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=L,
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
@@ -1692,9 +1748,11 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                 lambda covariance_scale, dt=dt, L=L, T_p=T_p: (
                     create_predictor.curvilinear(
                         horizon=T_p,
-                        model=model.bicycle.obstacle(time_step_size=dt, wheelbase=L),
+                        model=model.bicycle.obstacle(
+                            time=types.time(step_size=dt), wheelbase=L
+                        ),
                         estimator=model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=L,
                             process_noise_covariance=0.01,
                             observation_noise_covariance=0.01,
@@ -1708,9 +1766,9 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                 ),
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
                     horizon=T_p,
-                    model=model.unicycle.obstacle(time_step_size=dt),
+                    model=model.unicycle.obstacle(time=types.time(step_size=dt)),
                     estimator=model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                         initial_state_covariance=np.diag([0.01, 0.01, 0.01, 0.1, 0.1])
@@ -1720,9 +1778,9 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                 ),
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
                     horizon=T_p,
-                    model=model.unicycle.obstacle(time_step_size=dt),
+                    model=model.unicycle.obstacle(time=types.time(step_size=dt)),
                     estimator=model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                         initial_state_covariance=np.diag([10.0, 10.0, 1.0, 10.0, 10.0])
@@ -1733,10 +1791,10 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
                 lambda covariance_scale, dt=dt, T_p=T_p: create_predictor.curvilinear(
                     horizon=T_p,
                     model=model.integrator.obstacle(
-                        time_step_size=dt, state_dimension=3
+                        time=types.time(step_size=dt), state_dimension=3
                     ),
                     estimator=model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.01,
                         observation_noise_covariance=0.01,
                         initial_state_covariance=np.diag(
@@ -1756,12 +1814,14 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
             model=model.numpy,
             prediction_creator=prediction_creator.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             prediction_creator=prediction_creator.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT](
@@ -1786,18 +1846,20 @@ class test_that_higher_initial_state_covariance_leads_to_higher_prediction_covar
 
 class test_that_prediction_is_not_created_for_obstacle_when_obstacle_history_is_missing:
     @staticmethod
-    def cases(create_predictor, model, prediction_creator, data) -> Sequence[tuple]:
+    def cases(
+        create_predictor, model, prediction_creator, data, types
+    ) -> Sequence[tuple]:
         return [
             (
                 predictor := create_predictor.curvilinear(
                     horizon=(T_p := 3),
                     model=model.bicycle.obstacle(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         wheelbase=(L := 1.0),
                         process_noise_covariance=0.0,
                     ),
                     estimator=model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=L
+                        time=types.time(step_size=dt), wheelbase=L
                     ),
                     prediction=model.bicycle.obstacle_prediction(),
                 ),
@@ -1826,12 +1888,14 @@ class test_that_prediction_is_not_created_for_obstacle_when_obstacle_history_is_
             model=model.numpy,
             prediction_creator=prediction_creator.numpy,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
             model=model.jax,
             prediction_creator=prediction_creator.jax,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](
@@ -1851,13 +1915,15 @@ class test_that_prediction_is_not_created_for_obstacle_when_obstacle_history_is_
 class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle_changes:
     @staticmethod
     def cases(
-        create_predictor, model, noise, prediction_creator, data, model_data
+        create_predictor, model, noise, prediction_creator, data, model_data, types
     ) -> Sequence[tuple]:
         dt = 0.1
         L = 5.0
 
         def trajectory_for(inputs):
-            return model.bicycle.dynamical(time_step_size=dt, wheelbase=L).simulate(
+            return model.bicycle.dynamical(
+                time=types.time(step_size=dt), wheelbase=L
+            ).simulate(
                 inputs=inputs,
                 initial_state=model_data.bicycle.state(
                     x=0.0, y=0.0, heading=0.0, speed=12.0
@@ -1881,7 +1947,7 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
                 predictor := create_predictor.curvilinear(
                     horizon=T_p,
                     model=model.bicycle.obstacle(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=L,
                         process_noise_covariance=0.0,
                     ),
@@ -1901,10 +1967,10 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
             )
             for estimator in [
                 model.bicycle.estimator.finite_difference(
-                    time_step_size=dt, wheelbase=L
+                    time=types.time(step_size=dt), wheelbase=L
                 ),
                 model.bicycle.estimator.ekf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     wheelbase=L,
                     process_noise_covariance=array(
                         [1e-8, 1e-8, 1e-8, 1e-8, 1e-3, 1e-4], shape=(6,)
@@ -1913,7 +1979,7 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
                     noise_model=noise.adaptive(window_size=15),
                 ),
                 model.bicycle.estimator.ukf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     wheelbase=L,
                     process_noise_covariance=array(
                         [1e-6, 1e-6, 1e-6, 1e-6, 1e-3, 1e-4], shape=(6,)
@@ -1933,6 +1999,7 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
             prediction_creator=prediction_creator.numpy,
             data=data.numpy,
             model_data=model_data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_predictor=create_predictor.jax,
@@ -1941,6 +2008,7 @@ class test_that_predictor_correctly_predicts_circular_motion_when_steering_angle
             prediction_creator=prediction_creator.jax,
             data=data.jax,
             model_data=model_data.jax,
+            types=types.jax,
         ),
     )
     def test[HistoryT, PredictionT: ObstacleStates](

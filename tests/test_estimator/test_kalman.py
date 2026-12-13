@@ -1,6 +1,6 @@
 from typing import Sequence, Protocol
 
-from faran import ObstacleStateEstimator, EstimatedObstacleStates, model, noise
+from faran import ObstacleStateEstimator, EstimatedObstacleStates, model, noise, types
 
 from numtypes import Array, array
 from jaxtyping import Float
@@ -22,7 +22,7 @@ class EstimatorCreator[HistoryT, StatesT, InputsT](Protocol):
 
 class test_that_covariance_satisfies_basic_properties:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         rng = np.random.default_rng(seed=2025)
 
@@ -41,7 +41,7 @@ class test_that_covariance_satisfies_basic_properties:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 4),
@@ -57,13 +57,13 @@ class test_that_covariance_satisfies_basic_properties:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
@@ -78,12 +78,12 @@ class test_that_covariance_satisfies_basic_properties:
                 )
                 for estimator in [
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -93,8 +93,8 @@ class test_that_covariance_satisfies_basic_properties:
 
     @backends.parametrize(
         ["estimator", "history", "expected_shape"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -120,7 +120,7 @@ class test_that_covariance_satisfies_basic_properties:
 
 class test_that_covariance_decreases_with_more_observations:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         rng = np.random.default_rng(32)
         velocities = rng.random(size=(D_o := 3, K := 4)) * 0.5
@@ -130,7 +130,7 @@ class test_that_covariance_decreases_with_more_observations:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=D_o,
@@ -182,24 +182,24 @@ class test_that_covariance_decreases_with_more_observations:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
@@ -209,8 +209,8 @@ class test_that_covariance_decreases_with_more_observations:
 
     @backends.parametrize(
         ["estimator", "short_history", "long_history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -228,7 +228,7 @@ class test_that_covariance_decreases_with_more_observations:
 
 class test_that_covariance_is_larger_for_unobserved_states:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 5
         K = 2
@@ -237,7 +237,7 @@ class test_that_covariance_is_larger_for_unobserved_states:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 2),
@@ -263,24 +263,24 @@ class test_that_covariance_is_larger_for_unobserved_states:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -290,8 +290,8 @@ class test_that_covariance_is_larger_for_unobserved_states:
 
     @backends.parametrize(
         ["estimator", "history", "observed_indices", "unobserved_indices"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -311,7 +311,7 @@ class test_that_covariance_is_larger_for_unobserved_states:
 
 class test_that_higher_noise_yields_higher_covariance:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 5
         K = 2
@@ -321,7 +321,7 @@ class test_that_higher_noise_yields_higher_covariance:
             (
                 estimator := lambda process_noise, observation_noise: (
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=process_noise,
                         observation_noise_covariance=observation_noise,
                         observation_dimension=(D_o := 2),
@@ -345,7 +345,7 @@ class test_that_higher_noise_yields_higher_covariance:
                 for estimator in [
                     lambda process_noise, observation_noise, dt=dt: (
                         model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
@@ -353,7 +353,7 @@ class test_that_higher_noise_yields_higher_covariance:
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
@@ -361,14 +361,14 @@ class test_that_higher_noise_yields_higher_covariance:
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
                         )
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
                         )
@@ -379,8 +379,8 @@ class test_that_higher_noise_yields_higher_covariance:
 
     @backends.parametrize(
         ["estimator", "history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -418,7 +418,7 @@ class test_that_higher_noise_yields_higher_covariance:
 
 class test_that_covariance_is_independent_across_obstacles:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 5
         K = 3
@@ -439,7 +439,7 @@ class test_that_covariance_is_independent_across_obstacles:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 2),
@@ -478,24 +478,24 @@ class test_that_covariance_is_independent_across_obstacles:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -510,8 +510,8 @@ class test_that_covariance_is_independent_across_obstacles:
             "perturbed_history",
             "unperturbed_index",
         ],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -532,7 +532,7 @@ class test_that_covariance_is_independent_across_obstacles:
 
 class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_history:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 6
         K = 1
@@ -575,24 +575,24 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -600,7 +600,7 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
             ],
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=D_o,
@@ -612,8 +612,8 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
 
     @backends.parametrize(
         ["estimator", "history", "reference_history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT: ArrayConvertible, InputsT: ArrayConvertible](
         self,
@@ -639,7 +639,7 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
 
 class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 10
         K = 1
@@ -680,24 +680,24 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
@@ -705,7 +705,7 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
             ],
             (
                 model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-8,
                     observation_noise_covariance=1e-8,
                     observation_dimension=D_o,
@@ -717,8 +717,8 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
 
     @backends.parametrize(
         ["estimator", "gappy_history", "reference_history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT: ArrayConvertible, InputsT: ArrayConvertible](
         self,
@@ -750,7 +750,7 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
 
 class test_that_estimated_covariance_is_symmetric:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
 
         # Create a covariance with off-diagonal terms that can lose symmetry
@@ -810,27 +810,27 @@ class test_that_estimated_covariance_is_symmetric:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_bicycle_covariance,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_bicycle_covariance,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_unicycle_covariance,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_unicycle_covariance,
@@ -839,7 +839,7 @@ class test_that_estimated_covariance_is_symmetric:
             ],
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-8,
                     observation_noise_covariance=observation_noise_covariance,
                     initial_state_covariance=initial_integrator_covariance,
@@ -857,8 +857,8 @@ class test_that_estimated_covariance_is_symmetric:
 
     @backends.parametrize(
         ["estimator", "history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test_numpy_update_preserves_symmetry[HistoryT, StatesT, InputsT](
         self,
@@ -871,7 +871,7 @@ class test_that_estimated_covariance_is_symmetric:
 
 class test_that_estimator_uses_specified_noise_model:
     @staticmethod
-    def cases(model, data, noise) -> Sequence[tuple]:
+    def cases(model, data, noise, types) -> Sequence[tuple]:
         dt = 0.1
         window = 5
         T = 10
@@ -893,13 +893,13 @@ class test_that_estimator_uses_specified_noise_model:
         return [
             (
                 base_estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=(D_o := 3),
                 ),
                 adapted_estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=types.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=(D_o := 3),
@@ -917,27 +917,27 @@ class test_that_estimator_uses_specified_noise_model:
                 )
                 for estimator in [
                     lambda *, noise_model, dt=dt: model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
@@ -948,8 +948,12 @@ class test_that_estimator_uses_specified_noise_model:
 
     @backends.parametrize(
         ["base_estimator", "adapted_estimator", "history"],
-        numpy=cases(model=model.numpy, data=data.numpy, noise=noise.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, noise=noise.jax),
+        numpy=cases(
+            model=model.numpy, data=data.numpy, noise=noise.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            model=model.jax, data=data.jax, noise=noise.jax, types=types.jax
+        ),
     )
     def test[HistoryT, StatesT, InputsT](
         self,

@@ -272,7 +272,7 @@ class Navigation:
 
     def description(self, *, frames: FrameProvider[Frame]) -> VisualizationDescription:
         return VisualizationDescription(
-            time_step_size=NAVIGATION_CONFIG.time_step_size,
+            time=NAVIGATION_CONFIG.time,
             frames=frames,
             background=[obstacle_lines(self.obstacles)],
             region=self.region,
@@ -315,7 +315,7 @@ class Navigation:
 
 def unicycle() -> Unicycle:
     return model.unicycle.dynamical(
-        time_step_size=NAVIGATION_CONFIG.time_step_size,
+        time=NAVIGATION_CONFIG.time,
         speed_limits=NAVIGATION_CONFIG.speed_limits,
         angular_velocity_limits=NAVIGATION_CONFIG.turn_rate_limits,
     )

@@ -34,6 +34,7 @@ type InputSequence = types.serial.ControlInputSequence
 class JaxArmPlannerConfiguration:
     planner: Mppi[State, InputSequence]
     model: JaxSerialModel
+    time: types.Time
     trajectory: JaxPlanarPoseTrajectory
     reference: JaxExternalPlanarPoseReference
     tip: JaxSerialFrameExtractor
@@ -49,6 +50,7 @@ class configure:
     @staticmethod
     def tip_following_circle() -> JaxArmPlannerConfiguration:
         serial = model.serial
+        time = types.time(step_size=0.02)
         arm = serial.dynamical(
             mount=serial.mount.fixed(),
             links=[
@@ -70,14 +72,14 @@ class configure:
             tip_wrench=serial.tip_wrench.none(),
             gravity=9.81,
             integration_scheme=serial.integration_scheme.semi_implicit_euler(
-                time_step_size=(time_step_size := 0.02), substep_count=2
+                time=time, substep_count=2
             ),
         )
         circle = trajectory.planar.pose.circle(
             center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
         )
         reference = costs.tracking.reference.external(
-            circle.query(time_step_size * np.arange(1, (horizon := 30) + 1))
+            circle.query(time.at(np.arange(1, (horizon := 30) + 1)))
         )
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
         planner = (
@@ -89,7 +91,7 @@ class configure:
                             costs.tracking.planar_pose(
                                 reference=reference,
                                 frame=tip,
-                                time_step_size=time_step_size,
+                                time=time,
                                 position_weights={"along": 2000.0, "across": 2000.0},
                                 velocity_weights={"x": 20.0, "y": 20.0},
                             ),
@@ -113,13 +115,14 @@ class configure:
         return JaxArmPlannerConfiguration(
             planner=planner,
             model=arm,
+            time=time,
             trajectory=circle,
             reference=reference,
             tip=tip,
             joints=[extract.serial.frame(arm, link=link) for link in (1, 2)],
             registry=metrics.registry(
                 error_metric := metrics.planar_pose_tracking_error(
-                    reference=circle, frame=tip, time_step_size=time_step_size
+                    reference=circle, frame=tip, time=time
                 ),
                 collectors=collectors.registry(state_collector, trajectories_collector),
             ),

@@ -1,7 +1,7 @@
 from typing import NamedTuple, Protocol
 from dataclasses import dataclass
 
-from faran.types import Array
+from faran.types import Array, NumPyTime
 
 from jaxtyping import Float
 
@@ -39,11 +39,6 @@ class NumPySerialIntegrationScheme(Protocol):
     function is called.
     """
 
-    @property
-    def time_step_size(self) -> float:
-        """The duration of a time step, in seconds."""
-        ...
-
     def integrate(
         self,
         *,
@@ -68,26 +63,24 @@ class NumPySerialSemiImplicitEuler(NumPySerialIntegrationScheme):
     velocities.
     """
 
-    _time_step_size: float
+    time: NumPyTime
     substep_count: int
 
     @staticmethod
     def create(
-        *, time_step_size: float, substep_count: int = 1
+        *, time: NumPyTime, substep_count: int = 1
     ) -> "NumPySerialSemiImplicitEuler":
         """Creates a semi-implicit Euler scheme.
 
         Args:
-            time_step_size: Duration of a time step, in seconds.
+            time: The time configuration of the integration.
             substep_count: Number of substeps per time step.
         """
         assert substep_count > 0, (
             f"The substep count must be positive, found {substep_count}."
         )
 
-        return NumPySerialSemiImplicitEuler(
-            _time_step_size=time_step_size, substep_count=substep_count
-        )
+        return NumPySerialSemiImplicitEuler(time=time, substep_count=substep_count)
 
     def integrate(
         self,
@@ -110,10 +103,6 @@ class NumPySerialSemiImplicitEuler(NumPySerialIntegrationScheme):
 
     def step_mean(self, values: Float[Array, " T S *R"]) -> Float[Array, " T *R"]:
         return values.mean(axis=1)
-
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
 
     def _step(
         self,
@@ -152,7 +141,7 @@ class NumPySerialSemiImplicitEuler(NumPySerialIntegrationScheme):
         velocities: Float[Array, "D M"],
         accelerations: Float[Array, "D M"],
     ) -> tuple[Float[Array, "D M"], Float[Array, "D M"]]:
-        substep_size = self._time_step_size / self.substep_count
+        substep_size = self.time.step_size / self.substep_count
         next_velocities = velocities + substep_size * accelerations
 
         return positions + substep_size * next_velocities, next_velocities

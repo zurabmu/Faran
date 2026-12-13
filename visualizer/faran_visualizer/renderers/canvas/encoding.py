@@ -122,7 +122,7 @@ def data_lines(data: VisualizationData) -> str:
 def data_line(data: VisualizationData) -> str:
     return line_of(
         DataJson(
-            time_step_size=data.time_step_size,
+            time_step_size=data.time.step_size,
             background_color=color_of(data.background_color),
             background=renderings_of(data.background),
             region=region_of(data.region),

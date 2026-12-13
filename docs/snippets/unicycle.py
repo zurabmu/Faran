@@ -12,17 +12,17 @@ from faran_visualizer import (
 
 ANGULAR_VELOCITY = 0.5  # Try -0.5 or 1.5 radians per second.
 STEPS = 100
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 
 unicycle = model.unicycle.dynamical(
-    time_step_size=TIME_STEP_SIZE,
+    time=TIME,
     speed_limits=(-5.0, 5.0),
     angular_velocity_limits=(-1.0, 1.0),
 )
-time = np.arange(STEPS) * TIME_STEP_SIZE
+times = TIME.at(np.arange(STEPS))
 inputs = types.unicycle.control_input_sequence.zeroes(horizon=STEPS).similar(
     array=np.stack(
-        [np.full(STEPS, 2.0), ANGULAR_VELOCITY * np.sign(np.sin(time))], axis=1
+        [np.full(STEPS, 2.0), ANGULAR_VELOCITY * np.sign(np.sin(times))], axis=1
     )
 )
 states = unicycle.forward(
@@ -33,7 +33,7 @@ path = np.column_stack([states.x(), states.y()])
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             plots=[
                 Plot(
                     name="Heading",

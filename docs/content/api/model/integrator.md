@@ -23,10 +23,10 @@ $$
 The state $\mathbf{x} \in \mathbb{R}^{D}$ is a position of any dimension $D$, and the control input $\mathbf{u} \in \mathbb{R}^{D}$ is the velocity of that position. The MPCC planner uses an integrator model for the virtual state, which is the path parameter $\phi$ (see the [MPCC configuration](../mppi/index.md)).
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 integrator = model.integrator.dynamical(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     velocity_limits=(0.0, 15.0),
     periodic=False,
 )

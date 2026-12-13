@@ -14,7 +14,7 @@ from faran.numpy import (
 from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 HORIZON = 30  # Try 10 or 50 planning steps.
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 WHEELBASE = 2.5
 
 reference = path.waypoints(
@@ -22,8 +22,9 @@ reference = path.waypoints(
     path_length=30.0,
 )
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+    time=TIME,
     model=model.bicycle.dynamical(
-        time_step_size=TIME_STEP_SIZE,
+        time=TIME,
         wheelbase=WHEELBASE,
         speed_limits=(0.0, 15.0),
         steering_limits=(-0.5, 0.5),
@@ -81,7 +82,7 @@ asyncio.run(
     visualizer.mpcc()(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(

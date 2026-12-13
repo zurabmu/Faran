@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    Time,
     jaxtyped,
     Array,
     StateSequence,
@@ -109,14 +110,14 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
 
     reference: PlanarPoseTrajectory[PlanarPoseReference]
     frame: PlanarFramePoseExtractor[StateBatchT]
-    time_step_size: float
+    time: Time
 
     @staticmethod
     def create[S](
         *,
         reference: PlanarPoseTrajectory[PlanarPoseReference],
         frame: PlanarFramePoseExtractor[S],
-        time_step_size: float,
+        time: Time,
     ) -> "PlanarPoseTrackingErrorMetric[S]":
         """Creates a metric that reports the distance between a frame and the
         reference trajectory that the frame tracks.
@@ -125,18 +126,16 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
             reference: Reference trajectory that the frame tracks.
             frame: Extracts the tracked frame from the collected states, such as
                 `extract.serial.frame`.
-            time_step_size: Time between consecutive states, in seconds.
+            time: The time configuration of the collected states.
         """
         return PlanarPoseTrackingErrorMetric(
-            reference=reference, frame=frame, time_step_size=time_step_size
+            reference=reference, frame=frame, time=time
         )
 
     def compute(self, data: SimulationData) -> PlanarPoseTrackingErrorMetricResult:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         poses = self.frame.poses(states.batched())
-        target = self.reference.query(
-            self.time_step_size * np.arange(poses.horizon)
-        ).poses()
+        target = self.reference.query(self.time.at(np.arange(poses.horizon))).poses()
 
         return PlanarPoseTrackingErrorMetricResult(
             position=np.hypot(

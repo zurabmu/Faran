@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from faran.types import (
+    NumPyTime,
     Array,
     ControlInputBatch,
     CostFunction,
@@ -51,7 +52,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
 
     reference: PoseReferenceProvider[NumPyPlanarPoseReference]
     frame: NumPyPlanarFrameExtractor[StateBatchT]
-    time_step_size: float
+    time: NumPyTime
     position_weights: PositionWeights
     angle_weight: float
     velocity_weights: CoordinateWeights
@@ -63,7 +64,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         *,
         reference: PoseReferenceProvider[NumPyPlanarPoseReference],
         frame: NumPyPlanarFrameExtractor[S],
-        time_step_size: float,
+        time: NumPyTime,
         position_weights: PlanarPositionErrorWeights = {},
         angle_weight: float = 0.0,
         velocity_weights: PlanarPoseCoordinateWeights = {},
@@ -75,7 +76,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         Args:
             reference: Provides the reference for at least the planning horizon.
             frame: Extracts the tracked frame from the states.
-            time_step_size: The duration of a time step, in seconds.
+            time: The time configuration of the states.
             position_weights: Weights of the squared position error.
             angle_weight: Weight of the angle error.
             velocity_weights: Weights of the squared velocity error.
@@ -84,9 +85,6 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
                 which the position error is not penalized. Outside the tolerance, only
                 the part of the distance beyond the tolerance is penalized.
         """
-        assert time_step_size > 0.0, (
-            f"The time step size must be positive, found {time_step_size}."
-        )
         assert tolerance >= 0.0, (
             f"The tolerance must not be negative, found {tolerance}."
         )
@@ -94,7 +92,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         return NumPyPlanarPoseTrackingCost(
             reference=reference,
             frame=frame,
-            time_step_size=time_step_size,
+            time=time,
             position_weights=PositionWeights.of(position_weights),
             angle_weight=angle_weight,
             velocity_weights=CoordinateWeights.of(velocity_weights),
@@ -176,7 +174,7 @@ class NumPyPlanarPoseTrackingCost[StateBatchT](
         return np.concatenate([np.zeros((1, costs.shape[1])), costs], axis=0)
 
     def _change_of(self, velocity: Float[Array, "T M"]) -> Float[Array, "T-1 M"]:
-        return np.diff(velocity, axis=0) / self.time_step_size
+        return np.diff(velocity, axis=0) / self.time.step_size
 
 
 def assert_covers(reference: NumPyPlanarPoseReference, *, horizon: int) -> None:

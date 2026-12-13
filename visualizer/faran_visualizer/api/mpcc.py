@@ -12,7 +12,7 @@ from faran import (
     Risk,
     types,
 )
-from faran.types import ObstaclePositions
+from faran.types import ObstaclePositions, Time
 
 from faran_visualizer.api.config import OutputPath
 from faran_visualizer.api.simulation import SimulationVisualizer
@@ -157,7 +157,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
 
     Attributes:
         reference: The reference path the ego follows.
-        time_step_size: The time between two steps, in seconds.
+        time: The time configuration of the simulation.
         frames: Provides one frame per step.
         path_parameter: Extracts the path parameter from a state of the ego, such as
             `extract.mpcc.path_parameters().of_state`.
@@ -191,7 +191,7 @@ class MpccVisualizationDescription[StateT: AugmentedState, ForecastT = None]:
     """
 
     reference: Path[PathParameters, ReferencePoints]
-    time_step_size: float
+    time: Time
     frames: "FrameProvider[MpccVisualizationDescription.Frame[StateT, ForecastT]]"
     path_parameter: Callable[[StateT], float]
     forecast_positions: Callable[[ForecastT], ObstaclePositions] | None = None
@@ -396,7 +396,7 @@ class MpccVisualizer:
         as the frame is provided."""
         parts = PlotParts.of(description)
         return VisualizationDescription(
-            time_step_size=description.time_step_size,
+            time=description.time,
             frames=MpccFrames(visualizer=self, description=description, parts=parts),
             background=self._background_from(description),
             plots=description.plots(parts.plots),
@@ -667,7 +667,7 @@ def info_samples(
         heading=heading,
         path_parameter=description.path_parameter(frame.state),
         path_length=description.reference.path_length,
-        time=step * description.time_step_size,
+        time=description.time.at(step),
     )
 
 

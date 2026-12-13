@@ -4,6 +4,7 @@ from functools import partial
 from pathlib import Path
 from typing import Final
 
+from faran.numpy import types
 from faran_visualizer import (
     CanvasRenderer,
     FrameRetention,
@@ -90,7 +91,9 @@ class Streaming:
             output_directory=self.directory, output="results"
         )
         description = partial(
-            VisualizationDescription, time_step_size=0.1, retention=retention
+            VisualizationDescription,
+            time=types.time(step_size=0.1),
+            retention=retention,
         )
         with anyio.fail_after(STREAM_TIMEOUT):
             async with anyio.create_task_group() as tasks:

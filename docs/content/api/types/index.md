@@ -53,6 +53,43 @@ The `types` module defines the protocols and types that are not specific to one 
       show_root_heading: true
       heading_level: 3
 
+## Time
+
+Components that depend on time take a time configuration, `Time`. Create one `Time` and pass the same `Time` to each component.
+
+`step_size` and `at` return floats and NumPy arrays in both backends. In `JaxTime`, `step_size_array` returns a JAX scalar, and `at` returns JAX arrays for JAX steps.
+
+```python
+from faran.numpy import types
+
+time = types.time(step_size=0.1)
+```
+
+::: faran.types.Time
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+/// backends
+
+::: faran.types.time.basic.NumPyTime
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+
+::: faran.types.time.accelerated.JaxTime
+    options:
+      show_root_heading: true
+      heading_level: 3
+      members:
+        - create
+        - step_size_array
+        - at
+
+///
+
 ## Path Types
 
 - [`Path`](../path/index.md)

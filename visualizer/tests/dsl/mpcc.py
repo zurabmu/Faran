@@ -3,6 +3,7 @@ from types import MappingProxyType
 from dataclasses import dataclass
 
 from faran import Control, DataType, DebugData
+from faran.numpy import types
 from faran_visualizer import (
     Array,
     JaxArray,
@@ -109,7 +110,7 @@ class MpccData:
         )
         return MpccVisualizationDescription(
             reference=self.backend.reference(path_length=path_length),
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=frames.of(steps),
             path_parameter=self.backend.path_parameter_of,
             wheelbase=2.0,

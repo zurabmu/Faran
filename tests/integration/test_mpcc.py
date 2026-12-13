@@ -17,6 +17,7 @@ from faran import (
     MetricRegistry,
     CollisionMetric,
     MpccErrorMetric,
+    Time,
     access,
     risk,
 )
@@ -75,6 +76,11 @@ class MpccBicyclePlannerConfiguration[
         StateT, StateSequence, StateBatchT, InputSequenceT, InputBatchT
     ]:
         """Returns the augmented dynamical model."""
+        ...
+
+    @property
+    def time(self) -> Time:
+        """Returns the time configuration of the model."""
         ...
 
     @property
@@ -176,6 +182,11 @@ class MpccUnicyclePlannerConfiguration[
         StateT, StateSequence, StateBatchT, InputSequenceT, InputBatchT
     ]:
         """Returns the augmented dynamical model."""
+        ...
+
+    @property
+    def time(self) -> Time:
+        """Returns the time configuration of the model."""
         ...
 
     @property
@@ -323,7 +334,7 @@ def test_that_mpcc_planner_follows_path_without_excessive_deviation[
     visualization.data_is(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=model.time_step_size,
+            time=configuration.time,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
@@ -533,7 +544,7 @@ def test_that_mpcc_planner_follows_path_without_collision_when_obstacles_are_pre
     visualization.data_is(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=model.time_step_size,
+            time=configuration.time,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
@@ -676,7 +687,7 @@ def test_that_mpcc_planner_completes_three_laps_without_collision[
     visualization.data_is(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=model.time_step_size,
+            time=configuration.time,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,
@@ -811,7 +822,7 @@ def test_that_planner_avoids_pedestrians[
     visualization.data_is(
         MpccVisualizationDescription(
             reference=reference,
-            time_step_size=model.time_step_size,
+            time=configuration.time,
             frames=mpcc_frames(
                 states=registry.data(access.states.assume(MpccStates).require()),
                 errors=errors,

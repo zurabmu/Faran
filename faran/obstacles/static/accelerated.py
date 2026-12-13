@@ -1,7 +1,7 @@
 from typing import Self
 from dataclasses import dataclass
 
-from faran.types import Array, jaxtyped, JaxObstacleSimulator
+from faran.types import Array, jaxtyped, JaxObstacleSimulator, JaxTime
 from faran.obstacles.accelerated import JaxPlanarObstaclePosesForTimeStep
 
 from jaxtyping import Array as JaxArray, Float
@@ -46,7 +46,7 @@ class JaxStaticObstacleSimulator(
             positions=jnp.asarray(positions), headings=jnp.asarray(headings)
         )
 
-    def with_time_step_size(self, time_step_size: float) -> Self:
+    def with_time(self, time: JaxTime) -> Self:
         # Time step does not matter.
         return self
 

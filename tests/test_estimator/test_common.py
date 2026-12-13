@@ -1,6 +1,6 @@
 from typing import Sequence, Literal, Callable
 
-from faran import ObstacleStateEstimator, EstimatedObstacleStates, model
+from faran import ObstacleStateEstimator, EstimatedObstacleStates, model, types
 
 from numtypes import Array, array
 
@@ -19,7 +19,7 @@ from tests.dsl import backends
 
 class test_that_estimated_states_satisfy_basic_properties:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         cases = []
 
@@ -40,14 +40,14 @@ class test_that_estimated_states_satisfy_basic_properties:
                 [
                     (
                         estimator := model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                         history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
                         estimator := model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -57,7 +57,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                     ),
                     (
                         estimator := model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -67,14 +67,14 @@ class test_that_estimated_states_satisfy_basic_properties:
                     ),
                     (
                         estimator := model.unicycle.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         history := random_planar_poses(T, K),
                         expected_count := K,
                     ),
                     (
                         estimator := model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -83,7 +83,7 @@ class test_that_estimated_states_satisfy_basic_properties:
                     ),
                     (
                         estimator := model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -92,14 +92,14 @@ class test_that_estimated_states_satisfy_basic_properties:
                     ),
                     (
                         estimator := model.integrator.estimator.finite_difference(
-                            time_step_size=dt
+                            time=types.time(step_size=dt)
                         ),
                         history := random_simple_obstacle_states(T, D_o := 3, K),
                         expected_count := K,
                     ),
                     (
                         estimator := model.integrator.estimator.kf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                             observation_dimension=(D_o := 5),
@@ -114,8 +114,8 @@ class test_that_estimated_states_satisfy_basic_properties:
 
     @backends.parametrize(
         ["estimator", "history", "expected_count"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT: HasObstacleCount, InputsT: HasObstacleCount](
         self,
@@ -141,7 +141,7 @@ class test_that_estimated_states_satisfy_basic_properties:
 
 class test_that_estimated_poses_are_close_to_final_historical_poses:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 1e-6
         kalman_tolerance = 0.3
@@ -175,13 +175,13 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
                     (
                         tolerance,
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                     ),
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -190,7 +190,7 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -198,12 +198,14 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
                     ),
                     (
                         tolerance,
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -211,7 +213,7 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -243,12 +245,14 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
                 for tolerance, estimator in [
                     (
                         tolerance,
-                        model.integrator.estimator.finite_difference(time_step_size=dt),
+                        model.integrator.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.integrator.estimator.kf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=array(
                                 [1e-5, 1e-5, 1e-5, 1, 1, 1], shape=(6,)
                             ),
@@ -271,8 +275,8 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
             "expected_heading",
             "tolerance",
         ],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -294,7 +298,7 @@ class test_that_estimated_poses_are_close_to_final_historical_poses:
 
 class test_that_velocity_is_near_zero_for_stationary_obstacles:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 1e-6
         kalman_tolerance = 0.1
@@ -318,13 +322,13 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
                     (
                         tolerance,
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                     ),
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -333,7 +337,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -359,12 +363,14 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
                 for tolerance, estimator in [
                     (
                         tolerance,
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -372,7 +378,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -398,12 +404,14 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
                 for tolerance, estimator in [
                     (
                         tolerance,
-                        model.integrator.estimator.finite_difference(time_step_size=dt),
+                        model.integrator.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.integrator.estimator.kf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=0.1,
                             observation_noise_covariance=array(
                                 [1e-5, 2e-5, 3e-5], shape=(3,)
@@ -416,8 +424,8 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
 
     @backends.parametrize(
         ["estimator", "history", "velocity_of", "tolerance"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -432,7 +440,7 @@ class test_that_velocity_is_near_zero_for_stationary_obstacles:
 
 class test_that_velocity_direction_matches_motion_direction:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         return [
             *[  # Forward motion for bicycle model
@@ -448,16 +456,16 @@ class test_that_velocity_direction_matches_motion_direction:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
@@ -479,16 +487,16 @@ class test_that_velocity_direction_matches_motion_direction:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
@@ -507,14 +515,16 @@ class test_that_velocity_direction_matches_motion_direction:
                     expected_direction := "forward",
                 )
                 for estimator in [
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -534,14 +544,16 @@ class test_that_velocity_direction_matches_motion_direction:
                     expected_direction := "backward",
                 )
                 for estimator in [
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -568,9 +580,11 @@ class test_that_velocity_direction_matches_motion_direction:
                     expected_direction := "forward",
                 )
                 for estimator in [
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.1,
                         observation_noise_covariance=0.1,
                         observation_dimension=3,
@@ -598,9 +612,11 @@ class test_that_velocity_direction_matches_motion_direction:
                     expected_direction := "backward",
                 )
                 for estimator in [
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.1,
                         observation_noise_covariance=1e-3,
                         observation_dimension=3,
@@ -611,8 +627,8 @@ class test_that_velocity_direction_matches_motion_direction:
 
     @backends.parametrize(
         ["estimator", "history", "velocity_of", "expected_direction"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -634,7 +650,7 @@ class test_that_velocity_direction_matches_motion_direction:
 
 class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocity:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         T = 10
         dt = 0.1
         velocity = 5.0
@@ -660,13 +676,13 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
                     (
                         tolerance,
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                     ),
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -675,7 +691,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
                     (
                         kalman_tolerance,
                         model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
@@ -700,12 +716,14 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
                 for tolerance, estimator in [
                     (
                         tolerance,
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -713,7 +731,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
                     (
                         kalman_tolerance,
                         model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                         ),
@@ -736,12 +754,14 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
                 for tolerance, estimator in [
                     (
                         tolerance,
-                        model.integrator.estimator.finite_difference(time_step_size=dt),
+                        model.integrator.estimator.finite_difference(
+                            time=types.time(step_size=dt)
+                        ),
                     ),
                     (
                         kalman_tolerance,
                         model.integrator.estimator.kf(
-                            time_step_size=dt,
+                            time=types.time(step_size=dt),
                             process_noise_covariance=1e-5,
                             observation_noise_covariance=1e-5,
                             observation_dimension=2,
@@ -753,8 +773,8 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
 
     @backends.parametrize(
         ["estimator", "history", "velocity_of", "expected_velocity", "tolerance"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -770,7 +790,7 @@ class test_that_estimates_for_constant_velocity_motion_are_close_to_true_velocit
 
 class test_that_estimates_are_independent_across_obstacles:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 1e-6
         return [
@@ -792,28 +812,30 @@ class test_that_estimates_are_independent_across_obstacles:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -838,9 +860,11 @@ class test_that_estimates_are_independent_across_obstacles:
                     tolerance,
                 )
                 for estimator in [
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=0.1,
                         observation_noise_covariance=1e-3,
                         observation_dimension=2,
@@ -857,8 +881,8 @@ class test_that_estimates_are_independent_across_obstacles:
             "unperturbed_obstacle_index",
             "tolerance",
         ],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT: ArrayConvertible, InputsT: ArrayConvertible](
         self,
@@ -884,7 +908,7 @@ class test_that_estimates_are_independent_across_obstacles:
 
 class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are_constant:
     @staticmethod
-    def cases(model, data, model_data) -> Sequence[tuple]:
+    def cases(model, data, model_data, types) -> Sequence[tuple]:
         T = 50
         dt = 0.1
         tolerance = 0.1
@@ -899,7 +923,7 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
             steering: float,
         ):
             return model.bicycle.dynamical(
-                time_step_size=dt,
+                time=types.time(step_size=dt),
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
             ).simulate(
@@ -952,13 +976,13 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
                         (
                             tolerance,
                             model.bicycle.estimator.finite_difference(
-                                time_step_size=dt, wheelbase=wheelbase
+                                time=types.time(step_size=dt), wheelbase=wheelbase
                             ),
                         ),
                         (
                             kalman_tolerance,
                             model.bicycle.estimator.ekf(
-                                time_step_size=dt,
+                                time=types.time(step_size=dt),
                                 wheelbase=wheelbase,
                                 process_noise_covariance=1e-6,
                                 observation_noise_covariance=1e-3,
@@ -967,7 +991,7 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
                         (
                             kalman_tolerance,
                             model.bicycle.estimator.ukf(
-                                time_step_size=dt,
+                                time=types.time(step_size=dt),
                                 wheelbase=wheelbase,
                                 process_noise_covariance=1e-6,
                                 observation_noise_covariance=1e-3,
@@ -989,9 +1013,14 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
             "expected_steering",
             "tolerance",
         ],
-        numpy=cases(model=model.numpy, data=data.numpy, model_data=model_data.numpy),
+        numpy=cases(
+            model=model.numpy,
+            data=data.numpy,
+            model_data=model_data.numpy,
+            types=types.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            model=model.jax, data=data.jax, model_data=model_data.jax
+            model=model.jax, data=data.jax, model_data=model_data.jax, types=types.jax
         ),
     )
     def test[HistoryT, StatesT, InputsT](
@@ -1015,7 +1044,7 @@ class test_that_bicycle_input_estimates_are_close_to_true_values_when_inputs_are
 
 class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_are_constant:
     @staticmethod
-    def cases(model, data, model_data) -> Sequence[tuple]:
+    def cases(model, data, model_data, types) -> Sequence[tuple]:
         T = 50
         dt = 0.1
         tolerance = 0.1
@@ -1023,7 +1052,7 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
         cases = []
 
         def trajectory_for(*, linear_velocity: float, angular_velocity: float):
-            return model.unicycle.dynamical(time_step_size=dt).simulate(
+            return model.unicycle.dynamical(time=types.time(step_size=dt)).simulate(
                 inputs=model_data.unicycle.control_input_batch(
                     time_horizon=T,
                     rollout_count=1,
@@ -1069,13 +1098,13 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
                         (
                             tolerance,
                             model.unicycle.estimator.finite_difference(
-                                time_step_size=dt
+                                time=types.time(step_size=dt)
                             ),
                         ),
                         (
                             kalman_tolerance,
                             model.unicycle.estimator.ekf(
-                                time_step_size=dt,
+                                time=types.time(step_size=dt),
                                 process_noise_covariance=1e-6,
                                 observation_noise_covariance=1e-3,
                             ),
@@ -1083,7 +1112,7 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
                         (
                             kalman_tolerance,
                             model.unicycle.estimator.ukf(
-                                time_step_size=dt,
+                                time=types.time(step_size=dt),
                                 process_noise_covariance=1e-6,
                                 observation_noise_covariance=1e-3,
                             ),
@@ -1104,9 +1133,14 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
             "expected_angular",
             "tolerance",
         ],
-        numpy=cases(model=model.numpy, data=data.numpy, model_data=model_data.numpy),
+        numpy=cases(
+            model=model.numpy,
+            data=data.numpy,
+            model_data=model_data.numpy,
+            types=types.numpy,
+        ),
         jax=lambda cases=cases: cases(
-            model=model.jax, data=data.jax, model_data=model_data.jax
+            model=model.jax, data=data.jax, model_data=model_data.jax, types=types.jax
         ),
     )
     def test[HistoryT, StatesT, InputsT](
@@ -1130,7 +1164,7 @@ class test_that_unicycle_input_estimates_are_close_to_true_values_when_inputs_ar
 
 class test_that_estimates_are_missing_when_obstacle_is_missing:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 3
         K = 3
@@ -1170,28 +1204,30 @@ class test_that_estimates_are_missing_when_obstacle_is_missing:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -1225,9 +1261,11 @@ class test_that_estimates_are_missing_when_obstacle_is_missing:
                     missing_obstacle_index,
                 )
                 for estimator in [
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                         observation_dimension=3,
@@ -1238,8 +1276,8 @@ class test_that_estimates_are_missing_when_obstacle_is_missing:
 
     @backends.parametrize(
         ["estimator", "history", "missing_obstacle_index"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -1273,7 +1311,7 @@ class test_that_estimates_are_missing_when_obstacle_is_missing:
 
 class test_that_estimator_does_not_mutate_history:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         return [
             *[
@@ -1292,28 +1330,30 @@ class test_that_estimator_does_not_mutate_history:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -1331,9 +1371,11 @@ class test_that_estimator_does_not_mutate_history:
                     data_of := lambda history: history.array,
                 )
                 for estimator in [
-                    model.integrator.estimator.finite_difference(time_step_size=dt),
+                    model.integrator.estimator.finite_difference(
+                        time=types.time(step_size=dt)
+                    ),
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=types.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                         observation_dimension=2,
@@ -1344,8 +1386,8 @@ class test_that_estimator_does_not_mutate_history:
 
     @backends.parametrize(
         ["estimator", "history", "data_of"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT: ArrayConvertible, StatesT, InputsT](
         self,

@@ -33,7 +33,7 @@ class RecordingLog:
         return RecordingLog(
             stream=stream,
             data=data,
-            timeline=Timeline(time_step_size=data.time_step_size),
+            timeline=Timeline(time=data.time),
             patterns=Patterns.of(data),
         )
 

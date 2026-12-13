@@ -13,6 +13,7 @@ from faran import (
     update,
     padding,
     sampler,
+    types,
 )
 
 import numpy as np
@@ -366,12 +367,16 @@ class test_that_mppi_optimal_control_is_convex_combination_of_samples:
 
 class test_that_mppi_converges_to_target_state:
     @staticmethod
-    def cases(create_mppi, create_model, data, costs, sampler) -> Sequence[tuple]:
+    def cases(
+        create_mppi, create_model, data, costs, sampler, types
+    ) -> Sequence[tuple]:
         return [
             (
                 mppi := create_mppi.base(
                     model=(
-                        model := create_model.integrator.dynamical(time_step_size=0.1)
+                        model := create_model.integrator.dynamical(
+                            time=types.time(step_size=0.1)
+                        )
                     ),
                     cost_function=costs.quadratic_distance_to_origin(),
                     sampler=sampler.gaussian(
@@ -406,6 +411,7 @@ class test_that_mppi_converges_to_target_state:
             data=data.numpy,
             costs=costs.numpy,
             sampler=sampler.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
@@ -413,6 +419,7 @@ class test_that_mppi_converges_to_target_state:
             data=data.jax,
             costs=costs.jax,
             sampler=sampler.jax,
+            types=types.jax,
         ),
     )
     def test[StateT: State, ControlInputSequenceT: ControlInputSequence](

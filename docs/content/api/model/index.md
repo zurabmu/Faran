@@ -20,10 +20,10 @@ A dynamical model defines how a control input changes the state of a system. The
 Some dynamical models have an obstacle model for [motion prediction](../obstacles/index.md). An obstacle model propagates the observed obstacle states forward with the kinematics of the dynamical model, and is used together with a [state estimator](../estimation/index.md). The obstacle model of the bicycle is created with:
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 obstacle_model = model.bicycle.obstacle(
-    time_step_size=0.1, wheelbase=2.5, rear_axle_distance=1.0,
+    time=types.time(step_size=0.1), wheelbase=2.5, rear_axle_distance=1.0,
 )
 ```
 

@@ -119,6 +119,7 @@ class IntegratorPredictionCreator:
 @dataclass(kw_only=True, frozen=True)
 class JaxMpccBicyclePlannerConfiguration:
     horizon: int
+    time: types.Time
 
     reference: Path
     planner: BicyclePlanner
@@ -169,6 +170,7 @@ class JaxMpccBicyclePlannerConfiguration:
 @dataclass(kw_only=True, frozen=True)
 class JaxMpccUnicyclePlannerConfiguration:
     horizon: int
+    time: types.Time
 
     reference: Path
     planner: UnicyclePlanner
@@ -536,20 +538,21 @@ class configure:
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
         sampling: JaxSamplingOptions = JaxSamplingOptions(),
     ) -> JaxMpccBicyclePlannerConfiguration:
+        time = types.time(step_size=0.1)
         # NOTE: Type Checkers like Pyright won't be able to infer complex types, so you may
         # need to help them with an explicit annotation.
         planner: BicyclePlanner = mppi.base(
             model=(
                 augmented_model := AugmentedModel.of(
                     physical=model.bicycle.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=time,
                         wheelbase=(L := 2.5),
                         speed_limits=(0.0, 15.0),
                         steering_limits=(-0.5, 0.5),
                         acceleration_limits=(-3.0, 3.0),
                     ),
                     virtual=model.integrator.dynamical(
-                        time_step_size=dt,
+                        time=time,
                         state_limits=(0, reference.path_length),
                         velocity_limits=(1.0, 15.0),
                     ),
@@ -579,7 +582,7 @@ class configure:
                 ),
                 costs.tracking.progress(
                     path_velocity_extractor=extract.from_virtual(path_velocity),
-                    time_step_size=dt,
+                    time=time,
                     weight=weights.progress,
                 ),
                 costs.comfort.control_smoothing(weights=weights.control_smoothing),
@@ -621,6 +624,7 @@ class configure:
 
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
+            time=time,
             temperature=temperature,
             reference=reference,
             planner=planner,
@@ -648,19 +652,20 @@ class configure:
         weights: JaxMpccPlannerWeights = JaxMpccPlannerWeights(),
         sampling: JaxSamplingOptions = JaxSamplingOptions(),
     ) -> JaxMpccBicyclePlannerConfiguration:
+        time = types.time(step_size=0.1)
         obstacle_simulator = obstacles()
 
         planner, augmented_model = mppi.augmented(
             models=(
                 model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=time,
                     wheelbase=(L := 2.5),
                     speed_limits=(0.0, 15.0),
                     steering_limits=(-0.5, 0.5),
                     acceleration_limits=(-3.0, 3.0),
                 ),
                 model.integrator.dynamical(
-                    time_step_size=dt,
+                    time=time,
                     state_limits=(0, reference.path_length),
                     velocity_limits=(1.0, 15.0),
                 ),
@@ -702,7 +707,7 @@ class configure:
                 ),
                 costs.tracking.progress(
                     path_velocity_extractor=extract.from_virtual(path_velocity),
-                    time_step_size=dt,
+                    time=time,
                     weight=weights.progress,
                 ),
                 costs.comfort.control_smoothing(weights=weights.control_smoothing),
@@ -713,11 +718,11 @@ class configure:
                                 predictor=predictor.curvilinear(
                                     horizon=horizon,
                                     model=model.bicycle.obstacle(
-                                        time_step_size=dt, wheelbase=L
+                                        time=time, wheelbase=L
                                     ),
                                     estimator=(
                                         model.bicycle.estimator.finite_difference(
-                                            time_step_size=dt, wheelbase=L
+                                            time=time, wheelbase=L
                                         )
                                     ),
                                     prediction=model.bicycle.obstacle_prediction(),
@@ -794,6 +799,7 @@ class configure:
 
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
+            time=time,
             temperature=temperature,
             reference=reference,
             planner=planner,
@@ -817,7 +823,7 @@ class configure:
                 ),
             ),
             metrics=(mpcc_error_metrics, collision_metrics),
-            obstacle_simulator=obstacle_simulator.with_time_step_size(dt),
+            obstacle_simulator=obstacle_simulator.with_time(time),
             obstacle_state_observer=obstacle_collector,
         )
 
@@ -838,6 +844,7 @@ class configure:
         use_observation_noise: bool = False,
         cyclic_reference: bool = False,
     ) -> JaxMpccBicyclePlannerConfiguration:
+        time = types.time(step_size=0.1)
         obstacle_simulator = obstacles()
         position_extractor = extract.from_physical(extract.planar.positions())
         fixed_boundary = boundary.fixed_width(
@@ -848,8 +855,9 @@ class configure:
         )
 
         planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+            time=time,
             model=model.bicycle.dynamical(
-                time_step_size=(dt := 0.1),
+                time=time,
                 wheelbase=(L := 2.5),
                 speed_limits=(0.0, 15.0),
                 steering_limits=(-0.5, 0.5),
@@ -879,11 +887,11 @@ class configure:
                                 predictor=predictor.curvilinear(
                                     horizon=horizon,
                                     model=model.bicycle.obstacle(
-                                        time_step_size=dt, wheelbase=L
+                                        time=time, wheelbase=L
                                     ),
                                     estimator=(
                                         model.bicycle.estimator.ukf(
-                                            time_step_size=dt,
+                                            time=time,
                                             wheelbase=L,
                                             process_noise_covariance=array(
                                                 [1e-8, 1e-8, 1e-8, 1e-8, 1e-2, 1e-2],
@@ -901,7 +909,7 @@ class configure:
                                         )
                                         if use_kalman_filters
                                         else model.bicycle.estimator.finite_difference(
-                                            time_step_size=dt, wheelbase=L
+                                            time=time, wheelbase=L
                                         )
                                     ),
                                     prediction=model.bicycle.obstacle_prediction(),
@@ -1018,6 +1026,7 @@ class configure:
 
         return JaxMpccBicyclePlannerConfiguration(
             horizon=horizon,
+            time=time,
             temperature=temperature,
             reference=reference,
             planner=planner,
@@ -1052,7 +1061,7 @@ class configure:
                 ),
             ),
             metrics=(mpcc_error_metrics, collision_metrics),
-            obstacle_simulator=obstacle_simulator.with_time_step_size(dt),
+            obstacle_simulator=obstacle_simulator.with_time(time),
             obstacle_state_observer=obstacle_collector,
             boundary=fixed_boundary if use_boundary else None,
         )
@@ -1070,12 +1079,14 @@ class configure:
             gamma=0.1, sample_count=10
         ),
     ) -> JaxMpccUnicyclePlannerConfiguration:
+        time = types.time(step_size=0.1)
         obstacle_simulator = obstacles()
         position_extractor = extract.from_physical(extract.planar.positions())
 
         planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+            time=time,
             model=model.unicycle.dynamical(
-                time_step_size=(dt := 0.1),
+                time=time,
                 speed_limits=(0.0, 5.0),
                 angular_velocity_limits=(-1.5, 1.5),
             ),
@@ -1095,11 +1106,11 @@ class configure:
                                 predictor=predictor.curvilinear(
                                     horizon=horizon,
                                     model=model.integrator.obstacle(
-                                        time_step_size=dt, state_dimension=3
+                                        time=time, state_dimension=3
                                     ),
                                     estimator=(
                                         model.integrator.estimator.kf(
-                                            time_step_size=dt,
+                                            time=time,
                                             process_noise_covariance=1e-4,
                                             observation_noise_covariance=1e-8,
                                             observation_dimension=3,
@@ -1183,6 +1194,7 @@ class configure:
 
         return JaxMpccUnicyclePlannerConfiguration(
             horizon=horizon,
+            time=time,
             temperature=temperature,
             reference=reference,
             planner=planner,
@@ -1206,6 +1218,6 @@ class configure:
                 ),
             ),
             metrics=(mpcc_error_metrics, collision_metrics),
-            obstacle_simulator=obstacle_simulator.with_time_step_size(dt),
+            obstacle_simulator=obstacle_simulator.with_time(time),
             obstacle_state_observer=obstacle_collector,
         )

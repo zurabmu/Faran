@@ -15,6 +15,8 @@ from faran_visualizer.visualization.data import (
 from faran_visualizer.visualization.region import Region, region
 from faran_visualizer.visualization.retention import FrameRetention, default_retention
 
+from faran.types import Time
+
 
 class render:
     @staticmethod
@@ -80,7 +82,7 @@ class VisualizationDescription:
     and an info table.
 
     Attributes:
-        time_step_size: The time between two steps, in seconds.
+        time: The time configuration of the simulation.
         frames: Provides one frame per step.
         background: Renderings shown at every step, below the renderings of the step.
         plots: The plots shown next to the scene.
@@ -89,7 +91,7 @@ class VisualizationDescription:
         retention: Determines which frames are kept.
     """
 
-    time_step_size: float
+    time: Time
     frames: "FrameProvider[VisualizationDescription.Frame]"
     background: Sequence[Rendering] = ()
     plots: Plots = ()

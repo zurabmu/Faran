@@ -6,6 +6,7 @@ from faran import (
     State,
     StateSequence,
     StateBatch,
+    types,
 )
 
 from numtypes import array
@@ -18,10 +19,12 @@ from tests.dsl import backends
 
 class test_that_integration_is_exact_for_constant_inputs:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=types.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 10.0)] * (M := 2)]] * (T := 1),
@@ -36,7 +39,9 @@ class test_that_integration_is_exact_for_constant_inputs:
                 ),
             ),
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=types.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 10.0)] * (M := 1)]] * (T := 5),
@@ -62,8 +67,12 @@ class test_that_integration_is_exact_for_constant_inputs:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_states"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -91,10 +100,12 @@ class test_that_integration_is_exact_for_constant_inputs:
 
 class test_that_zero_velocity_results_in_standstill:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=types.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 0.0)] * (M := 1)]] * (T := 100),
@@ -110,8 +121,12 @@ class test_that_zero_velocity_results_in_standstill:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_states"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -139,11 +154,11 @@ class test_that_zero_velocity_results_in_standstill:
 
 class test_that_state_limits_are_respected_during_integration:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     state_limits=((state_min := -1.0), (state_max := 10.0)),
                 ),
                 inputs := data.control_input_batch(
@@ -163,7 +178,7 @@ class test_that_state_limits_are_respected_during_integration:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     state_limits=((state_min := 2.0), (state_max := 10.0)),
                 ),
                 inputs := data.control_input_batch(
@@ -192,8 +207,12 @@ class test_that_state_limits_are_respected_during_integration:
             "state_max",
             "expected_final_state",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -226,11 +245,11 @@ class test_that_state_limits_are_respected_during_integration:
 
 class test_that_velocity_limits_are_respected_during_integration:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                 ),
                 # Velocity of 10.0 exceeds limit of 2.0
@@ -257,7 +276,7 @@ class test_that_velocity_limits_are_respected_during_integration:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     velocity_limits=((v_min := -2.0), (v_max := 4.0)),
                 ),
                 # Velocity of -10.0 exceeds limit of -2.0
@@ -284,8 +303,12 @@ class test_that_velocity_limits_are_respected_during_integration:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_states"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -313,12 +336,12 @@ class test_that_velocity_limits_are_respected_during_integration:
 
 class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return (
             [
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -346,7 +369,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -374,7 +397,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -402,7 +425,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -460,7 +483,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
             + [  # Negative state limits
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := -np.pi), (upper := np.pi)),
                         periodic=True,
                     ),
@@ -488,7 +511,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=types.time(step_size=(dt := 0.1)),
                         state_limits=((lower := -np.pi), (upper := np.pi)),
                         periodic=True,
                     ),
@@ -518,7 +541,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
             + [  # Multiple rollouts
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 1.0),
+                        time=types.time(step_size=(dt := 1.0)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -553,8 +576,12 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_states"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -582,11 +609,11 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
 
 class test_that_velocity_limits_are_applied_before_periodic_wrapping:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 1.0),
+                    time=types.time(step_size=(dt := 1.0)),
                     state_limits=((lower := 0.0), (upper := 10.0)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                     periodic=True,
@@ -607,7 +634,7 @@ class test_that_velocity_limits_are_applied_before_periodic_wrapping:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 1.0),
+                    time=types.time(step_size=(dt := 1.0)),
                     state_limits=((lower := 0.0), (upper := 10.0)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                     periodic=True,
@@ -630,8 +657,12 @@ class test_that_velocity_limits_are_applied_before_periodic_wrapping:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_states"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,
@@ -659,11 +690,11 @@ class test_that_velocity_limits_are_applied_before_periodic_wrapping:
 
 class test_that_simulating_individual_steps_matches_horizon_simulation:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     state_limits=(-5.0, 5.0),
                     velocity_limits=(-1.0, 2.0),
                 ),
@@ -680,7 +711,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=1.0,
+                    time=types.time(step_size=1.0),
                     state_limits=(-np.pi, np.pi),
                     velocity_limits=(-10.0, 10.0),
                     periodic=True,
@@ -700,8 +731,12 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
 
     @backends.parametrize(
         ["model", "input_batch", "initial_state", "horizon", "input_of"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT: State,
@@ -736,14 +771,14 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
 
 class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         # NOTE: Make sure to use M=1.
         M = 1
 
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.2),
+                    time=types.time(step_size=(dt := 0.2)),
                     state_limits=(-20.0, 20.0),
                     velocity_limits=(-5.0, 5.0),
                 ),
@@ -761,7 +796,7 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.5),
+                    time=types.time(step_size=(dt := 0.5)),
                     state_limits=(-np.pi, np.pi),
                     velocity_limits=(-15.0, 15.0),
                     periodic=True,
@@ -780,8 +815,12 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
 
     @backends.parametrize(
         ["model", "input_batch", "initial_state", "input_of"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_model=create_model.jax, data=data.jax),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy, types=types.numpy
+        ),
+        jax=lambda cases=cases: cases(
+            create_model=create_model.jax, data=data.jax, types=types.jax
+        ),
     )
     def test[
         StateT,

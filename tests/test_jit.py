@@ -295,7 +295,7 @@ class test_that_types_can_be_used_in_compiled_functions:
 
         def integrator_cases() -> list[tuple]:
             estimate = create_model.integrator.estimator.finite_difference(
-                time_step_size=0.1
+                time=types.time(step_size=0.1)
             ).estimate_from(
                 types.simple.obstacle_states.create(
                     states=array(
@@ -317,7 +317,7 @@ class test_that_types_can_be_used_in_compiled_functions:
                 ),
                 (
                     create_model.integrator.obstacle(
-                        time_step_size=0.1, state_dimension=D_o
+                        time=types.time(step_size=0.1), state_dimension=D_o
                     ).forward(
                         states=estimate.states,
                         inputs=estimate.inputs,

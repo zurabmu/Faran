@@ -2,6 +2,7 @@ from typing import Any
 from dataclasses import dataclass
 
 from faran.types import (
+    Time,
     jaxtyped,
     Array,
     StateSequence,
@@ -39,14 +40,14 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
     relative to a reference path."""
 
     reference: Path[Any, Any, PositionsT, LateralT]
-    time_step_size: float
+    time: Time
     position_extractor: PositionExtractor[StateBatchT, PositionsT]
 
     @staticmethod
     def create[S, P: Positions, L: LateralPositions](
         *,
         reference: Path[Any, Any, P, L],
-        time_step_size: float,
+        time: Time,
         position_extractor: PositionExtractor[S, P],
     ) -> "ComfortMetric[S, P, L]":
         """Creates a metric that computes the lateral acceleration and jerk from the
@@ -55,17 +56,12 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
         Args:
             reference: Reference path that the lateral deviations are measured
                 from.
-            time_step_size: Time between consecutive states, in seconds. Must be
-                positive.
+            time: The time configuration of the collected states.
             position_extractor: Extracts the positions from the collected states.
         """
-        assert time_step_size > 0, (
-            f"Time step size must be positive, got {time_step_size}"
-        )
-
         return ComfortMetric(
             reference=reference,
-            time_step_size=time_step_size,
+            time=time,
             position_extractor=position_extractor,
         )
 
@@ -77,9 +73,9 @@ class ComfortMetric[StateBatchT, PositionsT, LateralT](Metric[ComfortMetricResul
         lateral = self.reference.lateral(positions)
 
         lateral_array = np.asarray(lateral)[:, 0]
-        lateral_velocity = checked_gradient(lateral_array, self.time_step_size)
-        lateral_acceleration = checked_gradient(lateral_velocity, self.time_step_size)
-        lateral_jerk = checked_gradient(lateral_acceleration, self.time_step_size)
+        lateral_velocity = checked_gradient(lateral_array, self.time.step_size)
+        lateral_acceleration = checked_gradient(lateral_velocity, self.time.step_size)
+        lateral_jerk = checked_gradient(lateral_acceleration, self.time.step_size)
 
         return ComfortMetricResult(
             lateral_acceleration=lateral_acceleration, lateral_jerk=lateral_jerk

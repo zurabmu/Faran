@@ -46,10 +46,10 @@ $$
 The bicycle UKF takes the same parameters as the [bicycle EKF](ekf.md#bicycle).
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 estimator = model.bicycle.estimator.ukf(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     wheelbase=2.5,
     rear_axle_distance=1.0,
     process_noise_covariance=1e-3,
@@ -81,7 +81,7 @@ The unicycle UKF takes the same parameters as the [unicycle EKF](ekf.md#unicycle
 
 ```python
 estimator = model.unicycle.estimator.ukf(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     process_noise_covariance=1e-3,
     observation_noise_covariance=1e-2,
 )

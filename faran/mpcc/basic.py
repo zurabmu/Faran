@@ -1,6 +1,7 @@
 from typing import TypedDict
 
 from faran.types import (
+    NumPyTime,
     NumPyState,
     Array,
     NumPyStateSequence,
@@ -177,6 +178,7 @@ class NumPyMpccMppi:
         *,
         planning_interval: int = 1,
         model: NumPyDynamicalModel[S, SS, SB, CS, CB],
+        time: NumPyTime,
         sampler: NumPySampler[CS, CB],
         costs: tuple[NumPyMpccCostFunction[CB, SB, C], ...] = (),
         reference: Path[NumPyPathParameters, NumPyReferencePoints],
@@ -221,6 +223,7 @@ class NumPyMpccMppi:
 
         Args:
             model: Simulates the physical state of each rollout.
+            time: The time configuration of the model.
             sampler: Draws the perturbations of the physical control inputs.
             costs: Cost functions that are added to the contouring, lag and progress
                 costs.
@@ -252,7 +255,7 @@ class NumPyMpccMppi:
             models=(
                 model,
                 create_model.numpy.integrator.dynamical(
-                    time_step_size=model.time_step_size,
+                    time=time,
                     state_limits=full_config["virtual"]["state_limits"],
                     velocity_limits=full_config["virtual"]["velocity_limits"],
                     periodic=full_config["virtual"]["periodic"],
@@ -286,7 +289,7 @@ class NumPyMpccMppi:
                 ),
                 create_costs.numpy.tracking.progress(  # type: ignore
                     path_velocity_extractor=extract.from_virtual(extract_path_velocity),
-                    time_step_size=model.time_step_size,
+                    time=time,
                     weight=full_config["weights"]["progress"],
                 ),
                 *costs,

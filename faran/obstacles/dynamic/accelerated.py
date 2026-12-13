@@ -1,7 +1,7 @@
 from typing import Self
 from dataclasses import dataclass
 
-from faran.types import jaxtyped, JaxObstacleSimulator
+from faran.types import jaxtyped, JaxObstacleSimulator, JaxTime
 from faran.obstacles.accelerated import JaxPlanarObstaclePosesForTimeStep
 
 from jaxtyping import Array as JaxArray, Float, Scalar
@@ -42,16 +42,16 @@ class JaxDynamicObstacleSimulator(
             velocities=velocities,
         )
 
-    def with_time_step_size(self, time_step_size: float) -> Self:
+    def with_time(self, time: JaxTime) -> Self:
         return self.__class__(
             last=self.last,
             velocities=self.velocities,
-            time_step=jnp.asarray(time_step_size),
+            time_step=time.step_size_array,
         )
 
     def step(self) -> JaxPlanarObstaclePosesForTimeStep:
         assert self.time_step is not None, (
-            "Time step must be set to advance obstacle states."
+            "The time must be set with `with_time` to advance obstacle states."
         )
 
         x, y = step_obstacles(

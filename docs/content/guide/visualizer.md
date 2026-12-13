@@ -124,7 +124,7 @@ from faran_visualizer import MpccVisualizationDescription, configure, frames, vi
 
 description = MpccVisualizationDescription(
     reference=reference,
-    time_step_size=0.1,
+    time=time,
     path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
         MpccVisualizationDescription.Frame(
@@ -154,10 +154,11 @@ By default, the renderers choose the shown region so that every rendering is vis
 
 ```python
 import asyncio
+from faran.numpy import types
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render, visualizer
 
 description = VisualizationDescription(
-    time_step_size=0.05,
+    time=types.time(step_size=0.05),
     plots=[Plot(name="Thrust", lines=[thrust := Plot.Line(label="Thrust")], unit="N")],
     info=[altitude := Info(label="Altitude", unit="m")],
     background=[

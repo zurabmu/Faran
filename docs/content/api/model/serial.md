@@ -48,7 +48,7 @@ arm = serial.dynamical(
     tip_wrench=serial.tip_wrench.none(),
     gravity=9.81,
     integration_scheme=serial.integration_scheme.semi_implicit_euler(
-        time_step_size=0.02, substep_count=2
+        time=types.time(step_size=0.02), substep_count=2
     ),
 )
 ```

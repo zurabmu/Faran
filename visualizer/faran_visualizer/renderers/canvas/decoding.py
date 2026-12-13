@@ -2,6 +2,7 @@ from typing import Sequence
 
 import msgspec
 import numpy as np
+from faran.types import NumPyTime
 
 from faran_visualizer.renderers.canvas.encoding import (
     ChartJson,
@@ -39,7 +40,7 @@ def data_from_parts(parts: Sequence[str]) -> VisualizationData:
     data, *frames = parts
     decoded = msgspec.json.decode(data, type=DataJson)
     return VisualizationData(
-        time_step_size=decoded.time_step_size,
+        time=NumPyTime.create(step_size=decoded.time_step_size),
         background_color=color_from(decoded.background_color),
         background=renderings_from(decoded.background),
         region=region_from(decoded.region),

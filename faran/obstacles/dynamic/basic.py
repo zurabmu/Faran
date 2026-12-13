@@ -1,7 +1,7 @@
 from typing import Self
 from dataclasses import dataclass
 
-from faran.types import Array, jaxtyped, NumPyObstacleSimulator
+from faran.types import Array, jaxtyped, NumPyObstacleSimulator, NumPyTime
 from faran.obstacles.basic import NumPyPlanarObstaclePosesForTimeStep
 
 from jaxtyping import Float
@@ -42,14 +42,14 @@ class NumPyDynamicObstacleSimulator(
             velocities=velocities,
         )
 
-    def with_time_step_size(self, time_step_size: float) -> Self:
+    def with_time(self, time: NumPyTime) -> Self:
         return self.__class__(
-            last=self.last, velocities=self.velocities, time_step=time_step_size
+            last=self.last, velocities=self.velocities, time_step=time.step_size
         )
 
     def step(self) -> NumPyPlanarObstaclePosesForTimeStep:
         assert self.time_step is not None, (
-            "Time step must be set to advance obstacle states."
+            "The time must be set with `with_time` to advance obstacle states."
         )
 
         x, y = step_obstacles(
