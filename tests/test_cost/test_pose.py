@@ -687,13 +687,20 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
 class test_that_latest_external_pose_reference_is_used_in_planner_steps:
     @staticmethod
     def cases(
-        create_mppi, create_costs, extract, trajectory, serial, serial_types, data
+        create_mppi,
+        create_costs,
+        extract,
+        trajectory,
+        serial,
+        serial_types,
+        data,
+        types,
     ) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)
         arm = serial.chain_on_fixed_mount(
             links=serial.triple_pendulum_links()[:2],
             gravity=9.81,
-            time=data.time(step_size=0.05),
+            time=types.time(step_size=0.05),
             substep_count=1,
         )
         times = 0.05 * np.arange(1, (horizon := 10) + 1)
@@ -711,7 +718,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
                     frame=extract.serial.frame(
                         arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
                     ),
-                    time=data.time(step_size=0.05),
+                    time=types.time(step_size=0.05),
                     position_weights={"along": 1.0, "across": 1.0},
                 ),
                 sampler=stubs.Sampler.returns(
@@ -759,6 +766,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
             serial=serial.numpy,
             serial_types=types.numpy.serial,
             data=data.numpy,
+            types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_mppi=create_mppi.jax,
@@ -768,6 +776,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
             serial=serial.jax,
             serial_types=types.jax.serial,
             data=data.jax,
+            types=types.jax,
         ),
     )
     def test[ReferenceT, StateT, InputSequenceT](

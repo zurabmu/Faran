@@ -19,10 +19,12 @@ type ControlInputBatch = types.unicycle.ControlInputBatch
 
 class test_that_vehicle_position_does_not_change_when_velocity_is_zero:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time=data.time(step_size=0.1)),
+                model := create_model.unicycle.dynamical(
+                    time=types.time(step_size=0.1)
+                ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 5),
                     rollout_count=(M := 3),
@@ -44,9 +46,11 @@ class test_that_vehicle_position_does_not_change_when_velocity_is_zero:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "M", "T", "x_0", "y_0", "theta_0"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -89,11 +93,11 @@ class test_that_vehicle_position_does_not_change_when_velocity_is_zero:
 
 class test_that_vehicle_follows_straight_line_when_linear_velocity_is_constant_and_angular_is_zero:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.25))
+                    time=types.time(step_size=(dt := 0.25))
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 4),
@@ -137,9 +141,11 @@ class test_that_vehicle_follows_straight_line_when_linear_velocity_is_constant_a
             "expected_y",
             "expected_theta",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -172,10 +178,12 @@ class test_that_vehicle_follows_straight_line_when_linear_velocity_is_constant_a
 
 class test_that_heading_does_not_change_when_angular_velocity_is_zero:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time=data.time(step_size=0.5)),
+                model := create_model.unicycle.dynamical(
+                    time=types.time(step_size=0.5)
+                ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 10),
                     rollout_count=(M := 4),
@@ -189,9 +197,11 @@ class test_that_heading_does_not_change_when_angular_velocity_is_zero:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_theta"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -220,10 +230,12 @@ class test_that_heading_does_not_change_when_angular_velocity_is_zero:
 
 class test_that_vehicle_orientation_returns_to_start_when_angular_velocity_is_reversed:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time=data.time(step_size=0.5)),
+                model := create_model.unicycle.dynamical(
+                    time=types.time(step_size=0.5)
+                ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
                     linear_velocity=array([1.0] * (T := 6), shape=(T,)),
@@ -238,9 +250,11 @@ class test_that_vehicle_orientation_returns_to_start_when_angular_velocity_is_re
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_final_theta"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -269,14 +283,14 @@ class test_that_vehicle_orientation_returns_to_start_when_angular_velocity_is_re
 
 class test_that_vehicle_returns_to_start_when_completing_a_circle:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 # Full circle with unicycle model:
                 # For 2π rotation: T * dt * omega = 2π
                 # So omega = 2π / (T * dt)
                 model := create_model.unicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1))
+                    time=types.time(step_size=(dt := 0.1))
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
@@ -303,9 +317,11 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle:
             "expected_final_y",
             "expected_final_theta",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -342,11 +358,11 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle:
 
 class test_that_displacement_is_consistent_with_velocity_input:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1))
+                    time=types.time(step_size=(dt := 0.1))
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
@@ -360,9 +376,11 @@ class test_that_displacement_is_consistent_with_velocity_input:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "time_step_size"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -405,11 +423,11 @@ class test_that_displacement_is_consistent_with_velocity_input:
 
 class test_that_speed_is_clamped_to_limits:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.5)),
+                    time=types.time(step_size=(dt := 0.5)),
                     speed_limits=(-5.0, 10.0),
                 ),
                 inputs := data.control_input_batch(
@@ -424,7 +442,7 @@ class test_that_speed_is_clamped_to_limits:
             ),
             (
                 model := create_model.unicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.5)),
+                    time=types.time(step_size=(dt := 0.5)),
                     speed_limits=(-5.0, 10.0),
                 ),
                 inputs := data.control_input_batch(
@@ -441,9 +459,11 @@ class test_that_speed_is_clamped_to_limits:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "time_step_size", "expected_speed"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[
@@ -482,12 +502,12 @@ class test_that_speed_is_clamped_to_limits:
 
 class test_that_angular_velocity_is_clipped_to_limits:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             *[
                 (
                     model := create_model.unicycle.dynamical(
-                        time=data.time(step_size=(dt := 1.0)),
+                        time=types.time(step_size=(dt := 1.0)),
                         angular_velocity_limits=(omega_min := -0.2, omega_max := 0.3),
                     ),
                     inputs := data.control_input_batch(
@@ -509,9 +529,11 @@ class test_that_angular_velocity_is_clipped_to_limits:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_theta_change"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.unicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.unicycle
+            create_model=create_model.jax, data=data.jax.unicycle, types=types.jax
         ),
     )
     def test[

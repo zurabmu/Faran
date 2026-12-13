@@ -41,15 +41,9 @@ type JaxPlanarObstaclePoses = types.jax.PlanarObstaclePoses
 type JaxSimpleObstacleStates = types.jax.simple.ObstacleStates
 type JaxDistance = types.jax.Distance
 type JaxBoundaryDistance = types.jax.BoundaryDistance
-type NumPyTime = types.numpy.Time
-type JaxTime = types.jax.Time
 
 
 class numpy:
-    @staticmethod
-    def time(*, step_size: float) -> NumPyTime:
-        return types.numpy.time(step_size=step_size)
-
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> NumPyState:
         return types.numpy.simple.state(array)
@@ -155,10 +149,6 @@ class numpy:
 
 
 class jax:
-    @staticmethod
-    def time(*, step_size: float) -> JaxTime:
-        return types.jax.time(step_size=step_size)
-
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> JaxState:
         return types.jax.simple.state.create(array=array)

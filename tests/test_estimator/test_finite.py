@@ -1,6 +1,6 @@
 from typing import Sequence, Callable
 
-from faran import ObstacleStateEstimator, EstimatedObstacleStates, model
+from faran import ObstacleStateEstimator, EstimatedObstacleStates, model, types
 
 from numtypes import Array, array
 
@@ -12,7 +12,7 @@ from tests.dsl import backends
 
 class test_that_velocity_estimates_are_zero_for_single_state_history:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 1e-10
         return [
@@ -30,7 +30,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
                 for estimator, velocity_of in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt), wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                         [
                             lambda result: result.states.speed(),
@@ -40,7 +40,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
                     ),
                     (
                         model.unicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt)
+                            time=types.time(step_size=dt)
                         ),
                         [
                             lambda result: result.inputs.linear_velocities(),
@@ -51,7 +51,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
             ],
             (
                 estimator := model.integrator.estimator.finite_difference(
-                    time=data.time(step_size=dt)
+                    time=types.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -65,8 +65,8 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
 
     @backends.parametrize(
         ["estimator", "history", "velocity_of", "tolerance"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -82,7 +82,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
 
 class test_that_acceleration_is_zero_for_fewer_than_three_states:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 1e-10
         histories = [
@@ -103,7 +103,7 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
         return [
             (
                 estimator := model.bicycle.estimator.finite_difference(
-                    time=data.time(step_size=dt), wheelbase=1.0
+                    time=types.time(step_size=dt), wheelbase=1.0
                 ),
                 history,
                 acceleration_of := lambda result: result.inputs.accelerations(),
@@ -114,8 +114,8 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
 
     @backends.parametrize(
         ["estimator", "history", "acceleration_of", "tolerance"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -130,7 +130,7 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
 
 class test_that_finite_difference_estimators_return_none_covariance:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         return [
             *[
@@ -144,16 +144,16 @@ class test_that_finite_difference_estimators_return_none_covariance:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time=data.time(step_size=dt), wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     model.unicycle.estimator.finite_difference(
-                        time=data.time(step_size=dt)
+                        time=types.time(step_size=dt)
                     ),
                 ]
             ],
             (
                 estimator := model.integrator.estimator.finite_difference(
-                    time=data.time(step_size=dt)
+                    time=types.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -166,8 +166,8 @@ class test_that_finite_difference_estimators_return_none_covariance:
 
     @backends.parametrize(
         ["estimator", "history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,
@@ -180,7 +180,7 @@ class test_that_finite_difference_estimators_return_none_covariance:
 
 class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         T = 8
         D_o = 3
@@ -216,7 +216,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.bicycle.estimator.finite_difference(
-                        time=data.time(step_size=dt), wheelbase=1.0
+                        time=types.time(step_size=dt), wheelbase=1.0
                     ),
                     history := poses_history(missing_at=t),
                     reference_history := poses_history(),
@@ -226,7 +226,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.unicycle.estimator.finite_difference(
-                        time=data.time(step_size=dt)
+                        time=types.time(step_size=dt)
                     ),
                     history := poses_history(missing_at=t),
                     reference_history := poses_history(),
@@ -236,7 +236,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.integrator.estimator.finite_difference(
-                        time=data.time(step_size=dt)
+                        time=types.time(step_size=dt)
                     ),
                     history := simple_history(missing_at=t),
                     reference_history := simple_history(),
@@ -247,8 +247,8 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
 
     @backends.parametrize(
         ["estimator", "history", "reference_history"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT: ArrayConvertible, InputsT: ArrayConvertible](
         self,
@@ -265,7 +265,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
 
 class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_entries_for_all_states:
     @staticmethod
-    def cases(model, data) -> Sequence[tuple]:
+    def cases(model, data, types) -> Sequence[tuple]:
         dt = 0.1
         tolerance = 0.1
 
@@ -371,7 +371,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                 for estimator, check in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt), wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                         check_bicycle(
                             expected_x=2.0,
@@ -381,7 +381,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                     ),
                     (
                         model.unicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt)
+                            time=types.time(step_size=dt)
                         ),
                         check_unicycle(
                             expected_x=2.0,
@@ -404,7 +404,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                 for estimator, check in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt), wheelbase=1.0
+                            time=types.time(step_size=dt), wheelbase=1.0
                         ),
                         check_bicycle(
                             expected_x=2.0,
@@ -416,7 +416,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                     ),
                     (
                         model.unicycle.estimator.finite_difference(
-                            time=data.time(step_size=dt)
+                            time=types.time(step_size=dt)
                         ),
                         check_unicycle(
                             expected_x=2.0,
@@ -430,7 +430,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ],
             (  # Sufficient states for acceleration.
                 estimator := model.bicycle.estimator.finite_difference(
-                    time=data.time(step_size=dt), wheelbase=1.0
+                    time=types.time(step_size=dt), wheelbase=1.0
                 ),
                 history := data.planar_obstacle_poses(
                     x=array(
@@ -451,7 +451,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ),
             (  # Sufficient states for integrator states.
                 estimator := model.integrator.estimator.finite_difference(
-                    time=data.time(step_size=dt)
+                    time=types.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -470,7 +470,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ),
             (  # Sufficient states for integrator velocities.
                 estimator := model.integrator.estimator.finite_difference(
-                    time=data.time(step_size=dt)
+                    time=types.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -491,8 +491,8 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
 
     @backends.parametrize(
         ["estimator", "history", "check"],
-        numpy=cases(model=model.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(model=model.jax, data=data.jax),
+        numpy=cases(model=model.numpy, data=data.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(model=model.jax, data=data.jax, types=types.jax),
     )
     def test[HistoryT, StatesT, InputsT](
         self,

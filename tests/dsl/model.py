@@ -22,16 +22,10 @@ type JaxBicycleState = types.jax.bicycle.State
 type JaxBicycleControlInputBatch = types.jax.bicycle.ControlInputBatch
 type JaxUnicycleState = types.jax.unicycle.State
 type JaxUnicycleControlInputBatch = types.jax.unicycle.ControlInputBatch
-type NumPyTime = types.numpy.Time
-type JaxTime = types.jax.Time
 
 
 class numpy:
     class bicycle:
-        @staticmethod
-        def time(*, step_size: float) -> NumPyTime:
-            return types.numpy.time(step_size=step_size)
-
         @overload
         @staticmethod
         def control_input_batch(
@@ -113,10 +107,6 @@ class numpy:
             )
 
     class unicycle:
-        @staticmethod
-        def time(*, step_size: float) -> NumPyTime:
-            return types.numpy.time(step_size=step_size)
-
         @overload
         @staticmethod
         def control_input_batch(
@@ -197,10 +187,6 @@ class numpy:
 
 class jax:
     class bicycle:
-        @staticmethod
-        def time(*, step_size: float) -> JaxTime:
-            return types.jax.time(step_size=step_size)
-
         @overload
         @staticmethod
         def control_input_batch(
@@ -248,10 +234,6 @@ class jax:
             )
 
     class unicycle:
-        @staticmethod
-        def time(*, step_size: float) -> JaxTime:
-            return types.jax.time(step_size=step_size)
-
         @overload
         @staticmethod
         def control_input_batch(

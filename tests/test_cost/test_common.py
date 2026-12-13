@@ -598,12 +598,12 @@ class test_that_cost_increases_with_weight:
 
 class test_that_progress_cost_rewards_velocity:
     @staticmethod
-    def cases(data, costs) -> Sequence[tuple]:
+    def cases(data, costs, types) -> Sequence[tuple]:
         return [
             (
                 cost := costs.tracking.progress(
                     path_velocity_extractor=lambda u: np.asarray(u)[:, 1],
-                    time=data.time(step_size=0.1),
+                    time=types.time(step_size=0.1),
                     weight=1.0,
                 ),
                 inputs_slow := data.control_input_batch(
@@ -619,8 +619,8 @@ class test_that_progress_cost_rewards_velocity:
 
     @backends.parametrize(
         ["cost", "inputs_slow", "inputs_fast", "states"],
-        numpy=cases(data=data.numpy, costs=costs.numpy),
-        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax),
+        numpy=cases(data=data.numpy, costs=costs.numpy, types=types.numpy),
+        jax=lambda cases=cases: cases(data=data.jax, costs=costs.jax, types=types.jax),
     )
     def test[ControlInputBatchT, StateBatchT, CostsT: Costs](
         self,

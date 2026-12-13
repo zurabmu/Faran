@@ -133,10 +133,6 @@ class check:
 
 class numpy:
     @staticmethod
-    def time(*, step_size: float) -> NumPyTime:
-        return types.numpy.time(step_size=step_size)
-
-    @staticmethod
     def triple_pendulum_links() -> list[NumPySerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""
         return triple_pendulum_links(
@@ -309,10 +305,6 @@ class numpy:
 
 
 class jax:
-    @staticmethod
-    def time(*, step_size: float) -> JaxTime:
-        return types.jax.time(step_size=step_size)
-
     @staticmethod
     def triple_pendulum_links() -> list[JaxSerialLink]:
         """Returns three links that are uniform rods, attached by revolute joints."""

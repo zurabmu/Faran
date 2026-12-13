@@ -19,11 +19,12 @@ type ControlInputBatch = types.bicycle.ControlInputBatch
 
 class test_that_vehicle_position_does_not_change_when_velocity_and_input_are_zero:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=0.1), rear_axle_distance=rear_axle_distance
+                    time=types.time(step_size=0.1),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 5),
@@ -49,9 +50,11 @@ class test_that_vehicle_position_does_not_change_when_velocity_and_input_are_zer
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "M", "T", "x_0", "y_0", "theta_0", "v_0"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -98,11 +101,11 @@ class test_that_vehicle_position_does_not_change_when_velocity_and_input_are_zer
 
 class test_that_vehicle_follows_straight_line_when_velocity_is_constant:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.25)),
+                    time=types.time(step_size=(dt := 0.25)),
                     rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
@@ -152,9 +155,11 @@ class test_that_vehicle_follows_straight_line_when_velocity_is_constant:
             "expected_theta",
             "expected_v",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -189,11 +194,11 @@ class test_that_vehicle_follows_straight_line_when_velocity_is_constant:
 
 class test_that_vehicle_follows_straight_line_when_acceleration_is_constant:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Time step has to be small for 1st order integrators in these tests.
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.001)),
+                    time=types.time(step_size=(dt := 0.001)),
                     rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
@@ -250,9 +255,11 @@ class test_that_vehicle_follows_straight_line_when_acceleration_is_constant:
             "expected_v_middle",
             "expected_v_final",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -290,11 +297,12 @@ class test_that_vehicle_follows_straight_line_when_acceleration_is_constant:
 
 class test_that_vehicle_orientation_returns_to_start_when_steering_is_reversed:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Reverse steering halfway through. Final orientation should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
+                    time=types.time(step_size=0.5),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -311,9 +319,11 @@ class test_that_vehicle_orientation_returns_to_start_when_steering_is_reversed:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_final_theta"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -342,11 +352,12 @@ class test_that_vehicle_orientation_returns_to_start_when_steering_is_reversed:
 
 class test_that_vehicle_velocity_returns_to_start_when_acceleration_is_reversed:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Reverse acceleration halfway through. Final velocity should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
+                    time=types.time(step_size=0.5),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -365,9 +376,11 @@ class test_that_vehicle_velocity_returns_to_start_when_acceleration_is_reversed:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_final_v"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -396,12 +409,13 @@ class test_that_vehicle_velocity_returns_to_start_when_acceleration_is_reversed:
 
 class test_that_vehicle_returns_to_starting_position_when_initially_not_moving_and_acceleration_is_reversed:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (
                 # Reverse acceleration halfway through. Final position and orientation should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
+                    time=types.time(step_size=0.5),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -431,9 +445,11 @@ class test_that_vehicle_returns_to_starting_position_when_initially_not_moving_a
             "expected_final_y",
             "expected_final_theta",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -466,11 +482,11 @@ class test_that_vehicle_returns_to_starting_position_when_initially_not_moving_a
 
 class test_that_displacement_is_consistent_with_velocity_state:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Time step and maximum steering angle must be small for 1st order integrators in these tests.
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1)),
+                    time=types.time(step_size=(dt := 0.1)),
                     rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
@@ -486,9 +502,11 @@ class test_that_displacement_is_consistent_with_velocity_state:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "time_step_size"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -537,14 +555,14 @@ class test_that_displacement_is_consistent_with_velocity_state:
 
 class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_steering:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Full circle with bicycle model and no slip.
                 # angular_velocity = v * tan(steering) / L
                 # For 2π rotation: T * dt * angular_velocity = 2π
                 # So steering = atan(2π * L / (T * dt * v))
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1)), wheelbase=(L := 2.0)
+                    time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 2.0)
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
@@ -568,7 +586,7 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_
                 # For 2π rotation: T * dt * angular_velocity = 2π
                 # So steering = atan(L / l_r * tan(asin(2π * l_r / (T * dt * v))))
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1)),
+                    time=types.time(step_size=(dt := 0.1)),
                     wheelbase=(L := 2.0),
                     rear_axle_distance=(l_r := 1.5),
                 ),
@@ -607,9 +625,11 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_
             "expected_final_y",
             "expected_final_theta",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -646,11 +666,11 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_
 
 class test_that_angular_velocity_depends_on_wheelbase:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             (  # Angular velocity = v * tan(steering) / wheelbase
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1)), wheelbase=(L := 2.5)
+                    time=types.time(step_size=(dt := 0.1)), wheelbase=(L := 2.5)
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 10),
@@ -669,7 +689,7 @@ class test_that_angular_velocity_depends_on_wheelbase:
             (  # For non-zero rear axle distance:
                 # slip = arctan(l_r/L * tan(steering)) -> angular velocity = v / l_r * sin(slip)
                 model := create_model.bicycle.dynamical(
-                    time=data.time(step_size=(dt := 0.1)),
+                    time=types.time(step_size=(dt := 0.1)),
                     wheelbase=(L := 2.5),
                     rear_axle_distance=(l_r := 1.25),
                 ),
@@ -698,9 +718,11 @@ class test_that_angular_velocity_depends_on_wheelbase:
             "time_step_size",
             "expected_angular_velocity",
         ],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -734,12 +756,12 @@ class test_that_angular_velocity_depends_on_wheelbase:
 
 class test_that_velocity_is_clamped_to_speed_limits:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             *[
                 (
                     model := create_model.bicycle.dynamical(
-                        time=data.time(step_size=1.0),
+                        time=types.time(step_size=1.0),
                         rear_axle_distance=rear_axle_distance,
                         speed_limits=(v_min := -5.0, v_max := 10.0),
                     ),
@@ -760,9 +782,11 @@ class test_that_velocity_is_clamped_to_speed_limits:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "max_speed", "min_speed"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -795,7 +819,7 @@ class test_that_velocity_is_clamped_to_speed_limits:
 
 class test_that_steering_input_is_clipped_to_max_steering:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             *[
                 (
@@ -804,7 +828,7 @@ class test_that_steering_input_is_clipped_to_max_steering:
                     # angular velocity = v * cos(beta) * tan(clipped_steering) / L
                     # Total theta_change = angular_velocity * dt * T
                     model := create_model.bicycle.dynamical(
-                        time=data.time(step_size=(dt := 1.0)),
+                        time=types.time(step_size=(dt := 1.0)),
                         wheelbase=(L := 1.0),
                         rear_axle_distance=rear_axle_distance,
                         steering_limits=(delta_min := -0.2, delta_max := 0.3),
@@ -849,9 +873,11 @@ class test_that_steering_input_is_clipped_to_max_steering:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_theta_change"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
@@ -883,14 +909,14 @@ class test_that_steering_input_is_clipped_to_max_steering:
 
 class test_that_acceleration_input_is_clipped_to_max_acceleration:
     @staticmethod
-    def cases(create_model, data) -> Sequence[tuple]:
+    def cases(create_model, data, types) -> Sequence[tuple]:
         return [
             *[
                 (
                     # Acceleration input is larger than max_acceleration, but should be clipped
                     # Total velocity change = clipped_acceleration * dt * T
                     model := create_model.bicycle.dynamical(
-                        time=data.time(step_size=(dt := 1.0)),
+                        time=types.time(step_size=(dt := 1.0)),
                         rear_axle_distance=rear_axle_distance,
                         acceleration_limits=(a_min := -2.0, a_max := 3.0),
                     ),
@@ -915,9 +941,11 @@ class test_that_acceleration_input_is_clipped_to_max_acceleration:
 
     @backends.parametrize(
         ["model", "inputs", "initial_state", "expected_velocity"],
-        numpy=cases(create_model=create_model.numpy, data=data.numpy.bicycle),
+        numpy=cases(
+            create_model=create_model.numpy, data=data.numpy.bicycle, types=types.numpy
+        ),
         jax=lambda cases=cases: cases(
-            create_model=create_model.jax, data=data.jax.bicycle
+            create_model=create_model.jax, data=data.jax.bicycle, types=types.jax
         ),
     )
     def test[
