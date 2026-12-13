@@ -484,7 +484,7 @@ class JaxSerialModel(
         )
 
 
-@jax.jit(static_argnames=("chain", "integration_scheme"))
+@jax.jit(static_argnames=("chain",))
 def integrated_chain(
     inputs: Float[JaxArray, "T D M"],
     initial_positions: Float[JaxArray, " D"],
@@ -518,7 +518,7 @@ def integrated_chain(
     )
 
 
-@jax.jit(static_argnames=("chain", "integration_scheme", "link"))
+@jax.jit(static_argnames=("chain", "link"))
 def motion_of(
     integration: Integration,
     mount: Frame,
@@ -550,7 +550,7 @@ def motion_of(
     )
 
 
-@jax.jit(static_argnames=("chain", "integration_scheme", "joint"))
+@jax.jit(static_argnames=("chain", "joint"))
 def joint_wrench_sequence(
     integration: Integration,
     mount: Frame,

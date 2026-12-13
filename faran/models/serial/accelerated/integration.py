@@ -1,7 +1,7 @@
 from typing import NamedTuple, Protocol
 from dataclasses import dataclass
 
-from faran.types import JaxTime
+from faran.types import JaxTime, pytree
 
 from jaxtyping import Array as JaxArray, Float
 
@@ -37,6 +37,9 @@ class JaxSerialIntegrationScheme(Protocol):
     and each call is an evaluation of the time step. The scheme determines how many
     evaluations a time step has, and at which positions and velocities the acceleration
     function is called.
+
+    A scheme must be a JAX pytree, such as a dataclass registered with `pytree`, because
+    the scheme is passed to compiled functions as an argument.
     """
 
     def integrate[StepT, EvaluationT](
@@ -62,6 +65,7 @@ class JaxSerialIntegrationScheme(Protocol):
         ...
 
 
+@pytree
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     """Integrates with the semi-implicit Euler method in substeps of equal duration.
@@ -71,7 +75,7 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     """
 
     time: JaxTime
-    substep_count: int
+    substep_count: int = pytree.static_field()
 
     @staticmethod
     def create(
