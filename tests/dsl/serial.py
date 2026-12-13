@@ -12,7 +12,7 @@ from faran.types import (
     NumPyControlInputBatch,
     PlanarPose,
     PlanarPoint,
-    SerialMotionProvider,
+    SerialMountMotionProvider,
 )
 from faran.models import (
     NumPySerialLink,
@@ -237,7 +237,7 @@ class numpy:
     def upper_body(
         *,
         links: Sequence[NumPySerialLink],
-        mount_motion: SerialMotionProvider[NumPySerialMotion],
+        mount_motion: SerialMountMotionProvider[NumPySerialMotion],
         gravity: float,
         time: NumPyTime,
         substep_count: int,
@@ -410,7 +410,7 @@ class jax:
     def upper_body(
         *,
         links: Sequence[JaxSerialLink],
-        mount_motion: SerialMotionProvider[JaxSerialMotion],
+        mount_motion: SerialMountMotionProvider[JaxSerialMotion],
         gravity: float,
         time: JaxTime,
         substep_count: int,

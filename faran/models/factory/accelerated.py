@@ -22,8 +22,8 @@ from faran.models.unicycle import (
 )
 from faran.models.serial import (
     JaxSerialExternalTipWrench,
-    JaxSerialExternalMotion,
-    JaxSerialFollowingMotion,
+    JaxSerialExternalMountMotion,
+    JaxSerialFollowingMountMotion,
     JaxSerialFixedMount,
     JaxSerialMovingMount,
     JaxSerialNoTipWrench,
@@ -73,8 +73,8 @@ class model:
             moving: Final = JaxSerialMovingMount.create
 
         class motion:
-            external: Final = JaxSerialExternalMotion.create
-            following: Final = JaxSerialFollowingMotion.create
+            external: Final = JaxSerialExternalMountMotion.create
+            following: Final = JaxSerialFollowingMountMotion.create
 
         class wrench:
             external: Final = JaxSerialExternalTipWrench.create

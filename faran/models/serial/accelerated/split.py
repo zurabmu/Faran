@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from faran.types import (
     PlanarPoint,
-    SerialMotionProvider,
+    SerialMountMotionProvider,
     SerialTipWrenchProvider,
 )
 from faran.models.serial.common import joint_ranges_of
@@ -33,7 +33,7 @@ class JaxSerialSplitDescription:
 
     joint: int
     tip_wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence]
-    mount_motion: SerialMotionProvider[JaxSerialMotion]
+    mount_motion: SerialMountMotionProvider[JaxSerialMotion]
     mount_point: PlanarPoint
 
     @staticmethod
@@ -41,7 +41,7 @@ class JaxSerialSplitDescription:
         *,
         joint: int,
         tip_wrench: SerialTipWrenchProvider[JaxSerialWrenchSequence],
-        mount_motion: SerialMotionProvider[JaxSerialMotion],
+        mount_motion: SerialMountMotionProvider[JaxSerialMotion],
         mount_point: PlanarPoint = PlanarPoint.origin(),
     ) -> "JaxSerialSplitDescription":
         return JaxSerialSplitDescription(

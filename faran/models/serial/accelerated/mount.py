@@ -10,9 +10,9 @@ from faran.types import (
     Array,
     JaxPlanarPoseReference,
     PlanarPoseTrajectory,
-    SerialMotionProvider,
-    SerialExternalMotion,
-    SerialFollowingMotion,
+    SerialMountMotionProvider,
+    SerialExternalMountMotion,
+    SerialFollowingMountMotion,
 )
 from faran.models.serial.common import pose_from, velocity_from
 from faran.models.serial.accelerated.chain import JaxSerialMount
@@ -123,18 +123,18 @@ class JaxSerialMotion:
 
 
 @dataclass(frozen=True)
-class JaxSerialExternalMotion(SerialExternalMotion[JaxSerialMotion]):
-    """Provides the motion that was set last, by `create` or `replace`.
+class JaxSerialExternalMountMotion(SerialExternalMountMotion[JaxSerialMotion]):
+    """Provides the mount motion that was set last, by `create` or `replace`.
 
-    Inside a compiled planner step, the provider returns the motion that was set before
-    the step.
+    Inside a compiled planner step, the provider returns the mount motion that was set
+    before the step.
     """
 
     motion: pytree.Variable[JaxSerialMotion]
 
     @staticmethod
-    def create(motion: JaxSerialMotion) -> "JaxSerialExternalMotion":
-        return JaxSerialExternalMotion(pytree.variable(motion))
+    def create(motion: JaxSerialMotion) -> "JaxSerialExternalMountMotion":
+        return JaxSerialExternalMountMotion(pytree.variable(motion))
 
     def __call__(self) -> JaxSerialMotion:
         return self.motion.get()
@@ -144,15 +144,13 @@ class JaxSerialExternalMotion(SerialExternalMotion[JaxSerialMotion]):
 
 
 @dataclass(kw_only=True, frozen=True)
-class JaxSerialFollowingMotion(SerialFollowingMotion[JaxSerialMotion]):
-    """Provides a motion that follows a trajectory over a horizon. Before the first call
-    of `start_at`, the horizon starts at step 0. Inside a compiled planner step, the
-    horizon starts at the step that was passed to `start_at` before the step.
+class JaxSerialFollowingMountMotion(SerialFollowingMountMotion[JaxSerialMotion]):
+    """Provides a mount motion that follows a trajectory. The horizon starts at the step
+    passed last to `start_at`, or at step 0 before the first call. The mount has the
+    pose and the velocity of the trajectory at the start of the horizon, and the
+    velocity of the trajectory at the end of each time step.
 
-    The pose and the velocity before the first time step are the pose and the velocity
-    of the trajectory at the start of the horizon. The acceleration in each time step is
-    the average acceleration of the trajectory over the time step, so the velocity at
-    the end of each time step is the velocity of the trajectory.
+    A compiled planner step uses the start step that was passed before the planner step.
     """
 
     trajectory: PlanarPoseTrajectory[JaxPlanarPoseReference]
@@ -166,16 +164,16 @@ class JaxSerialFollowingMotion(SerialFollowingMotion[JaxSerialMotion]):
         *,
         horizon: int,
         time: JaxTime,
-    ) -> "JaxSerialFollowingMotion":
-        """Creates a motion that follows `trajectory`.
+    ) -> "JaxSerialFollowingMountMotion":
+        """Creates a mount motion that follows `trajectory`.
 
         Args:
-            horizon: The number of time steps of the provided motion.
+            horizon: The number of time steps of the provided mount motion.
             time: The time configuration of the chain.
         """
         assert horizon > 0, f"The horizon must be positive, found {horizon}."
 
-        return JaxSerialFollowingMotion(
+        return JaxSerialFollowingMountMotion(
             trajectory=trajectory,
             horizon=horizon,
             time=time,
@@ -215,24 +213,23 @@ class JaxSerialFixedMount(JaxSerialMount):
 
 @dataclass(kw_only=True, frozen=True)
 class JaxSerialMovingMount(JaxSerialMount):
-    """Mounts the chain on a base that moves as a motion provider prescribes."""
+    """Mounts the chain on a base that moves as a mount motion provider prescribes."""
 
-    motion: SerialMotionProvider[JaxSerialMotion]
+    motion: SerialMountMotionProvider[JaxSerialMotion]
     point: PlanarPoint
 
     @staticmethod
     def create(
         *,
-        motion: SerialMotionProvider[JaxSerialMotion],
+        motion: SerialMountMotionProvider[JaxSerialMotion],
         point: PlanarPoint = PlanarPoint.origin(),
     ) -> "JaxSerialMovingMount":
         """Creates a moving mount.
 
         Args:
-            motion: Provides the motion of the mount over at least the simulated
-                horizon.
-            point: The point on the mount at which `motion` provides the motion of
-                the mount. The point is given in the frame of the mount.
+            motion: Provides the mount motion over at least the simulated horizon.
+            point: The point on the mount at which `motion` provides the mount motion,
+                in the frame of the mount.
         """
         return JaxSerialMovingMount(motion=motion, point=point)
 

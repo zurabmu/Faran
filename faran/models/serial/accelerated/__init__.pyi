@@ -20,8 +20,8 @@ from .states import (
 from .mount import (
     JaxSerialMotion as JaxSerialMotion,
     JaxSerialAccelerationSequence as JaxSerialAccelerationSequence,
-    JaxSerialExternalMotion as JaxSerialExternalMotion,
-    JaxSerialFollowingMotion as JaxSerialFollowingMotion,
+    JaxSerialExternalMountMotion as JaxSerialExternalMountMotion,
+    JaxSerialFollowingMountMotion as JaxSerialFollowingMountMotion,
     JaxSerialFixedMount as JaxSerialFixedMount,
     JaxSerialMovingMount as JaxSerialMovingMount,
 )

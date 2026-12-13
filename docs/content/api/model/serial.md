@@ -243,7 +243,7 @@ More substeps per time step reduce the drift of the total energy.
 
 ## Mount
 
-The mount of the serial chain can, in general, be in motion. You can specify the mount's motion using a provider object, for example, using the `motion.external` factory shown in the following snippet:
+The mount of the serial chain can, in general, be in motion. You can specify the mount motion using a provider object, for example, using the `motion.external` factory shown in the following snippet:
 
 ```python
 mount_motion = serial.motion.external(
@@ -254,13 +254,13 @@ mount = serial.mount.moving(motion=mount_motion)
 mount_motion.replace(motion)
 ```
 
-By default, the motion is given at the origin of the frame of the mount. To give the motion at another point on the mount, pass the coordinates of the point in the frame of the mount as `point`:
+By default, the mount motion is given at the origin of the frame of the mount. To give the mount motion at another point on the mount, pass the coordinates of the point in the frame of the mount as `point`:
 
 ```python
 mount = serial.mount.moving(motion=mount_motion, point=PlanarPoint.of(x=0.6))
 ```
 
-[`motion.following`](#faran.models.serial.basic.NumPySerialFollowingMotion) creates a motion that follows a [pose trajectory](../trajectory/pose.md). In the example below, `start_at` starts the planning horizon at each simulation step.
+[`motion.following`](#faran.models.serial.basic.NumPySerialFollowingMountMotion) creates a mount motion that follows a [pose trajectory](../trajectory/pose.md). In the example below, `start_at` starts the planning horizon at each simulation step.
 
 ```python
 mount_motion = serial.motion.following(
@@ -355,13 +355,13 @@ for step in range(step_count):
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialExternalMotion
+::: faran.models.serial.basic.NumPySerialExternalMountMotion
     options:
       show_root_heading: true
       heading_level: 3
       members: []
 
-::: faran.models.serial.accelerated.JaxSerialExternalMotion
+::: faran.models.serial.accelerated.JaxSerialExternalMountMotion
     options:
       show_root_heading: true
       heading_level: 3
@@ -371,14 +371,14 @@ for step in range(step_count):
 
 /// backends
 
-::: faran.models.serial.basic.NumPySerialFollowingMotion
+::: faran.models.serial.basic.NumPySerialFollowingMountMotion
     options:
       show_root_heading: true
       heading_level: 3
       members:
         - create
 
-::: faran.models.serial.accelerated.JaxSerialFollowingMotion
+::: faran.models.serial.accelerated.JaxSerialFollowingMountMotion
     options:
       show_root_heading: true
       heading_level: 3
@@ -387,7 +387,7 @@ for step in range(step_count):
 
 ///
 
-::: faran.types.SerialFollowingMotion
+::: faran.types.SerialFollowingMountMotion
     options:
       show_root_heading: true
       heading_level: 3

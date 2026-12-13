@@ -1721,7 +1721,7 @@ class test_that_mount_follows_trajectory_from_latest_start_step:
             MotionT,
             WrenchSequenceT,
         ],
-        mount_motion: types.serial.FollowingMotion[MotionT],
+        mount_motion: types.serial.FollowingMountMotion[MotionT],
         start_steps: Sequence[int],
         inputs: InputSequenceT,
         initial_state: StateT,
@@ -2321,7 +2321,7 @@ class test_that_split_chain_reproduces_full_chain:
         subchain_inputs: Sequence[InputSequenceT],
         initial_state: StateT,
         tip_wrenches: Sequence[types.serial.ExternalTipWrench[WrenchSequenceT]],
-        mount_motions: Sequence[types.serial.ExternalMotion[MotionT]],
+        mount_motions: Sequence[types.serial.ExternalMountMotion[MotionT]],
         descriptions: Sequence[SplitDescription],
         motion_at_mount_point: serial.MotionAtMountPoint[
             types.serial.Model[
@@ -2701,7 +2701,7 @@ class test_that_latest_start_step_of_following_mount_motion_is_used_in_planner_s
     )
     def test[ProvidedT, StateT, InputSequenceT](
         self,
-        following: types.serial.FollowingMotion[ProvidedT],
+        following: types.serial.FollowingMountMotion[ProvidedT],
         start_step: int,
         planner_with_following: Mppi[StateT, InputSequenceT],
         planner_at_rest_at_end: Mppi[StateT, InputSequenceT],
@@ -2816,7 +2816,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
     )
     def test[ProvidedT, StateT, InputSequenceT](
         self,
-        external: types.serial.ExternalMotion[ProvidedT],
+        external: types.serial.ExternalMountMotion[ProvidedT],
         replacement: ProvidedT,
         planner_with_external: Mppi[StateT, InputSequenceT],
         planner_with_replacement: Mppi[StateT, InputSequenceT],

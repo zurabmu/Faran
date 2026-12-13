@@ -22,8 +22,8 @@ from faran.models.unicycle import (
 )
 from faran.models.serial import (
     NumPySerialExternalTipWrench,
-    NumPySerialExternalMotion,
-    NumPySerialFollowingMotion,
+    NumPySerialExternalMountMotion,
+    NumPySerialFollowingMountMotion,
     NumPySerialFixedMount,
     NumPySerialMovingMount,
     NumPySerialNoTipWrench,
@@ -75,8 +75,8 @@ class model:
             moving: Final = NumPySerialMovingMount.create
 
         class motion:
-            external: Final = NumPySerialExternalMotion.create
-            following: Final = NumPySerialFollowingMotion.create
+            external: Final = NumPySerialExternalMountMotion.create
+            following: Final = NumPySerialFollowingMountMotion.create
 
         class wrench:
             external: Final = NumPySerialExternalTipWrench.create
