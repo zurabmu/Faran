@@ -44,4 +44,5 @@ from .accelerated import (
     JaxUpdateFunction as JaxUpdateFunction,
     JaxPaddingFunction as JaxPaddingFunction,
     JaxFilterFunction as JaxFilterFunction,
+    JaxTemperatureProvider as JaxTemperatureProvider,
 )

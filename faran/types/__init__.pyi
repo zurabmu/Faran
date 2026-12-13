@@ -67,6 +67,7 @@ from .mppi import (
     JaxUpdateFunction as JaxUpdateFunction,
     JaxPaddingFunction as JaxPaddingFunction,
     JaxFilterFunction as JaxFilterFunction,
+    JaxTemperatureProvider as JaxTemperatureProvider,
 )
 from .models import (
     BICYCLE_D_X as BICYCLE_D_X,

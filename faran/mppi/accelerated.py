@@ -16,7 +16,7 @@ from faran.types import (
     JaxUpdateFunction,
     JaxPaddingFunction,
     JaxFilterFunction,
-    TemperatureProvider,
+    JaxTemperatureProvider,
     Mppi,
     DebugData,
     Control,
@@ -52,6 +52,29 @@ class JaxWeights:
         return self._array
 
 
+@dataclass(frozen=True)
+class JaxConstantTemperature(JaxTemperatureProvider):
+    """Provides the same temperature for every planner step."""
+
+    _temperature: Scalar
+
+    @staticmethod
+    def create(temperature: float) -> "JaxConstantTemperature":
+        """Creates a provider of `temperature`. The temperature must be positive."""
+        assert temperature > 0.0, (
+            f"The temperature must be positive, found {temperature}."
+        )
+
+        return JaxConstantTemperature(jnp.asarray(temperature))
+
+    def __call__(self) -> float:
+        return float(self._temperature)
+
+    @property
+    def temperature_scalar(self) -> Scalar:
+        return self._temperature
+
+
 class JaxZeroPadding(
     JaxPaddingFunction[JaxControlInputSequence, JaxControlInputSequence]
 ):
@@ -82,7 +105,7 @@ class JaxMppi[
     ]
     cost_function: JaxCostFunction
     sampler: JaxSampler[ControlInputSequenceT, ControlInputBatchT]
-    temperature: TemperatureProvider
+    temperature: JaxTemperatureProvider
     update_function: JaxUpdateFunction[ControlInputSequenceT]
     padding_function: JaxPaddingFunction[ControlInputSequenceT, ControlInputPaddingT]
     filter_function: JaxFilterFunction[ControlInputSequenceT]
@@ -100,7 +123,7 @@ class JaxMppi[
         model: JaxDynamicalModel[S, Any, SB, CIS, CIB],
         cost_function: JaxCostFunction,
         sampler: JaxSampler[CIS, CIB],
-        temperature: TemperatureProvider,
+        temperature: JaxTemperatureProvider,
         update_function: JaxUpdateFunction[CIS] | None = None,
         padding_function: JaxPaddingFunction[CIS, CIP] | None = None,
         filter_function: JaxFilterFunction[CIS] | None = None,
@@ -172,7 +195,7 @@ def step[
     costs = planner.cost_function(inputs=samples, states=rollouts)
 
     optimal_control, weights = compute_weighted_control(
-        samples.array, costs.array, jnp.asarray(planner.temperature())
+        samples.array, costs.array, planner.temperature.temperature_scalar
     )
     optimal_input = planner.filter_function(
         optimal_input=nominal_input.similar(array=optimal_control)

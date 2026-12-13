@@ -6,8 +6,8 @@ from faran.mppi import (
     NoUpdate,
     UseOptimalControlUpdate,
     NoFilter,
-    ConstantTemperature,
     NumPySavGolFilter,
+    NumPyConstantTemperature,
 )
 from faran.states import NumPyAugmentedMppi
 from faran.mpcc import NumPyMpccMppi
@@ -34,4 +34,4 @@ class filters:
 
 
 class temperature:
-    constant: Final = ConstantTemperature.create
+    constant: Final = NumPyConstantTemperature.create

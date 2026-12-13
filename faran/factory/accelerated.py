@@ -6,8 +6,8 @@ from faran.mppi import (
     NoUpdate,
     UseOptimalControlUpdate,
     NoFilter,
-    ConstantTemperature,
     JaxSavGolFilter,
+    JaxConstantTemperature,
 )
 from faran.states import JaxAugmentedMppi
 from faran.mpcc import JaxMpccMppi
@@ -34,4 +34,4 @@ class filters:
 
 
 class temperature:
-    constant: Final = ConstantTemperature.create
+    constant: Final = JaxConstantTemperature.create

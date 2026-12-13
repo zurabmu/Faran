@@ -3,7 +3,7 @@ from typing import Final, Sequence
 from faran import types
 from faran.types import NumPyPlanarPoseCoordinates
 
-from jaxtyping import Float, Num
+from jaxtyping import Float, Num, Scalar
 from numtypes import Array
 
 import numpy as np
@@ -44,6 +44,10 @@ type JaxBoundaryDistance = types.jax.BoundaryDistance
 
 
 class numpy:
+    @staticmethod
+    def temperature(value: float) -> float:
+        return value
+
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> NumPyState:
         return types.numpy.simple.state(array)
@@ -149,6 +153,10 @@ class numpy:
 
 
 class jax:
+    @staticmethod
+    def temperature(value: float) -> Scalar:
+        return jnp.asarray(value)
+
     @staticmethod
     def state(array: Float[Array, " D_x"]) -> JaxState:
         return types.jax.simple.state.create(array=array)

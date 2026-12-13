@@ -1,4 +1,4 @@
-from typing import Sequence
+from typing import Sequence, SupportsFloat
 
 from faran import (
     State,
@@ -313,8 +313,10 @@ class test_that_a_changed_temperature_is_used_in_the_next_step:
     def cases(create_mppi, temperature, data, costs) -> Sequence[tuple]:
         return [
             (
-                temperature_provider := stubs.TemperatureProvider.returns(0.1),
-                high_temperature := 3e3,
+                temperature_provider := stubs.TemperatureProvider.returns(
+                    data.temperature(0.1)
+                ),
+                changed_temperature := data.temperature(high_temperature := 3e3),
                 mppi := create_mppi.base(
                     temperature=temperature_provider,
                     model=(
@@ -367,7 +369,7 @@ class test_that_a_changed_temperature_is_used_in_the_next_step:
     @backends.parametrize(
         [
             "temperature_provider",
-            "high_temperature",
+            "changed_temperature",
             "mppi",
             "mppi_with_high_temperature",
             "nominal_input",
@@ -386,17 +388,21 @@ class test_that_a_changed_temperature_is_used_in_the_next_step:
             costs=costs.jax,
         ),
     )
-    def test[StateT: State, ControlInputSequenceT: ControlInputSequence](
+    def test[
+        StateT: State,
+        ControlInputSequenceT: ControlInputSequence,
+        TemperatureT: SupportsFloat,
+    ](
         self,
-        temperature_provider: stubs.TemperatureProvider,
-        high_temperature: float,
+        temperature_provider: stubs.TemperatureProvider[TemperatureT],
+        changed_temperature: TemperatureT,
         mppi: Mppi[StateT, ControlInputSequenceT],
         mppi_with_high_temperature: Mppi[StateT, ControlInputSequenceT],
         nominal_input: ControlInputSequenceT,
         initial_state: StateT,
     ) -> None:
         before = mppi.step(nominal_input=nominal_input, initial_state=initial_state)
-        temperature_provider.change_to(high_temperature)
+        temperature_provider.change_to(changed_temperature)
         after = mppi.step(nominal_input=nominal_input, initial_state=initial_state)
 
         assert not np.allclose(after.optimal, before.optimal)

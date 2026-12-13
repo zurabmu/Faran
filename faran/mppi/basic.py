@@ -47,6 +47,25 @@ class NumPyWeights:
         return self._array
 
 
+@dataclass(frozen=True)
+class NumPyConstantTemperature(TemperatureProvider):
+    """Provides the same temperature for every planner step."""
+
+    _temperature: float
+
+    @staticmethod
+    def create(temperature: float) -> "NumPyConstantTemperature":
+        """Creates a provider of `temperature`. The temperature must be positive."""
+        assert temperature > 0.0, (
+            f"The temperature must be positive, found {temperature}."
+        )
+
+        return NumPyConstantTemperature(temperature)
+
+    def __call__(self) -> float:
+        return self._temperature
+
+
 class NumPyZeroPadding(
     NumPyPaddingFunction[NumPyControlInputSequence, NumPyControlInputSequence]
 ):

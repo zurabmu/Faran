@@ -1,4 +1,4 @@
-from typing import Protocol, NamedTuple, Sequence, Any, Callable
+from typing import Protocol, NamedTuple, Sequence, Any, Callable, SupportsFloat
 from dataclasses import dataclass
 from copy import copy
 
@@ -202,17 +202,21 @@ class FilterFunction[SequenceT: ControlInputSequence](FilterFunctionLike[Sequenc
 
 
 @dataclass
-class TemperatureProvider(TemperatureProviderLike):
-    temperature: float
+class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
+    temperature: TemperatureT
 
     @staticmethod
-    def returns(temperature: float) -> "TemperatureProvider":
+    def returns[T: SupportsFloat](temperature: T) -> "TemperatureProvider[T]":
         return TemperatureProvider(temperature)
 
     def __call__(self) -> float:
+        return float(self.temperature)
+
+    @property
+    def temperature_scalar(self) -> TemperatureT:
         return self.temperature
 
-    def change_to(self, temperature: float) -> None:
+    def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
 
 

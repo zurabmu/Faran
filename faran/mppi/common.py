@@ -1,6 +1,4 @@
-from dataclasses import dataclass
-
-from faran.types import UpdateFunction, FilterFunction, TemperatureProvider
+from faran.types import UpdateFunction, FilterFunction
 
 
 class NoUpdate(UpdateFunction):
@@ -28,22 +26,3 @@ class NoFilter(FilterFunction):
         self, *, optimal_input: InputSequenceT
     ) -> InputSequenceT:
         return optimal_input
-
-
-@dataclass(frozen=True)
-class ConstantTemperature(TemperatureProvider):
-    """Provides the same temperature for every planner step."""
-
-    _temperature: float
-
-    @staticmethod
-    def create(temperature: float) -> "ConstantTemperature":
-        """Creates a provider of `temperature`. The temperature must be positive."""
-        assert temperature > 0.0, (
-            f"The temperature must be positive, found {temperature}."
-        )
-
-        return ConstantTemperature(temperature)
-
-    def __call__(self) -> float:
-        return self._temperature
