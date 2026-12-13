@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    NumPyTime,
     jaxtyped,
     Array,
     DataType,
@@ -551,7 +552,7 @@ class NumPyBicycleModel(
     `rear_axle_distance` in front of the rear axle.
     """
 
-    _time_step_size: float
+    time: NumPyTime
     wheelbase: float
     rear_axle_distance: float
     speed_limits: tuple[float, float]
@@ -561,7 +562,7 @@ class NumPyBicycleModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         wheelbase: float = 1.0,
         rear_axle_distance: float = 0.0,
         speed_limits: tuple[float, float] | None = None,
@@ -571,7 +572,7 @@ class NumPyBicycleModel(
         """Creates a kinematic bicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: The duration of one integration step, in seconds.
+            time: The time steps of the model. One time step is one integration step.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -583,7 +584,7 @@ class NumPyBicycleModel(
                 in m/s². Without limits, the acceleration is not clamped.
         """
         return NumPyBicycleModel(
-            _time_step_size=time_step_size,
+            time=time,
             wheelbase=wheelbase,
             rear_axle_distance=rear_axle_distance,
             speed_limits=speed_limits if speed_limits is not None else NO_LIMITS,
@@ -613,7 +614,7 @@ class NumPyBicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time_step_size,
+                time_step_size=self.time.step_size,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -632,7 +633,7 @@ class NumPyBicycleModel(
             step(
                 state_as_rollouts,
                 first_input,
-                time_step_size=self.time_step_size,
+                time_step_size=self.time.step_size,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -645,10 +646,6 @@ class NumPyBicycleModel(
         self, inputs: NumPyBicycleControlInputSequence, state: NumPyBicycleState
     ) -> NumPyBicycleStateSequence:
         return self.simulate(NumPyBicycleControlInputBatch.of(inputs), state).rollout(0)
-
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
 
 
 @dataclass(frozen=True)
@@ -827,7 +824,7 @@ class NumPyBicycleObstacleModel(
     @staticmethod
     def unscented(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         wheelbase: float = 1.0,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: NumPyNoiseCovarianceDescription = 1e-3,
@@ -837,7 +834,7 @@ class NumPyBicycleObstacleModel(
         """Creates a bicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -851,7 +848,7 @@ class NumPyBicycleObstacleModel(
         """
         return NumPyBicycleObstacleModel(
             model=NumPyBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
             ),
@@ -902,19 +899,20 @@ class NumPyFiniteDifferenceBicycleStateEstimator(
 
     @staticmethod
     def create(
-        *, time_step_size: float, wheelbase: float, rear_axle_distance: float = 0.0
+        *, time: NumPyTime, wheelbase: float, rear_axle_distance: float = 0.0
     ) -> "NumPyFiniteDifferenceBicycleStateEstimator":
         """Creates a bicycle state estimator that differentiates consecutive pose
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: Distance between the axles, in meters.
             rear_axle_distance: Distance from the reference point to the rear axle,
                 in meters.
         """
         return NumPyFiniteDifferenceBicycleStateEstimator(
-            time_step_size=time_step_size,
+            time_step_size=time.step_size,
             wheelbase=wheelbase,
             rear_axle_distance=rear_axle_distance,
         )
@@ -1091,7 +1089,7 @@ class NumPyKfBicycleStateEstimator(
     @staticmethod
     def ekf(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         wheelbase: float,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: NumPyNoiseCovarianceDescription,
@@ -1102,7 +1100,8 @@ class NumPyKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -1126,7 +1125,7 @@ class NumPyKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=NumPyBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,
@@ -1137,7 +1136,7 @@ class NumPyKfBicycleStateEstimator(
     @staticmethod
     def ukf(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         wheelbase: float,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: NumPyNoiseCovarianceDescription,
@@ -1148,7 +1147,8 @@ class NumPyKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -1172,7 +1172,7 @@ class NumPyKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=NumPyBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,

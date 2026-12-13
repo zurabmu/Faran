@@ -1,6 +1,8 @@
 from typing import NamedTuple, Protocol
 from dataclasses import dataclass
 
+from faran.types import JaxTime
+
 from jaxtyping import Array as JaxArray, Float
 
 import jax
@@ -37,11 +39,6 @@ class JaxSerialIntegrationScheme(Protocol):
     function is called.
     """
 
-    @property
-    def time_step_size(self) -> float:
-        """The duration of a time step, in seconds."""
-        ...
-
     def integrate[StepT, EvaluationT](
         self,
         positions: Float[JaxArray, "D M"],
@@ -73,26 +70,24 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     velocities.
     """
 
-    _time_step_size: float
+    time: JaxTime
     substep_count: int
 
     @staticmethod
     def create(
-        *, time_step_size: float, substep_count: int = 1
+        *, time: JaxTime, substep_count: int = 1
     ) -> "JaxSerialSemiImplicitEuler":
         """Creates a semi-implicit Euler scheme.
 
         Args:
-            time_step_size: Duration of a time step, in seconds.
+            time: The time steps of the integration.
             substep_count: Number of substeps per time step.
         """
         assert substep_count > 0, (
             f"The substep count must be positive, found {substep_count}."
         )
 
-        return JaxSerialSemiImplicitEuler(
-            _time_step_size=time_step_size, substep_count=substep_count
-        )
+        return JaxSerialSemiImplicitEuler(time=time, substep_count=substep_count)
 
     def integrate[StepT, EvaluationT](
         self,
@@ -136,17 +131,13 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
     def step_mean(self, values: Float[JaxArray, " T S *R"]) -> Float[JaxArray, " T *R"]:
         return values.mean(axis=1)
 
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
-
     def _substep(
         self,
         positions: Float[JaxArray, "D M"],
         velocities: Float[JaxArray, "D M"],
         accelerations: Float[JaxArray, "D M"],
     ) -> tuple[Float[JaxArray, "D M"], Float[JaxArray, "D M"]]:
-        substep_size = self._time_step_size / self.substep_count
+        substep_size = self.time.step_size_array / self.substep_count
         next_velocities = velocities + substep_size * accelerations
 
         return positions + substep_size * next_velocities, next_velocities

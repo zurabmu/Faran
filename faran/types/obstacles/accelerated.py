@@ -1,8 +1,9 @@
 from typing import Protocol
 
 from faran.types.obstacles.common import ObstacleSimulator
+from faran.types.time import JaxTime
 
 
 class JaxObstacleSimulator[ObstacleStatesForTimeStepT](
-    ObstacleSimulator[ObstacleStatesForTimeStepT], Protocol
+    ObstacleSimulator[ObstacleStatesForTimeStepT, JaxTime], Protocol
 ): ...

@@ -1,4 +1,5 @@
 from pathlib import Path
+from faran.numpy import types
 from faran_visualizer import (
     CanvasRenderer,
     connection,
@@ -29,7 +30,9 @@ async def test_that_canvas_renderer_saves_a_visualization_file(tmp_path: Path) -
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
 
@@ -43,7 +46,8 @@ async def test_that_steps_of_a_saved_visualization_are_read(tmp_path: Path) -> N
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1, frames=frames.of([robot.at(0.0), robot.at(1.0)])
+            time=types.time(step_size=0.1),
+            frames=frames.of([robot.at(0.0), robot.at(1.0)]),
         ),
         key="run",
     )
@@ -59,7 +63,7 @@ async def test_that_frames_are_the_same_after_saving(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.5,
+        time=types.time(step_size=0.5),
         info=[speed := Info(label="Speed", unit="m/s")],
         frames=frames.of(
             VisualizationDescription.Frame(
@@ -80,7 +84,7 @@ async def test_that_frames_are_the_same_after_saving(
     await visualize(description, key="run")
     saved = files.canvas_visualization(tmp_path / "results" / "run.frn")
 
-    assert saved.data.time_step_size == 0.5
+    assert saved.data.time.step_size == 0.5
     assert saved.steps() == [0, 1]
     assert [saved.dots(at="robot", step=step) for step in [0, 1]] == [
         [[0.0, 2.0]],
@@ -97,7 +101,7 @@ async def test_that_chart_samples_are_the_same_after_saving(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(
                 name="Speed",
@@ -124,7 +128,7 @@ async def test_that_the_group_of_a_plot_is_the_same_after_saving(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot.Group(
                 name="Efforts",
@@ -151,7 +155,7 @@ async def test_that_small_samples_stay_above_zero_after_saving(
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[Plot(name="Risk", lines=[risk := Plot.Line(label="Risk")], scale="log")],
         frames=frames.of([VisualizationDescription.Frame(lines={risk: 1.25e-10})]),
     )
@@ -167,7 +171,7 @@ async def test_that_lines_are_the_same_after_saving(tmp_path: Path) -> None:
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -205,7 +209,7 @@ async def test_that_viewing_opens_a_page_for_each_visualization(
     for key in ["first", "second"]:
         await visualize(
             VisualizationDescription(
-                time_step_size=0.1, frames=frames.of([robot.at(0.0)])
+                time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
             ),
             key=key,
         )
@@ -230,7 +234,9 @@ async def test_that_the_live_viewer_opens_the_served_page(tmp_path: Path) -> Non
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
 
@@ -251,7 +257,8 @@ async def test_that_the_live_viewer_serves_every_frame(tmp_path: Path) -> None:
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+            time=types.time(step_size=0.1),
+            frames=frames.of(robot.at(float(x)) for x in range(3)),
         ),
         key="run",
     )
@@ -276,7 +283,7 @@ async def test_that_the_live_viewer_serves_frames_written_after_the_browser_conn
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=server.connecting_after_the_first(
                 robot.at(float(x)) for x in range(3)
             ),
@@ -306,7 +313,7 @@ async def test_that_the_live_viewer_serves_a_connected_browser_the_buffered_fram
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=server.connecting_after_the_first(
                 robot.at(float(x)) for x in range(4)
             ),
@@ -336,7 +343,8 @@ async def test_that_the_live_viewer_serves_a_late_browser_only_the_buffered_fram
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+            time=types.time(step_size=0.1),
+            frames=frames.of(robot.at(float(x)) for x in range(3)),
         ),
         key="run",
     )
@@ -358,7 +366,8 @@ async def test_that_a_forwarding_connection_sends_every_frame(tmp_path: Path) ->
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1, frames=frames.of(robot.at(float(x)) for x in range(3))
+            time=types.time(step_size=0.1),
+            frames=frames.of(robot.at(float(x)) for x in range(3)),
         ),
         key="run",
     )
@@ -383,7 +392,7 @@ async def test_that_the_region_is_the_same_after_saving(tmp_path: Path) -> None:
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             region=(shown := region.fixed(left=-1.0, bottom=0.0, right=4.0, top=3.0)),
             frames=frames.of([robot.at(0.0)]),
         ),
@@ -399,7 +408,7 @@ async def test_that_the_legend_is_the_same_after_saving(tmp_path: Path) -> None:
         output="results", output_directory=tmp_path, renderer=CanvasRenderer()
     )
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             [
                 VisualizationDescription.Frame(

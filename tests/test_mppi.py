@@ -371,7 +371,9 @@ class test_that_mppi_converges_to_target_state:
             (
                 mppi := create_mppi.base(
                     model=(
-                        model := create_model.integrator.dynamical(time_step_size=0.1)
+                        model := create_model.integrator.dynamical(
+                            time=data.time(step_size=0.1)
+                        )
                     ),
                     cost_function=costs.quadratic_distance_to_origin(),
                     sampler=sampler.gaussian(

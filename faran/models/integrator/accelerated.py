@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    JaxTime,
     jaxtyped,
     pytree,
     Array,
@@ -174,8 +175,7 @@ class JaxIntegratorModel(
     model is periodic.
     """
 
-    _time_step_size: float
-    time_step_size_scalar: Scalar
+    time: JaxTime
     state_limits: tuple[Scalar, Scalar]
     velocity_limits: tuple[Scalar, Scalar]
     periodic: bool
@@ -183,7 +183,7 @@ class JaxIntegratorModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: JaxTime,
         state_limits: tuple[float, float] | None = None,
         velocity_limits: tuple[float, float] | None = None,
         periodic: bool = False,
@@ -193,7 +193,7 @@ class JaxIntegratorModel(
         The state and the control input have the same dimension.
 
         Args:
-            time_step_size: The duration of one time step, in seconds.
+            time: The time steps of the model.
             state_limits: The lower and upper bound of every state value. Without
                 limits, the state is not bounded.
             velocity_limits: The bounds that every velocity input is clamped to.
@@ -205,8 +205,7 @@ class JaxIntegratorModel(
             validate_periodic_state_limits(state_limits)
 
         return JaxIntegratorModel(
-            _time_step_size=time_step_size,
-            time_step_size_scalar=jnp.asarray(time_step_size),
+            time=time,
             state_limits=wrap(state_limits) if state_limits is not None else NO_LIMITS,
             velocity_limits=wrap(velocity_limits)
             if velocity_limits is not None
@@ -226,7 +225,7 @@ class JaxIntegratorModel(
             simulate_periodic(
                 controls=inputs.array,
                 initial_state=initial,
-                time_step=self.time_step_size_scalar,
+                time_step=self.time.step_size_array,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -234,7 +233,7 @@ class JaxIntegratorModel(
             else simulate(
                 controls=inputs.array,
                 initial_state=initial,
-                time_step=self.time_step_size_scalar,
+                time_step=self.time.step_size_array,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -247,7 +246,7 @@ class JaxIntegratorModel(
             step_periodic(
                 control=inputs.array,
                 state=state.array,
-                time_step=self.time_step_size_scalar,
+                time_step=self.time.step_size_array,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -255,7 +254,7 @@ class JaxIntegratorModel(
             else step(
                 control=inputs.array,
                 state=state.array,
-                time_step=self.time_step_size_scalar,
+                time_step=self.time.step_size_array,
                 state_limits=self.state_limits,
                 velocity_limits=self.velocity_limits,
             )
@@ -268,20 +267,16 @@ class JaxIntegratorModel(
             inputs=SimpleControlInputBatch.of(inputs), initial_state=state
         ).rollout(0)
 
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
-
 
 class JaxIntegratorStateEstimationModel(NamedTuple):
-    time_step_size: float
+    time_step_size: Scalar
     observation_dimension: int
     initial_state_covariance: Float[JaxArray, "D_x D_x"]
 
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time_step_size: Scalar,
         observation_dimension: int,
         initial_state_covariance: Float[Array, "D_x D_x"]
         | Float[JaxArray, "D_x D_x"]
@@ -382,14 +377,14 @@ class JaxIntegratorObstacleModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: JaxTime,
         state_dimension: int,
         process_noise_covariance: JaxNoiseCovarianceDescription = 1e-3,
     ) -> "JaxIntegratorObstacleModel":
         """Creates an obstacle model for obstacles that move at a constant velocity.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             state_dimension: The number of position coordinates of an obstacle, such
                 as 2 for a position in the plane.
             process_noise_covariance: The covariance of the process noise of the
@@ -398,7 +393,7 @@ class JaxIntegratorObstacleModel(
         """
         return JaxIntegratorObstacleModel(
             model=JaxIntegratorStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 observation_dimension=state_dimension,
             ),
             process_noise_covariance=jax_kalman_filter.standardize_noise_covariance(
@@ -442,17 +437,16 @@ class JaxFiniteDifferenceIntegratorStateEstimator(
     time_step_size: Scalar
 
     @staticmethod
-    def create(
-        *, time_step_size: float
-    ) -> "JaxFiniteDifferenceIntegratorStateEstimator":
+    def create(*, time: JaxTime) -> "JaxFiniteDifferenceIntegratorStateEstimator":
         """Creates an integrator state estimator that differentiates consecutive position
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
         """
         return JaxFiniteDifferenceIntegratorStateEstimator(
-            time_step_size=jnp.asarray(time_step_size)
+            time_step_size=time.step_size_array
         )
 
     def estimate_from(
@@ -493,7 +487,7 @@ class JaxKfIntegratorStateEstimator(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: JaxTime,
         process_noise_covariance: JaxNoiseCovarianceDescription,
         observation_noise_covariance: JaxNoiseCovarianceArrayDescription,
         initial_state_covariance: Float[Array, "D_x D_x"]
@@ -505,7 +499,8 @@ class JaxKfIntegratorStateEstimator(
         """Creates an integrator state estimator that uses the Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 positions and velocities, as a full matrix, as the diagonal of the
                 matrix, or as one variance of isotropic noise.
@@ -536,7 +531,7 @@ class JaxKfIntegratorStateEstimator(
                 observation_noise_covariance, dimension=observation_dimension
             ),
             model=JaxIntegratorStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 observation_dimension=observation_dimension,
                 initial_state_covariance=initial_state_covariance,
             ),

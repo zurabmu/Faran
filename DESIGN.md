@@ -464,7 +464,7 @@ def simulate(
         State trajectories for each rollout.
 
     Example:
-        >>> model = bicycle.dynamical(time_step_size=0.1, wheelbase=2.5)
+        >>> model = bicycle.dynamical(time=types.time(step_size=0.1), wheelbase=2.5)
         >>> states = model.simulate(inputs=samples, initial_state=start)
     """
 ```

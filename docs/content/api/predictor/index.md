@@ -20,11 +20,12 @@ The curvilinear predictor estimates the current obstacle states with a [state es
 ```python
 from faran.numpy import predictor, model, obstacles, types
 
+time = types.time(step_size=0.1)
 motion_predictor = predictor.curvilinear(
     horizon=30,
-    model=model.bicycle.obstacle(time_step_size=0.1, wheelbase=2.5),
+    model=model.bicycle.obstacle(time=time, wheelbase=2.5),
     estimator=model.bicycle.estimator.ekf(
-        time_step_size=0.1, wheelbase=2.5,
+        time=time, wheelbase=2.5,
         process_noise_covariance=1e-3, observation_noise_covariance=1e-2,
     ),
     prediction=model.bicycle.obstacle_prediction(),

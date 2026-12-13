@@ -28,7 +28,7 @@ from faran_visualizer import MpccVisualizationDescription, frames, visualizer
 
 description = MpccVisualizationDescription(
     reference=reference,
-    time_step_size=0.1,
+    time=time,
     path_parameter=extract.mpcc.path_parameters().of_state,
     frames=frames.of(
         MpccVisualizationDescription.Frame(

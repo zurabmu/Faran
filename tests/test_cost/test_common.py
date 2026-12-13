@@ -464,7 +464,9 @@ class test_that_cost_increases_with_weight:
                         lambda weight, *, weight_time_step: costs.tracking.progress(
                             path_velocity_extractor=(lambda u: np.asarray(u)[:, 1]),
                             # Increasing either weight or time step size should increase cost
-                            time_step_size=weight if weight_time_step else 1.0,
+                            time=types.time(
+                                step_size=weight if weight_time_step else 1.0
+                            ),
                             weight=weight if not weight_time_step else 1.0,
                         ),
                         weight_time_step=weight_time_step,
@@ -601,7 +603,7 @@ class test_that_progress_cost_rewards_velocity:
             (
                 cost := costs.tracking.progress(
                     path_velocity_extractor=lambda u: np.asarray(u)[:, 1],
-                    time_step_size=0.1,
+                    time=data.time(step_size=0.1),
                     weight=1.0,
                 ),
                 inputs_slow := data.control_input_batch(

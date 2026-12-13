@@ -25,7 +25,7 @@ The [Metric & Result Classes](available.md) page describes the parameters of eac
 
 ```python
 from faran import metrics
-from faran.numpy import collectors
+from faran.numpy import collectors, types
 
 state_collector = collectors.states.decorating(planner, transformer=...)
 obstacle_collector = collectors.obstacle_states.decorating(observer)
@@ -36,7 +36,7 @@ registry = metrics.registry(
     ),
     task_metric := metrics.task_completion(
         reference=reference, distance_threshold=2.0,
-        time_step_size=0.1, position_extractor=position_extractor,
+        time=types.time(step_size=0.1), position_extractor=position_extractor,
     ),
     collectors=collectors.registry(state_collector, obstacle_collector),
 )

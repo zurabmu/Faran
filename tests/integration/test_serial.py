@@ -12,6 +12,7 @@ from faran import (
     PlanarPoseTrackingErrorMetric,
     StateBatch,
     StateSequence,
+    Time,
     access,
 )
 from faran.types import PlanarFramePoseExtractor
@@ -52,6 +53,11 @@ class ArmPlannerConfiguration[
         StateT, StateSequence, StateBatchT, InputSequenceT, InputBatchT
     ]:
         """Returns the model of the arm."""
+        ...
+
+    @property
+    def time(self) -> Time:
+        """Returns the time steps of the arm."""
         ...
 
     @property
@@ -147,15 +153,15 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
         model = configuration.model
         trajectory = configuration.trajectory
         registry = configuration.registry
-        time_step_size = model.time_step_size
+        time = configuration.time
 
         current_state = configuration.initial_state
         nominal_input = configuration.nominal_input
-        horizon_times = time_step_size * np.arange(1, nominal_input.horizon + 1)
+        horizon_steps = np.arange(1, nominal_input.horizon + 1)
 
         for step in range(step_count):
             configuration.reference.replace(
-                trajectory.query(step * time_step_size + horizon_times)
+                trajectory.query(time.at(step + horizon_steps))
             )
             control = planner.step(
                 temperature=configuration.temperature,
@@ -176,7 +182,7 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
                 joints=configuration.joints,
                 tip=configuration.tip,
                 errors=errors,
-                time_step_size=time_step_size,
+                time=time,
             )
         ).seed_is(configuration_name)
 

@@ -41,7 +41,7 @@ class test_that_covariance_satisfies_basic_properties:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 4),
@@ -57,13 +57,13 @@ class test_that_covariance_satisfies_basic_properties:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
@@ -78,12 +78,12 @@ class test_that_covariance_satisfies_basic_properties:
                 )
                 for estimator in [
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -130,7 +130,7 @@ class test_that_covariance_decreases_with_more_observations:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=D_o,
@@ -182,24 +182,24 @@ class test_that_covariance_decreases_with_more_observations:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                     ),
@@ -237,7 +237,7 @@ class test_that_covariance_is_larger_for_unobserved_states:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 2),
@@ -263,24 +263,24 @@ class test_that_covariance_is_larger_for_unobserved_states:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -321,7 +321,7 @@ class test_that_higher_noise_yields_higher_covariance:
             (
                 estimator := lambda process_noise, observation_noise: (
                     model.integrator.estimator.kf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=process_noise,
                         observation_noise_covariance=observation_noise,
                         observation_dimension=(D_o := 2),
@@ -345,7 +345,7 @@ class test_that_higher_noise_yields_higher_covariance:
                 for estimator in [
                     lambda process_noise, observation_noise, dt=dt: (
                         model.bicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=data.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
@@ -353,7 +353,7 @@ class test_that_higher_noise_yields_higher_covariance:
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.bicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=data.time(step_size=dt),
                             wheelbase=1.0,
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
@@ -361,14 +361,14 @@ class test_that_higher_noise_yields_higher_covariance:
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.unicycle.estimator.ekf(
-                            time_step_size=dt,
+                            time=data.time(step_size=dt),
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
                         )
                     ),
                     lambda process_noise, observation_noise, dt=dt: (
                         model.unicycle.estimator.ukf(
-                            time_step_size=dt,
+                            time=data.time(step_size=dt),
                             process_noise_covariance=process_noise,
                             observation_noise_covariance=observation_noise,
                         )
@@ -439,7 +439,7 @@ class test_that_covariance_is_independent_across_obstacles:
         return [
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=(D_o := 2),
@@ -478,24 +478,24 @@ class test_that_covariance_is_independent_across_obstacles:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -575,24 +575,24 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-5,
                         observation_noise_covariance=1e-5,
                     ),
@@ -600,7 +600,7 @@ class test_that_estimator_estimates_obstacle_state_when_obstacle_appears_mid_his
             ],
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-5,
                     observation_noise_covariance=1e-5,
                     observation_dimension=D_o,
@@ -680,24 +680,24 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=1e-8,
                     ),
@@ -705,7 +705,7 @@ class test_that_estimator_uses_observations_when_there_are_gaps_in_history:
             ],
             (
                 model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-8,
                     observation_noise_covariance=1e-8,
                     observation_dimension=D_o,
@@ -810,27 +810,27 @@ class test_that_estimated_covariance_is_symmetric:
                 )
                 for estimator in [
                     model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_bicycle_covariance,
                     ),
                     model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_bicycle_covariance,
                     ),
                     model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_unicycle_covariance,
                     ),
                     model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-8,
                         observation_noise_covariance=observation_noise_covariance,
                         initial_state_covariance=initial_unicycle_covariance,
@@ -839,7 +839,7 @@ class test_that_estimated_covariance_is_symmetric:
             ],
             (
                 estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-8,
                     observation_noise_covariance=observation_noise_covariance,
                     initial_state_covariance=initial_integrator_covariance,
@@ -893,13 +893,13 @@ class test_that_estimator_uses_specified_noise_model:
         return [
             (
                 base_estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=(D_o := 3),
                 ),
                 adapted_estimator := model.integrator.estimator.kf(
-                    time_step_size=dt,
+                    time=data.time(step_size=dt),
                     process_noise_covariance=1e-3,
                     observation_noise_covariance=1e-3,
                     observation_dimension=(D_o := 3),
@@ -917,27 +917,27 @@ class test_that_estimator_uses_specified_noise_model:
                 )
                 for estimator in [
                     lambda *, noise_model, dt=dt: model.bicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.bicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         wheelbase=1.0,
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.unicycle.estimator.ekf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,
                     ),
                     lambda *, noise_model, dt=dt: model.unicycle.estimator.ukf(
-                        time_step_size=dt,
+                        time=data.time(step_size=dt),
                         process_noise_covariance=1e-3,
                         observation_noise_covariance=1e-3,
                         noise_model=noise_model,

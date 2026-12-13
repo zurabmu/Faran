@@ -37,7 +37,7 @@ type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 HORIZON = 30
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
@@ -103,11 +103,9 @@ def create():
     obstacles_provider = create_obstacles.provider.predicting(
         predictor=predictor.curvilinear(
             horizon=HORIZON,
-            model=model.bicycle.obstacle(
-                time_step_size=TIME_STEP_SIZE, wheelbase=WHEELBASE
-            ),
+            model=model.bicycle.obstacle(time=TIME, wheelbase=WHEELBASE),
             estimator=model.bicycle.estimator.finite_difference(
-                time_step_size=TIME_STEP_SIZE, wheelbase=WHEELBASE
+                time=TIME, wheelbase=WHEELBASE
             ),
             prediction=model.bicycle.obstacle_prediction(),
         ),
@@ -146,8 +144,9 @@ def create():
     )
 
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+        time=TIME,
         model=model.bicycle.dynamical(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -226,7 +225,7 @@ def create():
         registry,
         error_metric,
         collision_metric,
-        obstacle_simulator.with_time_step_size(TIME_STEP_SIZE),
+        obstacle_simulator.with_time(TIME),
         obstacle_collector,
         corridor,
     )
@@ -285,7 +284,7 @@ def run(
         final_state=current_state,
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             path_parameter=extract.mpcc.path_parameters().of_state,
             forecast_positions=extract.planar.obstacle_positions().of_states,
             frames=frames.of(

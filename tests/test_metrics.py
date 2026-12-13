@@ -334,7 +334,7 @@ class test_that_task_completion_is_detected:
                             path_length=999.0,
                         ),
                         distance_threshold=5.0,  # Within 5 meters of goal.
-                        time_step_size=0.5,
+                        time=types.time(step_size=0.5),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -459,7 +459,7 @@ class test_that_task_stretch_is_computed:
                             path_length=999.0,
                         ),
                         distance_threshold=1.0,  # Does not matter for this test.
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -576,7 +576,7 @@ class test_that_completed_part_is_computed:
                             path_length=10.0,
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -618,7 +618,7 @@ class test_that_completed_part_is_computed:
                             path_length=10.0,
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -660,7 +660,7 @@ class test_that_completed_part_is_computed:
                             path_length=10.0,
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -700,7 +700,7 @@ class test_that_completed_part_is_computed:
                             path_length=10.0,
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -741,7 +741,7 @@ class test_that_completed_part_is_computed:
                             path_length=5.0,  # natural length = 5.0
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -781,7 +781,7 @@ class test_that_completed_part_is_computed:
                             path_length=10.0,
                         ),
                         distance_threshold=1.0,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=lambda states: types.positions(
                             x=states.array[:, 0],
                             y=states.array[:, 1],
@@ -1049,7 +1049,7 @@ class test_that_comfort_metrics_are_computed:
                 registry := metrics.registry(
                     metric := metrics.comfort(
                         reference=reference,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
@@ -1106,7 +1106,7 @@ class test_that_comfort_metrics_are_computed:
                 registry := metrics.registry(
                     metric := metrics.comfort(
                         reference=reference,
-                        time_step_size=0.1,
+                        time=types.time(step_size=0.1),
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
@@ -1230,7 +1230,7 @@ class test_that_comfort_metric_measures_acceleration_when_it_is_constant:
                 registry := metrics.registry(
                     metric := metrics.comfort(
                         reference=reference,
-                        time_step_size=(dt := 1e-3),
+                        time=types.time(step_size=(dt := 1e-3)),
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
@@ -1329,7 +1329,7 @@ class test_that_comfort_metric_measures_jerk_when_it_is_constant:
                 registry := metrics.registry(
                     metric := metrics.comfort(
                         reference=reference,
-                        time_step_size=(dt := 1e-2),
+                        time=types.time(step_size=(dt := 1e-2)),
                         position_extractor=position_extractor,
                     ),
                     collectors=collectors.registry(
@@ -1436,7 +1436,7 @@ class test_that_planar_pose_tracking_error_is_distance_to_reference_at_each_time
                                 angular=states.array[:, 5],
                             ),
                         ),
-                        time_step_size=1.0,
+                        time=types.time(step_size=1.0),
                     ),
                     collectors=collectors.registry(
                         mppi := collectors.states.decorating(
@@ -1536,7 +1536,7 @@ class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
                                 angular=states.array[:, 5],
                             ),
                         ),
-                        time_step_size=1.0,
+                        time=types.time(step_size=1.0),
                     ),
                     collectors=collectors.registry(
                         mppi := collectors.states.decorating(

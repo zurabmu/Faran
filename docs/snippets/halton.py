@@ -5,7 +5,7 @@ from faran_visualizer import VisualizationDescription, frames, render, visualize
 
 KNOT_COUNT = 4  # Try 2 or 15 spline knots over the horizon.
 HORIZON = 30
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 
 halton = sampler.halton(
     standard_deviation=[0.5, 0.2],
@@ -14,9 +14,7 @@ halton = sampler.halton(
     to_batch=types.bicycle.control_input_batch.create,
     seed=42,
 )
-bicycle = model.bicycle.dynamical(
-    time_step_size=TIME_STEP_SIZE, wheelbase=2.5, steering_limits=(-0.5, 0.5)
-)
+bicycle = model.bicycle.dynamical(time=TIME, wheelbase=2.5, steering_limits=(-0.5, 0.5))
 samples = halton.sample(
     around=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON)
 )
@@ -28,7 +26,7 @@ rollouts = bicycle.simulate(
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             frames=frames.empty(),
             background=[
                 render.lines(

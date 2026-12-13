@@ -2,6 +2,7 @@ from typing import TypedDict
 
 
 from faran.types import (
+    JaxTime,
     Mppi,
     Path,
     JaxState,
@@ -180,6 +181,7 @@ class JaxMpccMppi:
         *,
         planning_interval: int = 1,
         model: JaxDynamicalModel[S, SS, SB, CS, CB],
+        time: JaxTime,
         sampler: JaxSampler[CS, CB],
         costs: tuple[JaxMpccCostFunction[CB, SB, C], ...] = (),
         reference: Path[JaxPathParameters, JaxReferencePoints],
@@ -224,6 +226,7 @@ class JaxMpccMppi:
 
         Args:
             model: Simulates the physical state of each rollout.
+            time: The time steps of the model.
             sampler: Draws the perturbations of the physical control inputs.
             costs: Cost functions that are added to the contouring, lag and progress
                 costs.
@@ -255,7 +258,7 @@ class JaxMpccMppi:
             models=(
                 model,
                 create_model.jax.integrator.dynamical(
-                    time_step_size=model.time_step_size,
+                    time=time,
                     state_limits=full_config["virtual"]["state_limits"],
                     velocity_limits=full_config["virtual"]["velocity_limits"],
                     periodic=full_config["virtual"]["periodic"],
@@ -289,7 +292,7 @@ class JaxMpccMppi:
                 ),
                 create_costs.jax.tracking.progress(  # type: ignore
                     path_velocity_extractor=extract.from_virtual(extract_path_velocity),
-                    time_step_size=model.time_step_size,
+                    time=time,
                     weight=full_config["weights"]["progress"],
                 ),
                 *costs,

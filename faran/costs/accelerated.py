@@ -2,6 +2,7 @@ from typing import Any
 from dataclasses import dataclass
 
 from faran.types import (
+    JaxTime,
     jaxtyped,
     PlanarPoint,
     pytree,
@@ -213,26 +214,26 @@ class JaxProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, JaxCost
     """Rewards forward progress along a reference path."""
 
     path_velocity_extractor: JaxPathVelocityExtractor[InputBatchT]
-    time_step_size: float
+    time: JaxTime
     weight: float
 
     @staticmethod
     def create[I](
         *,
         path_velocity_extractor: JaxPathVelocityExtractor[I],
-        time_step_size: float,
+        time: JaxTime,
         weight: float,
     ) -> "JaxProgressCost[I]":
         """Creates a progress cost implemented with JAX.
 
         Args:
             path_velocity_extractor: Extracts the path velocities from a control input batch.
-            time_step_size: The time between consecutive states.
+            time: The time steps of the states.
             weight: The weight of the progress cost.
         """
         return JaxProgressCost(
             path_velocity_extractor=path_velocity_extractor,
-            time_step_size=time_step_size,
+            time=time,
             weight=weight,
         )
 
@@ -242,7 +243,7 @@ class JaxProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, JaxCost
         return JaxSimpleCosts(
             progress_cost(
                 path_velocities=path_velocities,
-                time_step_size=self.time_step_size,
+                time_step_size=self.time.step_size_array,
                 weight=self.weight,
             )
         )

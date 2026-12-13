@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    Time,
     jaxtyped,
     Array,
     StateSequence,
@@ -64,7 +65,7 @@ class TaskCompletionMetric[
     path_length: float
     distance_threshold: float
     lap_detection_threshold: float
-    time_step_size: float
+    time: Time
     position_extractor: PositionExtractor[StateBatchT, PositionsT]
 
     @staticmethod
@@ -72,7 +73,7 @@ class TaskCompletionMetric[
         *,
         reference: Path[Any, Any, P, Any, L],
         distance_threshold: float,
-        time_step_size: float,
+        time: Time,
         position_extractor: PositionExtractor[S, P],
         lap_detection_threshold: float = 0.5,
     ) -> "TaskCompletionMetric[S, P, L]":
@@ -84,7 +85,7 @@ class TaskCompletionMetric[
                 positive length.
             distance_threshold: Distance to the goal within which the goal counts as
                 reached, in meters.
-            time_step_size: Time between consecutive states, in seconds.
+            time: The time steps of the collected states.
             position_extractor: Extracts the positions from the collected states.
             lap_detection_threshold: Drop in progress, as a fraction of the path
                 length, that counts as starting a new lap.
@@ -99,7 +100,7 @@ class TaskCompletionMetric[
             optimal_distance=reference.natural_length,
             path_length=reference.path_length,
             distance_threshold=distance_threshold,
-            time_step_size=time_step_size,
+            time=time,
             position_extractor=position_extractor,
             lap_detection_threshold=lap_detection_threshold,
         )
@@ -126,7 +127,7 @@ class TaskCompletionMetric[
 
     def _compute_completion_time(self, completion: Bool[Array, " T"]) -> float:
         return (
-            float(np.argmax(completion)) * self.time_step_size
+            float(self.time.at(int(np.argmax(completion))))
             if completion.any()
             else float("inf")
         )

@@ -391,10 +391,6 @@ class NumPySerialModel(
         )
 
     @property
-    def time_step_size(self) -> float:
-        return self.integration_scheme.time_step_size
-
-    @property
     def _chain(self) -> NumPySerialChain:
         return NumPySerialChain(
             links=self.links, tip_point=self.tip_wrench.point, gravity=self.gravity

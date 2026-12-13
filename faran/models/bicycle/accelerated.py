@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    JaxTime,
     jaxtyped,
     pytree,
     Array,
@@ -646,8 +647,7 @@ class JaxBicycleModel(
     `rear_axle_distance` in front of the rear axle.
     """
 
-    _time_step_size: float
-    time_step_size_scalar: Scalar
+    time: JaxTime
     wheelbase: Scalar
     rear_axle_distance: Scalar
     speed_limits: tuple[Scalar, Scalar]
@@ -657,7 +657,7 @@ class JaxBicycleModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: JaxTime,
         wheelbase: float = 1.0,
         rear_axle_distance: float = 0.0,
         speed_limits: tuple[float, float] | None = None,
@@ -667,7 +667,7 @@ class JaxBicycleModel(
         """Creates a kinematic bicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: The duration of one integration step, in seconds.
+            time: The time steps of the model. One time step is one integration step.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -679,8 +679,7 @@ class JaxBicycleModel(
                 in m/s². Without limits, the acceleration is not clamped.
         """
         return JaxBicycleModel(
-            _time_step_size=time_step_size,
-            time_step_size_scalar=jnp.asarray(time_step_size),
+            time=time,
             wheelbase=jnp.asarray(wheelbase),
             rear_axle_distance=jnp.asarray(rear_axle_distance),
             speed_limits=wrap(speed_limits) if speed_limits is not None else NO_LIMITS,
@@ -710,7 +709,7 @@ class JaxBicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time_step_size_scalar,
+                time_step_size=self.time.step_size_array,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -726,7 +725,7 @@ class JaxBicycleModel(
             step(
                 state.array.reshape(-1, 1),
                 inputs.array[0].reshape(-1, 1),
-                time_step_size=self.time_step_size_scalar,
+                time_step_size=self.time.step_size_array,
                 wheelbase=self.wheelbase,
                 rear_axle_distance=self.rear_axle_distance,
                 speed_limits=self.speed_limits,
@@ -740,10 +739,6 @@ class JaxBicycleModel(
     ) -> JaxBicycleStateSequence:
         return self.simulate(JaxBicycleControlInputBatch.of(inputs), state).rollout(0)
 
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
-
 
 class JaxBicycleStateEstimationModel(NamedTuple):
     time_step_size: Scalar
@@ -754,7 +749,7 @@ class JaxBicycleStateEstimationModel(NamedTuple):
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time_step_size: Scalar,
         wheelbase: float,
         rear_axle_distance: float = 0.0,
         initial_state_covariance: Float[
@@ -769,7 +764,7 @@ class JaxBicycleStateEstimationModel(NamedTuple):
             )
 
         return JaxBicycleStateEstimationModel(
-            time_step_size=jnp.asarray(time_step_size),
+            time_step_size=time_step_size,
             wheelbase=jnp.asarray(wheelbase),
             rear_axle_distance=jnp.asarray(rear_axle_distance),
             initial_state_covariance=jnp.asarray(initial_state_covariance),
@@ -889,7 +884,7 @@ class JaxBicycleObstacleModel(
     @staticmethod
     def unscented(
         *,
-        time_step_size: float,
+        time: JaxTime,
         wheelbase: float = 1.0,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: JaxNoiseCovarianceDescription = 1e-3,
@@ -899,7 +894,7 @@ class JaxBicycleObstacleModel(
         """Creates a bicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -916,7 +911,7 @@ class JaxBicycleObstacleModel(
         )
         return JaxBicycleObstacleModel(
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
             ),
@@ -961,19 +956,20 @@ class JaxFiniteDifferenceBicycleStateEstimator(
 
     @staticmethod
     def create(
-        *, time_step_size: float, wheelbase: float, rear_axle_distance: float = 0.0
+        *, time: JaxTime, wheelbase: float, rear_axle_distance: float = 0.0
     ) -> "JaxFiniteDifferenceBicycleStateEstimator":
         """Creates a bicycle state estimator that differentiates consecutive pose
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: Distance between the axles, in meters.
             rear_axle_distance: Distance from the reference point to the rear axle,
                 in meters.
         """
         return JaxFiniteDifferenceBicycleStateEstimator(
-            time_step_size=jnp.asarray(time_step_size),
+            time_step_size=time.step_size_array,
             wheelbase=jnp.asarray(wheelbase),
             rear_axle_distance=jnp.asarray(rear_axle_distance),
         )
@@ -1034,7 +1030,7 @@ class JaxKfBicycleStateEstimator(
     @staticmethod
     def ekf(
         *,
-        time_step_size: float,
+        time: JaxTime,
         wheelbase: float,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: JaxNoiseCovarianceDescription,
@@ -1049,7 +1045,8 @@ class JaxKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -1073,7 +1070,7 @@ class JaxKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,
@@ -1084,7 +1081,7 @@ class JaxKfBicycleStateEstimator(
     @staticmethod
     def ukf(
         *,
-        time_step_size: float,
+        time: JaxTime,
         wheelbase: float,
         rear_axle_distance: float = 0.0,
         process_noise_covariance: JaxNoiseCovarianceDescription,
@@ -1099,7 +1096,8 @@ class JaxKfBicycleStateEstimator(
         """Creates a bicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             wheelbase: The distance between the axles, in meters.
             rear_axle_distance: The distance from the reference point to the rear axle,
                 in meters.
@@ -1123,7 +1121,7 @@ class JaxKfBicycleStateEstimator(
                 observation_noise_covariance, dimension=BICYCLE_OBSERVATION_D_O
             ),
             model=JaxBicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 wheelbase=wheelbase,
                 rear_axle_distance=rear_axle_distance,
                 initial_state_covariance=initial_state_covariance,

@@ -157,7 +157,7 @@ class test_that_revolute_joint_turns_link_about_its_origin:
                     ],
                     # Pulls along -y
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -245,7 +245,7 @@ class test_that_prismatic_joint_slides_link_along_its_x_axis:
                         ),
                     ],
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -323,7 +323,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=(gravity := 10.0),
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -352,7 +352,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         )
                     ],
                     gravity=(gravity := 10.0),
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -382,7 +382,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -412,7 +412,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=(cart_mass := 3.0),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -446,7 +446,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         ),
                     ],
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -483,7 +483,7 @@ class test_that_energy_of_chain_matches_analytically_computed_values:
                         )
                     ),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -545,7 +545,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=(cart_mass := 3.0),
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -575,7 +575,7 @@ class test_that_momentum_of_chain_matches_analytically_computed_values:
                     ],
                     cart_mass=3.0,
                     gravity=10.0,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(
@@ -621,7 +621,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.02,
+                    time=serial.time(step_size=0.02),
                     substep_count=3,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -670,7 +670,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
 
 class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
     @staticmethod
-    def cases(create_serial, serial_types) -> Sequence[tuple]:
+    def cases(create_serial, serial_types, serial) -> Sequence[tuple]:
         return [
             (
                 model := create_serial.dynamical(
@@ -694,7 +694,7 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=2
+                        time=serial.time(step_size=0.01), substep_count=2
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -712,10 +712,14 @@ class test_that_inputs_beyond_limits_are_treated_as_inputs_at_limits:
     @backends.parametrize(
         ["model", "inputs", "inputs_at_limits", "initial_state"],
         numpy=cases(
-            create_serial=create_model.numpy.serial, serial_types=types.numpy.serial
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
         ),
         jax=lambda cases=cases: cases(
-            create_serial=create_model.jax.serial, serial_types=types.jax.serial
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
         ),
     )
     def test[
@@ -767,7 +771,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         ),
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -807,7 +811,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=(gravity := 9.81),
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=serial.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -847,7 +851,7 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                     ),
                     gravity=0.0,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=serial.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -928,7 +932,7 @@ class test_that_mount_wrench_of_hanging_chain_at_rest_is_weight_of_chain:
                         ),
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -1002,7 +1006,7 @@ class test_that_moment_of_wrench_of_resting_cart_on_rail_is_taken_about_rail_ori
                         )
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=4,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -1082,7 +1086,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=4,
                 ),
                 state := serial_types.state.create(
@@ -1135,7 +1139,7 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
                     ),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.01, substep_count=4
+                        time=serial.time(step_size=0.01), substep_count=4
                     ),
                 ),
                 state := serial_types.state.create(
@@ -1203,7 +1207,7 @@ class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_s
                         )
                     ],
                     gravity=(gravity := 9.81),
-                    time_step_size=(time_step_size := 0.001),
+                    time=serial.time(step_size=(time_step_size := 0.001)),
                     substep_count=1,
                 ),
                 inputs := serial_types.control_input_sequence.create(
@@ -1299,7 +1303,7 @@ class test_that_mount_pose_follows_mount_motion:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=(time_step_size := 0.001),
+                    time=serial.time(step_size=(time_step_size := 0.001)),
                     substep_count=1,
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1331,7 +1335,7 @@ class test_that_mount_pose_follows_mount_motion:
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.1,
+                    time=serial.time(step_size=0.1),
                     substep_count=1,
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1364,7 +1368,7 @@ class test_that_mount_pose_follows_mount_motion:
                     tip_wrench=create_serial.tip_wrench.none(),
                     gravity=9.81,
                     integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                        time_step_size=0.1, substep_count=1
+                        time=serial.time(step_size=0.1), substep_count=1
                     ),
                 ),
                 inputs := data.control_input_batch(np.zeros((horizon, 1, 1))),
@@ -1447,7 +1451,7 @@ class test_that_a_chain_moves_the_same_when_equivalent_mount_motions_are_given_a
                 tip_wrench=create_serial.tip_wrench.none(),
                 gravity=9.81,
                 integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
-                    time_step_size=0.01, substep_count=1
+                    time=serial.time(step_size=0.01), substep_count=1
                 ),
             )
 
@@ -1567,14 +1571,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=serial.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.001,
+                    time=serial.time(step_size=0.001),
                     substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
@@ -1619,11 +1623,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         ]
                     ),
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=serial.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_fixed_mount(
-                    links=links, gravity=9.81, time_step_size=0.001, substep_count=1
+                    links=links,
+                    gravity=9.81,
+                    time=serial.time(step_size=0.001),
+                    substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((500, 3))
@@ -1673,11 +1680,14 @@ class test_that_energy_drift_halves_when_time_step_halves_and_inputs_are_zero:
                         ]
                     ),
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=serial.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_fixed_mount(
-                    links=links, gravity=9.81, time_step_size=0.001, substep_count=1
+                    links=links,
+                    gravity=9.81,
+                    time=serial.time(step_size=0.001),
+                    substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
                     efforts=np.zeros((500, 3))
@@ -1730,14 +1740,14 @@ class test_that_momentum_drift_halves_when_time_step_halves:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.002,
+                    time=serial.time(step_size=0.002),
                     substep_count=1,
                 ),
                 fine := serial.chain_on_rail(
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.001,
+                    time=serial.time(step_size=0.001),
                     substep_count=1,
                 ),
                 coarse_inputs := serial_types.control_input_sequence.create(
@@ -1802,7 +1812,7 @@ class test_that_energy_metric_reports_energy_of_collected_states:
                             ],
                             cart_mass=3.0,
                             gravity=(gravity := 10.0),
-                            time_step_size=0.01,
+                            time=serial.time(step_size=0.01),
                             substep_count=1,
                         )
                     ),
@@ -1892,7 +1902,7 @@ class test_that_momentum_metric_reports_momentum_of_collected_states:
                             ],
                             cart_mass=(cart_mass := 3.0),
                             gravity=10.0,
-                            time_step_size=0.01,
+                            time=serial.time(step_size=0.01),
                             substep_count=1,
                         )
                     ),
@@ -1988,7 +1998,7 @@ class test_that_split_chain_reproduces_full_chain:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 # Joint 0 moves the cart, so the subchains are the cart with the first
@@ -2178,7 +2188,7 @@ class test_that_states_and_inputs_of_split_chain_combine_to_whole_chain:
                     links=serial.triple_pendulum_links(),
                     cart_mass=3.0,
                     gravity=9.81,
-                    time_step_size=0.01,
+                    time=serial.time(step_size=0.01),
                     substep_count=1,
                 ),
                 descriptions := split_at(joints),
@@ -2293,7 +2303,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                         tip_wrench=external,
                         tip_point=serial_types.point.of(x=(tip_x := 0.6)),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=serial.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=(
@@ -2316,7 +2326,7 @@ class test_that_latest_external_tip_wrench_is_used_in_planner_steps:
                         ),
                         tip_point=serial_types.point.of(x=tip_x),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=serial.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=samples,
@@ -2410,7 +2420,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
                         links=serial.triple_pendulum_links()[1:],
                         mount_motion=external,
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=serial.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=(
@@ -2431,7 +2441,7 @@ class test_that_latest_external_mount_motion_is_used_in_planner_steps:
                             replacement
                         ),
                         gravity=9.81,
-                        time_step_size=0.05,
+                        time=serial.time(step_size=0.05),
                         substep_count=5,
                     ),
                     samples=samples,
@@ -2516,14 +2526,14 @@ class test_that_point_on_link_moves_with_link:
         pendulum = serial.chain_on_fixed_mount(
             links=serial.triple_pendulum_links()[:1],
             gravity=9.81,
-            time_step_size=0.01,
+            time=serial.time(step_size=0.01),
             substep_count=1,
         )
         cart_pendulum = serial.chain_on_rail(
             links=serial.triple_pendulum_links()[:1],
             cart_mass=3.0,
             gravity=9.81,
-            time_step_size=0.01,
+            time=serial.time(step_size=0.01),
             substep_count=1,
         )
 
@@ -2623,7 +2633,7 @@ class test_that_quantities_of_a_sequence_and_a_single_state_match_quantities_of_
                         )
                     ),
                     gravity=9.81,
-                    time_step_size=0.1,
+                    time=serial.time(step_size=0.1),
                     substep_count=1,
                 ),
                 states := serial_types.state_sequence.of_states(

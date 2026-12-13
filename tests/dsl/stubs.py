@@ -249,12 +249,6 @@ class DynamicalModel[
             "Forward method is not implemented in the stub model."
         )
 
-    @property
-    def time_step_size(self) -> float:
-        raise NotImplementedError(
-            "Time step size property is not implemented in the stub model."
-        )
-
 
 @dataclass(frozen=True)
 class DistanceExtractor[

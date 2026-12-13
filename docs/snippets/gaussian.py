@@ -5,7 +5,7 @@ from faran_visualizer import VisualizationDescription, frames, render, visualize
 
 STANDARD_DEVIATION = [0.5, 0.2]  # Try [0.5, 0.05] for acceleration and steering angle.
 HORIZON = 30
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 
 gaussian = sampler.gaussian(
     standard_deviation=STANDARD_DEVIATION,
@@ -13,9 +13,7 @@ gaussian = sampler.gaussian(
     to_batch=types.bicycle.control_input_batch.create,
     seed=42,
 )
-bicycle = model.bicycle.dynamical(
-    time_step_size=TIME_STEP_SIZE, wheelbase=2.5, steering_limits=(-0.5, 0.5)
-)
+bicycle = model.bicycle.dynamical(time=TIME, wheelbase=2.5, steering_limits=(-0.5, 0.5))
 samples = gaussian.sample(
     around=types.bicycle.control_input_sequence.zeroes(horizon=HORIZON)
 )
@@ -27,7 +25,7 @@ rollouts = bicycle.simulate(
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             frames=frames.empty(),
             background=[
                 render.lines(

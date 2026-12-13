@@ -8,6 +8,8 @@ from jaxtyping import Float
 
 from faran_visualizer.visualization.region import Region
 
+from faran.types import Time
+
 type Points = Float[Array, "N 2"]
 """An (N, 2) array of x-y points."""
 
@@ -64,7 +66,7 @@ class VisualizationData:
     """A visualization description with resolved frames, in the form that a renderer
     encodes."""
 
-    time_step_size: float
+    time: Time
     background_color: Color
     background: Sequence[Rendering]
     region: Region

@@ -67,7 +67,7 @@ class test_that_cost_is_zero_when_frame_follows_reference:
                             angular=states.array[:, 5],
                         ),
                     ),
-                    time_step_size=0.5,
+                    time=types.time(step_size=0.5),
                     position_weights={"along": 1.0, "across": 2.0},
                     angle_weight=3.0,
                     velocity_weights={"x": 4.0, "y": 5.0, "angle": 6.0},
@@ -136,7 +136,7 @@ class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
                         angular=states.array[:, 5],
                     ),
                 ),
-                time_step_size=0.1,
+                time=types.time(step_size=0.1),
                 position_weights=position_weights,
             )
 
@@ -228,7 +228,7 @@ class test_that_angle_error_wraps_around_at_half_turn:
                             angular=states.array[:, 5],
                         ),
                     ),
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     angle_weight=1.0,
                 ),
                 inputs := data.control_input_batch(
@@ -309,7 +309,7 @@ class test_that_position_error_within_tolerance_is_not_penalized:
                             angular=states.array[:, 5],
                         ),
                     ),
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     position_weights={"along": 2.0, "across": 2.0},
                     tolerance=0.1,
                 ),
@@ -388,7 +388,7 @@ class test_that_position_penalty_increases_from_zero_beyond_tolerance:
                             angular=states.array[:, 5],
                         ),
                     ),
-                    time_step_size=0.1,
+                    time=types.time(step_size=0.1),
                     position_weights={"along": 2.0, "across": 2.0},
                     tolerance=0.1,
                 ),
@@ -498,7 +498,7 @@ class test_that_velocity_error_is_penalized_only_by_cost_terms_with_a_weight:
                         angular=states.array[:, 5],
                     ),
                 ),
-                time_step_size=0.5,
+                time=types.time(step_size=0.5),
                 velocity_weights=velocity_weights,
             )
 
@@ -598,7 +598,7 @@ class test_that_acceleration_error_is_penalized_only_by_cost_terms_with_a_weight
                         angular=states.array[:, 5],
                     ),
                 ),
-                time_step_size=0.5,
+                time=types.time(step_size=0.5),
                 acceleration_weights=acceleration_weights,
             )
 
@@ -693,7 +693,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
         arm = serial.chain_on_fixed_mount(
             links=serial.triple_pendulum_links()[:2],
             gravity=9.81,
-            time_step_size=0.05,
+            time=data.time(step_size=0.05),
             substep_count=1,
         )
         times = 0.05 * np.arange(1, (horizon := 10) + 1)
@@ -711,7 +711,7 @@ class test_that_latest_external_pose_reference_is_used_in_planner_steps:
                     frame=extract.serial.frame(
                         arm, link=2, point=PlanarPoint.of(x=0.5, y=0.0)
                     ),
-                    time_step_size=0.05,
+                    time=data.time(step_size=0.05),
                     position_weights={"along": 1.0, "across": 1.0},
                 ),
                 sampler=stubs.Sampler.returns(

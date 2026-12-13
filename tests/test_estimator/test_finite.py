@@ -30,7 +30,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
                 for estimator, velocity_of in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=data.time(step_size=dt), wheelbase=1.0
                         ),
                         [
                             lambda result: result.states.speed(),
@@ -39,7 +39,9 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
                         ],
                     ),
                     (
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=data.time(step_size=dt)
+                        ),
                         [
                             lambda result: result.inputs.linear_velocities(),
                             lambda result: result.inputs.angular_velocities(),
@@ -49,7 +51,7 @@ class test_that_velocity_estimates_are_zero_for_single_state_history:
             ],
             (
                 estimator := model.integrator.estimator.finite_difference(
-                    time_step_size=dt
+                    time=data.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -101,7 +103,7 @@ class test_that_acceleration_is_zero_for_fewer_than_three_states:
         return [
             (
                 estimator := model.bicycle.estimator.finite_difference(
-                    time_step_size=dt, wheelbase=1.0
+                    time=data.time(step_size=dt), wheelbase=1.0
                 ),
                 history,
                 acceleration_of := lambda result: result.inputs.accelerations(),
@@ -142,14 +144,16 @@ class test_that_finite_difference_estimators_return_none_covariance:
                 )
                 for estimator in [
                     model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=data.time(step_size=dt), wheelbase=1.0
                     ),
-                    model.unicycle.estimator.finite_difference(time_step_size=dt),
+                    model.unicycle.estimator.finite_difference(
+                        time=data.time(step_size=dt)
+                    ),
                 ]
             ],
             (
                 estimator := model.integrator.estimator.finite_difference(
-                    time_step_size=dt
+                    time=data.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -212,7 +216,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.bicycle.estimator.finite_difference(
-                        time_step_size=dt, wheelbase=1.0
+                        time=data.time(step_size=dt), wheelbase=1.0
                     ),
                     history := poses_history(missing_at=t),
                     reference_history := poses_history(),
@@ -222,7 +226,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.unicycle.estimator.finite_difference(
-                        time_step_size=dt
+                        time=data.time(step_size=dt)
                     ),
                     history := poses_history(missing_at=t),
                     reference_history := poses_history(),
@@ -232,7 +236,7 @@ class test_that_missing_state_earlier_in_history_does_not_affect_estimates:
             *[
                 (
                     estimator := model.integrator.estimator.finite_difference(
-                        time_step_size=dt
+                        time=data.time(step_size=dt)
                     ),
                     history := simple_history(missing_at=t),
                     reference_history := simple_history(),
@@ -367,7 +371,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                 for estimator, check in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=data.time(step_size=dt), wheelbase=1.0
                         ),
                         check_bicycle(
                             expected_x=2.0,
@@ -376,7 +380,9 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                         ),
                     ),
                     (
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=data.time(step_size=dt)
+                        ),
                         check_unicycle(
                             expected_x=2.0,
                             expected_y=0.0,
@@ -398,7 +404,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                 for estimator, check in [
                     (
                         model.bicycle.estimator.finite_difference(
-                            time_step_size=dt, wheelbase=1.0
+                            time=data.time(step_size=dt), wheelbase=1.0
                         ),
                         check_bicycle(
                             expected_x=2.0,
@@ -409,7 +415,9 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
                         ),
                     ),
                     (
-                        model.unicycle.estimator.finite_difference(time_step_size=dt),
+                        model.unicycle.estimator.finite_difference(
+                            time=data.time(step_size=dt)
+                        ),
                         check_unicycle(
                             expected_x=2.0,
                             expected_y=0.0,
@@ -422,7 +430,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ],
             (  # Sufficient states for acceleration.
                 estimator := model.bicycle.estimator.finite_difference(
-                    time_step_size=dt, wheelbase=1.0
+                    time=data.time(step_size=dt), wheelbase=1.0
                 ),
                 history := data.planar_obstacle_poses(
                     x=array(
@@ -443,7 +451,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ),
             (  # Sufficient states for integrator states.
                 estimator := model.integrator.estimator.finite_difference(
-                    time_step_size=dt
+                    time=data.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(
@@ -462,7 +470,7 @@ class test_that_estimable_states_are_computed_when_there_are_not_enough_valid_en
             ),
             (  # Sufficient states for integrator velocities.
                 estimator := model.integrator.estimator.finite_difference(
-                    time_step_size=dt
+                    time=data.time(step_size=dt)
                 ),
                 history := data.simple_obstacle_states(
                     states=array(

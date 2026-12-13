@@ -8,7 +8,7 @@ and progress costs, and a Savitzky-Golay filter smooths the planned control inpu
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 # --8<-- [start:reference]
-from faran.numpy import path
+from faran.numpy import path, types
 
 REFERENCE = path.waypoints(
     points=[
@@ -29,7 +29,7 @@ REFERENCE = path.waypoints(
 # --8<-- [start:constants]
 
 HORIZON = 30
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
@@ -52,8 +52,9 @@ from tqdm.auto import tqdm
 
 def create():
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+        time=TIME,
         model=model.bicycle.dynamical(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -143,7 +144,7 @@ def extract_simulation_results(current_state, registry, error_metric):
 
     visualization = MpccVisualizationDescription(
         reference=REFERENCE,
-        time_step_size=TIME_STEP_SIZE,
+        time=TIME,
         path_parameter=extract.mpcc.path_parameters().of_state,
         frames=frames.of(
             MpccVisualizationDescription.Frame(

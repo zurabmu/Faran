@@ -14,12 +14,14 @@ class test_that_mpcc_factory_creates_mpcc_planner:
             points=array([[0, 0], [10, 0], [20, 5], [30, 5]], shape=(4, 2)),
             path_length=35.0,
         )
+        time = types.time(step_size=0.1)
 
         return [
             (
                 lambda: mppi.mpcc(
+                    time=time,
                     model=model.bicycle.dynamical(
-                        time_step_size=0.1,
+                        time=time,
                         wheelbase=2.5,
                         speed_limits=(0.0, 15.0),
                         steering_limits=(-0.5, 0.5),

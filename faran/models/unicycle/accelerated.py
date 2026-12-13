@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    JaxTime,
     jaxtyped,
     pytree,
     Array,
@@ -634,22 +635,21 @@ class JaxUnicycleModel(
 ):
     """A kinematic unicycle model with the linear and the angular velocity as control inputs."""
 
-    _time_step_size: float
-    time_step_size_scalar: Scalar
+    time: JaxTime
     speed_limits: tuple[Scalar, Scalar]
     angular_velocity_limits: tuple[Scalar, Scalar]
 
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: JaxTime,
         speed_limits: tuple[float, float] | None = None,
         angular_velocity_limits: tuple[float, float] | None = None,
     ) -> "JaxUnicycleModel":
         """Creates a kinematic unicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: The duration of one integration step, in seconds.
+            time: The time steps of the model. One time step is one integration step.
             speed_limits: The bounds that the linear velocity input is clamped to, in
                 m/s. Without limits, the linear velocity is not clamped.
             angular_velocity_limits: The bounds that the angular velocity input is
@@ -657,8 +657,7 @@ class JaxUnicycleModel(
                 clamped.
         """
         return JaxUnicycleModel(
-            _time_step_size=time_step_size,
-            time_step_size_scalar=jnp.asarray(time_step_size),
+            time=time,
             speed_limits=wrap(speed_limits) if speed_limits is not None else NO_LIMITS,
             angular_velocity_limits=wrap(angular_velocity_limits)
             if angular_velocity_limits is not None
@@ -684,7 +683,7 @@ class JaxUnicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time_step_size_scalar,
+                time_step_size=self.time.step_size_array,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )
@@ -697,7 +696,7 @@ class JaxUnicycleModel(
             step(
                 state.array.reshape(-1, 1),
                 inputs.array[0].reshape(-1, 1),
-                time_step_size=self.time_step_size_scalar,
+                time_step_size=self.time.step_size_array,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )[:, 0]
@@ -708,10 +707,6 @@ class JaxUnicycleModel(
     ) -> JaxUnicycleStateSequence:
         return self.simulate(JaxUnicycleControlInputBatch.of(inputs), state).rollout(0)
 
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
-
 
 class JaxUnicycleStateEstimationModel(NamedTuple):
     time_step_size: Scalar
@@ -720,7 +715,7 @@ class JaxUnicycleStateEstimationModel(NamedTuple):
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time_step_size: Scalar,
         initial_state_covariance: Float[
             Array, "UnicycleEstimationD_x UnicycleEstimationD_x"
         ]
@@ -733,7 +728,7 @@ class JaxUnicycleStateEstimationModel(NamedTuple):
             )
 
         return JaxUnicycleStateEstimationModel(
-            time_step_size=jnp.asarray(time_step_size),
+            time_step_size=time_step_size,
             initial_state_covariance=jnp.asarray(initial_state_covariance),
         )
 
@@ -846,7 +841,7 @@ class JaxUnicycleObstacleModel(
     @staticmethod
     def unscented(
         *,
-        time_step_size: float,
+        time: JaxTime,
         process_noise_covariance: JaxNoiseCovarianceDescription = 1e-3,
         sigma_point_spread: float = 1.0,
         prior_knowledge: float = 2.0,
@@ -854,7 +849,7 @@ class JaxUnicycleObstacleModel(
         """Creates a unicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -868,7 +863,7 @@ class JaxUnicycleObstacleModel(
         )
         return JaxUnicycleObstacleModel(
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
             ),
             process_noise_covariance=standardized_covariance,
             predictor=JaxUnscentedKalmanFilter.create(
@@ -910,15 +905,16 @@ class JaxFiniteDifferenceUnicycleStateEstimator(
     time_step_size: Scalar
 
     @staticmethod
-    def create(*, time_step_size: float) -> "JaxFiniteDifferenceUnicycleStateEstimator":
+    def create(*, time: JaxTime) -> "JaxFiniteDifferenceUnicycleStateEstimator":
         """Creates a unicycle state estimator that differentiates consecutive pose
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
         """
         return JaxFiniteDifferenceUnicycleStateEstimator(
-            time_step_size=jnp.asarray(time_step_size)
+            time_step_size=time.step_size_array
         )
 
     def estimate_from(
@@ -973,7 +969,7 @@ class JaxKfUnicycleStateEstimator(
     @staticmethod
     def ekf(
         *,
-        time_step_size: float,
+        time: JaxTime,
         process_noise_covariance: JaxNoiseCovarianceDescription,
         observation_noise_covariance: JaxNoiseCovarianceDescription,
         initial_state_covariance: Float[
@@ -986,7 +982,8 @@ class JaxKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -1007,7 +1004,7 @@ class JaxKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=JaxExtendedKalmanFilter.create(noise_model=noise_model),
@@ -1016,7 +1013,7 @@ class JaxKfUnicycleStateEstimator(
     @staticmethod
     def ukf(
         *,
-        time_step_size: float,
+        time: JaxTime,
         process_noise_covariance: JaxNoiseCovarianceDescription,
         observation_noise_covariance: JaxNoiseCovarianceDescription,
         initial_state_covariance: Float[
@@ -1029,7 +1026,8 @@ class JaxKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -1050,7 +1048,7 @@ class JaxKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size_array,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=JaxUnscentedKalmanFilter.create(noise_model=noise_model),

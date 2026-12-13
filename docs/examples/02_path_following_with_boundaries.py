@@ -31,7 +31,7 @@ type AugmentedState = types.augmented.State[BicycleState, types.simple.State]
 # ── Constants ─────────────────────────────────────────────────────────────── #
 
 HORIZON = 30
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 WHEELBASE = 2.5
 VEHICLE_WIDTH = 1.2
 TEMPERATURE = 50.0
@@ -92,8 +92,9 @@ def create():
     )
 
     planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
+        time=TIME,
         model=model.bicycle.dynamical(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             wheelbase=WHEELBASE,
             speed_limits=(0.0, 15.0),
             steering_limits=(-0.5, 0.5),
@@ -187,7 +188,7 @@ def run(planner, augmented_model, registry, error_metric, corridor) -> Result:
         final_state=current_state,
         visualization=MpccVisualizationDescription(
             reference=REFERENCE,
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             path_parameter=extract.mpcc.path_parameters().of_state,
             frames=frames.of(
                 MpccVisualizationDescription.Frame(

@@ -69,10 +69,10 @@ The steering angle is set to zero when $|v_t| < \varepsilon$ or $v_t^2 \leq l_r^
 ## Bicycle
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 estimator = model.bicycle.estimator.finite_difference(
-    time_step_size=0.1, wheelbase=2.5, rear_axle_distance=1.0,
+    time=types.time(step_size=0.1), wheelbase=2.5, rear_axle_distance=1.0,
 )
 ```
 
@@ -97,7 +97,9 @@ estimator = model.bicycle.estimator.finite_difference(
 ## Unicycle
 
 ```python
-estimator = model.unicycle.estimator.finite_difference(time_step_size=0.1)
+estimator = model.unicycle.estimator.finite_difference(
+    time=types.time(step_size=0.1)
+)
 ```
 
 /// backends
@@ -134,7 +136,9 @@ $$
 ///
 
 ```python
-estimator = model.integrator.estimator.finite_difference(time_step_size=0.1)
+estimator = model.integrator.estimator.finite_difference(
+    time=types.time(step_size=0.1)
+)
 ```
 
 /// backends

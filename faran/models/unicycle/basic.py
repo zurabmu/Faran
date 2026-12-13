@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    NumPyTime,
     jaxtyped,
     Array,
     DataType,
@@ -521,21 +522,21 @@ class NumPyUnicycleModel(
 ):
     """A kinematic unicycle model with the linear and the angular velocity as control inputs."""
 
-    _time_step_size: float
+    time: NumPyTime
     speed_limits: tuple[float, float]
     angular_velocity_limits: tuple[float, float]
 
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         speed_limits: tuple[float, float] | None = None,
         angular_velocity_limits: tuple[float, float] | None = None,
     ) -> "NumPyUnicycleModel":
         """Creates a kinematic unicycle model that is integrated with the explicit Euler method.
 
         Args:
-            time_step_size: The duration of one integration step, in seconds.
+            time: The time steps of the model. One time step is one integration step.
             speed_limits: The bounds that the linear velocity input is clamped to, in
                 m/s. Without limits, the linear velocity is not clamped.
             angular_velocity_limits: The bounds that the angular velocity input is
@@ -543,7 +544,7 @@ class NumPyUnicycleModel(
                 clamped.
         """
         return NumPyUnicycleModel(
-            _time_step_size=time_step_size,
+            time=time,
             speed_limits=speed_limits if speed_limits is not None else NO_LIMITS,
             angular_velocity_limits=angular_velocity_limits
             if angular_velocity_limits is not None
@@ -567,7 +568,7 @@ class NumPyUnicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time_step_size,
+                time_step_size=self.time.step_size,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )
@@ -583,7 +584,7 @@ class NumPyUnicycleModel(
             step(
                 state_as_rollouts,
                 first_input,
-                time_step_size=self.time_step_size,
+                time_step_size=self.time.step_size,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )[:, 0]
@@ -595,10 +596,6 @@ class NumPyUnicycleModel(
         return self.simulate(NumPyUnicycleControlInputBatch.of(inputs), state).rollout(
             0
         )
-
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
 
 
 @dataclass(frozen=True)
@@ -747,7 +744,7 @@ class NumPyUnicycleObstacleModel(
     @staticmethod
     def unscented(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         process_noise_covariance: NumPyNoiseCovarianceDescription = 1e-3,
         sigma_point_spread: float = 1.0,
         prior_knowledge: float = 2.0,
@@ -755,7 +752,7 @@ class NumPyUnicycleObstacleModel(
         """Creates a unicycle obstacle model that predicts with the unscented transform.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -766,7 +763,7 @@ class NumPyUnicycleObstacleModel(
         """
         return NumPyUnicycleObstacleModel(
             model=NumPyUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size
+                time_step_size=time.step_size
             ),
             process_noise_covariance=numpy_kalman_filter.standardize_noise_covariance(
                 process_noise_covariance, dimension=UNICYCLE_ESTIMATION_D_X
@@ -812,17 +809,16 @@ class NumPyFiniteDifferenceUnicycleStateEstimator(
     time_step_size: float
 
     @staticmethod
-    def create(
-        *, time_step_size: float
-    ) -> "NumPyFiniteDifferenceUnicycleStateEstimator":
+    def create(*, time: NumPyTime) -> "NumPyFiniteDifferenceUnicycleStateEstimator":
         """Creates a unicycle state estimator that differentiates consecutive pose
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
         """
         return NumPyFiniteDifferenceUnicycleStateEstimator(
-            time_step_size=time_step_size
+            time_step_size=time.step_size
         )
 
     def estimate_from(
@@ -933,7 +929,7 @@ class NumPyKfUnicycleStateEstimator(
     @staticmethod
     def ekf(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         process_noise_covariance: NumPyNoiseCovarianceDescription,
         observation_noise_covariance: NumPyNoiseCovarianceDescription,
         initial_state_covariance: EstimationStateCovarianceArray | None = None,
@@ -942,7 +938,8 @@ class NumPyKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the extended Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -963,7 +960,7 @@ class NumPyKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=NumPyUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=NumPyExtendedKalmanFilter.create(noise_model=noise_model),
@@ -972,7 +969,7 @@ class NumPyKfUnicycleStateEstimator(
     @staticmethod
     def ukf(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         process_noise_covariance: NumPyNoiseCovarianceDescription,
         observation_noise_covariance: NumPyNoiseCovarianceDescription,
         initial_state_covariance: EstimationStateCovarianceArray | None = None,
@@ -981,7 +978,8 @@ class NumPyKfUnicycleStateEstimator(
         """Creates a unicycle state estimator that uses the unscented Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 pose, linear velocity and angular velocity, as a full matrix, as the
                 diagonal of the matrix, or as one variance of isotropic noise.
@@ -1002,7 +1000,7 @@ class NumPyKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=NumPyUnicycleStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=NumPyUnscentedKalmanFilter.create(noise_model=noise_model),

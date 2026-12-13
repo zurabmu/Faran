@@ -1,6 +1,7 @@
 from dataclasses import replace
 from pathlib import Path
 
+from faran.numpy import types
 from faran_visualizer import (
     Info,
     InconsistentRenderingsError,
@@ -30,7 +31,7 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.empty()),
+        VisualizationDescription(time=types.time(step_size=0.1), frames=frames.empty()),
         key="run",
     )
 
@@ -42,7 +43,7 @@ async def test_that_the_visualization_is_saved_at_the_correct_path(
     [
         (
             candidate := VisualizationDescription(
-                time_step_size=0.1, frames=frames.empty()
+                time=types.time(step_size=0.1), frames=frames.empty()
             ),
             can_visualize := True,
         ),
@@ -68,7 +69,7 @@ async def test_that_the_renderings_of_each_step_are_shown(
 ) -> None:
     positions = np.array([[0.0, 0.0], [1.0, 1.0], [2.0, 4.0]])
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             VisualizationDescription.Frame(
                 renderings=[
@@ -107,7 +108,7 @@ async def test_that_the_background_is_shown_at_every_step(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.empty(3),
         background=[
             render.lines(
@@ -130,7 +131,7 @@ async def test_that_renderings_that_change_between_steps_are_rejected(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             VisualizationDescription.Frame(
                 renderings=[
@@ -154,7 +155,7 @@ async def test_that_the_samples_of_a_plot_are_rendered_at_each_step(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")])],
         frames=frames.of(
             VisualizationDescription.Frame(lines={speed: sample})
@@ -171,7 +172,7 @@ async def test_that_a_bound_of_a_plot_can_change_between_steps(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(
                 name="Speed",
@@ -194,7 +195,7 @@ async def test_that_the_upper_and_lower_bounds_of_a_band_are_rendered(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(
                 name="Risk",
@@ -225,7 +226,7 @@ async def test_that_the_lines_of_several_bands_have_different_names_by_default(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(
                 name="Risk",
@@ -263,7 +264,7 @@ async def test_that_the_plots_of_a_plot_chart_are_rendered_together(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot.Chart(
                 name="Errors",
@@ -296,7 +297,7 @@ async def test_that_the_plots_of_a_group_are_shown_with_separate_y_axes_and_the_
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot.Group(
                 name="Efforts",
@@ -324,7 +325,7 @@ async def test_that_the_samples_of_a_plot_in_a_group_are_rendered_at_each_step(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(name="Speed", lines=[speed := Plot.Line(label="Speed")]),
             Plot.Group(
@@ -353,7 +354,7 @@ async def test_that_lines_with_the_same_label_are_different_lines(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         plots=[
             Plot(name="First", lines=[first := Plot.Line(label="Speed")]),
             Plot(name="Second", lines=[second := Plot.Line(label="Speed")]),
@@ -373,7 +374,7 @@ async def test_that_supported_colors_are_accepted(
     visualize: Visualize, color: str
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -407,7 +408,7 @@ async def test_that_the_info_sample_of_each_step_is_shown(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         info=[altitude := Info(label="Altitude", unit="m")],
         frames=frames.of(
             VisualizationDescription.Frame(info={altitude: sample})
@@ -439,7 +440,7 @@ async def test_that_renderings_with_the_same_label_share_one_legend_entry(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -471,7 +472,7 @@ async def test_that_the_legend_lists_labels_in_the_order_they_first_appear(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         background=[
             render.lines(
                 name="reference",
@@ -511,7 +512,7 @@ async def test_that_a_legend_sample_shows_the_first_line_and_dot_of_its_label(
     visualize: Visualize,
 ) -> None:
     description = VisualizationDescription(
-        time_step_size=0.1,
+        time=types.time(step_size=0.1),
         frames=frames.of(
             [
                 VisualizationDescription.Frame(
@@ -566,7 +567,7 @@ async def test_that_correct_frames_are_retained(
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=frames.of(robot.at(float(x)) for x in range(4)),
             retention=retention.last(steps=2),
         ),
@@ -607,7 +608,7 @@ async def test_that_the_viewer_shows_every_frame_regardless_of_the_retention(
 
     await visualize(
         VisualizationDescription(
-            time_step_size=0.1,
+            time=types.time(step_size=0.1),
             frames=frames.of(robot.at(float(x)) for x in range(4)),
             retention=retention.last(steps=1),
         ),
@@ -626,7 +627,9 @@ async def test_that_viewer_does_not_show_any_frames_when_viewer_is_disabled(
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
 

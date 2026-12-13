@@ -23,7 +23,7 @@ class test_that_vehicle_position_does_not_change_when_velocity_and_input_are_zer
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time_step_size=0.1, rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=0.1), rear_axle_distance=rear_axle_distance
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 5),
@@ -102,7 +102,8 @@ class test_that_vehicle_follows_straight_line_when_velocity_is_constant:
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.25), rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=(dt := 0.25)),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 4),
@@ -192,7 +193,8 @@ class test_that_vehicle_follows_straight_line_when_acceleration_is_constant:
         return [
             (  # Time step has to be small for 1st order integrators in these tests.
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.001), rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=(dt := 0.001)),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 20),
@@ -292,7 +294,7 @@ class test_that_vehicle_orientation_returns_to_start_when_steering_is_reversed:
         return [
             (  # Reverse steering halfway through. Final orientation should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time_step_size=0.5, rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -344,7 +346,7 @@ class test_that_vehicle_velocity_returns_to_start_when_acceleration_is_reversed:
         return [
             (  # Reverse acceleration halfway through. Final velocity should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time_step_size=0.5, rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -399,7 +401,7 @@ class test_that_vehicle_returns_to_starting_position_when_initially_not_moving_a
             (
                 # Reverse acceleration halfway through. Final position and orientation should be the same as start.
                 model := create_model.bicycle.dynamical(
-                    time_step_size=0.5, rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=0.5), rear_axle_distance=rear_axle_distance
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
@@ -468,7 +470,8 @@ class test_that_displacement_is_consistent_with_velocity_state:
         return [
             (  # Time step and maximum steering angle must be small for 1st order integrators in these tests.
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1), rear_axle_distance=rear_axle_distance
+                    time=data.time(step_size=(dt := 0.1)),
+                    rear_axle_distance=rear_axle_distance,
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
@@ -541,7 +544,7 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_
                 # For 2π rotation: T * dt * angular_velocity = 2π
                 # So steering = atan(2π * L / (T * dt * v))
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1), wheelbase=(L := 2.0)
+                    time=data.time(step_size=(dt := 0.1)), wheelbase=(L := 2.0)
                 ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
@@ -565,7 +568,7 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle_with_constant_
                 # For 2π rotation: T * dt * angular_velocity = 2π
                 # So steering = atan(L / l_r * tan(asin(2π * l_r / (T * dt * v))))
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     wheelbase=(L := 2.0),
                     rear_axle_distance=(l_r := 1.5),
                 ),
@@ -647,7 +650,7 @@ class test_that_angular_velocity_depends_on_wheelbase:
         return [
             (  # Angular velocity = v * tan(steering) / wheelbase
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1), wheelbase=(L := 2.5)
+                    time=data.time(step_size=(dt := 0.1)), wheelbase=(L := 2.5)
                 ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 10),
@@ -666,7 +669,7 @@ class test_that_angular_velocity_depends_on_wheelbase:
             (  # For non-zero rear axle distance:
                 # slip = arctan(l_r/L * tan(steering)) -> angular velocity = v / l_r * sin(slip)
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     wheelbase=(L := 2.5),
                     rear_axle_distance=(l_r := 1.25),
                 ),
@@ -736,7 +739,7 @@ class test_that_velocity_is_clamped_to_speed_limits:
             *[
                 (
                     model := create_model.bicycle.dynamical(
-                        time_step_size=1.0,
+                        time=data.time(step_size=1.0),
                         rear_axle_distance=rear_axle_distance,
                         speed_limits=(v_min := -5.0, v_max := 10.0),
                     ),
@@ -801,7 +804,7 @@ class test_that_steering_input_is_clipped_to_max_steering:
                     # angular velocity = v * cos(beta) * tan(clipped_steering) / L
                     # Total theta_change = angular_velocity * dt * T
                     model := create_model.bicycle.dynamical(
-                        time_step_size=(dt := 1.0),
+                        time=data.time(step_size=(dt := 1.0)),
                         wheelbase=(L := 1.0),
                         rear_axle_distance=rear_axle_distance,
                         steering_limits=(delta_min := -0.2, delta_max := 0.3),
@@ -887,7 +890,7 @@ class test_that_acceleration_input_is_clipped_to_max_acceleration:
                     # Acceleration input is larger than max_acceleration, but should be clipped
                     # Total velocity change = clipped_acceleration * dt * T
                     model := create_model.bicycle.dynamical(
-                        time_step_size=(dt := 1.0),
+                        time=data.time(step_size=(dt := 1.0)),
                         rear_axle_distance=rear_axle_distance,
                         acceleration_limits=(a_min := -2.0, a_max := 3.0),
                     ),
@@ -949,7 +952,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     wheelbase=1.5,
                     rear_axle_distance=rear_axle_distance,
                     speed_limits=(0.0, 20.0),
@@ -1020,7 +1023,7 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
         return [
             (
                 model := create_model.bicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     wheelbase=1.5,
                     rear_axle_distance=rear_axle_distance,
                     speed_limits=(0.0, 20.0),

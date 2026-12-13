@@ -22,7 +22,7 @@ class test_that_vehicle_position_does_not_change_when_velocity_is_zero:
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time_step_size=0.1),
+                model := create_model.unicycle.dynamical(time=data.time(step_size=0.1)),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 5),
                     rollout_count=(M := 3),
@@ -92,7 +92,9 @@ class test_that_vehicle_follows_straight_line_when_linear_velocity_is_constant_a
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time_step_size=(dt := 0.25)),
+                model := create_model.unicycle.dynamical(
+                    time=data.time(step_size=(dt := 0.25))
+                ),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 4),
                     rollout_count=(M := 3),
@@ -173,7 +175,7 @@ class test_that_heading_does_not_change_when_angular_velocity_is_zero:
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time_step_size=0.5),
+                model := create_model.unicycle.dynamical(time=data.time(step_size=0.5)),
                 inputs := data.control_input_batch(
                     time_horizon=(T := 10),
                     rollout_count=(M := 4),
@@ -221,7 +223,7 @@ class test_that_vehicle_orientation_returns_to_start_when_angular_velocity_is_re
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time_step_size=0.5),
+                model := create_model.unicycle.dynamical(time=data.time(step_size=0.5)),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 8),
                     linear_velocity=array([1.0] * (T := 6), shape=(T,)),
@@ -273,7 +275,9 @@ class test_that_vehicle_returns_to_start_when_completing_a_circle:
                 # Full circle with unicycle model:
                 # For 2π rotation: T * dt * omega = 2π
                 # So omega = 2π / (T * dt)
-                model := create_model.unicycle.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.unicycle.dynamical(
+                    time=data.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
                     linear_velocity=array([(v := 1.2)] * (T := 100), shape=(T,)),
@@ -341,7 +345,9 @@ class test_that_displacement_is_consistent_with_velocity_input:
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.unicycle.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.unicycle.dynamical(
+                    time=data.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     rollout_count=(M := 2),
                     linear_velocity=np.random.uniform(0.5, 2.0, size=(T := 12)),
@@ -403,7 +409,7 @@ class test_that_speed_is_clamped_to_limits:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time_step_size=0.5,
+                    time=data.time(step_size=(dt := 0.5)),
                     speed_limits=(-5.0, 10.0),
                 ),
                 inputs := data.control_input_batch(
@@ -413,11 +419,12 @@ class test_that_speed_is_clamped_to_limits:
                     angular_velocity=0.0,
                 ),
                 initial_state := data.state(x=3.0, y=4.0, heading=0.0),
+                time_step_size := dt,
                 expected_speed := 10.0,
             ),
             (
                 model := create_model.unicycle.dynamical(
-                    time_step_size=0.5,
+                    time=data.time(step_size=(dt := 0.5)),
                     speed_limits=(-5.0, 10.0),
                 ),
                 inputs := data.control_input_batch(
@@ -427,12 +434,13 @@ class test_that_speed_is_clamped_to_limits:
                     angular_velocity=0.0,
                 ),
                 initial_state := data.state(x=3.0, y=4.0, heading=0.0),
+                time_step_size := dt,
                 expected_speed := 5.0,
             ),
         ]
 
     @backends.parametrize(
-        ["model", "inputs", "initial_state", "expected_speed"],
+        ["model", "inputs", "initial_state", "time_step_size", "expected_speed"],
         numpy=cases(create_model=create_model.numpy, data=data.numpy.unicycle),
         jax=lambda cases=cases: cases(
             create_model=create_model.jax, data=data.jax.unicycle
@@ -455,6 +463,7 @@ class test_that_speed_is_clamped_to_limits:
         ],
         inputs: ControlInputBatchT,
         initial_state: StateT,
+        time_step_size: float,
         expected_speed: float,
     ) -> None:
         rollouts = model.simulate(inputs, initial_state)
@@ -466,7 +475,7 @@ class test_that_speed_is_clamped_to_limits:
         delta_y = np.diff(y_with_initial, axis=0)
 
         displacement_magnitudes = np.sqrt(delta_x**2 + delta_y**2)
-        actual_speed = displacement_magnitudes / model.time_step_size
+        actual_speed = displacement_magnitudes / time_step_size
 
         assert np.allclose(actual_speed, expected_speed, atol=1e-4)
 
@@ -478,7 +487,7 @@ class test_that_angular_velocity_is_clipped_to_limits:
             *[
                 (
                     model := create_model.unicycle.dynamical(
-                        time_step_size=(dt := 1.0),
+                        time=data.time(step_size=(dt := 1.0)),
                         angular_velocity_limits=(omega_min := -0.2, omega_max := 0.3),
                     ),
                     inputs := data.control_input_batch(
@@ -538,7 +547,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     speed_limits=(0.0, 20.0),
                     angular_velocity_limits=(-0.4, 0.4),
                 ),
@@ -605,7 +614,7 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
         return [
             (
                 model := create_model.unicycle.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=types.time(step_size=(dt := 0.1)),
                     speed_limits=(0.0, 20.0),
                     angular_velocity_limits=(-0.4, 0.4),
                 ),

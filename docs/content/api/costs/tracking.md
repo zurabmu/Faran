@@ -142,12 +142,12 @@ from faran.numpy import costs, extract, trajectory
 circle = trajectory.planar.pose.circle(
     center=PlanarPoint.of(x=0.4, y=0.3), radius=0.15, period=4.0
 )
-horizon_times = time_step_size * np.arange(1, horizon + 1)
-reference = costs.tracking.reference.external(circle.query(horizon_times))
+horizon_steps = np.arange(1, horizon + 1)
+reference = costs.tracking.reference.external(circle.query(time.at(horizon_steps)))
 cost = costs.tracking.planar_pose(
     reference=reference,
     frame=extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0)),
-    time_step_size=time_step_size,
+    time=time,
     # The weights and the tolerance are optional. A weight left out is zero.
     position_weights={"along": 2000.0, "across": 2000.0},
     angle_weight=1.0,
@@ -157,7 +157,7 @@ cost = costs.tracking.planar_pose(
 )
 
 for step in range(step_count):
-    reference.replace(circle.query(step * time_step_size + horizon_times))
+    reference.replace(circle.query(time.at(step + horizon_steps)))
     ...
 ```
 

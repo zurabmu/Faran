@@ -117,11 +117,6 @@ class DynamicalModel[StateT, StateSequenceT, StateBatchT, InputSequenceT, InputB
         `state`."""
         ...
 
-    @property
-    def time_step_size(self) -> float:
-        """Time step size of the dynamical model."""
-        ...
-
 
 class Costs(Protocol):
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T M"]:

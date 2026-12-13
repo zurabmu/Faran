@@ -20,7 +20,7 @@ def fixed_data_of(
     description: VisualizationDescription, *, theme: Theme
 ) -> VisualizationData:
     return VisualizationData(
-        time_step_size=description.time_step_size,
+        time=description.time,
         background_color=color(theme.background),
         background=description.background,
         region=description.region,

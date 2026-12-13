@@ -21,7 +21,7 @@ $$
 
 - $\hat{\boldsymbol{\mu}}_t$ is the predicted state mean.
 - $\hat{\boldsymbol{\Sigma}}_t$ is the predicted state covariance.
-- $A$ is the state transition matrix, built from `time_step_size`.
+- $A$ is the state transition matrix, built from the time step size of `time`.
 - $R$ is the process noise covariance.
 
 ///
@@ -47,10 +47,10 @@ $$
 ## Parameters
 
 ```python
-from faran.numpy import model
+from faran.numpy import model, types
 
 estimator = model.integrator.estimator.kf(
-    time_step_size=0.1,
+    time=types.time(step_size=0.1),
     process_noise_covariance=1e-3,
     observation_noise_covariance=1e-2,
 )

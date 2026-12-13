@@ -90,12 +90,15 @@ reference = path.waypoints(
     path_length=35.0,
 )
 
+time = types.time(step_size=0.1)
+
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     model=model.bicycle.dynamical(
-        time_step_size=0.1, wheelbase=2.5,
+        time=time, wheelbase=2.5,
         speed_limits=(0.0, 15.0), steering_limits=(-0.5, 0.5),
         acceleration_limits=(-3.0, 3.0),
     ),
+    time=time,
     sampler=sampler.gaussian(
         standard_deviation=[0.5, 0.05], rollout_count=256, seed=42,
         to_batch=types.bicycle.control_input_batch.create
@@ -155,8 +158,11 @@ reference = path.waypoints(
     path_length=35.0,
 )
 
+time = types.time(step_size=0.1)
+
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
-    model=model.bicycle.dynamical(time_step_size=0.1, wheelbase=2.5, ...),
+    model=model.bicycle.dynamical(time=time, wheelbase=2.5, ...),
+    time=time,
     sampler=sampler.gaussian(standard_deviation=[0.5, 0.05], rollout_count=256, ...),
     reference=reference,
     ...
@@ -176,8 +182,11 @@ reference = path.waypoints(
     path_length=35.0,
 )
 
+time = types.time(step_size=0.1)
+
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
-    model=model.bicycle.dynamical(time_step_size=0.1, wheelbase=2.5, ...),
+    model=model.bicycle.dynamical(time=time, wheelbase=2.5, ...),
+    time=time,
     sampler=sampler.gaussian(standard_deviation=[0.5, 0.05], rollout_count=256, ...),
     reference=reference,
     ...

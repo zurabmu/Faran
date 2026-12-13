@@ -21,7 +21,9 @@ class test_that_integration_is_exact_for_constant_inputs:
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=data.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 10.0)] * (M := 2)]] * (T := 1),
@@ -36,7 +38,9 @@ class test_that_integration_is_exact_for_constant_inputs:
                 ),
             ),
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=data.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 10.0)] * (M := 1)]] * (T := 5),
@@ -94,7 +98,9 @@ class test_that_zero_velocity_results_in_standstill:
     def cases(create_model, data) -> Sequence[tuple]:
         return [
             (
-                model := create_model.integrator.dynamical(time_step_size=(dt := 0.1)),
+                model := create_model.integrator.dynamical(
+                    time=data.time(step_size=(dt := 0.1))
+                ),
                 inputs := data.control_input_batch(
                     array(
                         [[[(v_theta := 0.0)] * (M := 1)]] * (T := 100),
@@ -143,7 +149,7 @@ class test_that_state_limits_are_respected_during_integration:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     state_limits=((state_min := -1.0), (state_max := 10.0)),
                 ),
                 inputs := data.control_input_batch(
@@ -163,7 +169,7 @@ class test_that_state_limits_are_respected_during_integration:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     state_limits=((state_min := 2.0), (state_max := 10.0)),
                 ),
                 inputs := data.control_input_batch(
@@ -230,7 +236,7 @@ class test_that_velocity_limits_are_respected_during_integration:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                 ),
                 # Velocity of 10.0 exceeds limit of 2.0
@@ -257,7 +263,7 @@ class test_that_velocity_limits_are_respected_during_integration:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.1),
+                    time=data.time(step_size=(dt := 0.1)),
                     velocity_limits=((v_min := -2.0), (v_max := 4.0)),
                 ),
                 # Velocity of -10.0 exceeds limit of -2.0
@@ -318,7 +324,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
             [
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -346,7 +352,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -374,7 +380,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -402,7 +408,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -460,7 +466,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
             + [  # Negative state limits
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := -np.pi), (upper := np.pi)),
                         periodic=True,
                     ),
@@ -488,7 +494,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
                 ),
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 0.1),
+                        time=data.time(step_size=(dt := 0.1)),
                         state_limits=((lower := -np.pi), (upper := np.pi)),
                         periodic=True,
                     ),
@@ -518,7 +524,7 @@ class test_that_state_wraps_around_when_periodic_boundaries_are_enabled:
             + [  # Multiple rollouts
                 (
                     model := create_model.integrator.dynamical(
-                        time_step_size=(dt := 1.0),
+                        time=data.time(step_size=(dt := 1.0)),
                         state_limits=((lower := 0.0), (upper := 10.0)),
                         periodic=True,
                     ),
@@ -586,7 +592,7 @@ class test_that_velocity_limits_are_applied_before_periodic_wrapping:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 1.0),
+                    time=data.time(step_size=(dt := 1.0)),
                     state_limits=((lower := 0.0), (upper := 10.0)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                     periodic=True,
@@ -607,7 +613,7 @@ class test_that_velocity_limits_are_applied_before_periodic_wrapping:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 1.0),
+                    time=data.time(step_size=(dt := 1.0)),
                     state_limits=((lower := 0.0), (upper := 10.0)),
                     velocity_limits=((v_min := -1.0), (v_max := 2.0)),
                     periodic=True,
@@ -663,7 +669,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=0.1,
+                    time=data.time(step_size=0.1),
                     state_limits=(-5.0, 5.0),
                     velocity_limits=(-1.0, 2.0),
                 ),
@@ -680,7 +686,7 @@ class test_that_simulating_individual_steps_matches_horizon_simulation:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=1.0,
+                    time=data.time(step_size=1.0),
                     state_limits=(-np.pi, np.pi),
                     velocity_limits=(-10.0, 10.0),
                     periodic=True,
@@ -743,7 +749,7 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
         return [
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.2),
+                    time=data.time(step_size=(dt := 0.2)),
                     state_limits=(-20.0, 20.0),
                     velocity_limits=(-5.0, 5.0),
                 ),
@@ -761,7 +767,7 @@ class test_that_simulating_individual_input_sequence_matches_horizon_simulation:
             ),
             (
                 model := create_model.integrator.dynamical(
-                    time_step_size=(dt := 0.5),
+                    time=data.time(step_size=(dt := 0.5)),
                     state_limits=(-np.pi, np.pi),
                     velocity_limits=(-15.0, 15.0),
                     periodic=True,

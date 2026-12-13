@@ -425,7 +425,7 @@ class test_that_collectors_collect_data:
         def trajectories() -> tuple:
             mppi = collectors.trajectories.decorating(
                 stubs.Mppi.create(),
-                model=model.integrator.dynamical(time_step_size=0.1),
+                model=model.integrator.dynamical(time=types.time(step_size=0.1)),
                 retention=retention,
             )
             no_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
@@ -462,7 +462,9 @@ class test_that_collectors_collect_data:
                     ),
                 )
             )
-            integrator = model.integrator.dynamical(time_step_size=(dt := 0.1))
+            integrator = model.integrator.dynamical(
+                time=types.time(step_size=(dt := 0.1))
+            )
             planner = collectors.rollouts.decorating(
                 create_mppi.base(
                     model=integrator, cost_function=costs.energy(), sampler=sampler

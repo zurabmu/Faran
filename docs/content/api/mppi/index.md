@@ -59,7 +59,7 @@ from faran.numpy import mppi, model, sampler, costs, types
 import numpy as np
 
 planner = mppi.base(
-    model=model.bicycle.dynamical(time_step_size=0.1, wheelbase=2.5),
+    model=model.bicycle.dynamical(time=types.time(step_size=0.1), wheelbase=2.5),
     cost_function=costs.combined(...),
     sampler=sampler.gaussian(
         standard_deviation=np.array([0.5, 0.05]),
@@ -98,12 +98,14 @@ planner = setup.mppi
 from faran.numpy import mppi, model, sampler, costs, types, extract, filters
 from numtypes import array
 
+time = types.time(step_size=0.1)
 planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
     model=model.bicycle.dynamical(
-        time_step_size=0.1, wheelbase=2.5,
+        time=time, wheelbase=2.5,
         speed_limits=(0.0, 15.0), steering_limits=(-0.5, 0.5),
         acceleration_limits=(-3.0, 3.0),
     ),
+    time=time,
     sampler=sampler.gaussian(
         standard_deviation=array([0.5, 0.2], shape=(2,)),
         rollout_count=256,

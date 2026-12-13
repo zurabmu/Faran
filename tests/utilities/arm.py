@@ -1,6 +1,6 @@
 from typing import Sequence
 
-from faran import PlanarPoseTrackingErrorMetricResult, StateSequence
+from faran import PlanarPoseTrackingErrorMetricResult, StateSequence, Time
 from faran.types import PlanarFramePoses, PlanarFramePoseExtractor, StateTrajectories
 
 from faran_visualizer import Info, Plot, VisualizationDescription, frames, render
@@ -18,7 +18,7 @@ def arm_visualization[StateBatchT](
     joints: Sequence[PlanarFramePoseExtractor[StateBatchT]],
     tip: PlanarFramePoseExtractor[StateBatchT],
     errors: PlanarPoseTrackingErrorMetricResult,
-    time_step_size: float,
+    time: Time,
 ) -> VisualizationDescription:
     batch = states.batched()
     chain = np.stack(
@@ -34,7 +34,7 @@ def arm_visualization[StateBatchT](
         plans=plans,
         references=np.stack([errors.target.x(), errors.target.y()], axis=1),
         errors=errors.position,
-        time_step_size=time_step_size,
+        time=time,
     )
 
 
@@ -48,13 +48,13 @@ def describe(
     plans: Sequence[Float[Array, "H 2"]],
     references: Float[Array, "T 2"],
     errors: Float[Array, " T"],
-    time_step_size: float,
+    time: Time,
 ) -> VisualizationDescription:
     error = Plot.Line(label="Tip position error")
-    time = Info(label="Time", unit="s")
+    elapsed = Info(label="Time", unit="s")
 
     return VisualizationDescription(
-        time_step_size=time_step_size,
+        time=time,
         frames=frames.of(
             VisualizationDescription.Frame(
                 renderings=[
@@ -84,7 +84,7 @@ def describe(
                     ),
                 ],
                 lines={error: float(errors[step])},
-                info={time: step * time_step_size},
+                info={elapsed: time.at(step)},
             )
             for step, plan in enumerate(plans)
         ),
@@ -99,5 +99,5 @@ def describe(
             )
         ],
         plots=[Plot(name="Tracking error", lines=[error], unit="m")],
-        info=[time],
+        info=[elapsed],
     )

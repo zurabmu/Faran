@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from faran.numpy import types
 from faran_visualizer import (
     VisualizationDescription,
     frames,
@@ -24,7 +25,9 @@ async def test_that_a_visualization_is_opened_by_the_renderer_that_saved_it(
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
     view(tmp_path / "results" / "run.frn", renderers=[canvas, rerun])
@@ -44,7 +47,9 @@ async def test_that_a_visualization_has_the_same_contents_it_was_saved_with(
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
     view(tmp_path / "results" / "run.frn", renderers=[renderer])
@@ -62,7 +67,9 @@ async def test_that_a_visualization_file_starts_with_a_header_specifying_the_ren
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
 
@@ -101,7 +108,9 @@ async def test_that_a_visualization_file_cannot_be_opened_when_none_of_the_rende
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
 
@@ -116,11 +125,15 @@ async def test_that_several_visualizations_are_opened_together(tmp_path: Path) -
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="first",
     )
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="second",
     )
     view(
@@ -140,7 +153,9 @@ async def test_that_a_visualization_is_read_as_it_is_passed_to_its_renderer_when
     )
 
     await visualize(
-        VisualizationDescription(time_step_size=0.1, frames=frames.of([robot.at(0.0)])),
+        VisualizationDescription(
+            time=types.time(step_size=0.1), frames=frames.of([robot.at(0.0)])
+        ),
         key="run",
     )
     view(path := tmp_path / "results" / "run.frn", renderers=[renderer])

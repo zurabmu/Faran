@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from functools import cached_property
 
 from faran.types import (
+    NumPyTime,
     jaxtyped,
     Array,
     DynamicalModel,
@@ -159,7 +160,7 @@ class NumPyIntegratorModel(
     model is periodic.
     """
 
-    _time_step_size: float
+    time: NumPyTime
     state_limits: tuple[float, float]
     velocity_limits: tuple[float, float]
     periodic: bool
@@ -167,7 +168,7 @@ class NumPyIntegratorModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         state_limits: tuple[float, float] | None = None,
         velocity_limits: tuple[float, float] | None = None,
         periodic: bool = False,
@@ -177,7 +178,7 @@ class NumPyIntegratorModel(
         The state and the control input have the same dimension.
 
         Args:
-            time_step_size: The duration of one time step, in seconds.
+            time: The time steps of the model.
             state_limits: The lower and upper bound of every state value. Without
                 limits, the state is not bounded.
             velocity_limits: The bounds that every velocity input is clamped to.
@@ -186,7 +187,7 @@ class NumPyIntegratorModel(
                 being clamped. A periodic model needs finite state limits.
         """
         return NumPyIntegratorModel(
-            _time_step_size=time_step_size,
+            time=time,
             state_limits=state_limits if state_limits is not None else NO_LIMITS,
             velocity_limits=velocity_limits
             if velocity_limits is not None
@@ -210,7 +211,7 @@ class NumPyIntegratorModel(
                 states=simulate(
                     inputs=clipped_inputs,
                     initial_states=initial_state.array[:, np.newaxis],
-                    time_step=self.time_step_size,
+                    time_step=self.time.step_size,
                 ),
                 state_limits=self.state_limits,
             )
@@ -218,14 +219,14 @@ class NumPyIntegratorModel(
             else simulate_with_state_limits(
                 inputs=clipped_inputs,
                 initial_state=initial_state.array,
-                time_step=self.time_step_size,
+                time_step=self.time.step_size,
                 state_limits=self.state_limits,
             )
             if self.has_state_limits
             else simulate(
                 inputs=clipped_inputs,
                 initial_states=initial_state.array[:, np.newaxis],
-                time_step=self.time_step_size,
+                time_step=self.time.step_size,
             )
         )
 
@@ -235,7 +236,7 @@ class NumPyIntegratorModel(
         state: NumPyIntegratorState,
     ) -> SimpleState:
         clipped_control = np.clip(inputs.array[0], *self.velocity_limits)
-        unbounded = state.array + clipped_control * self.time_step_size
+        unbounded = state.array + clipped_control * self.time.step_size
         new_state = (
             wrap_periodic_state(state=unbounded, state_limits=self.state_limits)
             if self.periodic
@@ -252,10 +253,6 @@ class NumPyIntegratorModel(
         return self.simulate(
             inputs=SimpleControlInputBatch.of(inputs), initial_state=state
         ).rollout(0)
-
-    @property
-    def time_step_size(self) -> float:
-        return self._time_step_size
 
     @property
     def has_state_limits(self) -> bool:
@@ -368,14 +365,14 @@ class NumPyIntegratorObstacleModel(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         state_dimension: int,
         process_noise_covariance: NumPyNoiseCovarianceDescription = 1e-3,
     ) -> "NumPyIntegratorObstacleModel":
         """Creates an obstacle model for obstacles that move at a constant velocity.
 
         Args:
-            time_step_size: The duration of one prediction step, in seconds.
+            time: The time steps of the prediction.
             state_dimension: The number of position coordinates of an obstacle, such
                 as 2 for a position in the plane.
             process_noise_covariance: The covariance of the process noise of the
@@ -384,7 +381,7 @@ class NumPyIntegratorObstacleModel(
         """
         return NumPyIntegratorObstacleModel(
             model=NumPyIntegratorStateEstimationModel.create(
-                time_step_size=time_step_size, observation_dimension=state_dimension
+                time_step_size=time.step_size, observation_dimension=state_dimension
             ),
             process_noise_covariance=numpy_kalman_filter.standardize_noise_covariance(
                 process_noise_covariance,
@@ -429,17 +426,16 @@ class NumPyFiniteDifferenceIntegratorStateEstimator(
     time_step_size: float
 
     @staticmethod
-    def create(
-        *, time_step_size: float
-    ) -> "NumPyFiniteDifferenceIntegratorStateEstimator":
+    def create(*, time: NumPyTime) -> "NumPyFiniteDifferenceIntegratorStateEstimator":
         """Creates an integrator state estimator that differentiates consecutive position
         observations.
 
         Args:
-            time_step_size: Time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
         """
         return NumPyFiniteDifferenceIntegratorStateEstimator(
-            time_step_size=time_step_size
+            time_step_size=time.step_size
         )
 
     def estimate_from(
@@ -503,7 +499,7 @@ class NumPyKfIntegratorStateEstimator(
     @staticmethod
     def create(
         *,
-        time_step_size: float,
+        time: NumPyTime,
         process_noise_covariance: NumPyNoiseCovarianceDescription,
         observation_noise_covariance: NumPyNoiseCovarianceArrayDescription,
         initial_state_covariance: Float[Array, "D_x D_x"] | None = None,
@@ -513,7 +509,8 @@ class NumPyKfIntegratorStateEstimator(
         """Creates an integrator state estimator that uses the Kalman filter.
 
         Args:
-            time_step_size: The time between consecutive observations, in seconds.
+            time: The time steps of the observations. Consecutive observations are
+                one time step apart.
             process_noise_covariance: The covariance of the process noise of the
                 positions and velocities, as a full matrix, as the diagonal of the
                 matrix, or as one variance of isotropic noise.
@@ -544,7 +541,7 @@ class NumPyKfIntegratorStateEstimator(
                 observation_noise_covariance, dimension=observation_dimension
             ),
             model=NumPyIntegratorStateEstimationModel.create(
-                time_step_size=time_step_size,
+                time_step_size=time.step_size,
                 observation_dimension=observation_dimension,
                 initial_state_covariance=initial_state_covariance,
             ),

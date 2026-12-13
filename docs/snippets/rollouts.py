@@ -22,11 +22,11 @@ from faran_visualizer import (
 TEMPERATURE = 50.0  # Try 5.0 or 5000.0.
 HORIZON = 30
 STEPS = 60
-TIME_STEP_SIZE = 0.1
+TIME = types.time(step_size=0.1)
 
 
 bicycle = model.bicycle.dynamical(
-    time_step_size=TIME_STEP_SIZE,
+    time=TIME,
     wheelbase=2.5,
     speed_limits=(0.0, 15.0),
     steering_limits=(-0.5, 0.5),
@@ -46,6 +46,7 @@ reference = path.waypoints(
 )
 planner, augmented_model, _, _ = mppi.mpcc(
     model=bicycle,
+    time=TIME,
     sampler=samples,
     reference=reference,
     position_extractor=extract.from_physical(extract.planar.positions()),
@@ -94,7 +95,7 @@ reference_points = reference.query(
 asyncio.run(
     visualizer.simulation()(
         VisualizationDescription(
-            time_step_size=TIME_STEP_SIZE,
+            time=TIME,
             background=[
                 render.lines(
                     name="reference",
