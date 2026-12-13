@@ -124,7 +124,7 @@ class JaxPlanarPoseTrackingCost[StateBatchT](
                     acceleration=self.acceleration_weights,
                 ),
                 tolerance=self.tolerance,
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
             )
         )
 

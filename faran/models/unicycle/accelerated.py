@@ -684,7 +684,7 @@ class JaxUnicycleModel(
             simulate(
                 inputs.array,
                 initial,
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )
@@ -697,7 +697,7 @@ class JaxUnicycleModel(
             step(
                 state.array.reshape(-1, 1),
                 inputs.array[0].reshape(-1, 1),
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
                 speed_limits=self.speed_limits,
                 angular_velocity_limits=self.angular_velocity_limits,
             )[:, 0]
@@ -864,7 +864,7 @@ class JaxUnicycleObstacleModel(
         )
         return JaxUnicycleObstacleModel(
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
             ),
             process_noise_covariance=standardized_covariance,
             predictor=JaxUnscentedKalmanFilter.create(
@@ -915,7 +915,7 @@ class JaxFiniteDifferenceUnicycleStateEstimator(
                 observations are one time step apart.
         """
         return JaxFiniteDifferenceUnicycleStateEstimator(
-            time_step_size=time.step_size_array
+            time_step_size=time.step_size_scalar
         )
 
     def estimate_from(
@@ -1005,7 +1005,7 @@ class JaxKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=JaxExtendedKalmanFilter.create(noise_model=noise_model),
@@ -1049,7 +1049,7 @@ class JaxKfUnicycleStateEstimator(
                 observation_noise_covariance, dimension=UNICYCLE_OBSERVATION_D_O
             ),
             model=JaxUnicycleStateEstimationModel.create(
-                time_step_size=time.step_size_array,
+                time_step_size=time.step_size_scalar,
                 initial_state_covariance=initial_state_covariance,
             ),
             estimator=JaxUnscentedKalmanFilter.create(noise_model=noise_model),

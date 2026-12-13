@@ -32,7 +32,7 @@ class JaxTime(Time):
         return self._step_size
 
     @property
-    def step_size_array(self) -> Scalar:
+    def step_size_scalar(self) -> Scalar:
         """The duration of a time step as a JAX scalar, in s."""
         return jnp.asarray(self._step_size)
 

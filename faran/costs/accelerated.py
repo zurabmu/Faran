@@ -243,7 +243,7 @@ class JaxProgressCost[InputBatchT](CostFunction[InputBatchT, StateBatch, JaxCost
         return JaxSimpleCosts(
             progress_cost(
                 path_velocities=path_velocities,
-                time_step_size=self.time.step_size_array,
+                time_step_size=self.time.step_size_scalar,
                 weight=self.weight,
             )
         )

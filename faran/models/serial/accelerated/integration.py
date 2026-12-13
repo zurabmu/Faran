@@ -137,7 +137,7 @@ class JaxSerialSemiImplicitEuler(JaxSerialIntegrationScheme):
         velocities: Float[JaxArray, "D M"],
         accelerations: Float[JaxArray, "D M"],
     ) -> tuple[Float[JaxArray, "D M"], Float[JaxArray, "D M"]]:
-        substep_size = self.time.step_size_array / self.substep_count
+        substep_size = self.time.step_size_scalar / self.substep_count
         next_velocities = velocities + substep_size * accelerations
 
         return positions + substep_size * next_velocities, next_velocities
