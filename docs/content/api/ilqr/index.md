@@ -6,6 +6,14 @@ status: draft
 
 The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../guide/concepts/mpc.md) algorithm for trajectory planning[@Li2004][@Tassa2012].
 
+/// live | Two-link arm tracking a circle
+
+```python
+--8<-- "docs/snippets/ilqr.py"
+```
+
+///
+
 ## Algorithm
 
 A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition function](../model/index.md#transition-functions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of four stages.
