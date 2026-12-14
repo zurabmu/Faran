@@ -12,6 +12,7 @@ from faran.collectors.retention import Retention
 
 
 type OnModifyCallback = Callable[[], None]
+type OnDiscardCallback = Callable[[], None]
 
 
 class NoCollectedDataWarning(RuntimeWarning):
@@ -36,6 +37,11 @@ class Collector[T](Protocol):
 
     def on_modified(self, callback: OnModifyCallback) -> None:
         """Registers `callback`, which is called whenever new data is collected."""
+        ...
+
+    def on_discarding(self, callback: OnDiscardCallback) -> None:
+        """Registers `callback`, which is called before the collector discards the
+        items of steps."""
         ...
 
     def items(self, *, steps: range) -> Sequence[T]:
@@ -128,6 +134,12 @@ class CollectorRegistry:
         """Registers a callback that runs whenever any of the collectors collects new data."""
         for collector in self.collectors:
             collector.on_modified(callback)
+
+    def on_discarding(self, callback: OnDiscardCallback) -> None:
+        """Registers a callback that runs before any of the collectors discards the
+        items of steps."""
+        for collector in self.collectors:
+            collector.on_discarding(callback)
 
     @overload
     def data[T](self, accessor: SimulationDataAccessor[T, Required], /) -> T:

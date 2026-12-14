@@ -11,7 +11,7 @@ from faran.types import (
     Measurements,
 )
 
-from faran.collectors import CollectorRegistry
+from faran.collectors import CollectorRegistry, DiscardedStepsError
 
 
 class DuplicateMetricNameError(Exception):
@@ -47,14 +47,19 @@ class MetricRegistry:
 
         Raises:
             DuplicateMetricNameError: When several metrics have the same name.
+            DiscardedStepsError: When a collector already discarded a step.
         """
         check_that_names_are_unique(metrics)
+        check_that_no_step_was_discarded(collectors)
 
-        return MetricRegistry(
+        registry = MetricRegistry(
             metrics_by_name={metric.name: metric for metric in metrics},
             measured_by_name={},
             collectors=collectors,
         )
+        collectors.on_discarding(registry._measure_every_metric)
+
+        return registry
 
     @overload
     def get[R](self, metric: Metric[Any, R]) -> R: ...
@@ -63,20 +68,14 @@ class MetricRegistry:
     def get(self, metric: str) -> Any: ...
 
     def get[R](self, metric: Metric[Any, R] | str) -> R | Any:
-        """Returns the result of `metric` over all collected steps. `metric` is a metric
-        of the registry or the name of a metric of the registry.
-
-        Raises:
-            DiscardedStepsError: When a collector discarded a step before the step was
-                measured.
-        """
+        """Returns the result of `metric` over all collected steps, including steps that
+        the collectors discarded. `metric` is a metric of the registry or the name of a
+        metric of the registry."""
         found_metric = self._metric_named(
             metric if isinstance(metric, str) else metric.name
         )
-        measured = self._measured(found_metric)
-        self.measured_by_name[found_metric.name] = measured
 
-        return found_metric.result(measured.measurements)
+        return found_metric.result(self._measure(found_metric).measurements)
 
     @overload
     def data[T](self, accessor: SimulationDataAccessor[T, Required], /) -> T:
@@ -115,6 +114,16 @@ class MetricRegistry:
 
         return data if accessor is None else data(accessor)
 
+    def _measure_every_metric(self) -> None:
+        for metric in self.metrics_by_name.values():
+            self._measure(metric)
+
+    def _measure(self, metric: Metric) -> Measured:
+        measured = self._measured(metric)
+        self.measured_by_name[metric.name] = measured
+
+        return measured
+
     def _metric_named(self, name: str) -> Metric:
         found_metric = self.metrics_by_name.get(name)
 
@@ -149,6 +158,24 @@ class MetricRegistry:
         return Measured(
             measurements=metric.measure(self.collectors.data(start_step=0)),
             step_count=step_count,
+        )
+
+
+def check_that_no_step_was_discarded(collectors: CollectorRegistry) -> None:
+    if collectors_that_discarded := [
+        collector
+        for collector in collectors.collectors
+        if collector.retained_steps.start > 0
+    ]:
+        raise DiscardedStepsError(
+            "Expected the collectors of a metric registry to retain every collected "
+            "step, but "
+            + ", ".join(
+                f"the collector of '{collector.key}' retains only the steps "
+                f"{collector.retained_steps}"
+                for collector in collectors_that_discarded
+            )
+            + ". Create the metric registry before the collectors discard a step."
         )
 
 

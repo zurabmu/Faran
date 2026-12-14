@@ -1,8 +1,9 @@
 from typing import Any, Callable, Protocol, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 
 from faran.collectors.retention import Retention
+from faran.collectors.registry import OnDiscardCallback
 
 
 @dataclass(frozen=True)
@@ -19,13 +20,26 @@ class History[T]:
     retention: Retention
     retained: Sequence[Lazy[T]] = ()
     count: int = 0
+    discard_callbacks: list[OnDiscardCallback] = field(default_factory=list)
 
     def add(self, item: T) -> None:
         self.add_lazy(lambda: item)
 
     def add_lazy(self, factory: Callable[[], T]) -> None:
-        self.retained = self.retention.add(Lazy(factory), to=self.retained)
+        update = self.retention.add(Lazy(factory), to=self.retained)
+
+        if update.discarded:
+            self.notify_discarding()
+
+        self.retained = update.retained
         self.count += 1
+
+    def on_discarding(self, callback: OnDiscardCallback) -> None:
+        self.discard_callbacks.append(callback)
+
+    def notify_discarding(self) -> None:
+        for callback in self.discard_callbacks:
+            callback()
 
     @property
     def retained_steps(self) -> range:
@@ -63,6 +77,9 @@ class HasHistory[T](Protocol):
 
 
 class HistoryMixin:
+    def on_discarding(self: HasHistory[Any], callback: OnDiscardCallback) -> None:
+        self._history.on_discarding(callback)
+
     def head[T](self: HasHistory[T], *, steps: int) -> Sequence[T]:
         return self._history.head(steps=steps)
 

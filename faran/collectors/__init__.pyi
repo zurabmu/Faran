@@ -25,6 +25,7 @@ from .state import (
 )
 from .retention import (
     Retention as Retention,
+    RetentionUpdate as RetentionUpdate,
     EveryStep as EveryStep,
     LastSteps as LastSteps,
 )

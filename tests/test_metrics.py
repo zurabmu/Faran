@@ -1846,19 +1846,29 @@ class test_that_tracking_error_is_measured_against_reference_at_each_step_when_o
         assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
 
 
-class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
+class test_that_results_cover_the_steps_that_collectors_discarded:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
 
-        def case(*, steps_before_each_read: Sequence[int]) -> tuple:
-            mppi = collectors.states.planner.decorating(
-                stubs.Mppi.create(), retention=collectors.retention.last(steps=1)
+        def case(
+            *,
+            retained_steps: int,
+            collect_controls: bool,
+            steps_before_each_read: Sequence[int],
+            expected: Sequence[int],
+        ) -> tuple:
+            retention = collectors.retention.last(steps=retained_steps)
+            state_collector = collectors.states.planner.decorating(
+                stubs.Mppi.create(), retention=retention
+            )
+            control_collector = collectors.controls.decorating(
+                state_collector, retention=retention
             )
 
             def collect(step_count: int) -> None:
                 for _ in range(step_count):
-                    mppi.step(
+                    control_collector.step(
                         nominal_input=nominal_input,
                         initial_state=data.state(np.zeros(D_x := 1)),
                     )
@@ -1866,22 +1876,50 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
             return (
                 registry := metrics.registry(
                     metric := stubs.StepRecordingMetric.create(),
-                    collectors=collectors.registry(mppi),
+                    collectors=collectors.registry(
+                        state_collector,
+                        *([control_collector] if collect_controls else []),
+                    ),
                 ),
                 metric,
                 collect,
                 steps_before_each_read,
+                expected,
             )
 
         return [
             # Step 0 is discarded before the first read.
-            case(steps_before_each_read=[2]),
+            case(
+                retained_steps=1,
+                collect_controls=False,
+                steps_before_each_read=[2],
+                expected=[0, 1],
+            ),
             # Step 1 is discarded before the second read.
-            case(steps_before_each_read=[1, 2]),
+            case(
+                retained_steps=1,
+                collect_controls=False,
+                steps_before_each_read=[1, 2],
+                expected=[0, 1, 2],
+            ),
+            case(
+                retained_steps=2,
+                collect_controls=False,
+                steps_before_each_read=[5],
+                expected=[0, 1, 2, 3, 4],
+            ),
+            # The state collector discards a step before the control collector collects
+            # the control of the step.
+            case(
+                retained_steps=1,
+                collect_controls=True,
+                steps_before_each_read=[3],
+                expected=[0, 1, 2],
+            ),
         ]
 
     @backends.parametrize(
-        ["registry", "metric", "collect", "steps_before_each_read"],
+        ["registry", "metric", "collect", "steps_before_each_read", "expected"],
         numpy=cases(data=data.numpy, collectors=collectors.numpy),
         jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
     )
@@ -1891,17 +1929,31 @@ class test_that_reading_a_metric_fails_when_unmeasured_steps_were_discarded:
         metric: stubs.StepRecordingMetric,
         collect: Callable[[int], None],
         steps_before_each_read: Sequence[int],
+        expected: Sequence[int],
     ) -> None:
-        *earlier_reads, last_read = steps_before_each_read
-
-        for step_count in earlier_reads:
+        for step_count in steps_before_each_read:
             collect(step_count)
             registry.get(metric)
 
-        collect(last_read)
+        assert registry.get(metric) == expected
 
-        with raises(DiscardedStepsError):
-            registry.get(metric)
+
+def test_that_creating_a_registry_fails_when_a_collector_discarded_a_step() -> None:
+    state_collector = collectors.numpy.states.planner.decorating(
+        stubs.Mppi.create(), retention=collectors.numpy.retention.last(steps=1)
+    )
+
+    for _ in range(2):
+        state_collector.step(
+            nominal_input=data.numpy.control_input_sequence(np.zeros((3, D_u := 1))),
+            initial_state=data.numpy.state(np.zeros(D_x := 1)),
+        )
+
+    with raises(DiscardedStepsError):
+        metrics.registry(
+            stubs.StepRecordingMetric.create(),
+            collectors=collectors.numpy.registry(state_collector),
+        )
 
 
 def test_that_creating_a_registry_fails_when_two_metrics_have_the_same_name() -> None:

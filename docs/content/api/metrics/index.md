@@ -76,8 +76,6 @@ for step in range(horizon):
         break
 ```
 
-When the collectors retain only the last `n` steps, as described under [Retention](../collectors/index.md#retention), a metric must be read within the first `n` steps and then at least once every `n` steps. Otherwise `registry.get` raises `DiscardedStepsError`.
-
 ## Custom Metrics
 
 A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.first_step`, the step of the first item in the data.
