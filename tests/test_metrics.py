@@ -1939,10 +1939,10 @@ class test_that_metrics_in_different_namespaces_have_separate_results:
         return [
             (
                 registry := metrics.registry(
-                    elbow := metrics.namespaced(
+                    elbow := metrics.prefixed(
                         "elbow", tracking_error_of(PlanarPose.of(x=1.0, y=0.0))
                     ),
-                    tip := metrics.namespaced(
+                    tip := metrics.prefixed(
                         "tip", tracking_error_of(PlanarPose.of(x=1.0, y=2.0))
                     ),
                     collectors=collectors.registry(
@@ -2008,8 +2008,8 @@ class test_that_metrics_in_different_namespaces_have_separate_results:
 
 
 def test_that_nested_namespaces_are_joined_in_the_metric_name() -> None:
-    metric = metrics.namespaced(
-        "arm", metrics.namespaced("elbow", stubs.StepRecordingMetric.create())
+    metric = metrics.prefixed(
+        "arm", metrics.prefixed("elbow", stubs.StepRecordingMetric.create())
     )
 
     assert metric.name == "arm/elbow/step-recording"

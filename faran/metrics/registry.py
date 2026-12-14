@@ -164,5 +164,5 @@ def check_that_names_are_unique(metrics: Sequence[Metric]) -> None:
             "Expected the metrics of a registry to have different names, but several "
             f"metrics are named {', '.join(repr(name) for name in duplicates)}. "
             "Metrics of the same kind can be put in different namespaces with "
-            "`metrics.namespaced`."
+            "`metrics.prefixed`."
         )

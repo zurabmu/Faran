@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `PlanarWrench`, a planar wrench in N and N m, created with `PlanarWrench.of(force_x=..., force_y=..., moment=...)` or `PlanarWrench.zero()`. Elements that are not given to `of` are zero.
 - `joint_wrench(inputs, initial_state, joint=k)` on serial chain models, which simulates only the first input and returns the wrench that link k + 1 exerts on link k as a `PlanarWrench`.
 - `registry.data(start_step=...)` on collector and metric registries, which returns the data of the steps from the given step on, and `CollectorRegistry.count`, the number of steps that every collector collected. `data(start_step=...)` raises `DiscardedStepsError` when a collector already discarded the step. As a result, `MetricRegistry.get` raises `DiscardedStepsError` when the collectors discarded a step that the metric has not measured.
-- `metrics.namespaced(namespace, metric)`, which puts a metric in a namespace, so that metrics of the same kind, such as two planar pose tracking error metrics, can be in one registry.
+- `metrics.prefixed(namespace, metric)`, which prefixes the name of a metric with a namespace, so that metrics of the same kind, such as two planar pose tracking error metrics, can be in one registry.
 - `collectors.states.model.decorating(model, ...)`, which decorates a dynamical model and collects the state that each step of the model starts from, under the same key as `collectors.states.planner.decorating(planner, ...)`.
 - `positions()` on `PlanarPoseCoordinates`, `PlanarFramePoses` and `SerialPoses`, which returns the x and y coordinates of the poses in one array.
 

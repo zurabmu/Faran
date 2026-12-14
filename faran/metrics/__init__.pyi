@@ -3,7 +3,7 @@ from .registry import (
     MetricRegistry as MetricRegistry,
     DuplicateMetricNameError as DuplicateMetricNameError,
 )
-from .namespaced import NamespacedMetric as NamespacedMetric
+from .prefixed import PrefixedMetric as PrefixedMetric
 from .collision import (
     CollisionMetricResult as CollisionMetricResult,
     CollisionMetric as CollisionMetric,

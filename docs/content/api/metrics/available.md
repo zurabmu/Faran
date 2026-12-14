@@ -122,9 +122,9 @@ This page describes each metric and the result of each metric. [Metrics](index.m
       show_root_heading: true
       heading_level: 3
 
-## Namespaced Metric
+## Prefixed Metric
 
-::: faran.metrics.namespaced.NamespacedMetric
+::: faran.metrics.prefixed.PrefixedMetric
     options:
       show_root_heading: true
       heading_level: 3

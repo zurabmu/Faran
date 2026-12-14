@@ -160,7 +160,7 @@ from .metrics import (
     metrics as metrics,
     MetricRegistry as MetricRegistry,
     DuplicateMetricNameError as DuplicateMetricNameError,
-    NamespacedMetric as NamespacedMetric,
+    PrefixedMetric as PrefixedMetric,
     CollisionMetricResult as CollisionMetricResult,
     CollisionMetric as CollisionMetric,
     MpccErrorMetricResult as MpccErrorMetricResult,
