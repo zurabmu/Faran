@@ -138,7 +138,7 @@ time = types.time(step_size=0.1)
 ## Model Types
 
 - [`DynamicalModel`](../model/index.md), in [model](../model/index.md)
-- [`NumPyTransitionModel`, `NumPyTransition`, `JaxTransitionModel` and `JaxTransition`](../model/index.md#transitions), in [model](../model/index.md)
+- [`NumPyTransitionModel`, `NumPyTransition`, `JaxTransitionModel` and `JaxTransition`](../model/index.md#transition-functions), in [model](../model/index.md)
 
 ## Planner Types
 
@@ -164,20 +164,20 @@ time = types.time(step_size=0.1)
 ## iLQR Types
 
 - [`Ilqr`](../ilqr/index.md#faran.types.Ilqr), in [ilqr](../ilqr/index.md)
-- [`IlqrControl`](../ilqr/index.md#faran.types.IlqrControl), in [ilqr](../ilqr/index.md)
-- [`IlqrDebugData`](../ilqr/index.md#faran.types.IlqrDebugData), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrDerivativeProvider`](../ilqr/index.md#faran.types.NumPyIlqrDerivativeProvider), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrDerivativeProvider`](../ilqr/index.md#faran.types.JaxIlqrDerivativeProvider), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrDerivatives`](../ilqr/index.md#faran.types.NumPyIlqrDerivatives), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrDerivatives`](../ilqr/index.md#faran.types.JaxIlqrDerivatives), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrRegularization`](../ilqr/index.md#faran.types.NumPyIlqrRegularization), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrRegularization`](../ilqr/index.md#faran.types.JaxIlqrRegularization), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrLineSearch`](../ilqr/index.md#faran.types.NumPyIlqrLineSearch), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrLineSearch`](../ilqr/index.md#faran.types.JaxIlqrLineSearch), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrSearchDirection`](../ilqr/index.md#faran.types.NumPyIlqrSearchDirection), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrSearchDirection`](../ilqr/index.md#faran.types.JaxIlqrSearchDirection), in [ilqr](../ilqr/index.md)
-- [`NumPyIlqrStepSizeSelection`](../ilqr/index.md#faran.types.NumPyIlqrStepSizeSelection), in [ilqr](../ilqr/index.md)
-- [`JaxIlqrStepSizeSelection`](../ilqr/index.md#faran.types.JaxIlqrStepSizeSelection), in [ilqr](../ilqr/index.md)
+- [`IlqrControl`](../ilqr/planner.md#faran.types.IlqrControl), in [ilqr](../ilqr/index.md)
+- [`IlqrDebugData`](../ilqr/planner.md#faran.types.IlqrDebugData), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrDerivativeProvider`](../ilqr/derivatives.md#faran.types.NumPyIlqrDerivativeProvider), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrDerivativeProvider`](../ilqr/derivatives.md#faran.types.JaxIlqrDerivativeProvider), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrDerivatives`](../ilqr/derivatives.md#faran.types.NumPyIlqrDerivatives), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrDerivatives`](../ilqr/derivatives.md#faran.types.JaxIlqrDerivatives), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrRegularization`](../ilqr/regularization.md#faran.types.NumPyIlqrRegularization), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrRegularization`](../ilqr/regularization.md#faran.types.JaxIlqrRegularization), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrLineSearch`](../ilqr/line-search.md#faran.types.NumPyIlqrLineSearch), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrLineSearch`](../ilqr/line-search.md#faran.types.JaxIlqrLineSearch), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrSearchDirection`](../ilqr/line-search.md#faran.types.NumPyIlqrSearchDirection), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrSearchDirection`](../ilqr/line-search.md#faran.types.JaxIlqrSearchDirection), in [ilqr](../ilqr/index.md)
+- [`NumPyIlqrStepSizeSelection`](../ilqr/line-search.md#faran.types.NumPyIlqrStepSizeSelection), in [ilqr](../ilqr/index.md)
+- [`JaxIlqrStepSizeSelection`](../ilqr/line-search.md#faran.types.JaxIlqrStepSizeSelection), in [ilqr](../ilqr/index.md)
 
 ## Compilation
 

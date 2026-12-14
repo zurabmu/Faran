@@ -8,12 +8,12 @@ The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../
 
 ## Algorithm
 
-A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition](../model/index.md#transitions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of four stages.
+A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition function](../model/index.md#transition-functions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of four stages.
 
-1. The derivatives of the transitions and the cost are computed at the nominal states and inputs. With the derivatives, the transitions are approximated by linear functions and the cost by a quadratic function. The second derivatives of the cost between the states or inputs of different time steps are left out, as are the second derivatives between states and inputs. The control smoothing cost, for example, has second derivatives between the inputs of consecutive time steps.
+1. At the nominal states and inputs, the transition function is approximated by a linear function, and the cost by a quadratic function that contains only the second derivatives with respect to the state or the input of a single time step. The second derivatives of the control smoothing cost with respect to the inputs of two consecutive time steps, for example, are left out.
 2. The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains), starting at the last time step.
-3. The line search selects a step size $\alpha$ and decides whether the step size is accepted. For each step size that the line search evaluates, a rollout is simulated with the inputs of equation [](#equation-ilqr-rollout), and the cost of the rollout is computed.
-4. The regularization $\mu$ changes after the line search. When the line search accepted the step size, the states and inputs of the rollout of the step size are the nominal states and inputs of the next iteration. Otherwise, the iteration returns to stage 2.
+3. The line search selects a step size $\alpha$ and decides whether the step size is accepted. For each step size that the line search evaluates, a trajectory is simulated with the inputs of equation [](#equation-ilqr-forward-pass), and the cost of the trajectory is computed.
+4. After the line search, the regularization $\mu$ is changed. When the line search accepts the step size, the states and inputs of the trajectory of the step size are the nominal states and inputs of the next iteration. Otherwise, the iteration returns to stage 2.
 
 /// equation | equation-ilqr-gains
 
@@ -28,7 +28,7 @@ $$
 
 ///
 
-/// equation | equation-ilqr-rollout
+/// equation | equation-ilqr-forward-pass
 
 $$
 \hat{\mathsf{x}}_0 = \mathsf{x}_0, \qquad
@@ -36,18 +36,18 @@ $$
 \hat{\mathsf{x}}_{t+1} = f_t\!\left(\hat{\mathsf{x}}_t, \hat{\mathsf{u}}_t\right)
 $$
 
-- $\hat{\mathsf{x}}_t$ and $\hat{\mathsf{u}}_t$ are the state and the input of the rollout at time step $t$.
+- $\hat{\mathsf{x}}_t$ and $\hat{\mathsf{u}}_t$ are the state and the input of the trajectory at time step $t$.
 - $\alpha$ is the step size.
 
 ///
 
-When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ increases, and the iteration returns to stage 2. An iteration ends without changing the nominal states and inputs when $\mu$ is above its upper bound after a change.
+When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ is increased, and the iteration returns to stage 2. An iteration ends without changing the nominal states and inputs as soon as $\mu$ exceeds its upper bound.
 
 The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence shifted forward by the planning interval $P$, with the time steps at the end filled by the padding function.
 
 ## Creating a Planner
 
-`ilqr.base` creates a planner from a [model](../model/index.md) and a [cost function](../costs/index.md). The model must offer a [transition](../model/index.md#transitions), as the bicycle, unicycle, integrator and serial chain models do. For the parameters, see [`NumPyIlqr.create`](#faran.ilqr.basic.NumPyIlqr.create).
+`ilqr.base` creates a planner from a [model](../model/index.md) and a [cost function](../costs/index.md). The model must provide a [transition function](../model/index.md#transition-functions), as the bicycle, unicycle, integrator and serial chain models do. For the parameters, see [`NumPyIlqr.create`](planner.md#faran.ilqr.basic.NumPyIlqr.create).
 
 ```python
 from faran.numpy import ilqr, model, costs, types
@@ -62,11 +62,7 @@ planner = ilqr.base(
 
 ## Derivatives, Regularization and Line Search
 
-`ilqr.base` takes a derivative provider as `derivatives`, a regularization as `regularization` and a line search as `line_search`. These are the defaults:
-
-- `ilqr.derivatives.central_differences` in `faran.numpy` computes the derivatives with central differences. `ilqr.derivatives.automatic` in `faran.jax` computes the derivatives with automatic differentiation.
-- `ilqr.regularization.adaptive` starts $\mu$ at zero in each planner step and changes $\mu$ as Tassa, Erez and Todorov describe[@Tassa2012].
-- `ilqr.line_search.parallel` selects the step size whose rollout has the lowest cost among a fixed set of step sizes. The rollouts of all step sizes are simulated in one batch. The selected step size is accepted when the cost of the rollout is lower than the cost of the nominal states and inputs.
+The [derivative provider](derivatives.md), the [regularization](regularization.md) and the [line search](line-search.md) of a planner can be replaced.
 
 ```python
 from faran.numpy import ilqr, types
@@ -81,8 +77,6 @@ planner = ilqr.base(
 )
 ```
 
-Other implementations can replace the defaults. A derivative provider written for a specific model is useful, for example, when the model clips its inputs, because the default providers compute a derivative of zero with respect to a clipped input. A line search receives a [search direction](#faran.types.NumPyIlqrSearchDirection), which simulates the rollouts of the step sizes that the line search passes, so a backtracking line search can evaluate one step size at a time. A regularization receives the actual and the expected cost reduction of the selected step size, so a schedule can change $\mu$ based on the ratio of the reductions, as in the Levenberg-Marquardt method[@Nocedal2006].
-
 ## Planning Loop
 
 ```python
@@ -95,141 +89,13 @@ for step in range(max_steps):
     nominal = control.nominal
 ```
 
-`planner.step()` returns an [`IlqrControl`](#faran.types.IlqrControl).
+`planner.step()` returns an [`IlqrControl`](planner.md#faran.types.IlqrControl).
 
-## Reference
-
-::: faran.ilqr.basic.NumPyIlqr
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-        - step
-
-::: faran.ilqr.accelerated.JaxIlqr
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-        - step
+## Ilqr Protocol
 
 ::: faran.types.Ilqr
     options:
       show_root_heading: true
       heading_level: 3
-
-::: faran.types.IlqrControl
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.IlqrDebugData
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.NumPyIlqrDerivativeProvider
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrDerivativeProvider
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.NumPyIlqrDerivatives
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrDerivatives
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.ilqr.basic.NumPyCentralDifferences
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-
-::: faran.ilqr.accelerated.JaxAutomaticDifferentiation
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-
-::: faran.types.NumPyIlqrRegularization
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrRegularization
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.ilqr.basic.NumPyAdaptiveRegularization
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-
-::: faran.ilqr.accelerated.JaxAdaptiveRegularization
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-
-::: faran.types.NumPyIlqrLineSearch
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrLineSearch
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.NumPyIlqrSearchDirection
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrSearchDirection
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.NumPyIlqrStepSizeSelection
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.types.JaxIlqrStepSizeSelection
-    options:
-      show_root_heading: true
-      heading_level: 3
-
-::: faran.ilqr.basic.NumPyParallelLineSearch
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
-
-::: faran.ilqr.accelerated.JaxParallelLineSearch
-    options:
-      show_root_heading: true
-      heading_level: 3
-      members:
-        - create
 
 \bibliography
