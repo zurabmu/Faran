@@ -110,6 +110,7 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
                     serial=serial,
                     horizon=(horizon := 20),
                     iterations=2,
+                    regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -649,14 +650,14 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
-                    minimum=(minimum := 0.01), maximum=100.0, factor=2.0
+                    initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
                 ),
                 increase := lambda regularization: regularization.increased(),
                 minimum,
             ),
             (
                 regularization := create_ilqr.regularization.adaptive(
-                    minimum=(minimum := 0.01), maximum=100.0, factor=2.0
+                    initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
                 ),
                 increase := lambda regularization: regularization.after_line_search(
                     accepted=as_scalar(False),
@@ -690,7 +691,7 @@ class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_searc
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
-                    minimum=0.01, maximum=100.0, factor=2.0
+                    initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
                 decrease := lambda regularization: regularization.after_line_search(
                     accepted=as_scalar(True),
@@ -715,13 +716,46 @@ class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_searc
         assert decrease(regularization.increased()).value == 0.0
 
 
+class test_that_the_adaptive_regularization_decreases_from_the_initial_value_after_an_accepted_line_search:
+    @staticmethod
+    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
+        return [
+            (
+                regularization := create_ilqr.regularization.adaptive(
+                    initial=1.0, minimum=0.01, maximum=100.0, factor=2.0
+                ),
+                decrease := lambda regularization: regularization.after_line_search(
+                    accepted=as_scalar(True),
+                    actual_reduction=as_scalar(1.0),
+                    expected_reduction=as_scalar(1.0),
+                ),
+                expected_value := 0.5,
+            ),
+        ]
+
+    @backends.parametrize(
+        ["regularization", "decrease", "expected_value"],
+        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
+        ),
+    )
+    def test(
+        self,
+        regularization: Regularization,
+        decrease: Callable[[Regularization], Regularization],
+        expected_value: float,
+    ) -> None:
+        assert decrease(regularization).value == expected_value
+
+
 class test_that_the_adaptive_regularization_exceeds_the_maximum_after_repeated_increases:
     @staticmethod
     def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
-                    minimum=0.01, maximum=100.0, factor=2.0
+                    initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
                 increase_count := 10,
             ),

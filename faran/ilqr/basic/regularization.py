@@ -6,9 +6,8 @@ from faran.ilqr.common import assert_valid_regularization_schedule
 
 @dataclass(frozen=True)
 class NumPyAdaptiveRegularization(NumPyIlqrRegularization):
-    """A regularization schedule in which μ starts at zero. Consecutive increases
-    multiply μ by growing factors, and consecutive decreases divide μ by growing
-    factors."""
+    """A regularization schedule in which consecutive increases multiply μ by growing
+    factors, and consecutive decreases divide μ by growing factors."""
 
     _value: float
     _change: float
@@ -18,11 +17,17 @@ class NumPyAdaptiveRegularization(NumPyIlqrRegularization):
 
     @staticmethod
     def create(
-        *, minimum: float = 1e-6, maximum: float = 1e10, factor: float = 2.0
+        *,
+        initial: float = 0.0,
+        minimum: float = 1e-6,
+        maximum: float = 1e10,
+        factor: float = 2.0,
     ) -> "NumPyAdaptiveRegularization":
         """Creates the regularization schedule.
 
         Args:
+            initial: The value of μ before the first increase or decrease. The value
+                must be between zero and the maximum.
             minimum: The value of μ after an increase from zero. A decrease below the
                 minimum sets μ to zero.
             maximum: The upper bound of μ.
@@ -30,11 +35,11 @@ class NumPyAdaptiveRegularization(NumPyIlqrRegularization):
                 The factor must be greater than 1.
         """
         assert_valid_regularization_schedule(
-            minimum=minimum, maximum=maximum, factor=factor
+            initial=initial, minimum=minimum, maximum=maximum, factor=factor
         )
 
         return NumPyAdaptiveRegularization(
-            _value=0.0, _change=1.0, minimum=minimum, maximum=maximum, factor=factor
+            _value=initial, _change=1.0, minimum=minimum, maximum=maximum, factor=factor
         )
 
     def increased(self) -> "NumPyAdaptiveRegularization":

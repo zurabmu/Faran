@@ -13,10 +13,14 @@ def assert_valid_step_sizes(step_sizes: Sequence[float]) -> None:
 
 
 def assert_valid_regularization_schedule(
-    *, minimum: float, maximum: float, factor: float
+    *, initial: float, minimum: float, maximum: float, factor: float
 ) -> None:
     assert 0.0 < minimum < maximum, (
         f"The minimum must be positive and below the maximum, found the minimum "
         f"{minimum} and the maximum {maximum}."
     )
     assert factor > 1.0, f"The factor must be greater than 1, found {factor}."
+    assert 0.0 <= initial <= maximum, (
+        f"The initial value must be between zero and the maximum {maximum}, found "
+        f"{initial}."
+    )

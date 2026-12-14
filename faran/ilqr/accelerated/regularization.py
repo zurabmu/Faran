@@ -12,9 +12,8 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxAdaptiveRegularization(JaxIlqrRegularization):
-    """A regularization schedule in which μ starts at zero. Consecutive increases
-    multiply μ by growing factors, and consecutive decreases divide μ by growing
-    factors."""
+    """A regularization schedule in which consecutive increases multiply μ by growing
+    factors, and consecutive decreases divide μ by growing factors."""
 
     _value: Float[JaxArray, ""]
     _change: Float[JaxArray, ""]
@@ -24,11 +23,17 @@ class JaxAdaptiveRegularization(JaxIlqrRegularization):
 
     @staticmethod
     def create(
-        *, minimum: float = 1e-6, maximum: float = 1e10, factor: float = 2.0
+        *,
+        initial: float = 0.0,
+        minimum: float = 1e-6,
+        maximum: float = 1e10,
+        factor: float = 2.0,
     ) -> "JaxAdaptiveRegularization":
         """Creates the regularization schedule.
 
         Args:
+            initial: The value of μ before the first increase or decrease. The value
+                must be between zero and the maximum.
             minimum: The value of μ after an increase from zero. A decrease below the
                 minimum sets μ to zero.
             maximum: The upper bound of μ.
@@ -36,11 +41,11 @@ class JaxAdaptiveRegularization(JaxIlqrRegularization):
                 The factor must be greater than 1.
         """
         assert_valid_regularization_schedule(
-            minimum=minimum, maximum=maximum, factor=factor
+            initial=initial, minimum=minimum, maximum=maximum, factor=factor
         )
 
         return JaxAdaptiveRegularization(
-            _value=jnp.asarray(0.0),
+            _value=jnp.asarray(initial),
             _change=jnp.asarray(1.0),
             minimum=minimum,
             maximum=maximum,
