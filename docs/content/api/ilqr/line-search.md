@@ -52,6 +52,8 @@ The line search selects the step size $\alpha$ in stage 3 of each [iLQR iteratio
 
 ## Parallel Line Search
 
+The parallel line search is taken from the iLQG code of Tassa[@Tassa2015].
+
 /// backends
 
 ::: faran.ilqr.basic.NumPyParallelLineSearch
