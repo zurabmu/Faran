@@ -1766,86 +1766,6 @@ class test_that_each_step_is_measured_once_when_a_metric_is_read_after_every_ste
         assert metric.measured == expected_measured_steps
 
 
-class test_that_tracking_error_is_measured_against_reference_at_each_step_when_older_steps_are_discarded:
-    @staticmethod
-    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
-        return [
-            (
-                registry := metrics.registry(
-                    metric := metrics.planar_pose_tracking_error(
-                        reference=trajectory.planar.pose.circle(
-                            center=PlanarPoint.origin(), radius=1.0, period=4.0
-                        ),
-                        frame=costs.frame(
-                            poses=lambda states: types.serial.poses.create(
-                                x=states.array[:, 0],
-                                y=states.array[:, 1],
-                                angle=states.array[:, 2],
-                            ),
-                            velocities=lambda states: types.serial.velocities.create(
-                                x=states.array[:, 3],
-                                y=states.array[:, 4],
-                                angular=states.array[:, 5],
-                            ),
-                        ),
-                        time=types.time(step_size=1.0),
-                    ),
-                    collectors=collectors.registry(
-                        mppi := collectors.states.planner.decorating(
-                            stubs.Mppi.create(),
-                            transformer=types.simple.state_sequence.of_states,
-                            retention=collectors.retention.last(steps=1),
-                        ),
-                    ),
-                ),
-                metric,
-                mppi,
-                nominal_input := data.control_input_sequence(
-                    np.zeros((T := 3, D_u := 1))
-                ),
-                states := [
-                    data.state(np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
-                    for _ in range(4)
-                ],
-                # The circle passes (1, 0), (0, 1), (-1, 0) and (0, -1) at 0 s, 1 s,
-                # 2 s and 3 s.
-                expected := [0.0, np.sqrt(2.0), 2.0, np.sqrt(2.0)],
-            ),
-        ]
-
-    @backends.parametrize(
-        ["registry", "metric", "mppi", "nominal_input", "states", "expected"],
-        numpy=cases(
-            data=data.numpy,
-            types=types.numpy,
-            trajectory=trajectory.numpy,
-            collectors=collectors.numpy,
-            costs=costs.numpy,
-        ),
-        jax=lambda cases=cases: cases(
-            data=data.jax,
-            types=types.jax,
-            trajectory=trajectory.jax,
-            collectors=collectors.jax,
-            costs=costs.jax,
-        ),
-    )
-    def test[StateT, InputSequenceT](
-        self,
-        registry: MetricRegistry,
-        metric: PlanarPoseTrackingErrorMetric,
-        mppi: Mppi[StateT, InputSequenceT],
-        nominal_input: InputSequenceT,
-        states: Sequence[StateT],
-        expected: Sequence[float],
-    ) -> None:
-        for state in states:
-            mppi.step(nominal_input=nominal_input, initial_state=state)
-            registry.get(metric)
-
-        assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
-
-
 class test_that_results_read_earlier_stay_unchanged_when_later_steps_are_measured:
     @staticmethod
     def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
@@ -1936,10 +1856,10 @@ class test_that_results_read_earlier_stay_unchanged_when_later_steps_are_measure
 
 class test_that_results_cover_the_steps_that_collectors_discarded:
     @staticmethod
-    def cases(data, collectors) -> Sequence[tuple]:
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
 
-        def case(
+        def step_recording_case(
             *,
             retained_steps: int,
             collect_controls: bool,
@@ -1972,25 +1892,76 @@ class test_that_results_cover_the_steps_that_collectors_discarded:
                 metric,
                 collect,
                 steps_before_each_read,
+                values := lambda result: result,
+                expected,
+            )
+
+        def tracking_error_case(
+            *,
+            retained_steps: int,
+            steps_before_each_read: Sequence[int],
+            expected: Sequence[float],
+        ) -> tuple:
+            state_collector = collectors.states.planner.decorating(
+                stubs.Mppi.create(),
+                transformer=types.simple.state_sequence.of_states,
+                retention=collectors.retention.last(steps=retained_steps),
+            )
+
+            def collect(step_count: int) -> None:
+                for _ in range(step_count):
+                    state_collector.step(
+                        nominal_input=nominal_input,
+                        initial_state=data.state(
+                            np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+                        ),
+                    )
+
+            return (
+                registry := metrics.registry(
+                    metric := metrics.planar_pose_tracking_error(
+                        reference=trajectory.planar.pose.circle(
+                            center=PlanarPoint.origin(), radius=1.0, period=4.0
+                        ),
+                        frame=costs.frame(
+                            poses=lambda states: types.serial.poses.create(
+                                x=states.array[:, 0],
+                                y=states.array[:, 1],
+                                angle=states.array[:, 2],
+                            ),
+                            velocities=lambda states: types.serial.velocities.create(
+                                x=states.array[:, 3],
+                                y=states.array[:, 4],
+                                angular=states.array[:, 5],
+                            ),
+                        ),
+                        time=types.time(step_size=1.0),
+                    ),
+                    collectors=collectors.registry(state_collector),
+                ),
+                metric,
+                collect,
+                steps_before_each_read,
+                values := lambda result: result.position,
                 expected,
             )
 
         return [
             # Step 0 is discarded before the first read.
-            case(
+            step_recording_case(
                 retained_steps=1,
                 collect_controls=False,
                 steps_before_each_read=[2],
                 expected=[0, 1],
             ),
             # Step 1 is discarded before the second read.
-            case(
+            step_recording_case(
                 retained_steps=1,
                 collect_controls=False,
                 steps_before_each_read=[1, 2],
                 expected=[0, 1, 2],
             ),
-            case(
+            step_recording_case(
                 retained_steps=2,
                 collect_controls=False,
                 steps_before_each_read=[5],
@@ -1998,32 +1969,60 @@ class test_that_results_cover_the_steps_that_collectors_discarded:
             ),
             # The state collector discards a step before the control collector collects
             # the control of the step.
-            case(
+            step_recording_case(
                 retained_steps=1,
                 collect_controls=True,
                 steps_before_each_read=[3],
                 expected=[0, 1, 2],
             ),
+            # The tracking error of each step is measured before the step is
+            # discarded. The circle passes (1, 0), (0, 1), (-1, 0) and (0, -1) at 0 s,
+            # 1 s, 2 s and 3 s.
+            tracking_error_case(
+                retained_steps=1,
+                steps_before_each_read=[4],
+                expected=[0.0, np.sqrt(2.0), 2.0, np.sqrt(2.0)],
+            ),
         ]
 
     @backends.parametrize(
-        ["registry", "metric", "collect", "steps_before_each_read", "expected"],
-        numpy=cases(data=data.numpy, collectors=collectors.numpy),
-        jax=lambda cases=cases: cases(data=data.jax, collectors=collectors.jax),
+        [
+            "registry",
+            "metric",
+            "collect",
+            "steps_before_each_read",
+            "values",
+            "expected",
+        ],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
     )
-    def test(
+    def test[ResultT](
         self,
         registry: MetricRegistry,
-        metric: stubs.StepRecordingMetric,
+        metric: Metric[Any, ResultT],
         collect: Callable[[int], None],
         steps_before_each_read: Sequence[int],
-        expected: Sequence[int],
+        values: Callable[[ResultT], Sequence[float]],
+        expected: Sequence[float],
     ) -> None:
         for step_count in steps_before_each_read:
             collect(step_count)
             registry.get(metric)
 
-        assert registry.get(metric) == expected
+        np.testing.assert_allclose(values(registry.get(metric)), expected, atol=1e-6)
 
 
 def test_that_creating_a_registry_fails_when_a_collector_discarded_a_step() -> None:
