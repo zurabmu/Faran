@@ -10,9 +10,9 @@ from faran.types import (
     ObstacleStates,
     SimulationData,
     Metric,
-    Measurements,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from jaxtyping import Float, Bool
 
@@ -21,7 +21,7 @@ import numpy as np
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class CollisionMetricResult(Measurements):
+class CollisionMetricResult:
     """Results of the collision metric.
 
     Attributes:
@@ -49,16 +49,10 @@ class CollisionMetricResult(Measurements):
         """Whether any ego part collided at any time step."""
         return bool(self.collisions.any())
 
-    def append(self, later: "CollisionMetricResult") -> "CollisionMetricResult":
-        return CollisionMetricResult(
-            distances=np.concatenate([self.distances, later.distances]),
-            distance_threshold=self.distance_threshold,
-        )
-
 
 @dataclass(kw_only=True, frozen=True)
 class CollisionMetric[StateBatchT, SampledObstacleStatesT](
-    Metric[CollisionMetricResult, CollisionMetricResult]
+    Metric[GrowingArray, CollisionMetricResult]
 ):
     """The collision metric measures the distance between each ego part and the
     nearest obstacle at each time step."""
@@ -83,7 +77,7 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
         """
         return CollisionMetric(distance=distance, distance_threshold=distance_threshold)
 
-    def measure(self, data: SimulationData) -> CollisionMetricResult:
+    def measure(self, data: SimulationData) -> GrowingArray:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         obstacle_states = data(
             access.obstacle_states.assume(
@@ -95,14 +89,14 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
             states=states.batched(), obstacle_states=obstacle_states.single()
         )
 
-        distances = np.asarray(measured_distances).reshape(states.horizon, -1)
-
-        return CollisionMetricResult(
-            distances=distances, distance_threshold=self.distance_threshold
+        return GrowingArray.of(
+            np.asarray(measured_distances).reshape(states.horizon, -1)
         )
 
-    def result(self, measurements: CollisionMetricResult) -> CollisionMetricResult:
-        return measurements
+    def result(self, measurements: GrowingArray) -> CollisionMetricResult:
+        return CollisionMetricResult(
+            distances=measurements.array, distance_threshold=self.distance_threshold
+        )
 
     @property
     def name(self) -> str:

@@ -80,7 +80,7 @@ for step in range(horizon):
 
 A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.first_step`, the step of the first item in the data.
 
-A metric whose result holds one value per step, such as the speed of a bicycle model at each step, can use the result as the measurements:
+For example, a metric of the highest speed of a bicycle model measures the speed at each step:
 
 ```python
 from dataclasses import dataclass
@@ -90,21 +90,26 @@ from faran import SimulationData, access
 
 
 @dataclass(frozen=True)
-class SpeedResult:
+class SpeedMeasurements:
     speeds: np.ndarray
 
-    def append(self, later: "SpeedResult") -> "SpeedResult":
-        return SpeedResult(np.concatenate([self.speeds, later.speeds]))
+    def append(self, later: "SpeedMeasurements") -> "SpeedMeasurements":
+        return SpeedMeasurements(np.concatenate([self.speeds, later.speeds]))
+
+
+@dataclass(frozen=True)
+class SpeedResult:
+    highest: float
 
 
 @dataclass(frozen=True)
 class SpeedMetric:
-    def measure(self, data: SimulationData) -> SpeedResult:
+    def measure(self, data: SimulationData) -> SpeedMeasurements:
         states = data(access.states.require())
-        return SpeedResult(np.asarray(states.batched().speed())[:, 0])
+        return SpeedMeasurements(np.asarray(states.batched().speed())[:, 0])
 
-    def result(self, measurements: SpeedResult) -> SpeedResult:
-        return measurements
+    def result(self, measurements: SpeedMeasurements) -> SpeedResult:
+        return SpeedResult(highest=float(measurements.speeds.max()))
 
     @property
     def name(self) -> str:

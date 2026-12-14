@@ -5,7 +5,12 @@ from faran.types.collectors import SimulationData
 
 class Measurements(Protocol):
     def append(self, later: Self) -> Self:
-        """Returns these measurements followed by the measurements of later steps."""
+        """Returns these measurements followed by the measurements of later steps.
+
+        The registry appends only to the latest measurements, so `append` may reuse the
+        storage of these measurements, as long as the results that were built earlier
+        from these measurements stay unchanged.
+        """
         ...
 
 

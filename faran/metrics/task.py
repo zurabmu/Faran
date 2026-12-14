@@ -16,6 +16,7 @@ from faran.types import (
     Path,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from numtypes import array
 from jaxtyping import Float, Bool
@@ -51,19 +52,18 @@ class TaskCompletionMetricResult:
         return bool(self.completion.any())
 
 
-@jaxtyped
 @dataclass(kw_only=True, frozen=True)
 class TaskCompletionMeasurements(Measurements):
-    positions: Float[Array, "T 2"]
-    longitudinal_positions: Float[Array, " T"]
+    positions: GrowingArray
+    longitudinal_positions: GrowingArray
 
     def append(
         self, later: "TaskCompletionMeasurements"
     ) -> "TaskCompletionMeasurements":
         return TaskCompletionMeasurements(
-            positions=np.concatenate([self.positions, later.positions]),
-            longitudinal_positions=np.concatenate(
-                [self.longitudinal_positions, later.longitudinal_positions]
+            positions=self.positions.append(later.positions),
+            longitudinal_positions=self.longitudinal_positions.append(
+                later.longitudinal_positions
             ),
         )
 
@@ -129,21 +129,23 @@ class TaskCompletionMetric[
         longitudinal_positions = self.reference.longitudinal(positions)
 
         return TaskCompletionMeasurements(
-            positions=np.asarray(positions)[..., 0],
-            longitudinal_positions=np.asarray(longitudinal_positions)[:, 0],
+            positions=GrowingArray.of(np.asarray(positions)[..., 0]),
+            longitudinal_positions=GrowingArray.of(
+                np.asarray(longitudinal_positions)[:, 0]
+            ),
         )
 
     def result(
         self, measurements: TaskCompletionMeasurements
     ) -> TaskCompletionMetricResult:
-        positions = measurements.positions
+        positions = measurements.positions.array
 
         return TaskCompletionMetricResult(
             completion=(completion := self._compute_completion(positions)),
             completion_time=self._compute_completion_time(completion),
             stretch=self._compute_stretch(positions),
             completed_part=self._compute_completed_part(
-                measurements.longitudinal_positions
+                measurements.longitudinal_positions.array
             ),
         )
 

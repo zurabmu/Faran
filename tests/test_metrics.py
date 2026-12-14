@@ -1846,6 +1846,130 @@ class test_that_tracking_error_is_measured_against_reference_at_each_step_when_o
         assert np.allclose(registry.get(metric).position, expected, atol=1e-6)
 
 
+class test_that_results_read_earlier_stay_unchanged_when_later_steps_are_measured:
+    @staticmethod
+    def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
+        return [
+            (
+                registry := metrics.registry(
+                    metric := metrics.planar_pose_tracking_error(
+                        reference=trajectory.planar.pose.circle(
+                            center=PlanarPoint.origin(), radius=1.0, period=4.0
+                        ),
+                        frame=costs.frame(
+                            poses=lambda states: types.serial.poses.create(
+                                x=states.array[:, 0],
+                                y=states.array[:, 1],
+                                angle=states.array[:, 2],
+                            ),
+                            velocities=lambda states: types.serial.velocities.create(
+                                x=states.array[:, 3],
+                                y=states.array[:, 4],
+                                angular=states.array[:, 5],
+                            ),
+                        ),
+                        time=types.time(step_size=1.0),
+                    ),
+                    collectors=collectors.registry(
+                        mppi := collectors.states.planner.decorating(
+                            stubs.Mppi.create(),
+                            transformer=types.simple.state_sequence.of_states,
+                        ),
+                    ),
+                ),
+                metric,
+                mppi,
+                nominal_input := data.control_input_sequence(
+                    np.zeros((T := 3, D_u := 1))
+                ),
+                states := [
+                    data.state(np.array([1.0, 0.0, 0.0, 0.0, 0.0, 0.0]))
+                    for _ in range(5)
+                ],
+                # The circle passes (1, 0), (0, 1), (-1, 0), (0, -1) and (1, 0) at
+                # 0 s, 1 s, 2 s, 3 s and 4 s.
+                expected := [
+                    [0.0],
+                    [0.0, np.sqrt(2.0)],
+                    [0.0, np.sqrt(2.0), 2.0],
+                    [0.0, np.sqrt(2.0), 2.0, np.sqrt(2.0)],
+                    [0.0, np.sqrt(2.0), 2.0, np.sqrt(2.0), 0.0],
+                ],
+            ),
+        ]
+
+    @backends.parametrize(
+        ["registry", "metric", "mppi", "nominal_input", "states", "expected"],
+        numpy=cases(
+            data=data.numpy,
+            types=types.numpy,
+            trajectory=trajectory.numpy,
+            collectors=collectors.numpy,
+            costs=costs.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            types=types.jax,
+            trajectory=trajectory.jax,
+            collectors=collectors.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        registry: MetricRegistry,
+        metric: PlanarPoseTrackingErrorMetric,
+        mppi: Mppi[StateT, InputSequenceT],
+        nominal_input: InputSequenceT,
+        states: Sequence[StateT],
+        expected: Sequence[Sequence[float]],
+    ) -> None:
+        results = []
+
+        for state in states:
+            mppi.step(nominal_input=nominal_input, initial_state=state)
+            results.append(registry.get(metric))
+
+        for result, expected_position in zip(results, expected, strict=True):
+            assert np.allclose(result.position, expected_position, atol=1e-6)
+
+
+def test_that_result_arrays_are_read_only() -> None:
+    registry = metrics.registry(
+        metric := metrics.planar_pose_tracking_error(
+            reference=trajectory.numpy.planar.pose.circle(
+                center=PlanarPoint.origin(), radius=1.0, period=4.0
+            ),
+            frame=costs.numpy.frame(
+                poses=lambda states: types.numpy.serial.poses.create(
+                    x=states.array[:, 0],
+                    y=states.array[:, 1],
+                    angle=states.array[:, 2],
+                ),
+                velocities=lambda states: types.numpy.serial.velocities.create(
+                    x=states.array[:, 3],
+                    y=states.array[:, 4],
+                    angular=states.array[:, 5],
+                ),
+            ),
+            time=types.numpy.time(step_size=1.0),
+        ),
+        collectors=collectors.numpy.registry(
+            mppi := collectors.numpy.states.planner.decorating(
+                stubs.Mppi.create(),
+                transformer=types.numpy.simple.state_sequence.of_states,
+            ),
+        ),
+    )
+    mppi.step(
+        nominal_input=data.numpy.control_input_sequence(np.zeros((T := 3, D_u := 1))),
+        initial_state=data.numpy.state(np.zeros(D_x := 6)),
+    )
+
+    with raises(ValueError):
+        registry.get(metric).position[0] = 1.0
+
+
 class test_that_results_cover_the_steps_that_collectors_discarded:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:

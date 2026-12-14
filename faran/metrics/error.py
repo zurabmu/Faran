@@ -19,6 +19,7 @@ from faran.types import (
     PlanarPoseTrajectory,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from jaxtyping import Float
 
@@ -27,7 +28,7 @@ import numpy as np
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class MpccErrorMetricResult(Measurements):
+class MpccErrorMetricResult:
     """Results of the MPCC error metric.
 
     Attributes:
@@ -48,16 +49,22 @@ class MpccErrorMetricResult(Measurements):
         """Largest absolute lag error over all time steps."""
         return float(np.abs(self.lag).max())
 
-    def append(self, later: "MpccErrorMetricResult") -> "MpccErrorMetricResult":
-        return MpccErrorMetricResult(
-            contouring=np.concatenate([self.contouring, later.contouring]),
-            lag=np.concatenate([self.lag, later.lag]),
+
+@dataclass(kw_only=True, frozen=True)
+class MpccErrorMeasurements(Measurements):
+    contouring: GrowingArray
+    lag: GrowingArray
+
+    def append(self, later: "MpccErrorMeasurements") -> "MpccErrorMeasurements":
+        return MpccErrorMeasurements(
+            contouring=self.contouring.append(later.contouring),
+            lag=self.lag.append(later.lag),
         )
 
 
 @dataclass(kw_only=True, frozen=True)
 class MpccErrorMetric[StateBatchT](
-    Metric[MpccErrorMetricResult, MpccErrorMetricResult]
+    Metric[MpccErrorMeasurements, MpccErrorMetricResult]
 ):
     """The MPCC error metric computes the contouring and lag errors of the collected
     states."""
@@ -79,20 +86,22 @@ class MpccErrorMetric[StateBatchT](
         """
         return MpccErrorMetric(contouring=contouring, lag=lag)
 
-    def measure(self, data: SimulationData) -> MpccErrorMetricResult:
+    def measure(self, data: SimulationData) -> MpccErrorMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         state_batch = states.batched()
 
         contouring_error = self.contouring.error(states=state_batch)
         lag_error = self.lag.error(states=state_batch)
 
-        return MpccErrorMetricResult(
-            contouring=np.asarray(contouring_error)[..., 0],
-            lag=np.asarray(lag_error)[..., 0],
+        return MpccErrorMeasurements(
+            contouring=GrowingArray.of(np.asarray(contouring_error)[..., 0]),
+            lag=GrowingArray.of(np.asarray(lag_error)[..., 0]),
         )
 
-    def result(self, measurements: MpccErrorMetricResult) -> MpccErrorMetricResult:
-        return measurements
+    def result(self, measurements: MpccErrorMeasurements) -> MpccErrorMetricResult:
+        return MpccErrorMetricResult(
+            contouring=measurements.contouring.array, lag=measurements.lag.array
+        )
 
     @property
     def name(self) -> str:
@@ -101,7 +110,7 @@ class MpccErrorMetric[StateBatchT](
 
 @jaxtyped
 @dataclass(kw_only=True, frozen=True)
-class PlanarPoseTrackingErrorMetricResult(Measurements):
+class PlanarPoseTrackingErrorMetricResult:
     """Results of the planar pose tracking error metric.
 
     Attributes:
@@ -113,20 +122,24 @@ class PlanarPoseTrackingErrorMetricResult(Measurements):
     position: Float[Array, " T"]
     target: PlanarPoseCoordinates
 
+
+@dataclass(kw_only=True, frozen=True)
+class PlanarPoseTrackingErrorMeasurements(Measurements):
+    position: GrowingArray
+    target: GrowingArray
+
     def append(
-        self, later: "PlanarPoseTrackingErrorMetricResult"
-    ) -> "PlanarPoseTrackingErrorMetricResult":
-        return PlanarPoseTrackingErrorMetricResult(
-            position=np.concatenate([self.position, later.position]),
-            target=NumPyPlanarPoseCoordinates.wrap(
-                np.concatenate([np.asarray(self.target), np.asarray(later.target)])
-            ),
+        self, later: "PlanarPoseTrackingErrorMeasurements"
+    ) -> "PlanarPoseTrackingErrorMeasurements":
+        return PlanarPoseTrackingErrorMeasurements(
+            position=self.position.append(later.position),
+            target=self.target.append(later.target),
         )
 
 
 @dataclass(kw_only=True, frozen=True)
 class PlanarPoseTrackingErrorMetric[StateBatchT](
-    Metric[PlanarPoseTrackingErrorMetricResult, PlanarPoseTrackingErrorMetricResult]
+    Metric[PlanarPoseTrackingErrorMeasurements, PlanarPoseTrackingErrorMetricResult]
 ):
     """The planar pose tracking error metric measures the distance between a planar
     frame of the states and the reference trajectory that the frame tracks."""
@@ -155,24 +168,27 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
             reference=reference, frame=frame, time=time
         )
 
-    def measure(self, data: SimulationData) -> PlanarPoseTrackingErrorMetricResult:
+    def measure(self, data: SimulationData) -> PlanarPoseTrackingErrorMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         poses = self.frame.poses(states.batched())
         target = self.reference.query(
             self.time.at(data.first_step + np.arange(poses.horizon))
         ).poses()
 
-        return PlanarPoseTrackingErrorMetricResult(
-            position=np.linalg.norm(
-                poses.positions()[..., 0] - target.positions(), axis=1
+        return PlanarPoseTrackingErrorMeasurements(
+            position=GrowingArray.of(
+                np.linalg.norm(poses.positions()[..., 0] - target.positions(), axis=1)
             ),
-            target=NumPyPlanarPoseCoordinates.wrap(np.asarray(target)),
+            target=GrowingArray.of(target),
         )
 
     def result(
-        self, measurements: PlanarPoseTrackingErrorMetricResult
+        self, measurements: PlanarPoseTrackingErrorMeasurements
     ) -> PlanarPoseTrackingErrorMetricResult:
-        return measurements
+        return PlanarPoseTrackingErrorMetricResult(
+            position=measurements.position.array,
+            target=NumPyPlanarPoseCoordinates.wrap(measurements.target.array),
+        )
 
     @property
     def name(self) -> str:
