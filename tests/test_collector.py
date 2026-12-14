@@ -914,12 +914,12 @@ class test_that_model_state_collector_collects_the_state_that_each_step_starts_f
                     retention=collectors.retention.every_step(),
                 ),
                 registry := collectors.registry(integrator),
-                initial_state := data.state(array([1.0], shape=(D_x := 1,))),
+                initial_state := data.state(array([x_0 := 1.0], shape=(D_x := 1,))),
                 inputs := data.control_input_sequence(np.ones((T := 1, D_u := 1))),
                 step_count := 3,
                 # The state grows by 0.5 in each step, and the state after the last
                 # step is not collected.
-                expected_states := [[1.0], [1.5], [2.0]],
+                expected_states := [[x_0], [x_0 + 0.5], [x_0 + 1.0]],
             ),
         ]
 
