@@ -65,7 +65,7 @@ Namespaces can be nested, and `metrics.prefixed("arm", metrics.prefixed("tip", m
 
 ## Live Evaluation
 
-A metric is measured step by step, as described for [`registry.get`](available.md#faran.metrics.registry.MetricRegistry.get). Reading a metric after every step measures each step once:
+A metric can be read while a simulation runs, for example after every step:
 
 ```python
 for step in range(horizon):

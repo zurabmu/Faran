@@ -63,12 +63,8 @@ class MetricRegistry:
     def get(self, metric: str) -> Any: ...
 
     def get[R](self, metric: Metric[Any, R] | str) -> R | Any:
-        """Returns the result of `metric`, which is a metric of the registry or the name
-        of a metric of the registry.
-
-        The first call for a metric measures the steps from step 0 on, and each later
-        call measures only the steps collected since the previous call. The result is
-        built from the measurements of all steps so far.
+        """Returns the result of `metric` over all collected steps. `metric` is a metric
+        of the registry or the name of a metric of the registry.
 
         Raises:
             DiscardedStepsError: When a collector discarded a step before the step was

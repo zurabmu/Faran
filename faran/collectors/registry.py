@@ -142,9 +142,7 @@ class CollectorRegistry:
 
     @overload
     def data(self) -> SimulationData:
-        """Returns simulation data that maps the key of each collector to the data of
-        the collector. The data of every collector is cut to the steps that every
-        collector retained. Collectors without data are left out.
+        """Returns the data of the steps that every collector retained.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
@@ -153,7 +151,7 @@ class CollectorRegistry:
 
     @overload
     def data(self, *, start_step: int) -> SimulationData:
-        """Returns simulation data like `data()`, with only the steps from `start_step` on.
+        """Returns the data of the steps from `start_step` on.
 
         Raises:
             DiscardedStepsError: When a collector already discarded `start_step`.
@@ -179,8 +177,8 @@ class CollectorRegistry:
 
     @property
     def count(self) -> int:
-        """Number of steps that every collector collected, discarded steps included.
-        Collectors without data are left out, as in `data()`."""
+        """Number of steps that every collector with data collected, discarded steps
+        included."""
         return min(
             (collector.count for collector in self._collectors_with_data()), default=0
         )
