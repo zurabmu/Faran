@@ -904,7 +904,7 @@ class test_that_collected_samples_are_released_when_the_planner_is_no_longer_use
         assert samples.is_released()
 
 
-class test_that_model_state_collector_collects_the_state_that_each_step_starts_from:
+class test_that_model_state_collector_collects_the_state_at_the_start_of_each_time_step:
     @staticmethod
     def cases(data, model, types, collectors) -> Sequence[tuple]:
         return [

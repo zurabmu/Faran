@@ -179,7 +179,7 @@ class test_that_collision_is_detected_when_distance_is_below_threshold:
             assert isinstance(results.collision_detected, bool)
 
 
-class test_that_results_include_steps_collected_after_the_previous_read:
+class test_that_results_include_new_collected_steps_when_results_were_previously_read:
     @staticmethod
     def cases(data, types, collectors) -> Sequence[tuple]:
         distances = array(
@@ -1583,7 +1583,7 @@ class test_that_planar_pose_tracking_target_is_reference_pose_at_each_time_step:
         assert np.allclose(registry.get(metric).target, expected, atol=1e-6)
 
 
-class test_that_result_read_after_every_step_matches_result_read_at_the_end:
+class test_that_result_read_after_every_step_matches_result_read_once_at_the_end:
     @staticmethod
     def cases(data, types, trajectory, path, collectors, costs) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
@@ -1716,7 +1716,7 @@ class test_that_result_read_after_every_step_matches_result_read_at_the_end:
             assert np.allclose(value, expected)
 
 
-class test_that_each_step_is_measured_once_when_a_metric_is_read_after_every_step:
+class test_that_each_step_is_measured_exactly_once_when_a_metric_is_read_after_every_step:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
@@ -1854,7 +1854,7 @@ class test_that_results_read_earlier_stay_unchanged_when_later_steps_are_measure
             assert np.allclose(result.position, expected_position, atol=1e-6)
 
 
-class test_that_results_cover_the_steps_that_collectors_discarded:
+class test_that_results_include_the_steps_that_collectors_discarded:
     @staticmethod
     def cases(data, types, trajectory, collectors, costs) -> Sequence[tuple]:
         nominal_input = data.control_input_sequence(np.zeros((3, D_u := 1)))
@@ -2025,7 +2025,9 @@ class test_that_results_cover_the_steps_that_collectors_discarded:
         np.testing.assert_allclose(values(registry.get(metric)), expected, atol=1e-6)
 
 
-def test_that_creating_a_registry_fails_when_a_collector_discarded_a_step() -> None:
+def test_that_creating_a_registry_fails_when_a_collector_has_already_discarded_a_step() -> (
+    None
+):
     state_collector = collectors.numpy.states.planner.decorating(
         stubs.Mppi.create(), retention=collectors.numpy.retention.last(steps=1)
     )
