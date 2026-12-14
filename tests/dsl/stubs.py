@@ -1,5 +1,5 @@
 from typing import Protocol, NamedTuple, Sequence, Any, Callable, SupportsFloat
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from copy import copy
 
 from faran import (
@@ -55,6 +55,7 @@ with needs.modules(probe.jax):
         JaxIlqrStepSizeSelection,
     )
     from jaxtyping import Array as JaxArray
+    import jax
     import jax.numpy as jnp
 
 
@@ -279,14 +280,31 @@ class IlqrRegularization(NamedTuple):
         return self
 
 
+class Counter:
+    # NOTE: A compiled planner step uses this same counter, because the counter is not
+    # a dataclass or a container, which a compiled planner step would copy.
+    def __init__(self) -> None:
+        self.count = 0
+
+    def increment(self) -> None:
+        self.count += 1
+
+
 @dataclass(frozen=True)
 class IlqrLineSearch[SelectionT]:
     selection: SelectionT
+    record: Callable[[Callable[[], None]], None]
+    searches: Counter = field(default_factory=Counter)
 
     def search(
         self, direction: "NumPyIlqrSearchDirection | JaxIlqrSearchDirection"
     ) -> SelectionT:
+        self.record(self.searches.increment)
         return self.selection
+
+    @property
+    def search_count(self) -> int:
+        return self.searches.count
 
 
 @dataclass(frozen=True)
@@ -317,7 +335,8 @@ class ilqr:
         @staticmethod
         def rejecting_line_search() -> IlqrLineSearch[NumPyIlqrStepSizeSelection]:
             return IlqrLineSearch(
-                NumPyIlqrStepSizeSelection(step_size=1.0, accepted=False)
+                NumPyIlqrStepSizeSelection(step_size=1.0, accepted=False),
+                record=lambda search: search(),
             )
 
         @staticmethod
@@ -339,10 +358,13 @@ class ilqr:
 
         @staticmethod
         def rejecting_line_search() -> "IlqrLineSearch[JaxIlqrStepSizeSelection]":
+            # NOTE: The line search runs in compiled code, so each search is recorded
+            # with a callback that runs when the compiled code runs.
             return IlqrLineSearch(
                 JaxIlqrStepSizeSelection(
                     step_size=jnp.asarray(1.0), accepted=jnp.asarray(False)
-                )
+                ),
+                record=jax.debug.callback,
             )
 
         @staticmethod

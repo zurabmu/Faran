@@ -21,7 +21,7 @@ A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequ
 1. At the nominal states and inputs, the transition function is approximated by a linear function, and the cost by a quadratic function[@Tassa2012]. The quadratic function contains only the second derivatives of the cost with respect to the state of one time step and with respect to the input of one time step. For a cost in which each term depends only on the state or only on the input of a single time step, the quadratic function is the second-order Taylor approximation of the cost.
 2. The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains), starting at the last time step[@Tassa2012].
 3. The line search selects a step size $\alpha$ and decides whether the step size is accepted. For each step size that the line search evaluates, a trajectory is simulated with the inputs of equation [](#equation-ilqr-forward-pass)[@Tassa2012], and the cost of the trajectory is computed.
-4. After the line search, the regularization $\mu$ is changed. When the line search accepts the step size, the states and inputs of the trajectory of the step size are the nominal states and inputs of the next iteration. Otherwise, the iteration returns to stage 2.
+4. After the line search, the regularization $\mu$ is changed. When the line search accepts the step size, the states and inputs of the trajectory of the step size are the nominal states and inputs of the next iteration. Otherwise, the next iteration starts from the same nominal states and inputs[@Tassa2015].
 
 /// equation | equation-ilqr-gains
 

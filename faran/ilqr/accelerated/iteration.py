@@ -89,11 +89,13 @@ def iterated(
                 )[0],
             )
 
+            # NOTE: A rejected line search ends the iteration, as in the iLQG code of
+            # Tassa, so that the line search runs once in each iteration.
             return Attempt(
                 iteration=Iteration(
                     selected(selection.accepted, candidate, nominal), changed
                 ),
-                finished=selection.accepted | changed.exceeded,
+                finished=jnp.asarray(True),
             )
 
         return jax.lax.cond(

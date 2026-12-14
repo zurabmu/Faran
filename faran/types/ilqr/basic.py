@@ -75,10 +75,8 @@ class NumPyIlqrRegularization(Protocol):
     def after_line_search(
         self, *, accepted: bool, actual_reduction: float, expected_reduction: float
     ) -> Self:
-        """Returns the regularization after a line search. The regularization is used
-        in the next iteration when the line search accepts the selected step size, and
-        in the next attempt of the same iteration otherwise. The reductions are those of
-        the selected step size."""
+        """Returns the regularization for the next iteration, after a line search. The
+        reductions are those of the selected step size."""
         ...
 
 

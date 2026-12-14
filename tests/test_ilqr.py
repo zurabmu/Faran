@@ -218,6 +218,75 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
         assert np.allclose(control.optimal, nominal_input)
 
 
+class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_is_rejected:
+    @staticmethod
+    def cases(
+        create_ilqr,
+        create_costs,
+        create_extract,
+        create_trajectory,
+        types,
+        serial,
+        ilqr_stubs,
+    ) -> Sequence[tuple]:
+        return [
+            (
+                planner := planner_tracking_a_cart_position(
+                    create_ilqr=create_ilqr,
+                    create_costs=create_costs,
+                    create_extract=create_extract,
+                    create_trajectory=create_trajectory,
+                    types=types,
+                    serial=serial,
+                    horizon=(horizon := 20),
+                    iterations=(iterations := 3),
+                    line_search=(line_search := ilqr_stubs.rejecting_line_search()),
+                ),
+                line_search,
+                iterations,
+                nominal_input := types.serial.control_input_sequence.create(
+                    efforts=np.zeros((horizon, 1))
+                ),
+                initial_state := types.serial.state.create(
+                    positions=np.zeros(1), velocities=np.zeros(1)
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["planner", "line_search", "iterations", "nominal_input", "initial_state"],
+        numpy=cases(
+            create_ilqr=create_ilqr.numpy,
+            create_costs=create_costs.numpy,
+            create_extract=create_extract.numpy,
+            create_trajectory=create_trajectory.numpy,
+            types=types.numpy,
+            serial=serial.numpy,
+            ilqr_stubs=stubs.ilqr.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_ilqr=create_ilqr.jax,
+            create_costs=create_costs.jax,
+            create_extract=create_extract.jax,
+            create_trajectory=create_trajectory.jax,
+            types=types.jax,
+            serial=serial.jax,
+            ilqr_stubs=stubs.ilqr.jax,
+        ),
+    )
+    def test[StateT: State, InputSequenceT: ControlInputSequence](
+        self,
+        planner: Ilqr[StateT, InputSequenceT],
+        line_search: stubs.IlqrLineSearch,
+        iterations: int,
+        nominal_input: InputSequenceT,
+        initial_state: StateT,
+    ) -> None:
+        planner.step(nominal_input=nominal_input, initial_state=initial_state)
+
+        assert line_search.search_count == iterations
+
+
 class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
     @staticmethod
     def cases(
