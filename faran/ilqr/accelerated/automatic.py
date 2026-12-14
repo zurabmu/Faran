@@ -11,7 +11,7 @@ from faran.types import (
     JaxIlqrDerivatives,
     JaxIlqrDerivativeProvider,
 )
-from faran.ilqr.accelerated.problem import Problem, Rollouts
+from faran.ilqr.accelerated.problem import Problem, StatesAndInputs
 
 from jaxtyping import Array as JaxArray, Float, Int, Scalar
 
@@ -24,8 +24,9 @@ class JaxAutomaticDifferentiation[
     StateBatchT: JaxStateBatch,
     InputBatchT: JaxControlInputBatch,
 ](JaxIlqrDerivativeProvider):
-    """Computes the derivatives of the transitions of a model and of a cost function
-    with automatic differentiation in JAX."""
+    """Computes the derivatives of the transition function of a model and of a cost
+    function with automatic differentiation in JAX. The derivatives with respect to a
+    control input that the model clips are zero."""
 
     model: JaxTransitionModel[StateBatchT, InputBatchT]
     cost_function: JaxCostFunction[InputBatchT, StateBatchT, JaxCosts]
@@ -124,7 +125,9 @@ def cost_derivatives(
     def total_cost(
         states: Float[JaxArray, "T D_x"], inputs: Float[JaxArray, "T D_u"]
     ) -> Scalar:
-        return problem.costs(Rollouts(states[..., None], inputs[..., None])).sum()
+        return problem.costs(
+            StatesAndInputs(states[..., None], inputs[..., None])
+        ).sum()
 
     steps = jnp.arange(inputs.shape[0])
     cost_states, cost_inputs = jax.grad(total_cost, argnums=(0, 1))(states, inputs)

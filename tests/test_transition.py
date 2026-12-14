@@ -18,7 +18,7 @@ class Transition[StateBatchT, InputBatchT, TimeStepT](Protocol):
     def __call__(
         self, *, inputs: InputBatchT, states: StateBatchT, time_step: TimeStepT
     ) -> StateBatchT:
-        """Returns the state of each rollout after the time step."""
+        """Returns the states after the time step."""
         ...
 
 
@@ -28,7 +28,7 @@ class TransitionModel[StateT, StateBatchT, InputBatchT, TimeStepT](
     def transition(
         self, *, horizon: int
     ) -> Transition[StateBatchT, InputBatchT, TimeStepT]:
-        """Returns the transition for each time step of a horizon."""
+        """Returns the transition function for a horizon."""
         ...
 
 
@@ -38,7 +38,7 @@ class BatchCreator[BatchT](Protocol):
         ...
 
 
-class test_that_simulated_states_are_reproduced_by_the_transition_of_each_time_step:
+class test_that_simulated_states_are_reproduced_by_the_transition_function:
     @staticmethod
     def cases(create_model, types, serial, time_step_of) -> Sequence[tuple]:
         rng = np.random.default_rng(seed=0)

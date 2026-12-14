@@ -16,10 +16,10 @@ import numpy as np
 
 @dataclass(frozen=True)
 class NumPyParallelLineSearch(NumPyIlqrLineSearch):
-    """Selects the step size whose rollout has the lowest cost among a fixed set of
-    step sizes. The selected step size is accepted when the cost of the rollout is
-    lower than the cost of the nominal states and inputs. A step size whose rollout has
-    a cost of NaN is never selected."""
+    """Selects the step size whose trajectory has the lowest cost among a fixed set
+    of step sizes. The selected step size is accepted when the cost of the trajectory
+    is lower than the cost of the nominal states and inputs. A step size whose
+    trajectory has a cost of NaN is never selected."""
 
     step_sizes: Float[Array, " A"]
 

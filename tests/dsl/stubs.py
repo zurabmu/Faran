@@ -293,14 +293,14 @@ class IlqrLineSearch[SelectionT]:
 class IlqrSearchDirection[ScalarT, ArrayT: IlqrArray]:
     nominal_cost: ScalarT
     step_sizes: Sequence[float]
-    rollout_costs: ArrayT
+    trajectory_costs: ArrayT
 
     def costs(self, step_sizes: ArrayT) -> ArrayT:
         assert np.allclose(step_sizes, self.step_sizes), (
             f"The stub direction has costs for the step sizes {self.step_sizes}, "
             f"found {step_sizes}."
         )
-        return self.rollout_costs
+        return self.trajectory_costs
 
     def expected_reductions(self, step_sizes: ArrayT) -> ArrayT:
         return 0.0 * step_sizes
@@ -327,7 +327,7 @@ class ilqr:
             return IlqrSearchDirection(
                 nominal_cost=nominal,
                 step_sizes=list(costs.keys()),
-                rollout_costs=np.array(list(costs.values())),
+                trajectory_costs=np.array(list(costs.values())),
             )
 
     class jax:
@@ -352,7 +352,7 @@ class ilqr:
             return IlqrSearchDirection(
                 nominal_cost=jnp.asarray(nominal),
                 step_sizes=list(costs.keys()),
-                rollout_costs=jnp.asarray(list(costs.values())),
+                trajectory_costs=jnp.asarray(list(costs.values())),
             )
 
 

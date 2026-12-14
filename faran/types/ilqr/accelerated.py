@@ -12,9 +12,9 @@ register_shared_types_as_pytrees()
 @pytree
 @dataclass(frozen=True)
 class JaxIlqrDerivatives:
-    """The first and second derivatives of the transitions and the cost along a
-    trajectory, with one row for each time step. The state of a time step is the state
-    after the time step.
+    """The first and second derivatives of the transition function and the cost
+    along a trajectory, with one row for each time step. The state of a time step is
+    the state after the time step.
 
     Attributes:
         transition_states: The Jacobian of the state of each time step with respect to
@@ -74,7 +74,7 @@ class JaxIlqrRegularization(Protocol):
 
     def increased(self) -> Self:
         """Returns the regularization for the next attempt of an iteration, after the
-        backward pass failed."""
+        backward pass fails."""
         ...
 
     def after_line_search(
@@ -85,7 +85,7 @@ class JaxIlqrRegularization(Protocol):
         expected_reduction: Float[JaxArray, ""],
     ) -> Self:
         """Returns the regularization after a line search. The regularization is used
-        in the next iteration when the line search accepted the selected step size, and
+        in the next iteration when the line search accepts the selected step size, and
         in the next attempt of the same iteration otherwise. The reductions are those of
         the selected step size."""
         ...
@@ -101,9 +101,9 @@ class JaxIlqrSearchDirection(Protocol):
         ...
 
     def costs(self, step_sizes: Float[JaxArray, " A"]) -> Float[JaxArray, " A"]:
-        """Simulates one rollout for each step size, in one batch, and returns the cost
-        of each rollout. The cost of a rollout can be NaN, for example when the
-        simulation diverges."""
+        """Simulates one trajectory for each step size, in one batch, and returns the
+        cost of each trajectory. The cost of a trajectory can be NaN, for example when
+        the simulation diverges."""
         ...
 
     def expected_reductions(

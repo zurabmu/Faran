@@ -29,7 +29,7 @@ class Trajectory(NamedTuple):
         return float(self.costs.sum())
 
 
-class Rollouts(NamedTuple):
+class StatesAndInputs(NamedTuple):
     states: Float[Array, "T D_x M"]
     inputs: Float[Array, "T D_u M"]
 
@@ -44,29 +44,29 @@ class Problem[StateBatchT: NumPyStateBatch, InputBatchT: NumPyControlInputBatch]
     def trajectory(
         self, initial_state: Float[Array, " D_x"], inputs: Float[Array, "T D_u"]
     ) -> Trajectory:
-        rollouts = self.rollouts(
+        simulated = self.simulated(
             initial_state,
             control=lambda states, time_step: inputs[time_step][:, None],
             horizon=inputs.shape[0],
-            rollout_count=1,
+            trajectory_count=1,
         )
 
         return Trajectory(
-            states=np.concatenate([initial_state[None], rollouts.states[..., 0]]),
+            states=np.concatenate([initial_state[None], simulated.states[..., 0]]),
             inputs=inputs,
-            costs=self.costs(rollouts)[:, 0],
+            costs=self.costs(simulated)[:, 0],
         )
 
-    def rollouts(
+    def simulated(
         self,
         initial_state: Float[Array, " D_x"],
         *,
         control: Control,
         horizon: int,
-        rollout_count: int,
-    ) -> Rollouts:
+        trajectory_count: int,
+    ) -> StatesAndInputs:
         states, inputs = [], []
-        current = np.tile(initial_state[:, None], (1, rollout_count))
+        current = np.tile(initial_state[:, None], (1, trajectory_count))
 
         for time_step in range(horizon):
             step_inputs = control(current, time_step)
@@ -74,7 +74,7 @@ class Problem[StateBatchT: NumPyStateBatch, InputBatchT: NumPyControlInputBatch]
             states.append(current)
             inputs.append(step_inputs)
 
-        return Rollouts(states=np.stack(states), inputs=np.stack(inputs))
+        return StatesAndInputs(states=np.stack(states), inputs=np.stack(inputs))
 
     def advanced(
         self,
@@ -89,8 +89,8 @@ class Problem[StateBatchT: NumPyStateBatch, InputBatchT: NumPyControlInputBatch]
             time_step=time_step,
         ).array[0]
 
-    def costs(self, rollouts: Rollouts) -> Float[Array, "T M"]:
+    def costs(self, states_and_inputs: StatesAndInputs) -> Float[Array, "T M"]:
         return self.cost_function(
-            inputs=self.to_inputs(array=rollouts.inputs),
-            states=self.to_states(array=rollouts.states),
+            inputs=self.to_inputs(array=states_and_inputs.inputs),
+            states=self.to_states(array=states_and_inputs.states),
         ).array

@@ -74,6 +74,7 @@ def assert_one_time_step(
     *, inputs: JaxControlInputBatch, states: JaxStateBatch
 ) -> None:
     assert inputs.horizon == 1 and states.horizon == 1, (
-        f"A transition simulates one time step. Expected batches with one time step, "
-        f"found {inputs.horizon} for the inputs and {states.horizon} for the states."
+        f"A transition function simulates one time step. Expected batches with one "
+        f"time step, found {inputs.horizon} for the inputs and {states.horizon} "
+        f"for the states."
     )

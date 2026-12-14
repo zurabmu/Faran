@@ -31,7 +31,7 @@ class Trajectory(NamedTuple):
         return self.costs.sum()
 
 
-class Rollouts(NamedTuple):
+class StatesAndInputs(NamedTuple):
     states: Float[JaxArray, "T D_x M"]
     inputs: Float[JaxArray, "T D_u M"]
 
@@ -46,42 +46,42 @@ class Problem[StateBatchT: JaxStateBatch, InputBatchT: JaxControlInputBatch]:
     def trajectory(
         self, initial_state: Float[JaxArray, " D_x"], inputs: Float[JaxArray, "T D_u"]
     ) -> Trajectory:
-        rollouts = self.rollouts(
+        simulated = self.simulated(
             initial_state,
             control=lambda states, time_step: inputs[time_step][:, None],
             horizon=inputs.shape[0],
-            rollout_count=1,
+            trajectory_count=1,
         )
 
         return Trajectory(
-            states=jnp.concatenate([initial_state[None], rollouts.states[..., 0]]),
+            states=jnp.concatenate([initial_state[None], simulated.states[..., 0]]),
             inputs=inputs,
-            costs=self.costs(rollouts)[:, 0],
+            costs=self.costs(simulated)[:, 0],
         )
 
-    def rollouts(
+    def simulated(
         self,
         initial_state: Float[JaxArray, " D_x"],
         *,
         control: Control,
         horizon: int,
-        rollout_count: int,
-    ) -> Rollouts:
+        trajectory_count: int,
+    ) -> StatesAndInputs:
         def time_step(
             states: Float[JaxArray, "D_x M"], time_step: Int[JaxArray, ""]
-        ) -> tuple[Float[JaxArray, "D_x M"], Rollouts]:
+        ) -> tuple[Float[JaxArray, "D_x M"], StatesAndInputs]:
             inputs = control(states, time_step)
             next_states = self.advanced(states, inputs, time_step=time_step)
 
-            return next_states, Rollouts(states=next_states, inputs=inputs)
+            return next_states, StatesAndInputs(states=next_states, inputs=inputs)
 
-        _, rollouts = jax.lax.scan(
+        _, simulated = jax.lax.scan(
             time_step,
-            jnp.tile(initial_state[:, None], (1, rollout_count)),
+            jnp.tile(initial_state[:, None], (1, trajectory_count)),
             jnp.arange(horizon),
         )
 
-        return rollouts
+        return simulated
 
     def advanced(
         self,
@@ -96,8 +96,8 @@ class Problem[StateBatchT: JaxStateBatch, InputBatchT: JaxControlInputBatch]:
             time_step=time_step,
         ).array[0]
 
-    def costs(self, rollouts: Rollouts) -> Float[JaxArray, "T M"]:
+    def costs(self, states_and_inputs: StatesAndInputs) -> Float[JaxArray, "T M"]:
         return self.cost_function(
-            inputs=self.to_inputs(array=rollouts.inputs),
-            states=self.to_states(array=rollouts.states),
+            inputs=self.to_inputs(array=states_and_inputs.inputs),
+            states=self.to_states(array=states_and_inputs.states),
         ).array

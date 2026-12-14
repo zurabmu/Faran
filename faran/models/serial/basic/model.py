@@ -176,7 +176,8 @@ class NumPySerialModel(
     def transition(
         self, *, horizon: int
     ) -> NumPyTransition[NumPySerialStateBatch, NumPyControlInputBatch]:
-        """Returns the transition of the model for a horizon of `horizon` time steps.
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps.
         Fails when the motion of a moving mount or the tip wrench covers fewer time
         steps."""
         return NumPySerialTransition(

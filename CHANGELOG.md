@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `positions()` on `PlanarPoseCoordinates`, `PlanarFramePoses` and `SerialPoses`, which returns the x and y coordinates of the poses in one array.
 - `ilqr.base`, which creates an iLQR planner. Each planner step improves the nominal control input sequence with a fixed number of iLQR iterations. The debug data of the returned `IlqrControl` holds the cost of each time step before the first iteration and after each iteration.
 - `ilqr.regularization.adaptive` and `ilqr.line_search.parallel`, which create the default regularization and line search of an iLQR planner, and `ilqr.derivatives.central_differences` in `faran.numpy` and `ilqr.derivatives.automatic` in `faran.jax`, which create the default derivative providers. `ilqr.base` also takes other implementations of the protocols, such as `NumPyIlqrLineSearch` or `JaxIlqrDerivativeProvider`, in place of the defaults.
-- `transition(horizon=...)` on the bicycle, unicycle, integrator and serial chain models, which returns a transition that simulates a single time step of the horizon for each rollout.
+- `transition(horizon=...)` on the bicycle, unicycle, integrator and serial chain models, which returns the transition function of the model. The transition function simulates a single time step of the horizon.
 - The state, control and trajectory collectors decorate any `Planner`, including an iLQR planner.
 
 ### Changed

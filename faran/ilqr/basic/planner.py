@@ -74,7 +74,8 @@ class NumPyIlqr[
         """Creates an iLQR planner.
 
         Args:
-            model: Simulates the rollouts with the transition of each time step.
+            model: Simulates the trajectories with the transition function of the
+                model.
             cost_function: Computes the cost of each time step.
             to_states: Creates the state batches that the model and the cost function
                 take.
@@ -87,9 +88,9 @@ class NumPyIlqr[
                 By default, the time steps are filled with zero control inputs.
             iterations: The number of iLQR iterations in each planner step. The number
                 must be positive.
-            derivatives: Computes the derivatives of the transitions and the cost. By
-                default, the derivatives of `model` and `cost_function` are computed with
-                `ilqr.derivatives.central_differences()`.
+            derivatives: Computes the derivatives of the transition function and the
+                cost. By default, the derivatives of `model` and `cost_function` are
+                computed with `ilqr.derivatives.central_differences()`.
             regularization: The regularization that each planner step starts from,
                 and the rule by which the regularization changes. By default,
                 `ilqr.regularization.adaptive()`.

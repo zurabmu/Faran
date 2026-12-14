@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from faran.types import Array, NumPyIlqrSearchDirection
 from faran.ilqr.basic.backward import Policy
-from faran.ilqr.basic.problem import Problem, Rollouts, Trajectory
+from faran.ilqr.basic.problem import Problem, StatesAndInputs, Trajectory
 
 from jaxtyping import Float
 
@@ -20,23 +20,23 @@ class Direction(NumPyIlqrSearchDirection):
         return self.nominal.cost
 
     def costs(self, step_sizes: Float[Array, " A"]) -> Float[Array, " A"]:
-        return self.problem.costs(self.rollouts(step_sizes)).sum(axis=0)
+        return self.problem.costs(self.simulated(step_sizes)).sum(axis=0)
 
     def expected_reductions(self, step_sizes: Float[Array, " A"]) -> Float[Array, " A"]:
         return -self.policy.expected_change(step_sizes)
 
     def trajectory(self, step_size: float) -> Trajectory:
-        rollouts = self.rollouts(np.array([step_size]))
+        simulated = self.simulated(np.array([step_size]))
 
         return Trajectory(
             states=np.concatenate(
-                [self.nominal.states[:1], rollouts.states[..., 0]], axis=0
+                [self.nominal.states[:1], simulated.states[..., 0]], axis=0
             ),
-            inputs=rollouts.inputs[..., 0],
-            costs=self.problem.costs(rollouts)[:, 0],
+            inputs=simulated.inputs[..., 0],
+            costs=self.problem.costs(simulated)[:, 0],
         )
 
-    def rollouts(self, step_sizes: Float[Array, " A"]) -> Rollouts:
+    def simulated(self, step_sizes: Float[Array, " A"]) -> StatesAndInputs:
         nominal, policy = self.nominal, self.policy
 
         def control(
@@ -50,9 +50,9 @@ class Direction(NumPyIlqrSearchDirection):
                 + policy.gains[time_step] @ deviations
             )
 
-        return self.problem.rollouts(
+        return self.problem.simulated(
             nominal.states[0],
             control=control,
             horizon=nominal.inputs.shape[0],
-            rollout_count=step_sizes.shape[0],
+            trajectory_count=step_sizes.shape[0],
         )

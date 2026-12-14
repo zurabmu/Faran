@@ -13,7 +13,7 @@ from faran.types import (
     NumPyIlqrDerivatives,
     NumPyIlqrDerivativeProvider,
 )
-from faran.ilqr.basic.problem import Problem, Rollouts
+from faran.ilqr.basic.problem import Problem, StatesAndInputs
 
 from jaxtyping import Float, Int
 
@@ -32,9 +32,10 @@ class NumPyCentralDifferences[
     StateBatchT: NumPyStateBatch,
     InputBatchT: NumPyControlInputBatch,
 ](NumPyIlqrDerivativeProvider):
-    """Computes the derivatives of the transitions of a model and of a cost function
-    with central differences. The step of each difference is relative to the magnitude
-    of the state or the control input that is changed."""
+    """Computes the derivatives of the transition function of a model and of a cost
+    function with central differences. The step of each difference is relative to the
+    magnitude of the state or the control input that is changed. The derivatives with
+    respect to a control input that the model clips are zero."""
 
     model: NumPyTransitionModel[StateBatchT, InputBatchT]
     cost_function: NumPyCostFunction[InputBatchT, StateBatchT, NumPyCosts]
@@ -112,16 +113,16 @@ class Layout:
     ) -> Float[Array, " N"]:
         return np.concatenate([states.ravel(), inputs.ravel()])
 
-    def rollouts(self, vectors: Float[Array, "M N"]) -> Rollouts:
+    def states_and_inputs(self, vectors: Float[Array, "M N"]) -> StatesAndInputs:
         state_count = self.horizon * self.state_dimension
-        rollout_count = vectors.shape[0]
+        point_count = vectors.shape[0]
 
-        return Rollouts(
+        return StatesAndInputs(
             states=vectors[:, :state_count]
-            .reshape(rollout_count, self.horizon, self.state_dimension)
+            .reshape(point_count, self.horizon, self.state_dimension)
             .transpose(1, 2, 0),
             inputs=vectors[:, state_count:]
-            .reshape(rollout_count, self.horizon, self.input_dimension)
+            .reshape(point_count, self.horizon, self.input_dimension)
             .transpose(1, 2, 0),
         )
 
@@ -294,7 +295,7 @@ def hessian_blocks_from(
 def total_costs(
     problem: Problem, layout: Layout, points: Float[Array, "M N"]
 ) -> Float[Array, " M"]:
-    return problem.costs(layout.rollouts(points)).sum(axis=0)
+    return problem.costs(layout.states_and_inputs(points)).sum(axis=0)
 
 
 def steps_at(point: Float[Array, " N"], *, relative_step: float) -> Float[Array, " N"]:

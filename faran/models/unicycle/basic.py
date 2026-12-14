@@ -599,8 +599,8 @@ class NumPyUnicycleModel(
     def transition(
         self, *, horizon: int
     ) -> NumPyTransition[NumPyUnicycleStateBatch, NumPyUnicycleControlInputBatch]:
-        """Returns the transition of the model for a horizon of `horizon` time steps.
-        The transition is the same at every time step."""
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
         return NumPyTimeInvariantTransition(self._simulate_from)
 
     def _simulate_from(

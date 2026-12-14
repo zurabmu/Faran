@@ -93,16 +93,16 @@ class NumPyTransition[StateBatchT, InputBatchT](Protocol):
         states: StateBatchT,
         time_step: int,
     ) -> StateBatchT:
-        """Returns the state of each rollout after time step `time_step` of the
-        horizon. `states` holds the state of each rollout before the time step, and
-        `inputs` holds the control input of each rollout. Both batches have a horizon
-        of one time step."""
+        """Returns the states after time step `time_step` of the horizon. `states`
+        holds the states before the time step, and `inputs` holds the control inputs.
+        Both batches have a horizon of one time step."""
         ...
 
 
 class NumPyTransitionModel[StateBatchT, InputBatchT](Protocol):
     def transition(self, *, horizon: int) -> NumPyTransition[StateBatchT, InputBatchT]:
-        """Returns the transition of the model for a horizon of `horizon` time steps.
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps.
         Fails when a part of the model that changes over time, such as the motion of a
         moving mount, covers fewer time steps."""
         ...

@@ -430,7 +430,7 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
         )
 
 
-class test_that_the_parallel_line_search_selects_the_step_size_whose_rollout_has_the_lowest_cost:
+class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_has_the_lowest_cost:
     @staticmethod
     def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
         return [
@@ -473,7 +473,7 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_rollout_has
         assert selection.accepted
 
 
-class test_that_the_parallel_line_search_accepts_no_step_size_when_no_rollout_costs_less_than_the_nominal_trajectory:
+class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory_costs_less_than_the_nominal_trajectory:
     @staticmethod
     def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
         return [
