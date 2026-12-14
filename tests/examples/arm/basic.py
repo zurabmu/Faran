@@ -152,7 +152,7 @@ class NumPyArmTipFollowingCircle:
 
 class configure:
     @staticmethod
-    def tip_following_circle() -> NumPyArmPlannerConfiguration:
+    def tip_following_circle_with_mppi() -> NumPyArmPlannerConfiguration:
         task = NumPyArmTipFollowingCircle.create()
 
         return task.configuration_with(

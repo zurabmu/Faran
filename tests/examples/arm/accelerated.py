@@ -152,7 +152,7 @@ class JaxArmTipFollowingCircle:
 
 class configure:
     @staticmethod
-    def tip_following_circle() -> JaxArmPlannerConfiguration:
+    def tip_following_circle_with_mppi() -> JaxArmPlannerConfiguration:
         task = JaxArmTipFollowingCircle.create()
 
         return task.configuration_with(

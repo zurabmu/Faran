@@ -103,11 +103,11 @@ class test_that_tracked_frame_of_serial_chain_stays_close_to_reference:
     def cases(arm, backend: str) -> Sequence[tuple]:
         return [
             (
-                configuration := arm.tip_following_circle(),
+                configuration := arm.tip_following_circle_with_mppi(),
                 step_count := 400,
                 settling_step_count := 200,
                 max_mean_error := 0.04,
-                configuration_name := f"{backend}-tip-following-circle",
+                configuration_name := f"{backend}-mppi-tip-following-circle",
             ),
             (
                 configuration := arm.tip_following_circle_with_ilqr(),
