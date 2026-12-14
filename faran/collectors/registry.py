@@ -10,6 +10,8 @@ from faran.types import (
 )
 from faran.collectors.retention import Retention
 
+import numpy as np
+
 
 type OnModifyCallback = Callable[[], None]
 type OnDiscardCallback = Callable[[], None]
@@ -227,7 +229,7 @@ class CollectorRegistry:
                 collector.key: collector.transformer(collector.items(steps=steps))
                 for collector in self._collectors_with_data()
             },
-            first_step=steps.start,
+            steps=np.arange(steps.start, steps.stop),
         )
 
     def _collectors_with_data(self) -> list[Collector]:

@@ -171,9 +171,7 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
     def measure(self, data: SimulationData) -> PlanarPoseTrackingErrorMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         poses = self.frame.poses(states.batched())
-        target = self.reference.query(
-            self.time.at(data.first_step + np.arange(poses.horizon))
-        ).poses()
+        target = self.reference.query(self.time.at(data.steps)).poses()
 
         return PlanarPoseTrackingErrorMeasurements(
             position=GrowingArray.of(

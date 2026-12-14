@@ -78,7 +78,7 @@ for step in range(horizon):
 
 ## Custom Metrics
 
-A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.first_step`, the step of the first item in the data.
+A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.steps`, the step of each item in the data.
 
 For example, a metric of the highest speed of a bicycle model measures the speed at each step:
 

@@ -632,7 +632,12 @@ class StepRecordingMetric(MetricLike[MeasuredSteps, Sequence[int]]):
 
     def measure(self, data: SimulationData) -> MeasuredSteps:
         states = data(access.states.assume(Sequence[Any]).require())
-        steps = list(range(data.first_step, data.first_step + len(states)))
+        steps = data.steps.tolist()
+
+        assert len(states) == len(steps), (
+            f"Expected one step for each of the {len(states)} states, but got the steps {steps}."
+        )
+
         self.measured.append(steps)
 
         return MeasuredSteps(steps)
