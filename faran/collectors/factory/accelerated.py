@@ -8,7 +8,8 @@ from faran.collectors.obstacles import (
     ObstacleObservationCollector,
 )
 from faran.collectors.state import (
-    StateCollector,
+    PlannerStateCollector,
+    ModelStateCollector,
     ControlCollector,
     TrajectoryCollector,
 )
@@ -20,7 +21,10 @@ from faran.collectors.accelerated import (
 
 
 class collectors:
-    states: Final = StateCollector
+    class states:
+        planner: Final = PlannerStateCollector
+        model: Final = ModelStateCollector
+
     controls: Final = ControlCollector
     trajectories: Final = TrajectoryCollector
     rollouts: Final = RolloutCollector

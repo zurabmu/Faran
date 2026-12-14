@@ -1,16 +1,29 @@
 from warnings import warn
-from typing import Protocol, Sequence, Any, Callable
+from typing import Protocol, Sequence, Any, Callable, overload
 from dataclasses import dataclass
 
-from faran.types import SimulationData
+from faran.types import (
+    SimulationData,
+    SimulationDataAccessor,
+    Required,
+    NotRequired,
+)
 from faran.collectors.retention import Retention
+
+import numpy as np
 
 
 type OnModifyCallback = Callable[[], None]
+type OnDiscardCallback = Callable[[], None]
 
 
 class NoCollectedDataWarning(RuntimeWarning):
     """Warning issued when a collector of a registry has collected no data."""
+
+
+class DiscardedStepsError(Exception):
+    """Raised when the data of a step is requested after a collector discarded the
+    step."""
 
 
 class DataTransformer[InputT, OutputT = Any](Protocol):
@@ -26,6 +39,11 @@ class Collector[T](Protocol):
 
     def on_modified(self, callback: OnModifyCallback) -> None:
         """Registers `callback`, which is called whenever new data is collected."""
+        ...
+
+    def on_discarding(self, callback: OnDiscardCallback) -> None:
+        """Registers `callback`, which is called before the collector discards the
+        items of steps."""
         ...
 
     def items(self, *, steps: range) -> Sequence[T]:
@@ -119,24 +137,86 @@ class CollectorRegistry:
         for collector in self.collectors:
             collector.on_modified(callback)
 
-    @property
+    def on_discarding(self, callback: OnDiscardCallback) -> None:
+        """Registers a callback that runs before any of the collectors discards the
+        items of steps."""
+        for collector in self.collectors:
+            collector.on_discarding(callback)
+
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, Required], /) -> T:
+        """Returns the data of `accessor` from `data()`. The data must be present."""
+        ...
+
+    @overload
+    def data[T](self, accessor: SimulationDataAccessor[T, NotRequired], /) -> T | None:
+        """Returns the data of `accessor` from `data()`, or `None` when the data is
+        missing."""
+        ...
+
+    @overload
     def data(self) -> SimulationData:
-        """Simulation data that maps the key of each collector to the data of the
-        collector. The data of every collector is cut to the steps that every
-        collector retained. Collectors without data are left out.
+        """Returns the data of the steps that every collector retained.
 
         Warns:
             NoCollectedDataWarning: For each collector that has not collected any data.
         """
-        if self._data is None:
-            self._data = self._collect_data()
+        ...
 
-        return self._data
+    @overload
+    def data(self, *, start_step: int) -> SimulationData:
+        """Returns the data of the steps from `start_step` on.
+
+        Raises:
+            DiscardedStepsError: When a collector already discarded `start_step`.
+
+        Warns:
+            NoCollectedDataWarning: For each collector that has not collected any data.
+        """
+        ...
+
+    def data(
+        self,
+        accessor: SimulationDataAccessor | None = None,
+        *,
+        start_step: int | None = None,
+    ) -> Any:
+        data = (
+            self._retained_data()
+            if start_step is None
+            else self._data_from(start_step=start_step)
+        )
+
+        return data if accessor is None else data(accessor)
+
+    @property
+    def count(self) -> int:
+        """Number of steps that every collector with data collected, discarded steps
+        included."""
+        return min(
+            (collector.count for collector in self._collectors_with_data()), default=0
+        )
 
     def _modified(self) -> None:
         self._data = None
 
-    def _collect_data(self) -> SimulationData:
+    def _retained_data(self) -> SimulationData:
+        if self._data is None:
+            self._data = self._collect_data(
+                steps=steps_retained_by_all(self._collectors_with_data())
+            )
+
+        return self._data
+
+    def _data_from(self, *, start_step: int) -> SimulationData:
+        collectors = self._collectors_with_data()
+        check_that_step_is_retained(start_step, by=collectors)
+
+        return self._collect_data(
+            steps=range(start_step, steps_retained_by_all(collectors).stop)
+        )
+
+    def _collect_data(self, *, steps: range) -> SimulationData:
         for collector in self.collectors:
             if collector.count == 0:
                 warn(
@@ -144,15 +224,16 @@ class CollectorRegistry:
                     NoCollectedDataWarning,
                 )
 
-        collectors = [it for it in self.collectors if it.count > 0]
-        steps = steps_retained_by_all(collectors)
-
         return SimulationData.create(
             {
                 collector.key: collector.transformer(collector.items(steps=steps))
-                for collector in collectors
-            }
+                for collector in self._collectors_with_data()
+            },
+            steps=np.arange(steps.start, steps.stop),
         )
+
+    def _collectors_with_data(self) -> list[Collector]:
+        return [collector for collector in self.collectors if collector.count > 0]
 
     def _with_callback(self, collector: Collector) -> Collector:
         collector.on_modified(self._modified)
@@ -175,3 +256,13 @@ def steps_retained_by_all(collectors: Sequence[Collector]) -> range:
         max(collector.retained_steps.start for collector in collectors),
         min(collector.retained_steps.stop for collector in collectors),
     )
+
+
+def check_that_step_is_retained(step: int, *, by: Sequence[Collector]) -> None:
+    for collector in by:
+        if step < collector.retained_steps.start:
+            raise DiscardedStepsError(
+                f"Expected the collector of '{collector.key}' to retain step {step}, "
+                f"but the collector retains only the steps {collector.retained_steps}. "
+                f"The steps {range(step, collector.retained_steps.start)} were discarded."
+            )

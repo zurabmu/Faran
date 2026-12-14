@@ -82,7 +82,7 @@ class configure:
         tip = extract.serial.frame(arm, link=2, point=PlanarPoint.of(x=0.4, y=0.0))
         planner = (
             trajectories_collector := collectors.trajectories.decorating(
-                state_collector := collectors.states.decorating(
+                state_collector := collectors.states.planner.decorating(
                     mppi.base(
                         model=arm,
                         cost_function=costs.combined(

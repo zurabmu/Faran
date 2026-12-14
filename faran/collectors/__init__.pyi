@@ -1,6 +1,7 @@
 from .registry import (
     Collector as Collector,
     NoCollectedDataWarning as NoCollectedDataWarning,
+    DiscardedStepsError as DiscardedStepsError,
     CollectorRegistry as CollectorRegistry,
 )
 from .obstacles import (
@@ -17,12 +18,14 @@ from .accelerated import (
     JaxSampleCollector as JaxSampleCollector,
 )
 from .state import (
-    StateCollector as StateCollector,
+    PlannerStateCollector as PlannerStateCollector,
+    ModelStateCollector as ModelStateCollector,
     ControlCollector as ControlCollector,
     TrajectoryCollector as TrajectoryCollector,
 )
 from .retention import (
     Retention as Retention,
+    RetentionUpdate as RetentionUpdate,
     EveryStep as EveryStep,
     LastSteps as LastSteps,
 )

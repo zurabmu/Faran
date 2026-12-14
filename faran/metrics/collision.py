@@ -12,6 +12,7 @@ from faran.types import (
     Metric,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from jaxtyping import Float, Bool
 
@@ -51,7 +52,7 @@ class CollisionMetricResult:
 
 @dataclass(kw_only=True, frozen=True)
 class CollisionMetric[StateBatchT, SampledObstacleStatesT](
-    Metric[CollisionMetricResult]
+    Metric[GrowingArray, CollisionMetricResult]
 ):
     """The collision metric measures the distance between each ego part and the
     nearest obstacle at each time step."""
@@ -76,7 +77,7 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
         """
         return CollisionMetric(distance=distance, distance_threshold=distance_threshold)
 
-    def compute(self, data: SimulationData) -> CollisionMetricResult:
+    def measure(self, data: SimulationData) -> GrowingArray:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         obstacle_states = data(
             access.obstacle_states.assume(
@@ -88,10 +89,13 @@ class CollisionMetric[StateBatchT, SampledObstacleStatesT](
             states=states.batched(), obstacle_states=obstacle_states.single()
         )
 
-        distances = np.asarray(measured_distances).reshape(states.horizon, -1)
+        return GrowingArray.of(
+            np.asarray(measured_distances).reshape(states.horizon, -1)
+        )
 
+    def result(self, measurements: GrowingArray) -> CollisionMetricResult:
         return CollisionMetricResult(
-            distances=distances, distance_threshold=self.distance_threshold
+            distances=measurements.array, distance_threshold=self.distance_threshold
         )
 
     @property

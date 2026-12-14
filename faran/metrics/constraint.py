@@ -8,6 +8,7 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     Positions,
     LateralPositions,
     PositionExtractor,
@@ -16,6 +17,7 @@ from faran.types import (
     BoundaryDistanceExtractor,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from jaxtyping import Float, Bool
 
@@ -49,8 +51,22 @@ class ConstraintViolationMetricResult:
 
 
 @dataclass(kw_only=True, frozen=True)
+class ConstraintViolationMeasurements(Measurements):
+    lateral_deviations: GrowingArray
+    boundary_distances: GrowingArray
+
+    def append(
+        self, later: "ConstraintViolationMeasurements"
+    ) -> "ConstraintViolationMeasurements":
+        return ConstraintViolationMeasurements(
+            lateral_deviations=self.lateral_deviations.append(later.lateral_deviations),
+            boundary_distances=self.boundary_distances.append(later.boundary_distances),
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
 class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDistanceT](
-    Metric[ConstraintViolationMetricResult]
+    Metric[ConstraintViolationMeasurements, ConstraintViolationMetricResult]
 ):
     """The constraint violation metric detects the time steps at which the vehicle is
     outside the corridor."""
@@ -81,7 +97,7 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
             position_extractor=position_extractor,
         )
 
-    def compute(self, data: SimulationData) -> ConstraintViolationMetricResult:
+    def measure(self, data: SimulationData) -> ConstraintViolationMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         state_batch = states.batched()
 
@@ -89,11 +105,17 @@ class ConstraintViolationMetric[StateBatchT, PositionsT, LateralT, BoundaryDista
         lateral = self.reference.lateral(positions)
         boundary_distance = self.boundary(states=state_batch)
 
-        lateral_array = np.asarray(lateral)[:, 0]
-        boundary_array = np.asarray(boundary_distance)[:, 0]
+        return ConstraintViolationMeasurements(
+            lateral_deviations=GrowingArray.of(np.asarray(lateral)[:, 0]),
+            boundary_distances=GrowingArray.of(np.asarray(boundary_distance)[:, 0]),
+        )
 
+    def result(
+        self, measurements: ConstraintViolationMeasurements
+    ) -> ConstraintViolationMetricResult:
         return ConstraintViolationMetricResult(
-            lateral_deviations=lateral_array, boundary_distances=boundary_array
+            lateral_deviations=measurements.lateral_deviations.array,
+            boundary_distances=measurements.boundary_distances.array,
         )
 
     @property

@@ -2,6 +2,7 @@ from typing import Any, Protocol, Sequence, Callable
 
 from faran import (
     CollectorRegistry,
+    DynamicalModel,
     Mppi,
     ObstacleStateObserver,
     StateSequence,
@@ -51,7 +52,7 @@ class test_that_collector_registry_discards_incomplete_data_for_time_step:
         return [
             (
                 registry := collectors.registry(
-                    mppi := collectors.states.decorating(
+                    mppi := collectors.states.planner.decorating(
                         stubs.Mppi.create(),
                         transformer=types.simple.state_sequence.of_states,
                     ),
@@ -168,7 +169,7 @@ class test_that_collector_registry_returns_only_steps_that_every_collector_retai
                         stubs.ObstacleStateObserver.create(),
                         retention=collectors.retention.last(steps=2),
                     ),
-                    mppi := collectors.states.decorating(
+                    mppi := collectors.states.planner.decorating(
                         stubs.Mppi.create(),
                         retention=collectors.retention.last(steps=2),
                     ),
@@ -240,7 +241,7 @@ class test_that_collector_registry_emits_warnings_when_collectors_do_not_collect
         return [
             (
                 registry := collectors.registry(
-                    mppi := collectors.states.decorating(stubs.Mppi.create()),
+                    mppi := collectors.states.planner.decorating(stubs.Mppi.create()),
                     # This collector is registered, but it never collects any data.
                     # In such cases, the registry ignores this collector and only issues a warning.
                     collectors.controls.decorating(mppi),
@@ -380,7 +381,7 @@ class test_that_collectors_collect_data:
         temperature,
     ) -> Sequence[tuple]:
         def states() -> tuple:
-            mppi = collectors.states.decorating(
+            mppi = collectors.states.planner.decorating(
                 stubs.Mppi.create(), retention=retention
             )
             nominal_input = data.control_input_sequence(np.zeros((T := 3, D_u := 1)))
@@ -395,6 +396,25 @@ class test_that_collectors_collect_data:
                     initial_state=data.state(
                         array([positions[step]], shape=(D_x := 1,))
                     ),
+                ),
+                read := lambda items: items,
+                expected := [[1.0], [2.0], [3.0], [4.0]],
+            )
+
+        def model_states() -> tuple:
+            integrator = collectors.states.model.decorating(
+                model.integrator.dynamical(time=types.time(step_size=0.1)),
+                retention=retention,
+            )
+            inputs = data.control_input_sequence(np.ones((T := 3, D_u := 1)))
+            positions = [1.0, 2.0, 3.0, 4.0]
+
+            return (
+                registry := collectors.registry(integrator),
+                items_in := lambda registry: registry.data(access.states.require()),
+                collector := integrator,
+                collect := lambda step: integrator.step(
+                    inputs, data.state(array([positions[step]], shape=(D_x := 1,)))
                 ),
                 read := lambda items: items,
                 expected := [[1.0], [2.0], [3.0], [4.0]],
@@ -682,6 +702,7 @@ class test_that_collectors_collect_data:
 
         return [
             states(),
+            model_states(),
             controls(),
             trajectories(),
             rollouts_in_planner(),
@@ -881,3 +902,58 @@ class test_that_collected_samples_are_released_when_the_planner_is_no_longer_use
         del planner
 
         assert samples.is_released()
+
+
+class test_that_model_state_collector_collects_the_state_at_the_start_of_each_time_step:
+    @staticmethod
+    def cases(data, model, types, collectors) -> Sequence[tuple]:
+        return [
+            (
+                integrator := collectors.states.model.decorating(
+                    model.integrator.dynamical(time=types.time(step_size=0.5)),
+                    retention=collectors.retention.every_step(),
+                ),
+                registry := collectors.registry(integrator),
+                initial_state := data.state(array([x_0 := 1.0], shape=(D_x := 1,))),
+                inputs := data.control_input_sequence(np.ones((T := 1, D_u := 1))),
+                step_count := 3,
+                # The state grows by 0.5 in each step, and the state after the last
+                # step is not collected.
+                expected_states := [[x_0], [x_0 + 0.5], [x_0 + 1.0]],
+            ),
+        ]
+
+    @backends.parametrize(
+        [
+            "integrator",
+            "registry",
+            "initial_state",
+            "inputs",
+            "step_count",
+            "expected_states",
+        ],
+        numpy=cases(
+            data=data.numpy,
+            model=model.numpy,
+            types=types.numpy,
+            collectors=collectors.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            data=data.jax, model=model.jax, types=types.jax, collectors=collectors.jax
+        ),
+    )
+    def test[StateT, InputSequenceT](
+        self,
+        integrator: DynamicalModel[StateT, Any, Any, InputSequenceT, Any],
+        registry: CollectorRegistry,
+        initial_state: StateT,
+        inputs: InputSequenceT,
+        step_count: int,
+        expected_states: Sequence[Sequence[float]],
+    ) -> None:
+        state = initial_state
+
+        for _ in range(step_count):
+            state = integrator.step(inputs, state)
+
+        assert np.allclose(registry.data(access.states.require()), expected_states)

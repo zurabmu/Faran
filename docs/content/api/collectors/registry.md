@@ -12,7 +12,8 @@ The data of a registry is computed again after any of the collectors collects ne
 from faran.numpy import collectors
 
 registry = collectors.registry(state_collector, obstacle_collector)
-data = registry.data
+data = registry.data()
+later = registry.data(start_step=40)
 ```
 
 ::: faran.collectors.registry.CollectorRegistry
@@ -34,9 +35,14 @@ data = registry.data
       show_root_heading: true
       heading_level: 3
 
-## Warning Types
+## Warning and Error Types
 
 ::: faran.collectors.NoCollectedDataWarning
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.collectors.DiscardedStepsError
     options:
       show_root_heading: true
       heading_level: 3

@@ -116,3 +116,15 @@ This page describes each metric and the result of each metric. [Metrics](index.m
     options:
       show_root_heading: true
       heading_level: 3
+
+::: faran.metrics.registry.DuplicateMetricNameError
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+## Prefixed Metric
+
+::: faran.metrics.prefixed.PrefixedMetric
+    options:
+      show_root_heading: true
+      heading_level: 3

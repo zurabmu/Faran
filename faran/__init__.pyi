@@ -151,6 +151,7 @@ from .filters import noise as noise
 from .collectors import (
     CollectorRegistry as CollectorRegistry,
     NoCollectedDataWarning as NoCollectedDataWarning,
+    DiscardedStepsError as DiscardedStepsError,
     RolloutCollector as RolloutCollector,
     collectors as collectors,
     access as access,
@@ -158,6 +159,8 @@ from .collectors import (
 from .metrics import (
     metrics as metrics,
     MetricRegistry as MetricRegistry,
+    DuplicateMetricNameError as DuplicateMetricNameError,
+    PrefixedMetric as PrefixedMetric,
     CollisionMetricResult as CollisionMetricResult,
     CollisionMetric as CollisionMetric,
     MpccErrorMetricResult as MpccErrorMetricResult,

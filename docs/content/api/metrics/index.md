@@ -27,7 +27,7 @@ The [Metric & Result Classes](available.md) page describes the parameters of eac
 from faran import metrics
 from faran.numpy import collectors, types
 
-state_collector = collectors.states.decorating(planner, transformer=...)
+state_collector = collectors.states.planner.decorating(planner, transformer=...)
 obstacle_collector = collectors.obstacle_states.decorating(observer)
 
 registry = metrics.registry(
@@ -42,9 +42,30 @@ registry = metrics.registry(
 )
 ```
 
+## Namespaces
+
+The metrics of a registry must have different names. To register several metrics of the same kind, put each metric in a namespace with `metrics.prefixed`:
+
+```python
+registry = metrics.registry(
+    elbow_error := metrics.prefixed(
+        "elbow", metrics.planar_pose_tracking_error(frame=elbow, ...)
+    ),
+    tip_error := metrics.prefixed(
+        "tip", metrics.planar_pose_tracking_error(frame=tip, ...)
+    ),
+    collectors=collectors.registry(state_collector),
+)
+
+registry.get(elbow_error)
+registry.get("tip/planar-pose-tracking-error")
+```
+
+Namespaces can be nested, and `metrics.prefixed("arm", metrics.prefixed("tip", metric))` is named `arm/tip/<name of metric>`.
+
 ## Live Evaluation
 
-When a collector records new data, the registry discards the computed results. The next call to `registry.get` then computes the metric again from all collected data.
+A metric can be read while a simulation runs, for example after every step:
 
 ```python
 for step in range(horizon):
@@ -54,3 +75,55 @@ for step in range(horizon):
     if registry.get(collision_metric).collision_detected:
         break
 ```
+
+## Custom Metrics
+
+A custom metric implements the `Metric` protocol, and the measurements of the metric implement `Measurements`. The registry passes only the new steps to `measure`, and joins the measurements with `append`. A measurement that depends on the time of a step uses `data.steps`, the step of each item in the data.
+
+For example, a metric of the highest speed of a bicycle model measures the speed at each step:
+
+```python
+from dataclasses import dataclass
+
+import numpy as np
+from faran import SimulationData, access
+from faran.types import Array
+from jaxtyping import Float
+
+
+@dataclass(frozen=True)
+class SpeedMeasurements:
+    speeds: Float[Array, " T"]
+
+    def append(self, later: "SpeedMeasurements") -> "SpeedMeasurements":
+        return SpeedMeasurements(np.concatenate([self.speeds, later.speeds]))
+
+
+@dataclass(frozen=True)
+class SpeedResult:
+    highest: float
+
+
+@dataclass(frozen=True)
+class SpeedMetric:
+    def measure(self, data: SimulationData) -> SpeedMeasurements:
+        states = data(access.states.require())
+        return SpeedMeasurements(np.asarray(states.batched().speed())[:, 0])
+
+    def result(self, measurements: SpeedMeasurements) -> SpeedResult:
+        return SpeedResult(highest=float(measurements.speeds.max()))
+
+    @property
+    def name(self) -> str:
+        return "speed"
+```
+
+::: faran.types.Metric
+    options:
+      show_root_heading: true
+      heading_level: 3
+
+::: faran.types.Measurements
+    options:
+      show_root_heading: true
+      heading_level: 3

@@ -1,6 +1,10 @@
 from typing import Protocol, Sequence, Mapping, Literal, Type, Any, overload
 from dataclasses import dataclass
 
+from faran.types.array import Array
+
+from jaxtyping import Int
+
 type NotRequired = Literal[False]
 type Required = Literal[True]
 type IsRequired = NotRequired | Required
@@ -29,11 +33,18 @@ class SimulationDataAccessor[T, RequiredT: IsRequired]:
 
 @dataclass(kw_only=True, frozen=True)
 class SimulationData:
+    """Data that collectors collected during a simulation.
+
+    Attributes:
+        steps: Step of each item in the data of each collector.
+    """
+
     data: Mapping[str, Any]
+    steps: Int[Array, " T"]
 
     @staticmethod
-    def create(data: Mapping[str, Any]) -> "SimulationData":
-        return SimulationData(data=data)
+    def create(data: Mapping[str, Any], *, steps: Int[Array, " T"]) -> "SimulationData":
+        return SimulationData(data=data, steps=steps)
 
     @overload
     def __call__[T](self, accessor: SimulationDataAccessor[T, Required]) -> T:

@@ -9,12 +9,14 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     Positions,
     LongitudinalPositions,
     PositionExtractor,
     Path,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from numtypes import array
 from jaxtyping import Float, Bool
@@ -51,11 +53,27 @@ class TaskCompletionMetricResult:
 
 
 @dataclass(kw_only=True, frozen=True)
+class TaskCompletionMeasurements(Measurements):
+    positions: GrowingArray
+    longitudinal_positions: GrowingArray
+
+    def append(
+        self, later: "TaskCompletionMeasurements"
+    ) -> "TaskCompletionMeasurements":
+        return TaskCompletionMeasurements(
+            positions=self.positions.append(later.positions),
+            longitudinal_positions=self.longitudinal_positions.append(
+                later.longitudinal_positions
+            ),
+        )
+
+
+@dataclass(kw_only=True, frozen=True)
 class TaskCompletionMetric[
     StateBatchT,
     PositionsT: Positions,
     LongitudinalT: LongitudinalPositions,
-](Metric[TaskCompletionMetricResult]):
+](Metric[TaskCompletionMeasurements, TaskCompletionMetricResult]):
     """The task completion metric checks whether the vehicle reached the end of the
     reference path, and measures the progress along the path."""
 
@@ -105,16 +123,30 @@ class TaskCompletionMetric[
             lap_detection_threshold=lap_detection_threshold,
         )
 
-    def compute(self, data: SimulationData) -> TaskCompletionMetricResult:
+    def measure(self, data: SimulationData) -> TaskCompletionMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         positions = self.position_extractor(states.batched())
-        positions_array = np.asarray(positions)[..., 0]
+        longitudinal_positions = self.reference.longitudinal(positions)
+
+        return TaskCompletionMeasurements(
+            positions=GrowingArray.of(np.asarray(positions)[..., 0]),
+            longitudinal_positions=GrowingArray.of(
+                np.asarray(longitudinal_positions)[:, 0]
+            ),
+        )
+
+    def result(
+        self, measurements: TaskCompletionMeasurements
+    ) -> TaskCompletionMetricResult:
+        positions = measurements.positions.array
 
         return TaskCompletionMetricResult(
-            completion=(completion := self._compute_completion(positions_array)),
+            completion=(completion := self._compute_completion(positions)),
             completion_time=self._compute_completion_time(completion),
-            stretch=self._compute_stretch(positions_array),
-            completed_part=self._compute_completed_part(positions),
+            stretch=self._compute_stretch(positions),
+            completed_part=self._compute_completed_part(
+                measurements.longitudinal_positions.array
+            ),
         )
 
     @property
@@ -137,9 +169,10 @@ class TaskCompletionMetric[
 
         return float(traversed_distance / self.optimal_distance)
 
-    def _compute_completed_part(self, positions: PositionsT) -> float:
-        longitudinal = np.asarray(self.reference.longitudinal(positions))[:, 0]
-        normalized = longitudinal / self.path_length
+    def _compute_completed_part(
+        self, longitudinal_positions: Float[Array, " T"]
+    ) -> float:
+        normalized = longitudinal_positions / self.path_length
         clamped = np.clip(normalized, 0.0, 1.0)
 
         if len(normalized) < 2:

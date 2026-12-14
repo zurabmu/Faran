@@ -1,6 +1,7 @@
 from typing import Final
 
 from faran.metrics.registry import MetricRegistry
+from faran.metrics.prefixed import PrefixedMetric
 from faran.metrics.collision import CollisionMetric
 from faran.metrics.error import MpccErrorMetric, PlanarPoseTrackingErrorMetric
 from faran.metrics.task import TaskCompletionMetric
@@ -14,6 +15,7 @@ class metrics:
     """Factory namespace for creating simulation evaluation metrics."""
 
     registry: Final = MetricRegistry.of
+    prefixed: Final = PrefixedMetric.create
     collision: Final = CollisionMetric.create
     mpcc_error: Final = MpccErrorMetric.create
     planar_pose_tracking_error: Final = PlanarPoseTrackingErrorMetric.create

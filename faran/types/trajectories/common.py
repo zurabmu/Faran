@@ -37,6 +37,10 @@ class PlanarPoseCoordinates(Protocol):
         """Returns the angle coordinate per time step."""
         ...
 
+    def positions(self) -> Float[Array, "T 2"]:
+        """Returns the x and y coordinates per time step as a NumPy array."""
+        ...
+
 
 class PlanarPoseReference(Protocol):
     def poses(self) -> PlanarPoseCoordinates:

@@ -52,6 +52,9 @@ class JaxSerialPoses(SerialPoses):
     def angle(self) -> Float[Array, "T M"]:
         return np.asarray(self.angle_array)
 
+    def positions(self) -> Float[Array, "T 2 M"]:
+        return self._numpy_array[:, :2]
+
     @property
     def horizon(self) -> int:
         return self.x_array.shape[0]

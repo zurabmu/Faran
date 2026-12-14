@@ -6,9 +6,11 @@ from faran.types import (
     StateSequence,
     SimulationData,
     Metric,
+    Measurements,
     MomentumModel,
 )
 from faran.collectors import access
+from faran.metrics.measurements import GrowingArray
 
 from jaxtyping import Float
 
@@ -28,7 +30,16 @@ class MomentumMetricResult:
 
 
 @dataclass(kw_only=True, frozen=True)
-class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
+class MomentumMeasurements(Measurements):
+    x: GrowingArray
+    y: GrowingArray
+
+    def append(self, later: "MomentumMeasurements") -> "MomentumMeasurements":
+        return MomentumMeasurements(x=self.x.append(later.x), y=self.y.append(later.y))
+
+
+@dataclass(kw_only=True, frozen=True)
+class MomentumMetric[StateBatchT](Metric[MomentumMeasurements, MomentumMetricResult]):
     """The momentum metric reports the linear momentum of the collected states, as
     measured by the model that the metric is created with."""
 
@@ -43,14 +54,17 @@ class MomentumMetric[StateBatchT](Metric[MomentumMetricResult]):
         """
         return MomentumMetric(model=model)
 
-    def compute(self, data: SimulationData) -> MomentumMetricResult:
+    def measure(self, data: SimulationData) -> MomentumMeasurements:
         states = data(access.states.assume(StateSequence[StateBatchT]).require())
         momentum = self.model.momentum(states.batched())
 
-        return MomentumMetricResult(
-            x=momentum.x()[:, 0],
-            y=momentum.y()[:, 0],
+        return MomentumMeasurements(
+            x=GrowingArray.of(momentum.x()[:, 0]),
+            y=GrowingArray.of(momentum.y()[:, 0]),
         )
+
+    def result(self, measurements: MomentumMeasurements) -> MomentumMetricResult:
+        return MomentumMetricResult(x=measurements.x.array, y=measurements.y.array)
 
     @property
     def name(self) -> str:
