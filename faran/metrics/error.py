@@ -177,7 +177,7 @@ class PlanarPoseTrackingErrorMetric[StateBatchT](
             position=GrowingArray.of(
                 np.linalg.norm(poses.positions()[..., 0] - target.positions(), axis=1)
             ),
-            target=GrowingArray.of(target),
+            target=GrowingArray.of(np.asarray(target)),
         )
 
     def result(
