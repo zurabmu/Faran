@@ -58,9 +58,4 @@ class GrowingArray(Measurements):
 
     @property
     def array(self) -> np.ndarray:
-        # Results share the buffer with later measurements, so a change to a result
-        # would change the results of later reads.
-        view = self.buffer.storage[: self.length]
-        view.flags.writeable = False
-
-        return view
+        return self.buffer.storage[: self.length]

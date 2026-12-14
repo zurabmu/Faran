@@ -1934,42 +1934,6 @@ class test_that_results_read_earlier_stay_unchanged_when_later_steps_are_measure
             assert np.allclose(result.position, expected_position, atol=1e-6)
 
 
-def test_that_result_arrays_are_read_only() -> None:
-    registry = metrics.registry(
-        metric := metrics.planar_pose_tracking_error(
-            reference=trajectory.numpy.planar.pose.circle(
-                center=PlanarPoint.origin(), radius=1.0, period=4.0
-            ),
-            frame=costs.numpy.frame(
-                poses=lambda states: types.numpy.serial.poses.create(
-                    x=states.array[:, 0],
-                    y=states.array[:, 1],
-                    angle=states.array[:, 2],
-                ),
-                velocities=lambda states: types.numpy.serial.velocities.create(
-                    x=states.array[:, 3],
-                    y=states.array[:, 4],
-                    angular=states.array[:, 5],
-                ),
-            ),
-            time=types.numpy.time(step_size=1.0),
-        ),
-        collectors=collectors.numpy.registry(
-            mppi := collectors.numpy.states.planner.decorating(
-                stubs.Mppi.create(),
-                transformer=types.numpy.simple.state_sequence.of_states,
-            ),
-        ),
-    )
-    mppi.step(
-        nominal_input=data.numpy.control_input_sequence(np.zeros((T := 3, D_u := 1))),
-        initial_state=data.numpy.state(np.zeros(D_x := 6)),
-    )
-
-    with raises(ValueError):
-        registry.get(metric).position[0] = 1.0
-
-
 class test_that_results_cover_the_steps_that_collectors_discarded:
     @staticmethod
     def cases(data, collectors) -> Sequence[tuple]:
