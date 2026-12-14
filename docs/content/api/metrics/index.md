@@ -87,11 +87,13 @@ from dataclasses import dataclass
 
 import numpy as np
 from faran import SimulationData, access
+from faran.types import Array
+from jaxtyping import Float
 
 
 @dataclass(frozen=True)
 class SpeedMeasurements:
-    speeds: np.ndarray
+    speeds: Float[Array, " T"]
 
     def append(self, later: "SpeedMeasurements") -> "SpeedMeasurements":
         return SpeedMeasurements(np.concatenate([self.speeds, later.speeds]))
