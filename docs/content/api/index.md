@@ -35,7 +35,7 @@ from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-The namespace of every backend offers the API of `faran.numpy`, and some backends offer more, such as the [iLQR](ilqr/index.md) planner of `faran.jax`. See [Backends](../guide/backends.md).
+The backends have compatible APIs. See [Backends](../guide/backends.md).
 
 ## Conventions
 
