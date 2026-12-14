@@ -9,6 +9,7 @@ from .planar import (
     PlanarPose as PlanarPose,
     PlanarPoint as PlanarPoint,
     PlanarVelocity as PlanarVelocity,
+    PlanarWrench as PlanarWrench,
     PlanarMomentum as PlanarMomentum,
 )
 from .time import (

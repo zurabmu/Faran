@@ -69,6 +69,7 @@ from .types import (
     PlanarPose as PlanarPose,
     PlanarPoint as PlanarPoint,
     PlanarVelocity as PlanarVelocity,
+    PlanarWrench as PlanarWrench,
     PlanarMomentum as PlanarMomentum,
     Time as Time,
     PlanarAmplitude as PlanarAmplitude,

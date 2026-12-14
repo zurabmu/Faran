@@ -4,6 +4,7 @@ from functools import cached_property
 
 from faran.types import (
     PlanarPoint,
+    PlanarWrench,
     jaxtyped,
     Array,
     DataType,
@@ -44,18 +45,13 @@ class NumPySerialWrenchSequence(SerialWrenchSequence):
 
     @staticmethod
     def constant(
-        *,
-        horizon: int,
-        force_x: float = 0.0,
-        force_y: float = 0.0,
-        moment: float = 0.0,
+        *, horizon: int, wrench: PlanarWrench = PlanarWrench.zero()
     ) -> "NumPySerialWrenchSequence":
-        """Creates a wrench sequence whose force in N and counterclockwise moment in N m
-        are the same at every time step."""
+        """Creates a wrench sequence with the same wrench at every time step."""
         return NumPySerialWrenchSequence.create(
-            force_x=np.full(horizon, force_x),
-            force_y=np.full(horizon, force_y),
-            moment=np.full(horizon, moment),
+            force_x=np.full(horizon, wrench.force_x),
+            force_y=np.full(horizon, wrench.force_y),
+            moment=np.full(horizon, wrench.moment),
         )
 
     def __array__(self, dtype: DataType | None = None) -> Float[Array, "T 3"]:

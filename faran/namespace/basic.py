@@ -4,6 +4,7 @@ from faran.types import (
     NumPyTime,
     PlanarPoint,
     PlanarVelocity,
+    PlanarWrench,
     PlanarPose,
     NumPyState,
     NumPyStateSequence,
@@ -295,6 +296,7 @@ class types:
         type Pose = PlanarPose
         type Point = PlanarPoint
         type Velocity = PlanarVelocity
+        type Wrench = PlanarWrench
 
         state: Final = NumPySerialState
         state_sequence: Final = NumPySerialStateSequence
@@ -309,6 +311,7 @@ class types:
         pose: Final = PlanarPose
         point: Final = PlanarPoint
         velocity: Final = PlanarVelocity
+        wrench: Final = PlanarWrench
 
         class joint:
             revolute: Final = NumPySerialRevoluteJoint.create
@@ -430,6 +433,7 @@ class classes:
         Pose: Final = PlanarPose
         Point: Final = PlanarPoint
         Velocity: Final = PlanarVelocity
+        Wrench: Final = PlanarWrench
 
     class augmented:
         State: Final = NumPyAugmentedState

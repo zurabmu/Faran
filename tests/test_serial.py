@@ -17,6 +17,7 @@ from faran import (
     PlanarPoint,
     PlanarPose,
     PlanarVelocity,
+    PlanarWrench,
 )
 from faran.types import (
     EnergyModel,
@@ -103,9 +104,11 @@ class test_that_constant_wrench_sequence_has_the_given_wrench_at_every_time_step
             (
                 sequence := serial_types.wrench_sequence.constant(
                     horizon=3,
-                    force_x=(force_x := 2.0),
-                    force_y=(force_y := -3.0),
-                    moment=(moment := 0.5),
+                    wrench=serial_types.wrench.of(
+                        force_x=(force_x := 2.0),
+                        force_y=(force_y := -3.0),
+                        moment=(moment := 0.5),
+                    ),
                 ),
                 expected_force_x := np.array([force_x, force_x, force_x]),
                 expected_force_y := np.array([force_y, force_y, force_y]),
@@ -862,9 +865,11 @@ class test_that_chain_is_held_at_rest_by_efforts_that_balance_gravity_and_tip_fo
                         wrench=create_serial.tip.wrench.external(
                             serial_types.wrench_sequence.constant(
                                 horizon=(horizon := 50),
-                                force_x=(force_x := 2.0),
-                                force_y=(force_y := -3.0),
-                                moment=0.0,
+                                wrench=serial_types.wrench.of(
+                                    force_x=(force_x := 2.0),
+                                    force_y=(force_y := -3.0),
+                                    moment=0.0,
+                                ),
                             )
                         ),
                         # Relative to the last link's frame
@@ -1223,6 +1228,109 @@ class test_that_equilibrium_inputs_hold_a_chain_at_rest:
 
         assert np.allclose(states.positions(), state.positions(), atol=1e-4)
         assert np.allclose(states.velocities(), 0.0, atol=1e-4)
+
+
+class test_that_joint_wrench_of_one_time_step_matches_first_joint_wrench_over_horizon:
+    @staticmethod
+    def cases(create_serial, serial_types, serial, types) -> Sequence[tuple]:
+        rng = np.random.default_rng(seed=0)
+
+        return [
+            (
+                model := create_serial.dynamical(
+                    mount=create_serial.mount.moving(
+                        motion=create_serial.mount.motion.external(
+                            serial_types.motion.create(
+                                pose=serial_types.pose.of(angle=0.4),
+                                velocity=serial_types.velocity.of(x=1.0),
+                                accelerations=serial_types.acceleration_sequence.create(
+                                    x=rng.normal(size=(horizon := 10)),
+                                    y=rng.normal(size=horizon),
+                                    angular=rng.normal(size=horizon),
+                                ),
+                            )
+                        )
+                    ),
+                    links=[
+                        serial_types.link.create(
+                            joint=serial_types.joint.prismatic(), mass=3.0
+                        ),
+                        *serial.triple_pendulum_links(),
+                    ],
+                    tip=create_serial.tip.loaded(
+                        wrench=create_serial.tip.wrench.external(
+                            serial_types.wrench_sequence.create(
+                                force_x=rng.normal(size=horizon),
+                                force_y=rng.normal(size=horizon),
+                                moment=rng.normal(size=horizon),
+                            )
+                        ),
+                        point=serial_types.point.of(x=0.5, y=0.1),
+                    ),
+                    gravity=9.81,
+                    integration_scheme=create_serial.integration_scheme.semi_implicit_euler(
+                        time=types.time(step_size=0.02), substep_count=3
+                    ),
+                ),
+                inputs := serial_types.control_input_sequence.create(
+                    efforts=rng.normal(size=(horizon, 4))
+                ),
+                initial_state := serial_types.state.create(
+                    positions=np.array([0.2, 0.9, -0.4, 1.1]),
+                    velocities=np.array([0.1, -0.3, 0.8, -0.2]),
+                ),
+                joint := 1,
+            ),
+        ]
+
+    @backends.parametrize(
+        ["model", "inputs", "initial_state", "joint"],
+        numpy=cases(
+            create_serial=create_model.numpy.serial,
+            serial_types=types.numpy.serial,
+            serial=serial.numpy,
+            types=types.numpy,
+        ),
+        jax=lambda cases=cases: cases(
+            create_serial=create_model.jax.serial,
+            serial_types=types.jax.serial,
+            serial=serial.jax,
+            types=types.jax,
+        ),
+    )
+    def test[
+        StateT,
+        StateSequenceT,
+        StateBatchT,
+        InputSequenceT,
+        InputBatchT,
+        MotionT,
+        WrenchSequenceT: WrenchSequence,
+    ](
+        self,
+        model: types.serial.Model[
+            StateT,
+            StateSequenceT,
+            StateBatchT,
+            InputSequenceT,
+            InputBatchT,
+            MotionT,
+            WrenchSequenceT,
+        ],
+        inputs: InputSequenceT,
+        initial_state: StateT,
+        joint: int,
+    ) -> None:
+        wrench = model.joint_wrench(inputs, initial_state, joint=joint)
+        wrenches = model.joint_wrenches(inputs, initial_state, joint=joint)
+
+        assert wrench == approx(
+            PlanarWrench.of(
+                force_x=wrenches.force_x()[0],
+                force_y=wrenches.force_y()[0],
+                moment=wrenches.moment()[0],
+            )
+        )
 
 
 class test_that_single_link_swings_with_physical_pendulum_period_when_angle_is_small:

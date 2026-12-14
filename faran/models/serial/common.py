@@ -8,11 +8,13 @@ from faran.types import (
     SerialChainQuantity,
     PlanarPose,
     PlanarVelocity,
+    PlanarWrench,
     PlanarMomentum,
     PlanarPoseCoordinates,
     Energy,
     EnergySequence,
     PlanarMomentumSequence,
+    SerialWrenchSequence,
 )
 
 
@@ -104,6 +106,14 @@ def velocity_from(velocities: PlanarPoseCoordinates) -> PlanarVelocity:
         x=float(velocities.x()[0]),
         y=float(velocities.y()[0]),
         angular=float(velocities.angle()[0]),
+    )
+
+
+def wrench_from(wrenches: SerialWrenchSequence) -> PlanarWrench:
+    return PlanarWrench(
+        force_x=float(wrenches.force_x()[0]),
+        force_y=float(wrenches.force_y()[0]),
+        moment=float(wrenches.moment()[0]),
     )
 
 
