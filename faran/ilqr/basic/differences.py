@@ -19,8 +19,10 @@ from jaxtyping import Float, Int
 
 import numpy as np
 
-# NOTE: These relative step sizes balance the truncation error of the central
-# differences against the rounding error of the differences of the function values.
+# NOTE: These relative step sizes are chosen so that the truncation error of the
+# central differences and the rounding error of the differences of the function
+# values are balanced, as Nocedal and Wright (2006, Section 8.1) show for the first
+# derivatives.
 FIRST_DERIVATIVE_STEP: Final = float(np.finfo(float).eps ** (1 / 3))
 SECOND_DERIVATIVE_STEP: Final = float(np.finfo(float).eps ** (1 / 4))
 

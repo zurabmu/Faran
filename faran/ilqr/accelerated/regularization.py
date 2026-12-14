@@ -12,9 +12,9 @@ import jax.numpy as jnp
 @pytree
 @dataclass(frozen=True)
 class JaxAdaptiveRegularization(JaxIlqrRegularization):
-    """The regularization schedule of Tassa, Erez and Todorov (2012). μ starts at
-    zero. Consecutive increases multiply μ by growing factors, and consecutive
-    decreases divide μ by growing factors."""
+    """A regularization schedule in which μ starts at zero. Consecutive increases
+    multiply μ by growing factors, and consecutive decreases divide μ by growing
+    factors."""
 
     _value: Float[JaxArray, ""]
     _change: Float[JaxArray, ""]

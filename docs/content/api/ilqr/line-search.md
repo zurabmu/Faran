@@ -4,7 +4,7 @@ status: draft
 
 # Line Search
 
-The line search selects the step size $\alpha$ in stage 3 of each [iLQR iteration](index.md#algorithm).
+The line search selects the step size $\alpha$ in stage 3 of each [iLQR iteration](index.md#algorithm). The expected cost reduction of a step size is computed with the formula of Tassa, Erez and Todorov[@Tassa2012].
 
 ## Line Search Protocol
 
@@ -69,3 +69,5 @@ The line search selects the step size $\alpha$ in stage 3 of each [iLQR iteratio
         - create
 
 ///
+
+\bibliography

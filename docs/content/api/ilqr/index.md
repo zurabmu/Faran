@@ -18,9 +18,9 @@ The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../
 
 A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition function](../model/index.md#transition-functions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of four stages.
 
-1. At the nominal states and inputs, the transition function is approximated by a linear function, and the cost by a quadratic function. The quadratic function contains only the second derivatives of the cost with respect to the state of one time step and with respect to the input of one time step. For a cost in which each term depends only on the state or only on the input of a single time step, the quadratic function is the second-order Taylor approximation of the cost.
-2. The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains), starting at the last time step.
-3. The line search selects a step size $\alpha$ and decides whether the step size is accepted. For each step size that the line search evaluates, a trajectory is simulated with the inputs of equation [](#equation-ilqr-forward-pass), and the cost of the trajectory is computed.
+1. At the nominal states and inputs, the transition function is approximated by a linear function, and the cost by a quadratic function[@Tassa2012]. The quadratic function contains only the second derivatives of the cost with respect to the state of one time step and with respect to the input of one time step. For a cost in which each term depends only on the state or only on the input of a single time step, the quadratic function is the second-order Taylor approximation of the cost.
+2. The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains), starting at the last time step[@Tassa2012].
+3. The line search selects a step size $\alpha$ and decides whether the step size is accepted. For each step size that the line search evaluates, a trajectory is simulated with the inputs of equation [](#equation-ilqr-forward-pass)[@Tassa2012], and the cost of the trajectory is computed.
 4. After the line search, the regularization $\mu$ is changed. When the line search accepts the step size, the states and inputs of the trajectory of the step size are the nominal states and inputs of the next iteration. Otherwise, the iteration returns to stage 2.
 
 /// equation | equation-ilqr-gains
@@ -49,9 +49,9 @@ $$
 
 ///
 
-When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ is increased, and the iteration returns to stage 2. An iteration ends without changing the nominal states and inputs as soon as $\mu$ exceeds its upper bound.
+When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ is increased, and the iteration returns to stage 2[@Tassa2012]. An iteration ends without changing the nominal states and inputs as soon as $\mu$ exceeds its upper bound.
 
-The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence shifted forward by the planning interval $P$, with the time steps at the end filled by the padding function.
+The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence shifted forward by the planning interval $P$[@Tassa2012], with the time steps at the end filled by the padding function.
 
 ## Creating a Planner
 

@@ -38,6 +38,8 @@ A derivative provider computes the derivatives with which the transition functio
 
 ## Central Differences
 
+For the first derivatives, the step of each central difference is chosen so that the truncation error of the difference and the rounding error of the function values are balanced[@Nocedal2006].
+
 ::: faran.ilqr.basic.NumPyCentralDifferences
     options:
       show_root_heading: true
@@ -53,3 +55,5 @@ A derivative provider computes the derivatives with which the transition functio
       heading_level: 3
       members:
         - create
+
+\bibliography

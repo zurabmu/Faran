@@ -6,9 +6,9 @@ from faran.ilqr.common import assert_valid_regularization_schedule
 
 @dataclass(frozen=True)
 class NumPyAdaptiveRegularization(NumPyIlqrRegularization):
-    """The regularization schedule of Tassa, Erez and Todorov (2012). μ starts at
-    zero. Consecutive increases multiply μ by growing factors, and consecutive
-    decreases divide μ by growing factors."""
+    """A regularization schedule in which μ starts at zero. Consecutive increases
+    multiply μ by growing factors, and consecutive decreases divide μ by growing
+    factors."""
 
     _value: float
     _change: float

@@ -6,6 +6,8 @@ status: draft
 
 The regularization $\mu$ is changed after the line search in stage 4 of each [iLQR iteration](index.md#algorithm), and after a failed backward pass.
 
+The adaptive regularization changes $\mu$ with the schedule of Tassa, Erez and Todorov[@Tassa2012], and the default minimum and factor are the values from the same paper.
+
 ## Regularization Protocol
 
 /// backends
@@ -41,3 +43,5 @@ The regularization $\mu$ is changed after the line search in stage 4 of each [iL
         - create
 
 ///
+
+\bibliography

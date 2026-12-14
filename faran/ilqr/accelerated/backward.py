@@ -54,7 +54,8 @@ def backward_pass(
         gain = -cho_solve((factor, True), q_ux)
 
         # NOTE: This update of the value stays consistent when the regularization
-        # changes the feedforward input and the gain (Tassa, Erez and Todorov, 2012).
+        # changes the feedforward input and the gain (Tassa, Erez and Todorov, 2012,
+        # Equation 11).
         next_xx = q_xx + gain.T @ q_uu @ gain + gain.T @ q_ux + q_ux.T @ gain
 
         return Value(
