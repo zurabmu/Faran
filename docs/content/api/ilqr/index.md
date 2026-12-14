@@ -49,7 +49,7 @@ $$
 
 ///
 
-When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ is increased, and the iteration returns to stage 2[@Tassa2012]. An iteration ends without changing the nominal states and inputs as soon as $\mu$ exceeds its upper bound.
+When $Q_{uu} + \mu I$ is not positive definite, the backward pass fails, $\mu$ is increased, and the iteration returns to stage 2[@Tassa2012]. As soon as $\mu$ exceeds its upper bound, the iteration and all remaining iterations of the planner step leave the nominal states and inputs unchanged[@Tassa2015].
 
 The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence shifted forward by the planning interval $P$[@Tassa2012], with the time steps at the end filled by the padding function.
 

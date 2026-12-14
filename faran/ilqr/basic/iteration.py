@@ -39,7 +39,13 @@ def improved(
     costs = []
 
     for _ in range(iterations):
-        iteration = iterated(problem, iteration, derivatives=derivatives, search=search)
+        # NOTE: As in the iLQG code of Tassa, the remaining iterations leave the
+        # trajectory unchanged once the regularization exceeds its maximum.
+        if not iteration.regularization.exceeded:
+            iteration = iterated(
+                problem, iteration, derivatives=derivatives, search=search
+            )
+
         costs.append(iteration.trajectory.costs)
 
     return iteration.trajectory, np.stack(costs)

@@ -37,8 +37,14 @@ def improved(
     def iterate(
         iteration: Iteration, _: None
     ) -> tuple[Iteration, Float[JaxArray, " T"]]:
-        next_iteration = iterated(
-            problem, iteration, derivatives=derivatives, search=search
+        # NOTE: As in the iLQG code of Tassa, the remaining iterations leave the
+        # trajectory unchanged once the regularization exceeds its maximum.
+        next_iteration = jax.lax.cond(
+            iteration.regularization.exceeded,
+            lambda: iteration,
+            lambda: iterated(
+                problem, iteration, derivatives=derivatives, search=search
+            ),
         )
 
         return next_iteration, next_iteration.trajectory.costs
