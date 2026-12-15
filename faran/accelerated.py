@@ -9,5 +9,5 @@ class differentiable:
         positive = value > 0.0
 
         # JAX differentiates both branches of jnp.where, so zero is replaced with 1
-        # before the square root is taken.
+        # before the square root is computed.
         return jnp.where(positive, jnp.sqrt(jnp.where(positive, value, 1.0)), 0.0)
