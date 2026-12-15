@@ -19,6 +19,7 @@ from faran.types import (
     ExternalPoseReference,
     FollowingPoseReference,
 )
+from faran.accelerated import differentiable
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import JaxSimpleCosts
 
@@ -245,19 +246,18 @@ def position_cost(
 
     return (
         weights.along * along**2 + weights.across * across**2
-    ) * share_beyond_tolerance(error_x**2 + error_y**2, tolerance=tolerance)
+    ) * share_beyond_tolerance(
+        differentiable.sqrt(error_x**2 + error_y**2), tolerance=tolerance
+    )
 
 
 def share_beyond_tolerance(
-    distance_squared: Float[JaxArray, "T M"], *, tolerance: Scalar | float
+    distance: Float[JaxArray, "T M"], *, tolerance: Scalar | float
 ) -> Float[JaxArray, "T M"]:
-    # The square root has no derivative at zero, and a NaN derivative in the branch
-    # that jnp.where does not choose would still make the gradient NaN.
-    safe_distance = jnp.sqrt(jnp.where(distance_squared > 0.0, distance_squared, 1.0))
+    beyond = jnp.maximum(distance - tolerance, 0.0)
+    safe_distance = jnp.where(distance > 0.0, distance, 1.0)
 
-    return jnp.where(
-        distance_squared >= tolerance**2, (1.0 - tolerance / safe_distance) ** 2, 0.0
-    )
+    return (beyond / safe_distance) ** 2
 
 
 def angle_cost(
