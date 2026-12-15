@@ -456,8 +456,7 @@ class SerialModel[
     ) -> MotionT:
         """Returns the motion of the origin of the frame of a link while `inputs` are
         simulated from `initial_state`. Link 0 is the mount and link k is the k-th link
-        from the mount. The acceleration of each time step is the mean over the
-        substeps of the time step."""
+        from the mount."""
         ...
 
     def joint_wrenches(
@@ -466,8 +465,7 @@ class SerialModel[
         """Returns the wrench that link k + 1 exerts on link k at joint k, where k is
         `joint`, while `inputs` are simulated from `initial_state`. Link 0 is the mount.
         The force is given in the world frame. The moment is about the origin of joint
-        k. The wrench of each time step is the mean over the substeps of the time step.
-        """
+        k."""
         ...
 
     def joint_wrench(
@@ -476,8 +474,7 @@ class SerialModel[
         """Returns the wrench that link k + 1 exerts on link k at joint k, where k is
         `joint`, while the first input of `inputs` is simulated from `initial_state`.
         Link 0 is the mount. The force is given in the world frame. The moment is about
-        the origin of joint k. The wrench is the mean over the substeps of the first
-        time step."""
+        the origin of joint k."""
         ...
 
     def equilibrium_inputs(self, state: StateT, *, horizon: int) -> InputSequenceT:
