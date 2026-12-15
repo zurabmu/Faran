@@ -10,19 +10,23 @@ The [planar pose tracking cost](#planar-pose-tracking-cost) is for a planar fram
 
 ## Contouring Cost
 
-Equation [](#equation-contouring) defines the contouring error $e_c$ as the deviation orthogonal to the reference path.
+The contouring error $e_c$ in equation [](#equation-contouring) is the deviation orthogonal to the reference path.
 
 /// equation | equation-contouring
 
 $$
-J_c = k_c \, e_c^2, \quad e_c = \sin(\theta_\phi)(x - x_\phi) - \cos(\theta_\phi)(y - y_\phi)
+\begin{aligned}
+J_c &= k_c \, e_c^2 \\
+e_c &= \sin(\theta_\phi)(x - x_\phi) - \cos(\theta_\phi)(y - y_\phi)
+\end{aligned}
 $$
 
-- $e_c$ is the contouring error.
+- $J_c$ is the contouring cost at one time step.
 - $k_c$ is the contouring weight.
+- $e_c$ is the contouring error.
 - $(x, y)$ is the vehicle position.
 - $(x_\phi, y_\phi)$ is the point on the reference path at path parameter $\phi$.
-- $\theta_\phi$ is the heading of the reference path at that point.
+- $\theta_\phi$ is the heading of the reference path at the point $(x_\phi, y_\phi)$.
 
 ///
 
@@ -48,16 +52,20 @@ $$
 
 ## Lag Cost
 
-The lag error $e_l$ in equation [](#equation-lag) is the deviation from the reference point along the tangent of the reference path. Equation [](#equation-contouring) defines the remaining symbols.
+The lag error $e_l$ in equation [](#equation-lag) is the deviation from the reference point along the tangent of the reference path. The other symbols are the same as in equation [](#equation-contouring).
 
 /// equation | equation-lag
 
 $$
-J_l = k_l \, e_l^2, \quad e_l = -\cos(\theta_\phi)(x - x_\phi) - \sin(\theta_\phi)(y - y_\phi)
+\begin{aligned}
+J_l &= k_l \, e_l^2 \\
+e_l &= -\cos(\theta_\phi)(x - x_\phi) - \sin(\theta_\phi)(y - y_\phi)
+\end{aligned}
 $$
 
-- $e_l$ is the lag error.
+- $J_l$ is the lag cost at one time step.
 - $k_l$ is the lag weight.
+- $e_l$ is the lag error.
 
 ///
 
@@ -91,6 +99,7 @@ $$
 J_p = -k_p \, \dot{\phi} \, \Delta t
 $$
 
+- $J_p$ is the progress cost at one time step.
 - $k_p$ is the progress weight.
 - $\dot{\phi}$ is the path velocity.
 - $\Delta t$ is the time step size.
@@ -117,20 +126,84 @@ $$
 
 ## Planar Pose Tracking Cost
 
-Equation [](#equation-pose-tracking) shows the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
+Equation [](#equation-pose-tracking) shows the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
 
 /// equation | equation-pose-tracking
 
 $$
-J = s \left( k_\parallel e_\parallel^2 + k_\perp e_\perp^2 \right) + 2 k_\theta \left(1 - \cos(\theta - \theta_r)\right) + \sum_i k_{v,i} (v_i - v_{r,i})^2 + \sum_i k_{a,i} (a_i - a_{r,i})^2
+\begin{aligned}
+J = {} & s \left( k_\parallel e_\parallel^2 + k_\perp e_\perp^2 \right) + 2 k_\theta \left(1 - \cos(\theta - \theta_r)\right) \\
+& + \sum_{i \in \{x, y, \theta\}} k_{v,i} \left(v_i - v_{r,i}\right)^2 + \sum_{i \in \{x, y, \theta\}} k_{a,i} \left(a_i - a_{r,i}\right)^2
+\end{aligned}
 $$
 
-- $e_\parallel$ and $e_\perp$ are the position errors along and across the x axis of the reference pose.
-- $\theta$ and $\theta_r$ are the angles of the frame and the reference.
-- $v$ and $v_r$ are the velocities $(\dot x, \dot y, \dot\theta)$ of the frame and the reference, in the world frame. The acceleration $a$ of a time step is the change of $v$ over the time step, divided by the time step size.
-- $s = \left(\max(0, d - \delta) / d\right)^2$ scales the position error, where $d$ is the distance to the reference position and $\delta$ is the tolerance.
+- $J$ is the cost at one time step.
+- $s$ is the scale of the position error from equation [](#equation-pose-tolerance).
+- $k_\parallel$ is the position weight along the x axis of the reference pose.
+- $k_\perp$ is the position weight across the x axis of the reference pose.
+- $e_\parallel$ is the position error along the x axis of the reference pose, from equation [](#equation-pose-position-error).
+- $e_\perp$ is the position error across the x axis of the reference pose, from equation [](#equation-pose-position-error).
+- $k_\theta$ is the angle weight.
+- $\theta$ is the angle of the frame in the world frame.
+- $\theta_r$ is the angle of the reference.
+- $k_{v,i}$ is the velocity weight of coordinate $i$.
+- $v_i$ is coordinate $i$ of the velocity $(\dot x, \dot y, \dot\theta)$ of the frame in the world frame.
+- $v_{r,i}$ is coordinate $i$ of the velocity of the reference.
+- $k_{a,i}$ is the acceleration weight of coordinate $i$.
+- $a_i$ is coordinate $i$ of the acceleration of the frame, from equation [](#equation-pose-acceleration).
+- $a_{r,i}$ is coordinate $i$ of the acceleration of the reference.
 
 ///
+
+The errors, angles, velocities and accelerations in equation [](#equation-pose-tracking) are at the time step of the cost $J$.
+
+The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
+
+/// equation | equation-pose-position-error
+
+$$
+\begin{aligned}
+e_\parallel &= \cos(\theta_r)(x - x_r) + \sin(\theta_r)(y - y_r) \\
+e_\perp &= -\sin(\theta_r)(x - x_r) + \cos(\theta_r)(y - y_r)
+\end{aligned}
+$$
+
+- $(x, y)$ is the position of the frame in the world frame.
+- $(x_r, y_r)$ is the position of the reference.
+
+///
+
+The scale $s$ in equation [](#equation-pose-tolerance) shortens the position error by the tolerance $\delta$. Within the tolerance, the scaled position error is zero. The positions are the same as in equation [](#equation-pose-position-error).
+
+/// equation | equation-pose-tolerance
+
+$$
+\begin{aligned}
+s &= \begin{cases} \left( \dfrac{\max(0, d - \delta)}{d} \right)^2 & \text{if } d > 0 \\ 0 & \text{if } d = 0 \end{cases} \\
+d &= \sqrt{(x - x_r)^2 + (y - y_r)^2}
+\end{aligned}
+$$
+
+- $d$ is the distance of the frame from the reference position.
+- $\delta$ is the tolerance.
+
+///
+
+The acceleration of the frame is computed from the velocities at consecutive time steps, as equation [](#equation-pose-acceleration) shows.
+
+/// equation | equation-pose-acceleration
+
+$$
+a_{i,t} = \frac{v_{i,t} - v_{i,t-1}}{\Delta t}, \quad t > 1
+$$
+
+- $a_{i,t}$ is $a_i$ at time step $t$ of the horizon.
+- $v_{i,t}$ is $v_i$ at time step $t$.
+- $\Delta t$ is the time step size.
+
+///
+
+At the first time step of the horizon, which is time step 1, the acceleration term in equation [](#equation-pose-tracking) is zero.
 
 The cost reads the reference from a provider in every planner step. [`costs.tracking.reference.following`](#faran.costs.pose.basic.NumPyFollowingPlanarPoseReference) creates a reference that follows a pose trajectory. A reference that is not given by a trajectory can be passed to `costs.tracking.reference.external` and replaced with `replace` between planner steps. In the example below, the reference follows a circle, and `start_at` starts the planning horizon at each simulation step.
 

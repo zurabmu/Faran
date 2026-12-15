@@ -179,6 +179,7 @@ class NumPySerialFixedMount(NumPySerialMount):
 
     @staticmethod
     def create() -> "NumPySerialFixedMount":
+        """Creates a fixed mount."""
         return NumPySerialFixedMount()
 
     def mount_frames(

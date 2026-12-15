@@ -16,9 +16,9 @@ This page describes a model of the rigid-body dynamics of a planar serial chain[
 
 ## Chain
 
-Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ attaches link $k + 1$ to link $k$.
+Link 0 is the mount, and link $k$ is the $k$-th link from the mount. Joint $k$ attaches link $k + 1$ to link $k$, so a chain with $n$ links has the joints 0 to $n - 1$.
 
-The frame of a link is a coordinate frame that moves with the link. At joint position zero, the frame of link $k + 1$ is at the origin of joint $k$. The world frame does not move.
+The frame of a link is a coordinate frame that moves with the link. At joint position zero, the frame of link $k + 1$ is at the origin of joint $k$. The world frame does not move, and gravity acts along the negative y axis of the world frame.
 
 For example, an arm with two links on a fixed mount is created with:
 
@@ -145,7 +145,20 @@ arm = serial.dynamical(
 
 ## State and Control Input
 
-The state is $\mathsf{x} = [\mathbf{q}, \dot{\mathbf{q}}]$, where $\mathbf{q}$ is the vector of joint positions. The control input is the vector of joint efforts $\mathsf{u} = \boldsymbol{\tau}$.
+The state is $\mathsf{x} = [\mathbf{q}, \dot{\mathbf{q}}]$, where $\mathbf{q} = [q_0, \dots, q_{n-1}]$ is the vector of the positions of joints 0 to $n - 1$. The control input $\mathsf{u} = [u_0, \dots, u_{n-1}]$ has one effort for each joint. Before the efforts act on the joints, the efforts are clipped to the effort limits of the joints, as equation [](#equation-serial-effort) shows.
+
+/// equation | equation-serial-effort
+
+$$
+\tau_k = \min\left(\max\left(u_k, \tau_k^{\min}\right), \tau_k^{\max}\right)
+$$
+
+- $\tau_k$ is the effort that acts on joint $k$.
+- $u_k$ is the control input of joint $k$.
+- $\tau_k^{\min}$ is the lower effort limit of joint $k$.
+- $\tau_k^{\max}$ is the upper effort limit of joint $k$.
+
+///
 
 /// backends
 
@@ -193,37 +206,55 @@ $$
 M(\mathbf{q}) \, \ddot{\mathbf{q}} = \boldsymbol{\tau} - \mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})
 $$
 
-- $\mathbf{q}$ and $\dot{\mathbf{q}}$ are the joint positions and velocities.
+- $\mathbf{q}$ is the vector of joint positions.
+- $\dot{\mathbf{q}}$ is the vector of joint velocities.
 - $M(\mathbf{q})$ is the joint-space mass matrix.
-- $\boldsymbol{\tau}$ is the vector of clipped joint efforts.
-- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero. The bias effort depends on the joint velocities, gravity, the tip wrench and the motion of the mount.
+- $\boldsymbol{\tau}$ is the vector of the joint efforts from equation [](#equation-serial-effort).
+- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero.
 
 ///
 
-The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
+Besides the joint positions and velocities, the bias effort depends on gravity, the tip wrench and the motion of the mount. The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
 
-When the chain is at rest at the joint positions $\mathbf{q}$, equation [](#equation-serial-motion) reduces to $\boldsymbol{\tau} = \mathbf{b}(\mathbf{q}, \mathbf{0})$, which is the static equilibrium of the chain[@Lynch2017]. [`equilibrium_inputs`](#faran.models.serial.basic.NumPySerialModel.equilibrium_inputs) returns the efforts that hold the chain at rest.
+When the joint velocities and accelerations are zero, equation [](#equation-serial-motion) reduces to equation [](#equation-serial-equilibrium).
+
+/// equation | equation-serial-equilibrium
+
+$$
+\boldsymbol{\tau} = \mathbf{b}(\mathbf{q}, \mathbf{0})
+$$
+
+- $\boldsymbol{\tau}$ is the vector of the joint efforts that hold the joints at rest at the joint positions $\mathbf{q}$.
+- $\mathbf{b}(\mathbf{q}, \mathbf{0})$ is the bias effort at zero joint velocities.
+
+///
+
+[`equilibrium_inputs`](#faran.models.serial.basic.NumPySerialModel.equilibrium_inputs) returns these efforts for each time step of a horizon. On a fixed mount and with a constant tip wrench, the efforts are the same in every time step and hold the whole chain at rest, which is the static equilibrium of the chain[@Lynch2017].
 
 ### Integration Scheme
 
-Equation [](#equation-serial-integration) shows one substep of the semi-implicit Euler method, which is also called the symplectic Euler method[@Hairer2006].
+Equation [](#equation-serial-integration) shows one substep of the semi-implicit Euler method, which is also called the symplectic Euler method[@Hairer2006]. The joint efforts are the same in all substeps of a time step.
 
 /// equation | equation-serial-integration
 
 $$
 \begin{aligned}
 \dot{\mathbf{q}}_{s+1} &= \dot{\mathbf{q}}_s + h \, \ddot{\mathbf{q}}_s \\
-\mathbf{q}_{s+1} &= \mathbf{q}_s + h \, \dot{\mathbf{q}}_{s+1}
+\mathbf{q}_{s+1} &= \mathbf{q}_s + h \, \dot{\mathbf{q}}_{s+1} \\
+h &= \Delta t / N
 \end{aligned}
 $$
 
-- $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$ are the joint positions and velocities at substep $s$ of a time step.
+- $\mathbf{q}_s$ is the vector of joint positions after $s$ substeps of a time step.
+- $\dot{\mathbf{q}}_s$ is the vector of joint velocities after $s$ substeps.
 - $\ddot{\mathbf{q}}_s$ is the vector of joint accelerations from equation [](#equation-serial-motion) at $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$.
-- $h = \Delta t / N$ is the substep size, where $\Delta t$ is the time step size and $N$ is the substep count.
+- $h$ is the substep size.
+- $\Delta t$ is the time step size.
+- $N$ is the substep count.
 
 ///
 
-More substeps per time step reduce the drift of the total energy.
+More substeps per time step reduce the drift of the total energy $T + V$ from equation [](#equation-serial-energy).
 
 /// backends
 
@@ -245,7 +276,7 @@ More substeps per time step reduce the drift of the total energy.
 
 ## Mount
 
-The mount of the serial chain can, in general, be in motion. You can specify the mount motion using a provider object, for example, using the `mount.motion.external` factory shown in the following snippet:
+The motion of a moving mount is given by a mount motion provider, such as the provider that `mount.motion.external` creates:
 
 ```python
 mount_motion = serial.mount.motion.external(
@@ -281,7 +312,7 @@ for step in range(step_count):
 
 !!! info "Important"
 
-    This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
+    The wrench that the chain exerts on the mount does not change the mount motion.
 
 /// backends
 
@@ -396,7 +427,7 @@ for step in range(step_count):
 
 ## Tip Wrench
 
-The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
+The tip wrench is a force and a moment that act on the last link. The force is given in the world frame. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
 
 ```python
 weight = serial.tip.wrench.external(
@@ -484,7 +515,7 @@ tip_wrench = serial.tip.loaded(wrench=weight, point=PlanarPoint.of(x=0.4))
 
 ## Quantities
 
-The energy and the linear momentum of the chain are defined by equation [](#equation-serial-energy).
+Equation [](#equation-serial-energy) shows the energy and the linear momentum of the chain.
 
 /// equation | equation-serial-energy
 
@@ -496,11 +527,14 @@ V &= \sum_{k=1}^{n} m_k \, g \, c_{k,y} \\
 \end{aligned}
 $$
 
-- $T$ is the kinetic energy, and $V$ is the potential energy.
+- $T$ is the kinetic energy.
+- $V$ is the potential energy.
 - $\mathbf{p}$ is the linear momentum.
+- $n$ is the number of links.
 - $m_k$ is the mass of link $k$.
 - $I_k$ is the moment of inertia of link $k$ about the center of mass of the link.
-- $\mathbf{c}_k$ and $\dot{\mathbf{c}}_k$ are the position and the velocity of the center of mass of link $k$ in the world frame, and $c_{k,y}$ is the y coordinate of the position.
+- $\dot{\mathbf{c}}_k$ is the velocity of the center of mass of link $k$ in the world frame.
+- $c_{k,y}$ is the y coordinate of the center of mass of link $k$ in the world frame.
 - $\dot{\theta}_k$ is the angular velocity of link $k$.
 - $g$ is the gravitational acceleration.
 

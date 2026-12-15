@@ -314,8 +314,8 @@ class NumPySerialModel(
         *,
         link: int,
     ) -> NumPySerialMotion:
-        """Returns the motion of a link over the simulated inputs. Link 0 is the mount
-        and link k is the k-th link from the mount."""
+        """Returns the motion of the origin of the frame of a link over the simulated
+        inputs. Link 0 is the mount and link k is the k-th link from the mount."""
         self._assert_is_link(link)
 
         return motion_of(
@@ -334,8 +334,8 @@ class NumPySerialModel(
         joint: int,
     ) -> NumPySerialWrenchSequence:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
-        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
-        k."""
+        simulated inputs. Link 0 is the mount. The force is given in the world frame.
+        The moment is about the origin of joint k."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -358,8 +358,8 @@ class NumPySerialModel(
         joint: int,
     ) -> PlanarWrench:
         """Returns the wrench that link k + 1 exerts on link k at joint k, while the first
-        input is simulated. Link 0 is the mount. The moment is about the origin of joint
-        k."""
+        input is simulated. Link 0 is the mount. The force is given in the world frame.
+        The moment is about the origin of joint k."""
         first_input = inputs.similar(array=inputs.array[:1])
 
         return wrench_from(self.joint_wrenches(first_input, initial_state, joint=joint))
@@ -367,8 +367,8 @@ class NumPySerialModel(
     def equilibrium_inputs(
         self, state: NumPySerialState, *, horizon: int
     ) -> NumPySerialControlInputSequence:
-        """Returns the joint efforts that hold the chain at rest at the positions of the
-        state."""
+        """Returns the joint efforts that hold the joints at rest at the positions of
+        the state, in each time step of the horizon."""
         return equilibrium_input_sequence(
             chain=self._chain,
             positions=state.positions(),

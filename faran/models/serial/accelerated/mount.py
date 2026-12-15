@@ -199,6 +199,7 @@ class JaxSerialFixedMount(JaxSerialMount):
 
     @staticmethod
     def create() -> "JaxSerialFixedMount":
+        """Creates a fixed mount."""
         return JaxSerialFixedMount()
 
     def mount_frames(
