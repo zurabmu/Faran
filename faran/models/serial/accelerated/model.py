@@ -317,8 +317,10 @@ class JaxSerialModel(
         *,
         link: int,
     ) -> JaxSerialMotion:
-        """Returns the motion of a link over the simulated inputs. Link 0 is the mount
-        and link k is the k-th link from the mount."""
+        """Returns the motion of the origin of the frame of a link over the simulated
+        inputs. Link 0 is the mount and link k is the k-th link from the mount. The
+        acceleration of each time step is the mean over the substeps of the time step.
+        """
         self._assert_is_link(link)
 
         return motion_of(
@@ -337,8 +339,9 @@ class JaxSerialModel(
         joint: int,
     ) -> JaxSerialWrenchSequence:
         """Returns the wrench that link k + 1 exerts on link k at joint k, over the
-        simulated inputs. Link 0 is the mount. The moment is about the origin of joint
-        k."""
+        simulated inputs. Link 0 is the mount. The force is given in the world frame.
+        The moment is about the origin of joint k. The wrench of each time step is the
+        mean over the substeps of the time step."""
         assert 0 <= joint < len(self.links), (
             f"The joint must be one of the chain's joints. Expected 0 to "
             f"{len(self.links) - 1}, found {joint}."
@@ -361,8 +364,9 @@ class JaxSerialModel(
         joint: int,
     ) -> PlanarWrench:
         """Returns the wrench that link k + 1 exerts on link k at joint k, while the first
-        input is simulated. Link 0 is the mount. The moment is about the origin of joint
-        k."""
+        input is simulated. Link 0 is the mount. The force is given in the world frame.
+        The moment is about the origin of joint k. The wrench is the mean over the
+        substeps of the first time step."""
         first_input = inputs.similar(array=inputs.array[:1])
 
         return wrench_from(self.joint_wrenches(first_input, initial_state, joint=joint))

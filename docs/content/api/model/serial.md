@@ -427,7 +427,7 @@ for step in range(step_count):
 
 ## Tip Wrench
 
-The tip wrench is a force and a moment that act on the last link. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
+The tip wrench is a force and a moment that act on the last link. The force is given in the world frame. For example, the tip wrench of a load of 0.5 kg at the end of the arm is created with:
 
 ```python
 weight = serial.tip.wrench.external(
