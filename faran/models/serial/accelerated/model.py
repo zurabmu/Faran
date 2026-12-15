@@ -370,8 +370,8 @@ class JaxSerialModel(
     def equilibrium_inputs(
         self, state: JaxSerialState, *, horizon: int
     ) -> JaxSerialControlInputSequence:
-        """Returns the joint efforts that hold the chain at rest at the positions of the
-        state."""
+        """Returns the joint efforts that hold the joints at rest at the positions of
+        the state, in each time step of the horizon."""
         return equilibrium_input_sequence(
             state.array[: self._chain.coordinate_count],
             self._mount_frames(horizon=horizon).step_ends,

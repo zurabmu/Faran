@@ -473,6 +473,6 @@ class SerialModel[
         ...
 
     def equilibrium_inputs(self, state: StateT, *, horizon: int) -> InputSequenceT:
-        """Returns the joint efforts that hold the chain at rest at the positions of the
-        state."""
+        """Returns the joint efforts that hold the joints at rest at the positions of
+        the state, in each time step of the horizon."""
         ...

@@ -367,8 +367,8 @@ class NumPySerialModel(
     def equilibrium_inputs(
         self, state: NumPySerialState, *, horizon: int
     ) -> NumPySerialControlInputSequence:
-        """Returns the joint efforts that hold the chain at rest at the positions of the
-        state."""
+        """Returns the joint efforts that hold the joints at rest at the positions of
+        the state, in each time step of the horizon."""
         return equilibrium_input_sequence(
             chain=self._chain,
             positions=state.positions(),
