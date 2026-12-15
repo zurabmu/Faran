@@ -169,7 +169,7 @@ class jax:
 
     @staticmethod
     def state_batch(
-        array: Float[Array, "T D_x M"],
+        array: 'Float[Array, "T D_x M"] | Float[JaxArray, "T D_x M"]',
     ) -> JaxStateBatch:
         return types.jax.simple.state_batch.wrap(array=array)
 

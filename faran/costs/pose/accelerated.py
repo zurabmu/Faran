@@ -19,6 +19,7 @@ from faran.types import (
     ExternalPoseReference,
     FollowingPoseReference,
 )
+from faran.accelerated import differentiable
 from faran.costs.pose.common import CoordinateWeights, PositionWeights
 from faran.states import JaxSimpleCosts
 
@@ -245,7 +246,9 @@ def position_cost(
 
     return (
         weights.along * along**2 + weights.across * across**2
-    ) * share_beyond_tolerance(jnp.hypot(error_x, error_y), tolerance=tolerance)
+    ) * share_beyond_tolerance(
+        differentiable.sqrt(error_x**2 + error_y**2), tolerance=tolerance
+    )
 
 
 def share_beyond_tolerance(

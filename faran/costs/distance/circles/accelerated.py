@@ -9,6 +9,7 @@ from faran.types import (
     JaxSampledObstaclePositionExtractor,
     JaxSampledObstacleHeadingExtractor,
 )
+from faran.accelerated import differentiable
 from faran.costs.collision import JaxDistance
 from faran.costs.distance.accelerated import replace_missing
 from faran.costs.distance.circles.common import Circles
@@ -198,7 +199,9 @@ def min_distances_to_obstacle_circles(
         x, y, radius = circle
         dx = ego_x[:, :, :, None] - x[None, :, None, :]
         dy = ego_y[:, :, :, None] - y[None, :, None, :]
-        distance = jnp.sqrt(dx**2 + dy**2) - (ego_radii[:, None, None, None] + radius)
+        distance = differentiable.sqrt(dx**2 + dy**2) - (
+            ego_radii[:, None, None, None] + radius
+        )
         return jnp.minimum(closest, distance), None
 
     V, T, M = ego_x.shape
