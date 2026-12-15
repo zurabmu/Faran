@@ -17,9 +17,17 @@ from faran.types import PlanarPoseCoordinateWeights, PlanarPositionErrorWeights
 from numtypes import Array, array
 
 import numpy as np
+from needy import needs
 from pytest import approx
 
-from tests.dsl import mppi as data, costs, backends
+from tests.dsl import mppi as data, costs, backends, probe
+
+with needs.modules(probe.jax):
+    from faran.types import JaxCostFunction, JaxControlInputBatch, JaxCosts
+    from faran.types import JaxStateBatch
+
+    import jax
+    import jax.numpy as jnp
 
 
 class test_that_cost_is_zero_when_frame_follows_reference:
@@ -110,6 +118,83 @@ class test_that_cost_is_zero_when_frame_follows_reference:
         states: StateBatchT,
     ) -> None:
         assert np.allclose(cost(inputs=inputs, states=states), 0.0)
+
+
+class test_that_gradient_of_cost_is_zero_when_frame_follows_reference:
+    @staticmethod
+    def cases(data, create_costs, types, costs) -> Sequence[tuple]:
+        return [
+            (
+                cost := create_costs.tracking.planar_pose(
+                    reference=create_costs.tracking.reference.external(
+                        types.planar_pose_reference(
+                            poses=data.planar_pose_coordinates(
+                                x=np.array([x_0 := 0.0, x_1 := 0.5]),
+                                y=np.array([y_0 := 1.0, y_1 := 1.0]),
+                                angle=np.array([angle_0 := 0.2, angle_1 := 0.3]),
+                            ),
+                            velocities=data.planar_pose_coordinates(
+                                x=np.zeros(2), y=np.zeros(2), angle=np.zeros(2)
+                            ),
+                            accelerations=data.planar_pose_coordinates(
+                                x=np.zeros(2), y=np.zeros(2), angle=np.zeros(2)
+                            ),
+                        )
+                    ),
+                    frame=costs.frame(
+                        poses=lambda states: types.serial.poses.create(
+                            x=states.array[:, 0],
+                            y=states.array[:, 1],
+                            angle=states.array[:, 2],
+                        ),
+                        velocities=lambda states: types.serial.velocities.create(
+                            x=states.array[:, 3],
+                            y=states.array[:, 4],
+                            angular=states.array[:, 5],
+                        ),
+                    ),
+                    time=types.time(step_size=0.5),
+                    position_weights={"along": 1.0, "across": 2.0},
+                ),
+                inputs := data.control_input_batch(
+                    np.zeros((T := 2, D_u := 1, M := 1))
+                ),
+                states := data.state_batch(
+                    array(
+                        [
+                            [[x_0], [y_0], [angle_0], [0.0], [0.0], [0.0]],
+                            [[x_1], [y_1], [angle_1], [0.0], [0.0], [0.0]],
+                        ],
+                        shape=(T, D_x := 6, M),
+                    )
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["cost", "inputs", "states"],
+        numpy=[],
+        jax=lambda cases=cases: cases(
+            data=data.jax,
+            create_costs=create_costs.jax,
+            types=types.jax,
+            costs=costs.jax,
+        ),
+    )
+    def test(
+        self,
+        cost: "JaxCostFunction[JaxControlInputBatch, JaxStateBatch, JaxCosts]",
+        inputs: "JaxControlInputBatch",
+        states: "JaxStateBatch",
+    ) -> None:
+        def total_cost(array: jax.Array) -> jax.Array:
+            return jnp.sum(
+                cost(inputs=inputs, states=data.jax.state_batch(array)).array
+            )
+
+        gradient = jax.grad(total_cost)(states.array)
+
+        assert np.allclose(gradient, 0.0)
 
 
 class test_that_position_error_is_penalized_only_by_cost_terms_with_a_weight:
