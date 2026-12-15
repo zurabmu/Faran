@@ -168,6 +168,8 @@ class SerialExternalMountMotion[MotionT](SerialMountMotionProvider[MotionT], Pro
 
 
 class SerialFollowingMountMotion[MotionT](SerialMountMotionProvider[MotionT], Protocol):
+    """Provides a mount motion that follows a trajectory over a horizon."""
+
     def start_at(self, *, step: int) -> None:
         """Starts the horizon of the provided mount motion at step `step`."""
         ...

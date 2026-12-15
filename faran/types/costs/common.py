@@ -61,6 +61,8 @@ class ExternalPoseReference[PoseReferenceT](
 class FollowingPoseReference[PoseReferenceT](
     PoseReferenceProvider[PoseReferenceT], Protocol
 ):
+    """Provides the pose reference of a trajectory over a horizon."""
+
     def start_at(self, *, step: int) -> None:
         """Starts the horizon of the provided reference at step `step`."""
         ...
