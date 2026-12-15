@@ -160,7 +160,7 @@ class test_that_distance_is_computed_correctly_when_ego_and_obstacle_are_single_
         )
 
 
-class test_that_gradient_of_distance_is_finite_when_ego_and_obstacle_circles_share_a_center:
+class test_that_gradient_of_distance_is_finite_when_ego_and_obstacle_circles_have_the_same_center:
     @staticmethod
     def cases(distance, types, data) -> Sequence[tuple]:
         return [
