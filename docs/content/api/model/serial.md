@@ -276,7 +276,7 @@ More substeps per time step reduce the drift of the total energy $T + V$ from eq
 
 ## Mount
 
-The mount of the serial chain can, in general, be in motion. You can specify the mount motion using a provider object, for example, using the `mount.motion.external` factory shown in the following snippet:
+The motion of a moving mount is given by a mount motion provider, such as the provider that `mount.motion.external` creates:
 
 ```python
 mount_motion = serial.mount.motion.external(
@@ -312,7 +312,7 @@ for step in range(step_count):
 
 !!! info "Important"
 
-    This serial model assumes that the wrench exerted by the chain on the mount does not influence the mount's motion in any way.
+    The wrench that the chain exerts on the mount does not change the mount motion.
 
 /// backends
 
