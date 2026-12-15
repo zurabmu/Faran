@@ -126,7 +126,7 @@ $$
 
 ## Planar Pose Tracking Cost
 
-Equation [](#equation-pose-tracking) shows the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md). Because the angle error is measured on the circle, the angle error has no jump at $\pm\pi$.
+Equation [](#equation-pose-tracking) shows the cost of the deviation of a planar frame, such as the tip of an arm, from a reference [pose trajectory](../trajectory/pose.md).
 
 /// equation | equation-pose-tracking
 
@@ -156,6 +156,8 @@ $$
 ///
 
 The errors, angles, velocities and accelerations in equation [](#equation-pose-tracking) are at the time step of the cost $J$.
+
+The angle term is $k_\theta$ times the squared distance between the points $(\cos\theta, \sin\theta)$ and $(\cos\theta_r, \sin\theta_r)$ on the unit circle. As a result, angles that differ by $2\pi$ have the same cost. For small angle errors, the angle term is close to $k_\theta (\theta - \theta_r)^2$.
 
 The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
 
