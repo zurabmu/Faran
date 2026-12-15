@@ -210,11 +210,11 @@ $$
 - $\dot{\mathbf{q}}$ is the vector of joint velocities.
 - $M(\mathbf{q})$ is the joint-space mass matrix.
 - $\boldsymbol{\tau}$ is the vector of the joint efforts from equation [](#equation-serial-effort).
-- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero. Besides the joint positions and velocities, the bias effort depends on gravity, the tip wrench and the motion of the mount. The tip wrench and the motion of the mount can change from one time step to the next.
+- $\mathbf{b}(\mathbf{q}, \dot{\mathbf{q}})$ is the bias effort, the effort at which the joint accelerations are zero.
 
 ///
 
-The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
+Besides the joint positions and velocities, the bias effort depends on gravity, the tip wrench and the motion of the mount. The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
 
 When the joint velocities and accelerations are zero, equation [](#equation-serial-motion) reduces to equation [](#equation-serial-equilibrium).
 
@@ -245,7 +245,7 @@ h &= \Delta t / N
 \end{aligned}
 $$
 
-- $\mathbf{q}_s$ is the vector of joint positions after $s$ substeps of a time step, from $s = 0$ at the start of the time step to $s = N$ at the end.
+- $\mathbf{q}_s$ is the vector of joint positions after $s$ substeps of a time step.
 - $\dot{\mathbf{q}}_s$ is the vector of joint velocities after $s$ substeps.
 - $\ddot{\mathbf{q}}_s$ is the vector of joint accelerations from equation [](#equation-serial-motion) at $\mathbf{q}_s$ and $\dot{\mathbf{q}}_s$.
 - $h$ is the substep size.

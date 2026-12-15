@@ -137,7 +137,7 @@ J = {} & s \left( k_\parallel e_\parallel^2 + k_\perp e_\perp^2 \right) + 2 k_\t
 \end{aligned}
 $$
 
-- $J$ is the cost at one time step. The errors, angles, velocities and accelerations in the equation are at the same time step.
+- $J$ is the cost at one time step.
 - $s$ is the scale of the position error from equation [](#equation-pose-tolerance).
 - $k_\parallel$ is the position weight along the x axis of the reference pose.
 - $k_\perp$ is the position weight across the x axis of the reference pose.
@@ -154,6 +154,8 @@ $$
 - $a_{r,i}$ is coordinate $i$ of the acceleration of the reference.
 
 ///
+
+The errors, angles, velocities and accelerations in equation [](#equation-pose-tracking) are at the time step of the cost $J$.
 
 The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
 
@@ -195,13 +197,13 @@ $$
 a_{i,t} = \frac{v_{i,t} - v_{i,t-1}}{\Delta t}, \quad t > 1
 $$
 
-- $a_{i,t}$ is $a_i$ at time step $t$ of the horizon. The first time step of the horizon is time step 1.
+- $a_{i,t}$ is $a_i$ at time step $t$ of the horizon.
 - $v_{i,t}$ is $v_i$ at time step $t$.
 - $\Delta t$ is the time step size.
 
 ///
 
-At the first time step of the horizon, the acceleration term in equation [](#equation-pose-tracking) is zero.
+At the first time step of the horizon, which is time step 1, the acceleration term in equation [](#equation-pose-tracking) is zero.
 
 The cost reads the reference from a provider in every planner step. [`costs.tracking.reference.following`](#faran.costs.pose.basic.NumPyFollowingPlanarPoseReference) creates a reference that follows a pose trajectory. A reference that is not given by a trajectory can be passed to `costs.tracking.reference.external` and replaced with `replace` between planner steps. In the example below, the reference follows a circle, and `start_at` starts the planning horizon at each simulation step.
 
