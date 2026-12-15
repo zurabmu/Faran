@@ -159,7 +159,7 @@ The errors, angles, velocities and accelerations in equation [](#equation-pose-t
 
 The angle term is $k_\theta$ times the squared distance between the points $(\cos\theta, \sin\theta)$ and $(\cos\theta_r, \sin\theta_r)$ on the unit circle. As a result, angles that differ by $2\pi$ have the same cost. For small angle errors, the angle term is close to $k_\theta (\theta - \theta_r)^2$.
 
-The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the error along the trajectory and the error away from the trajectory can be weighted differently. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
+The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the errors along and across the x axis of the reference pose can be weighted differently. When the angle of the reference is the direction of motion of the trajectory, the position errors are the errors along and across the trajectory. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
 
 /// equation | equation-pose-position-error
 
