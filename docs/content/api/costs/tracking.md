@@ -157,7 +157,9 @@ $$
 
 The errors, angles, velocities and accelerations in equation [](#equation-pose-tracking) are at the time step of the cost $J$.
 
-The angle term is $k_\theta$ times the squared distance between the points $(\cos\theta, \sin\theta)$ and $(\cos\theta_r, \sin\theta_r)$ on the unit circle. As a result, angles that differ by $2\pi$ have the same cost. For small angle errors, the angle term is close to $k_\theta (\theta - \theta_r)^2$.
+The angle term is $k_\theta$ times the squared chordal distance[@Hartley2013] between the points $(\cos\theta, \sin\theta)$ and $(\cos\theta_r, \sin\theta_r)$ on the unit circle. For rotations in the plane, the angle term is also $2 k_\theta$ times the attitude error function of geometric tracking control[@Lee2010]. As a result, angles that differ by $2\pi$ have the same cost. For small angle errors, the angle term is close to $k_\theta (\theta - \theta_r)^2$.
+
+The velocity terms are weighted squared errors of the velocity of the frame from the velocity of the reference, like the velocity error of an end-effector tracking cost[@Minniti2019].
 
 The position error is measured in the frame of the reference pose[@Bhardwaj2022], so that the errors along and across the x axis of the reference pose can be weighted differently. When the angle of the reference is the direction of motion of the trajectory, the position errors are the errors along and across the trajectory. Equation [](#equation-pose-position-error) shows the position errors, with the angle $\theta_r$ of the reference from equation [](#equation-pose-tracking).
 
@@ -190,6 +192,8 @@ $$
 - $\delta$ is the tolerance.
 
 ///
+
+With equal position weights, the position term is the position weight times the squared distance from the frame to the disk of radius $\delta$ around the reference position. The position term is then the squared part of a zone tracking cost[@DecardiNelson2022] with the disk as the zone, and the squared $\varepsilon$-insensitive loss[@SanchezFernandez2004] of the distance $d$.
 
 The acceleration of the frame is computed from the velocities at consecutive time steps, as equation [](#equation-pose-acceleration) shows.
 
