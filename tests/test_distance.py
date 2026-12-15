@@ -14,9 +14,17 @@ from faran import (
 from numtypes import array, Array
 
 import numpy as np
+from needy import needs
 
 from tests.dsl import mppi as data
-from tests.dsl import backends
+from tests.dsl import backends, probe
+
+with needs.modules(probe.jax):
+    from faran.costs import JaxDistance
+    from faran.types import JaxStateBatch
+
+    import jax
+    import jax.numpy as jnp
 
 
 class test_that_distance_is_computed_correctly_when_ego_and_obstacle_are_single_circles:
@@ -150,6 +158,69 @@ class test_that_distance_is_computed_correctly_when_ego_and_obstacle_are_single_
             f"Distance should be computed correctly. "
             f"Expected: {expected_distances}, Got: {computed}"
         )
+
+
+class test_that_gradient_of_distance_is_finite_when_ego_and_obstacle_circles_share_a_center:
+    @staticmethod
+    def cases(distance, types, data) -> Sequence[tuple]:
+        return [
+            (
+                extractor := distance.circles(
+                    ego=Circles(
+                        origins=array([[0.0, 0.0]], shape=(V := 1, 2)),
+                        radii=array([1.0], shape=(V,)),
+                    ),
+                    obstacle=Circles(
+                        origins=array([[0.0, 0.0]], shape=(C := 1, 2)),
+                        radii=array([1.0], shape=(C,)),
+                    ),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :],
+                        y=states.array[:, 1, :],
+                    ),
+                    heading_extractor=lambda states: types.headings(
+                        heading=states.array[:, 2, :],
+                    ),
+                    obstacle_position_extractor=lambda states: states.positions(),
+                    obstacle_heading_extractor=lambda states: states.headings(),
+                ),
+                states := data.state_batch(
+                    array(
+                        [[[x := 2.0], [y := 1.0], [0.0]]],
+                        shape=(T := 1, D_x := 3, M := 1),
+                    )
+                ),
+                obstacle_states := data.planar_obstacle_pose_samples(
+                    x=array([[[x]]], shape=(T, K := 1, N := 1)),
+                    y=array([[[y]]], shape=(T, K, N)),
+                    heading=array([[[0.0]]], shape=(T, K, N)),
+                ),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "obstacle_states"],
+        numpy=[],
+        jax=lambda cases=cases: cases(
+            distance=distance.jax, types=types.jax, data=data.jax
+        ),
+    )
+    def test[ObstacleStatesT: ObstacleStates](
+        self,
+        extractor: "DistanceExtractor[JaxStateBatch, ObstacleStatesT, JaxDistance]",
+        states: "JaxStateBatch",
+        obstacle_states: ObstacleStatesT,
+    ) -> None:
+        def total_distance(array: jax.Array) -> jax.Array:
+            return jnp.sum(
+                extractor(
+                    states=data.jax.state_batch(array), obstacle_states=obstacle_states
+                ).array
+            )
+
+        gradient = jax.grad(total_distance)(states.array)
+
+        assert np.all(np.isfinite(gradient))
 
 
 class test_that_that_distance_is_computed_correctly_when_ego_is_multiple_circles:

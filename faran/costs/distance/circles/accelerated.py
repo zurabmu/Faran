@@ -175,6 +175,17 @@ def flatten_obstacle_circles(
     return flat_x, flat_y, flat_radii
 
 
+def distance_between_centers(
+    dx: Float[JaxArray, "V T M N"], dy: Float[JaxArray, "V T M N"]
+) -> Float[JaxArray, "V T M N"]:
+    # The square root has no derivative at zero, and a NaN derivative in the branch
+    # that jnp.where does not choose would still make the gradient NaN.
+    squared = dx**2 + dy**2
+    apart = squared > 0.0
+
+    return jnp.where(apart, jnp.sqrt(jnp.where(apart, squared, 1.0)), 0.0)
+
+
 @jaxtyped
 def min_distances_to_obstacle_circles(
     *,
@@ -198,7 +209,9 @@ def min_distances_to_obstacle_circles(
         x, y, radius = circle
         dx = ego_x[:, :, :, None] - x[None, :, None, :]
         dy = ego_y[:, :, :, None] - y[None, :, None, :]
-        distance = jnp.sqrt(dx**2 + dy**2) - (ego_radii[:, None, None, None] + radius)
+        distance = distance_between_centers(dx, dy) - (
+            ego_radii[:, None, None, None] + radius
+        )
         return jnp.minimum(closest, distance), None
 
     V, T, M = ego_x.shape
