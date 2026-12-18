@@ -11,11 +11,12 @@ const POSITIONING = { placement: "top-start", strategy: "fixed", gutter: GAP, ov
  * The card that shows the reference of a citation while the pointer or the focus is on the citation.
  * Create the card while a component initializes.
  */
-export class CitationCard extends HoverCard {
+export class CitationCard {
+    readonly hoverCard: HoverCard;
     readonly #host: HTMLElement;
 
     constructor({ id, host }: { id: string; host: HTMLElement }) {
-        super(() => ({ id, positioning: POSITIONING }));
+        this.hoverCard = new HoverCard(() => ({ id, positioning: POSITIONING }));
         this.#host = host;
     }
 
@@ -29,6 +30,6 @@ export class CitationCard extends HoverCard {
      */
     readonly openOnFocus: Attachment<HTMLElement> = (citation) => {
         // Svelte's event handlers miss focus events from the slotted link, so the citation listens natively.
-        return stopAll([listen(citation, "focusin", () => this.api.setOpen(true), {}), listen(citation, "focusout", () => this.api.setOpen(false), {})]);
+        return stopAll([listen(citation, "focusin", () => this.hoverCard.api.setOpen(true), {}), listen(citation, "focusout", () => this.hoverCard.api.setOpen(false), {})]);
     };
 }

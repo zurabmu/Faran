@@ -39,7 +39,7 @@
         <p class="caption" {...tree.api.getLabelProps()}><span class="number">Algorithm {number}</span> <span class="name">{name}</span></p>
         <Symbols {symbols} />
     </div>
-    <ol class="lines" {...tree.api.getTreeProps()} style:--stage-levels={steps.stageLevelsIn(algorithm)} {@attach tree.root.attach} {@attach note.card.root.attach}>
+    <ol class="lines" {...tree.api.getTreeProps()} style:--stage-levels={steps.stageLevelsIn(algorithm)} {@attach tree.root.attach} {@attach note.hoverCard.root.attach}>
         <Steps parent={algorithm} indexPath={[]} indent={0} stages={0} {tree} {note} {symbols} />
     </ol>
     <Note {note} />

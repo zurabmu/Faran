@@ -13,7 +13,7 @@ const POSITIONING: PositioningOptions = { placement: "bottom-end", strategy: "fi
  * initializes.
  */
 export class LineNote {
-    readonly card: HoverCard;
+    readonly hoverCard: HoverCard;
     readonly #id: string;
     readonly #tree: AlgorithmTree;
     #open = $state(false);
@@ -22,7 +22,7 @@ export class LineNote {
     constructor({ id, tree }: { id: string; tree: AlgorithmTree }) {
         this.#id = id;
         this.#tree = tree;
-        this.card = new HoverCard(() => ({
+        this.hoverCard = new HoverCard(() => ({
             id,
             positioning: POSITIONING,
             // The hover card also asks for the ID of a trigger without a value, which no row has.
@@ -44,8 +44,8 @@ export class LineNote {
      * The line whose note is open.
      */
     get line(): Step {
-        const value = this.card.api.triggerValue;
-        if (!this.card.api.open || value === null) throw new Error("Expected a note to be open, but none is.");
+        const value = this.hoverCard.api.triggerValue;
+        if (!this.hoverCard.api.open || value === null) throw new Error("Expected a note to be open, but none is.");
         return this.#tree.stepOf(value);
     }
 
@@ -58,7 +58,7 @@ export class LineNote {
     }
 
     isOpenAt(step: Step): boolean {
-        return this.card.api.open && this.card.api.triggerValue === step.value;
+        return this.hoverCard.api.open && this.hoverCard.api.triggerValue === step.value;
     }
 
     /**
@@ -66,7 +66,7 @@ export class LineNote {
      * or none when `step` has no note.
      */
     triggerProps(step: Step): ReturnType<HoverCard["api"]["getTriggerProps"]> {
-        return hasNote(step) ? this.card.api.getTriggerProps({ value: step.value }) : {};
+        return hasNote(step) ? this.hoverCard.api.getTriggerProps({ value: step.value }) : {};
     }
 
     /**

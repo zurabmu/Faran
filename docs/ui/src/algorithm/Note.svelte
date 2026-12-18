@@ -8,9 +8,9 @@
     let { note }: { note: LineNote } = $props();
 </script>
 
-<HoverCardPositioner card={note.card}>
-    <div class="line-note" class:kept={note.isKept} role="note" {...note.card.api.getContentProps()}>
-        {#if note.card.api.open}
+<HoverCardPositioner card={note.hoverCard}>
+    <div class="line-note" class:kept={note.isKept} role="note" {...note.hoverCard.api.getContentProps()}>
+        {#if note.hoverCard.api.open}
             <div class="head">
                 <span>Line {note.line.number}</span>
                 {#if note.isKept}

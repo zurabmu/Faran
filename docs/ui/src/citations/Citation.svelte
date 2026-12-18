@@ -8,9 +8,9 @@
     const card = new CitationCard({ id, host: $host() });
 </script>
 
-<span class="citation" {...card.api.getTriggerProps()} {@attach card.root.attach} {@attach card.openOnFocus}
-    ><slot /><HoverCardPositioner {card}
-        ><aside class="card" role="tooltip" {...card.api.getContentProps()} {@attach card.showReference}></aside></HoverCardPositioner
+<span class="citation" {...card.hoverCard.api.getTriggerProps()} {@attach card.hoverCard.root.attach} {@attach card.openOnFocus}
+    ><slot /><HoverCardPositioner card={card.hoverCard}
+        ><aside class="card" role="tooltip" {...card.hoverCard.api.getContentProps()} {@attach card.showReference}></aside></HoverCardPositioner
     ></span>
 
 <style>
