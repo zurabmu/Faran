@@ -9,6 +9,7 @@ import { followLinkedIds } from "@/shared/dom/linked";
 import { RootNode } from "@/shared/dom/root";
 
 type TreeProps = ReturnType<treeView.Api["getItemProps"]>;
+type StepCollection = ReturnType<typeof treeView.collection<Step>>;
 
 const ARRIVAL_FLASH = { keyframes: [{ backgroundColor: "rgba(240, 138, 106, 0.28)" }, { backgroundColor: "transparent" }], duration: 1200 };
 
@@ -44,37 +45,17 @@ export class AlgorithmTree implements StepControls {
     readonly api: treeView.Api<PropTypes, Step>;
     readonly #id: string;
     readonly #algorithm: Step;
+    readonly #onFocus: (step: Step) => void;
+    readonly #onSelect: (step: Step) => void;
     readonly #rows = new Map<string, HTMLElement>();
 
     constructor({ id, algorithm, onFocus, onSelect }: AlgorithmTreeOptions) {
         this.#id = id;
         this.#algorithm = algorithm;
-        const collection = treeView.collection<Step>({
-            rootNode: algorithm,
-            nodeToValue: (step) => step.value,
-            nodeToString: (step) => step.number,
-            nodeToChildren: (step) => [...step.steps],
-        });
-        const service = useMachine(treeView.machine, () => ({
-            id,
-            ids: { node: (value: string) => this.rowIdOf(value), tree: treeIdOf(id) },
-            getRootNode: this.root.get,
-            collection,
-            defaultExpandedValue: collection.getBranchValues(),
-            expandOnClick: false,
-            typeahead: false,
-            onFocusChange: ({ focusedValue }: treeView.FocusChangeDetails) => {
-                if (focusedValue === null) return;
-                this.#keepOnlyFocused(focusedValue);
-                onFocus(this.stepOf(focusedValue));
-            },
-            onSelectionChange: ({ selectedValue }: treeView.SelectionChangeDetails) => {
-                for (const step of selectedValue.map((value) => this.stepOf(value))) {
-                    onSelect(step);
-                    step.select(this);
-                }
-            },
-        }));
+        this.#onFocus = onFocus;
+        this.#onSelect = onSelect;
+        const collection = collectionOf(algorithm);
+        const service = useMachine(treeView.machine, () => this.#machineProps(collection));
         this.api = $derived(treeView.connect(service, normalizeProps));
     }
 
@@ -184,18 +165,54 @@ export class AlgorithmTree implements StepControls {
      * line. Does nothing when no line has the ID.
      */
     async reveal(id: string): Promise<void> {
-        const step = steps.nestedIn(this.#algorithm).find((candidate) => candidate.id === id);
-        if (step === undefined) return;
-        this.api.expand(this.api.collection.getParentNodes(step.value).map((parent) => parent.value));
-        await tick();
-        this.api.focus(step.value);
-        this.api.select([step.value]);
-        this.#scrollTo(step);
+        const line = steps.nestedIn(this.#algorithm).find((step) => step.id === id);
+        if (line === undefined) return;
+        await this.#unfoldParentsOf(line);
+        this.#focusAndSelect(line);
+        this.#scrollTo(line);
     }
 
-    #scrollTo(step: Step): void {
-        const row = this.#rows.get(step.value);
-        if (row === undefined) throw new Error(`Expected the row of line ${step.number} to be shown, but the row is not shown.`);
+    #machineProps(collection: StepCollection): Partial<treeView.Props<Step>> {
+        return {
+            id: this.#id,
+            ids: { node: this.rowIdOf, tree: treeIdOf(this.#id) },
+            getRootNode: this.root.get,
+            collection,
+            defaultExpandedValue: collection.getBranchValues(),
+            expandOnClick: false,
+            typeahead: false,
+            onFocusChange: ({ focusedValue }) => this.#followFocus(focusedValue),
+            onSelectionChange: ({ selectedValue }) => this.#followSelection(selectedValue),
+        };
+    }
+
+    #followFocus(focused: string | null): void {
+        if (focused === null) return;
+        this.#keepOnlyFocused(focused);
+        this.#onFocus(this.stepOf(focused));
+    }
+
+    #followSelection(selected: readonly string[]): void {
+        for (const step of selected.map((value) => this.stepOf(value))) {
+            this.#onSelect(step);
+            step.select(this);
+        }
+    }
+
+    async #unfoldParentsOf(line: Step): Promise<void> {
+        const parents = this.api.collection.getParentNodes(line.value);
+        this.api.expand(parents.map((parent) => parent.value));
+        await tick();
+    }
+
+    #focusAndSelect(line: Step): void {
+        this.api.focus(line.value);
+        this.api.select([line.value]);
+    }
+
+    #scrollTo(line: Step): void {
+        const row = this.#rows.get(line.value);
+        if (row === undefined) throw new Error(`Expected the row of line ${line.number} to be shown, but the row is not shown.`);
         row.scrollIntoView({ block: "center" });
         if (!prefersReducedMotion.current) row.animate(ARRIVAL_FLASH.keyframes, ARRIVAL_FLASH.duration);
     }
@@ -203,6 +220,15 @@ export class AlgorithmTree implements StepControls {
     #keepOnlyFocused(focused: string): void {
         if (!this.api.selectedValue.includes(focused)) this.api.deselect();
     }
+}
+
+function collectionOf(algorithm: Step): StepCollection {
+    return treeView.collection<Step>({
+        rootNode: algorithm,
+        nodeToValue: (step) => step.value,
+        nodeToString: (step) => step.number,
+        nodeToChildren: (step) => [...step.steps],
+    });
 }
 
 function isOnLink(event: MouseEvent): boolean {
