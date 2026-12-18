@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 
 class HeroBlock(Block):
@@ -40,16 +40,17 @@ class HeroExtension(BlocksExtension):
 class element:
     @staticmethod
     def create(parent: Element) -> Element:
-        hero = html.add_child(
+        mark = NewElement(
+            "faran-mark", attributes={"class": "faran-hero__mark", "animate": True}
+        )
+        return html.add(
             parent,
-            tag="section",
-            attributes={"class": "faran-hero", "data-water-strength": "1"},
+            NewElement(
+                "section",
+                attributes={"class": "faran-hero", "data-water-strength": "1"},
+                children=[mark],
+            ),
         )
-        mark = html.add_child(
-            hero, tag="faran-mark", attributes={"class": "faran-hero__mark"}
-        )
-        html.set_boolean_attribute(mark, "animate")
-        return hero
 
 
 def makeExtension() -> HeroExtension:

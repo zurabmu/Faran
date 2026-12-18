@@ -5,7 +5,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 VARIANTS: Final = "faran-variants"
 
@@ -89,7 +89,7 @@ class VariantsExtension(BlocksExtension):
 class element:
     @staticmethod
     def create_variants(parent: Element, *, label: str) -> Element:
-        return html.add_child(parent, tag=VARIANTS, attributes={"label": label})
+        return html.add(parent, NewElement(VARIANTS, attributes={"label": label}))
 
     @staticmethod
     def is_variants(candidate: Element) -> bool:
@@ -98,11 +98,14 @@ class element:
     @staticmethod
     def add_variant(variants: Element, *, name: str, note: str) -> Element:
         index = len(html.children_of(variants))
-        variant = html.add_child(variants, tag="div")
-        html.place_in_slot(variant, f"variant-{index}")
-        html.set_attribute(variant, "data-name", name)
-        html.set_attribute(variant, "data-note", note)
-        return variant
+        return html.add(
+            variants,
+            NewElement(
+                "div",
+                slot=f"variant-{index}",
+                attributes={"data-name": name, "data-note": note},
+            ),
+        )
 
 
 def makeExtension() -> VariantsExtension:

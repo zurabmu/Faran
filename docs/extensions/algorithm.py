@@ -9,7 +9,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-algorithm"
@@ -193,19 +193,14 @@ def mark_line(item: Element, *, line: Element, number: int, algorithm: str) -> N
 
 
 def take_line_id(line: Element) -> str:
-    text = html.trailing_text(line)
-    found = LINE_ID.search(text)
-    if found is None:
-        return ""
-    html.replace_trailing_text(line, text[: found.start()])
-    return found["id"]
+    return html.take_from_trailing_text(line, LINE_ID, group="id")
 
 
 class element:
     @staticmethod
     def create(parent: Element, *, algorithm: str, name: str) -> Element:
-        return html.add_child(
-            parent, tag=ELEMENT, attributes={"id": algorithm, "name": name}
+        return html.add(
+            parent, NewElement(ELEMENT, attributes={"id": algorithm, "name": name})
         )
 
     @staticmethod
@@ -226,19 +221,19 @@ class element:
 
     @staticmethod
     def set_number(algorithm: Element, number: int) -> None:
-        html.set_attribute(algorithm, "number", str(number))
+        html.set_attributes(algorithm, {"number": str(number)})
 
     @staticmethod
     def mark_stage(item: Element) -> None:
-        html.set_boolean_attribute(item, "stage")
+        html.set_attributes(item, {"stage": True})
 
     @staticmethod
     def set_line_number(item: Element, number: int) -> None:
-        html.set_attribute(item, "number", str(number))
+        html.set_attributes(item, {"number": str(number)})
 
     @staticmethod
     def set_line_id(item: Element, line_id: str) -> None:
-        html.set_attribute(item, "id", line_id)
+        html.set_attributes(item, {"id": line_id})
 
     @staticmethod
     def algorithms_in(root: Element) -> list[Element]:

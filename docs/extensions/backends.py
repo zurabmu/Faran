@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 BACKENDS = ("NumPy", "JAX")
 
@@ -57,12 +57,11 @@ class BackendsExtension(BlocksExtension):
 class element:
     @staticmethod
     def create(parent: Element) -> Element:
-        return html.add_child(parent, tag="faran-backends")
+        return html.add(parent, NewElement("faran-backends"))
 
     @staticmethod
     def place_in_slot(backends: Element, *, part: Element, backend: str) -> None:
-        wrapper = html.wrap(backends, part, tag="div")
-        html.place_in_slot(wrapper, backend)
+        html.wrap(backends, part, wrapper=NewElement("div", slot=backend))
 
 
 def makeExtension() -> BackendsExtension:

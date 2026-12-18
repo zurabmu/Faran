@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 
 class DocsMapError(Exception):
@@ -53,11 +53,15 @@ class DocsMapExtension(BlocksExtension):
 class element:
     @staticmethod
     def create(parent: Element) -> Element:
-        return html.add_child(parent, tag="div", attributes={"class": "faran-docs-map"})
+        return html.add(
+            parent, NewElement("div", attributes={"class": "faran-docs-map"})
+        )
 
     @staticmethod
     def show_as_map(container: Element, *, destinations: Element) -> None:
-        docs_map = html.wrap(container, destinations, tag="faran-docs-map")
+        docs_map = html.wrap(
+            container, destinations, wrapper=NewElement("faran-docs-map")
+        )
         html.move_to_start(container, docs_map)
 
 

@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 
 class ColumnsError(Exception):
@@ -61,14 +61,18 @@ def is_separator(child: Element) -> bool:
 class element:
     @staticmethod
     def create(parent: Element) -> Element:
-        return html.add_child(parent, tag="div", attributes={"class": "faran-columns"})
+        return html.add(
+            parent, NewElement("div", attributes={"class": "faran-columns"})
+        )
 
     @staticmethod
     def add_column(columns: Element, *, side: str, contents: list[Element]) -> None:
-        column = html.add_child(
-            columns, tag="div", attributes={"class": f"faran-columns__{side}"}
+        html.add(
+            columns,
+            NewElement(
+                "div", attributes={"class": f"faran-columns__{side}"}, children=contents
+            ),
         )
-        html.append_children(column, contents)
 
 
 def makeExtension() -> ColumnsExtension:

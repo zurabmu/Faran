@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_boolean
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 
 class LiveBlock(Block):
@@ -46,10 +46,10 @@ class LiveExtension(BlocksExtension):
 class element:
     @staticmethod
     def create(parent: Element, *, caption: str, still: bool) -> Element:
-        live = html.add_child(parent, tag="faran-live", attributes={"caption": caption})
-        if still:
-            html.set_boolean_attribute(live, "still")
-        return live
+        return html.add(
+            parent,
+            NewElement("faran-live", attributes={"caption": caption, "still": still}),
+        )
 
 
 def makeExtension() -> LiveExtension:

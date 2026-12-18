@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 HEADING_LEVELS = (2, 3, 4)
 
@@ -79,15 +79,18 @@ def sections_of(children: list[Element]) -> list[list[Element]]:
 class element:
     @staticmethod
     def create(parent: Element) -> Element:
-        gallery = html.add_child(parent, tag="faran-gallery")
-        html.set_boolean_attribute(gallery, "data-water-ignores-presses")
-        return gallery
+        return html.add(
+            parent,
+            NewElement(
+                "faran-gallery", attributes={"data-water-ignores-presses": True}
+            ),
+        )
 
     @staticmethod
     def add_section(gallery: Element, *, index: int, contents: list[Element]) -> None:
-        section = html.add_child(gallery, tag="section")
-        html.place_in_slot(section, f"panel-{index}")
-        html.append_children(section, contents)
+        html.add(
+            gallery, NewElement("section", slot=f"panel-{index}", children=contents)
+        )
 
 
 def makeExtension() -> GalleryExtension:

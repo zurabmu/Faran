@@ -4,7 +4,7 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 
 class ReplayError(Exception):
@@ -70,18 +70,18 @@ class element:
     def create(
         parent: Element, *, caption: str, recording: str, notebook: str
     ) -> Element:
-        replay = html.add_child(
+        return html.add(
             parent,
-            tag="faran-replay",
-            attributes={
-                "caption": caption,
-                "recording": recording,
-                "notebook": notebook,
-            },
+            NewElement(
+                "faran-replay",
+                attributes={
+                    "caption": caption,
+                    "recording": recording,
+                    "notebook": notebook,
+                },
+                children=[NewElement("div", slot="source")],
+            ),
         )
-        source = html.add_child(replay, tag="div")
-        html.place_in_slot(source, "source")
-        return replay
 
     @staticmethod
     def source_of(replay: Element) -> Element:

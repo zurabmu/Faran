@@ -7,7 +7,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-equation"
@@ -103,7 +103,7 @@ def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
 class element:
     @staticmethod
     def create(parent: Element, *, equation: str) -> Element:
-        return html.add_child(parent, tag=ELEMENT, attributes={"id": equation})
+        return html.add(parent, NewElement(ELEMENT, attributes={"id": equation}))
 
     @staticmethod
     def place_in_slots(*, formula: Element, symbols: list[Element]) -> None:
@@ -121,7 +121,7 @@ class element:
 
     @staticmethod
     def set_number(equation: Element, number: int) -> None:
-        html.set_attribute(equation, "number", f"({number})")
+        html.set_attributes(equation, {"number": f"({number})"})
 
     @staticmethod
     def equations_in(root: Element) -> list[Element]:
