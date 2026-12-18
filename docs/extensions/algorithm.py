@@ -1,24 +1,23 @@
 import re
 from collections.abc import Iterator
-from itertools import count, takewhile
+from itertools import count
 from typing import Final
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.legend import legend
+from docs.extensions.html import html
 from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-algorithm"
 ALGORITHM_PREFIX: Final = "algorithm-"
 LINE_PREFIX: Final = "line-"
-PARTS: Final = ["ol", "Input", "ul", "Output", "ul"]
+PARTS: Final = ["numbered list", "Input", "bulleted list", "Output", "bulleted list"]
+STAGE_BODY: Final = ["numbered list"]
 LINE_ID: Final = re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$")
-BLOCK_TAGS: Final = frozenset({"p", "ol", "ul", "div", "pre", "blockquote", "table"})
-LINKED_LINES: Final = ".//li[@number][@id]"
 TARGET_PREFIXES: Final = (ALGORITHM_PREFIX, LINE_PREFIX)
 
 
@@ -90,26 +89,25 @@ class AlgorithmBlock(Block):
     def on_create(self, parent: Element) -> Element:
         name = self.options["name"]
         verify_header(self.argument, name=name)
-        return SubElement(parent, ELEMENT, {"id": self.argument, "name": name})
+        return component.create(parent, algorithm=self.argument, name=name)
 
     def on_end(self, block: Element) -> None:
         lines, inputs, outputs = parts_of(block)
-        lines.set("slot", "lines")
-        inputs.set("slot", "inputs")
-        outputs.set("slot", "outputs")
+        component.place_in_slots(lines=lines, inputs=inputs, outputs=outputs)
 
     def on_inline_end(self, block: Element) -> None:
-        for item in block.iterfind("ul/li"):
+        for item in component.symbols_of(block):
             verify_starts_with_symbol(item, algorithm=self.argument)
-        for lines in block.iterfind("ol"):
-            read_steps(lines, algorithm=self.argument, numbers=count(start=1))
+        read_steps(
+            component.lines_of(block), algorithm=self.argument, numbers=count(start=1)
+        )
 
 
 class AlgorithmNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
         number_algorithms(root)
         labels = numbering.labels_of(targets.all_in(root))
-        for link in root.iter("a"):
+        for link in html.links_in(root):
             if is_reference(link):
                 write_reference(link, labels)
 
@@ -136,81 +134,53 @@ def verify_header(algorithm: str, *, name: str) -> None:
 
 
 def parts_of(algorithm: Element) -> tuple[Element, Element, Element]:
-    children = list(algorithm)
-    found = [part_name(child) for child in children]
+    found = html.outline_of(algorithm)
     if found != PARTS:
         raise AlgorithmError(
-            f"Expected the algorithm '{algorithm.get('id')}' to hold a numbered list of "
-            "lines, the paragraph 'Input' with a list, and the paragraph 'Output' with a "
-            f"list, but the algorithm holds {', '.join(found) or 'nothing'}."
+            f"Expected the algorithm '{html.attribute(algorithm, 'id')}' to hold a "
+            "numbered list of lines, the paragraph 'Input' with a list, and the "
+            "paragraph 'Output' with a list, but the algorithm holds "
+            f"{', '.join(found) or 'nothing'}."
         )
-    lines, input_label, inputs, output_label, outputs = children
-    algorithm.remove(input_label)
-    algorithm.remove(output_label)
+    lines, input_label, inputs, output_label, outputs = html.children_of(algorithm)
+    html.remove_children(algorithm, [input_label, output_label])
     return lines, inputs, outputs
 
 
-def part_name(child: Element) -> str:
-    return (child.text or "").strip() if child.tag == "p" else child.tag
-
-
 def verify_starts_with_symbol(item: Element, *, algorithm: str) -> None:
-    if not legend.starts_with_symbol(item):
+    if not html.starts_with_math(item):
         raise AlgorithmError(
             f"Expected every input and output of the algorithm '{algorithm}' to start "
-            f"with inline math, but one starts with '{''.join(item.itertext())[:40]}'."
+            f"with inline math, but one starts with '{html.text_of(item)[:40]}'."
         )
 
 
 def read_steps(steps: Element, *, algorithm: str, numbers: Iterator[int]) -> None:
-    for item in steps.findall("li"):
-        head = head_of(item)
-        if is_stage_name(head):
-            mark_stage(item, head=head, algorithm=algorithm)
+    for item in html.items_of(steps):
+        head = html.ensure_paragraph_at_start(item)
+        names_stage = html.holds_only_emphasis(head)
+        if names_stage:
+            mark_stage(item, name=head, algorithm=algorithm)
         else:
-            mark_line(item, head=head, number=next(numbers), algorithm=algorithm)
-        for body in item.findall("ol"):
+            mark_line(item, line=head, number=next(numbers), algorithm=algorithm)
+        for body in html.numbered_lists_in(item):
             read_steps(body, algorithm=algorithm, numbers=numbers)
 
 
-def head_of(item: Element) -> Element:
-    starts_with_paragraph = (
-        (item.text or "").strip() == "" and len(item) > 0 and item[0].tag == "p"
-    )
-    if starts_with_paragraph:
-        return item[0]
-    head = Element("p")
-    head.text, item.text = item.text, None
-    for child in list(takewhile(lambda child: child.tag not in BLOCK_TAGS, item)):
-        item.remove(child)
-        head.append(child)
-    item.insert(0, head)
-    return head
-
-
-def is_stage_name(head: Element) -> bool:
-    return (
-        len(head) == 1
-        and head[0].tag == "em"
-        and (head.text or "").strip() == ""
-        and (head[0].tail or "").strip() == ""
-    )
-
-
-def mark_stage(item: Element, *, head: Element, algorithm: str) -> None:
-    others = [child.tag for child in item if child is not head]
-    if others != ["ol"]:
+def mark_stage(item: Element, *, name: Element, algorithm: str) -> None:
+    after_name = html.outline_of(item)[1:]
+    if after_name != STAGE_BODY:
         raise AlgorithmError(
-            f"Expected the stage '{''.join(head.itertext())}' of the algorithm "
+            f"Expected the stage '{html.text_of(name)}' of the algorithm "
             f"'{algorithm}' to hold only the name of the stage and a numbered list of "
-            f"lines, but the stage also holds {', '.join(others) or 'no lines'}."
+            f"lines, but the stage also holds {', '.join(after_name) or 'no lines'}."
         )
-    item.set("stage", "")
+    component.mark_stage(item)
 
 
-def mark_line(item: Element, *, head: Element, number: int, algorithm: str) -> None:
-    item.set("number", str(number))
-    line_id = take_line_id(head)
+def mark_line(item: Element, *, line: Element, number: int, algorithm: str) -> None:
+    component.set_line_number(item, number)
+    line_id = take_line_id(line)
     if line_id == "":
         return
     if not line_id.startswith(LINE_PREFIX):
@@ -218,31 +188,70 @@ def mark_line(item: Element, *, head: Element, number: int, algorithm: str) -> N
             f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
             f"with '{LINE_PREFIX}', but the ID is '{line_id}'."
         )
-    item.set("id", line_id)
+    component.set_line_id(item, line_id)
 
 
-def take_line_id(head: Element) -> str:
-    last = head[-1] if len(head) > 0 else None
-    text = (head.text if last is None else last.tail) or ""
+def take_line_id(line: Element) -> str:
+    text = html.trailing_text(line)
     found = LINE_ID.search(text)
     if found is None:
         return ""
-    rest = text[: found.start()]
-    if last is None:
-        head.text = rest
-    else:
-        last.tail = rest
+    html.replace_trailing_text(line, text[: found.start()])
     return found["id"]
+
+
+class component:
+    @staticmethod
+    def create(parent: Element, *, algorithm: str, name: str) -> Element:
+        return html.add_child(
+            parent, tag=ELEMENT, attributes={"id": algorithm, "name": name}
+        )
+
+    @staticmethod
+    def place_in_slots(*, lines: Element, inputs: Element, outputs: Element) -> None:
+        html.place_in_slot(lines, "lines")
+        html.place_in_slot(inputs, "inputs")
+        html.place_in_slot(outputs, "outputs")
+
+    @staticmethod
+    def lines_of(algorithm: Element) -> Element:
+        return html.child_in_slot(algorithm, "lines")
+
+    @staticmethod
+    def symbols_of(algorithm: Element) -> list[Element]:
+        inputs = html.child_in_slot(algorithm, "inputs")
+        outputs = html.child_in_slot(algorithm, "outputs")
+        return [*html.items_of(inputs), *html.items_of(outputs)]
+
+    @staticmethod
+    def set_number(algorithm: Element, number: int) -> None:
+        html.set_attribute(algorithm, "number", str(number))
+
+    @staticmethod
+    def mark_stage(item: Element) -> None:
+        html.set_boolean_attribute(item, "stage")
+
+    @staticmethod
+    def set_line_number(item: Element, number: int) -> None:
+        html.set_attribute(item, "number", str(number))
+
+    @staticmethod
+    def set_line_id(item: Element, line_id: str) -> None:
+        html.set_attribute(item, "id", line_id)
+
+    @staticmethod
+    def algorithms_in(root: Element) -> list[Element]:
+        return html.find_all(root, tag=ELEMENT)
+
+    @staticmethod
+    def linked_lines_in(root: Element) -> list[Element]:
+        return html.find_all(root, tag="li", attributes=["number", "id"])
 
 
 class targets:
     @staticmethod
-    def algorithms_in(root: Element) -> list[Element]:
-        return list(root.iter(ELEMENT))
-
-    @staticmethod
     def all_in(root: Element) -> list[Element]:
-        return [*targets.algorithms_in(root), *root.iterfind(LINKED_LINES)]
+        return [*component.algorithms_in(root), *component.linked_lines_in(root)]
 
     @staticmethod
     def linked_by(href: str) -> bool:
@@ -250,23 +259,22 @@ class targets:
 
 
 def number_algorithms(root: Element) -> None:
-    for number, algorithm in enumerate(targets.algorithms_in(root), start=1):
-        algorithm.set("number", str(number))
+    for number, algorithm in enumerate(component.algorithms_in(root), start=1):
+        component.set_number(algorithm, number)
 
 
 def is_reference(link: Element) -> bool:
-    is_empty = (link.text or "").strip() == "" and len(link) == 0
-    return is_empty and targets.linked_by(link.get("href", ""))
+    return html.is_empty(link) and targets.linked_by(html.attribute(link, "href"))
 
 
 def write_reference(link: Element, labels: dict[str, str]) -> None:
-    href = link.get("href", "")
+    href = html.attribute(link, "href")
     if href not in labels:
         raise AlgorithmError(
             f"Expected the reference '{href}' to link to an algorithm or a line on the "
             f"same page, but the page has only {', '.join(labels) or 'no algorithms'}."
         )
-    link.text = labels[href]
+    html.set_text(link, labels[href])
 
 
 def makeExtension() -> AlgorithmExtension:
