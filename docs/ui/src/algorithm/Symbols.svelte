@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { AlgorithmSymbols } from "@/algorithm/symbols.svelte";
+    import type { AlgorithmSymbols } from "@/algorithm/algorithm-symbols.svelte";
     import SymbolButton from "@/math/SymbolButton.svelte";
     import SymbolNotes from "@/math/SymbolNotes.svelte";
 

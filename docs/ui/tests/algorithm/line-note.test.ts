@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { LineNote, NO_NOTE } from "@/algorithm/note.svelte";
+import { LineNote, NO_NOTE } from "@/algorithm/line-note.svelte";
 
 describe("line note", () => {
     beforeEach(() => {

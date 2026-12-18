@@ -1,13 +1,13 @@
 <svelte:options customElement={{ tag: "faran-algorithm", props: { number: { type: "String" }, name: { type: "String" } } }} />
 
 <script lang="ts">
-    import { AlgorithmLines } from "@/algorithm/lines.svelte";
-    import { NO_NOTE } from "@/algorithm/note.svelte";
+    import { AlgorithmLines } from "@/algorithm/algorithm-lines.svelte";
+    import { NO_NOTE } from "@/algorithm/line-note.svelte";
     import Note from "@/algorithm/Note.svelte";
     import Row from "@/algorithm/Row.svelte";
     import { stepsOf } from "@/algorithm/steps";
     import Symbols from "@/algorithm/Symbols.svelte";
-    import { AlgorithmSymbols } from "@/algorithm/symbols.svelte";
+    import { AlgorithmSymbols } from "@/algorithm/algorithm-symbols.svelte";
     import { typesetMath } from "@/math/typeset";
     import { siteUrl } from "@/shared/site";
 

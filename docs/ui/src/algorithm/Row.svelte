@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { AlgorithmLines } from "@/algorithm/lines.svelte";
+    import type { AlgorithmLines } from "@/algorithm/algorithm-lines.svelte";
     import type { Row } from "@/algorithm/outline";
-    import type { AlgorithmSymbols } from "@/algorithm/symbols.svelte";
+    import type { AlgorithmSymbols } from "@/algorithm/algorithm-symbols.svelte";
     import Icon from "@/shared/Icon.svelte";
     import { icons } from "@/shared/icons";
 

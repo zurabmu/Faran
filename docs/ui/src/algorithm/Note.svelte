@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { AlgorithmLines } from "@/algorithm/lines.svelte";
+    import type { AlgorithmLines } from "@/algorithm/algorithm-lines.svelte";
     import { copiesOf } from "@/shared/dom/copies";
     import IconButton from "@/shared/IconButton.svelte";
     import { icons } from "@/shared/icons";
