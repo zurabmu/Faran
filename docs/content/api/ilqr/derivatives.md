@@ -4,7 +4,7 @@ status: draft
 
 # Derivatives
 
-A derivative provider computes the derivatives with which the transition function and the cost are approximated in stage 1 of each [iLQR iteration](index.md#algorithm).
+A derivative provider computes the derivatives with which the transition function and the cost are approximated in each [iLQR iteration](index.md#approximation).
 
 ## Derivative Provider
 

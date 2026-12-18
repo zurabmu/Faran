@@ -4,7 +4,7 @@ status: draft
 
 # Regularization
 
-The regularization $\mu$ is changed after the line search in stage 4 of each [iLQR iteration](index.md#algorithm), and after a failed backward pass.
+The regularization $\mu$ is changed after a failed backward pass and after the line search of each [iLQR iteration](index.md#regularization).
 
 The adaptive regularization changes $\mu$ with the schedule of Tassa, Erez and Todorov[@Tassa2012], and the default minimum and factor are the values from the same paper. As in the iLQG code of Tassa[@Tassa2015], $\mu$ is decreased after an accepted line search and increased after a rejected one, and the default maximum is the maximum of that code.
 
