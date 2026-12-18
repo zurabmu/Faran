@@ -1,12 +1,22 @@
 import { required } from "@/shared/required";
 
 /**
- * A symbol of an equation's legend: its typeset notation, its TeX source, and the nodes of the
- * sentence that says what it stands for, which start with the notation.
+ * A symbol in the legend of an equation, or an input or output of an algorithm.
  */
 export interface LegendSymbol {
+    /**
+     * The typeset notation of the symbol.
+     */
     readonly notation: Element;
+
+    /**
+     * The TeX source of the notation.
+     */
     readonly source: string;
+
+    /**
+     * The nodes of the description of the symbol, starting with the notation.
+     */
     readonly note: readonly Node[];
 }
 
