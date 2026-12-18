@@ -19,7 +19,7 @@ interface AlgorithmTreeOptions {
     readonly id: string;
 
     /**
-     * The step that holds the steps at the top of the algorithm, as `steps.read` returns the step.
+     * The step that contains the steps at the top of the algorithm, as `steps.read` returns the step.
      */
     readonly algorithm: Step;
 
@@ -103,7 +103,7 @@ export class AlgorithmTree implements StepControls {
 
     /**
      * Returns the props of the list item of `step`, which is a branch when the step has a body,
-     * and holds only the row otherwise.
+     * and contains only the row otherwise.
      */
     stepProps(step: Step, indexPath: readonly number[]): TreeProps {
         return steps.hasBody(step) ? this.api.getBranchProps(nodeOf(step, indexPath)) : { role: "none" };
@@ -119,7 +119,7 @@ export class AlgorithmTree implements StepControls {
     }
 
     /**
-     * Returns the props of the list that holds the body of `step`.
+     * Returns the props of the list that contains the body of `step`.
      */
     bodyProps(step: Step, indexPath: readonly number[]): TreeProps {
         return this.api.getBranchContentProps(nodeOf(step, indexPath));
@@ -148,7 +148,7 @@ export class AlgorithmTree implements StepControls {
     /**
      * Whether `event` happened inside the rows.
      */
-    holds(event: Event): boolean {
+    happenedInside(event: Event): boolean {
         return event.composedPath().some((target) => target instanceof Element && target.id === treeIdOf(this.#id));
     }
 

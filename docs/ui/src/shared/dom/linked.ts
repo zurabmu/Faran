@@ -9,17 +9,17 @@ export function linkedElement(): HTMLElement | undefined {
 }
 
 /**
- * Returns the slot of the child of `host` that holds the element the address links to, or an
- * empty string when no child of `host` holds the linked element.
+ * Returns the slot of the child of `host` that contains the element the address links to, or an
+ * empty string when no child of `host` contains the linked element.
  */
 export function linkedSlotIn(host: HTMLElement): string {
-    const holder = linkedElement()?.closest<HTMLElement>("[slot]");
-    const isChildOfHost = holder?.parentElement === host;
-    return isChildOfHost ? holder.slot : "";
+    const container = linkedElement()?.closest<HTMLElement>("[slot]");
+    const isChildOfHost = container?.parentElement === host;
+    return isChildOfHost ? container.slot : "";
 }
 
 /**
- * Calls `show` with the slot of the child of `host` that holds the element the address links
+ * Calls `show` with the slot of the child of `host` that contains the element the address links
  * to, now and whenever the address changes, and scrolls to the linked element once `show` made
  * the slot visible. `show` returns whether the slot was shown. Returns a function that stops
  * listening.

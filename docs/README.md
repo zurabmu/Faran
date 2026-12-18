@@ -56,7 +56,7 @@ To cite a paper, add its BibTeX entry to [`references.bib`](references.bib).
 Find the part you want to change:
 
 - The Python extensions in [`extensions/`](extensions/) turn the Markdown into HTML.
-- The Svelte components in [`ui/src/`](ui/src/), one folder each, make that HTML interactive. Each component holds its own styles. [`ui/src/index.ts`](ui/src/index.ts) imports all of them.
+- The Svelte components in [`ui/src/`](ui/src/), one folder each, make that HTML interactive. Each component contains its own styles. [`ui/src/index.ts`](ui/src/index.ts) imports all of them.
 - The stylesheets in [`content/stylesheets/`](content/stylesheets/) style the rest of the page. [`loading.css`](content/stylesheets/loading.css) hides the page content until the component script has run, so readers never see a component before it's ready. While the content is hidden, it shows the spinner that [`ui/src/loading/spinner.ts`](ui/src/loading/spinner.ts) draws.
 - The templates in [`overrides/`](overrides/) change the page layout of the Zensical theme.
 

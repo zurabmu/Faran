@@ -81,8 +81,8 @@ def formula_of(equation: Element) -> Element:
     formulas = [child for child in html.children_of(equation) if html.is_math(child)]
     if len(formulas) != 1:
         raise EquationError(
-            f"Expected the equation '{html.attribute(equation, 'id')}' to hold one "
-            f"display formula, but the equation holds {len(formulas)}."
+            f"Expected the equation '{html.attribute(equation, 'id')}' to contain one "
+            f"display formula, but the equation contains {len(formulas)}."
         )
     (formula,) = formulas
     return formula

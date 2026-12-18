@@ -47,7 +47,7 @@
             <span>
                 <span class="text" {@attach tree.passLinkClicks} {@attach symbols.showText(step)}></span>
                 {#if folded}
-                    <span class="hidden-lines" class:hides-shown={symbols.bodyHoldsShown(step)} {...tree.foldProps(step, indexPath)}>
+                    <span class="hidden-lines" class:hides-shown={symbols.bodyContainsShown(step)} {...tree.foldProps(step, indexPath)}>
                         {hiddenLines === 1 ? "1 line" : `${hiddenLines} lines`}
                     </span>
                 {/if}

@@ -93,7 +93,7 @@ export class LineNote {
      * Closes the kept note when the pointer goes down outside the rows and the note.
      */
     closeOutside(event: PointerEvent): void {
-        const isInside = this.#tree.holds(event) || this.#happenedInNote(event);
+        const isInside = this.#tree.happenedInside(event) || this.#happenedInNote(event);
         if (!isInside) this.close();
     }
 

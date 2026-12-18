@@ -79,7 +79,7 @@ export interface Step {
 export const steps = { read, hasBody, nestedIn, linesIn, stageLevelsIn };
 
 /**
- * Reads the steps of the `/// algorithm` block inside `host`. The returned step holds the steps
+ * Reads the steps of the `/// algorithm` block inside `host`. The returned step contains the steps
  * at the top of the algorithm and is not shown.
  */
 function read(host: HTMLElement): Step {
@@ -89,7 +89,7 @@ function read(host: HTMLElement): Step {
 }
 
 /**
- * Whether `step` holds other steps.
+ * Whether `step` contains other steps.
  */
 function hasBody(step: Step): boolean {
     return step.steps.length > 0;

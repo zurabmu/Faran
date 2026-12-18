@@ -81,7 +81,7 @@ class html:
         return item[0]
 
     @staticmethod
-    def holds_only_emphasis(paragraph: Element) -> bool:
+    def contains_only_emphasis(paragraph: Element) -> bool:
         return (
             len(paragraph) == 1
             and paragraph[0].tag == "em"

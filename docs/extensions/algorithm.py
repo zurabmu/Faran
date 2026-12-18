@@ -63,9 +63,9 @@ class AlgorithmBlock(Block):
     numbered list in the item is the body of a loop or a branch. Keywords, such as
     **for**, are written in bold.
 
-    A list item that holds only text in italics is a stage, and the text is the name of
-    the stage. The numbered list in the item holds the lines and the substages of the
-    stage.
+    A list item that contains only text in italics is a stage, and the text is the name
+    of the stage. The numbered list in the item contains the lines and the substages of
+    the stage.
 
     Each input and output starts with a symbol as inline math, followed by a description
     of the symbol.
@@ -137,9 +137,9 @@ def parts_of(algorithm: Element) -> tuple[Element, Element, Element]:
     found = html.outline_of(algorithm)
     if found != PARTS:
         raise AlgorithmError(
-            f"Expected the algorithm '{html.attribute(algorithm, 'id')}' to hold a "
+            f"Expected the algorithm '{html.attribute(algorithm, 'id')}' to contain a "
             "numbered list of lines, the paragraph 'Input' with a list, and the "
-            "paragraph 'Output' with a list, but the algorithm holds "
+            "paragraph 'Output' with a list, but the algorithm contains "
             f"{', '.join(found) or 'nothing'}."
         )
     lines, input_label, inputs, output_label, outputs = html.children_of(algorithm)
@@ -158,7 +158,7 @@ def verify_starts_with_symbol(item: Element, *, algorithm: str) -> None:
 def read_steps(steps: Element, *, algorithm: str, numbers: Iterator[int]) -> None:
     for item in html.items_of(steps):
         head = html.ensure_paragraph_at_start(item)
-        names_stage = html.holds_only_emphasis(head)
+        names_stage = html.contains_only_emphasis(head)
         if names_stage:
             mark_stage(item, name=head, algorithm=algorithm)
         else:
@@ -172,8 +172,8 @@ def mark_stage(item: Element, *, name: Element, algorithm: str) -> None:
     if after_name != STAGE_BODY:
         raise AlgorithmError(
             f"Expected the stage '{html.text_of(name)}' of the algorithm "
-            f"'{algorithm}' to hold only the name of the stage and a numbered list of "
-            f"lines, but the stage also holds {', '.join(after_name) or 'no lines'}."
+            f"'{algorithm}' to contain only the name of the stage and a numbered list of "
+            f"lines, but the stage also contains {', '.join(after_name) or 'no lines'}."
         )
     component.mark_stage(item)
 

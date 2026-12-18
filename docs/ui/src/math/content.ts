@@ -26,14 +26,14 @@ export interface LegendSymbol {
 }
 
 /**
- * Returns the display formula that an `/// equation` block holds inside `host`.
+ * Returns the display formula of the `/// equation` block inside `host`.
  */
 export function formulaOf(host: HTMLElement): Element {
     return required(host, `the equation ${host.id}`).child(':scope > [slot="formula"]', "a display formula");
 }
 
 /**
- * Returns the symbols in the list that `host` holds in `slot`, in order. Errors call `host`
+ * Returns the symbols in the list in the slot `slot` of `host`, in order. Errors call `host`
  * `owner`, such as "the equation equation-mpc".
  */
 export function symbolsIn(host: HTMLElement, { slot, owner }: { slot: string; owner: string }): LegendSymbol[] {

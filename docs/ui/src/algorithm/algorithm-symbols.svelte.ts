@@ -46,17 +46,17 @@ export class AlgorithmSymbols {
 
     /**
      * Whether the row of `step` is dimmed because a symbol is shown that neither the row nor the
-     * folded body of the row holds, while the note of the row is not open.
+     * folded body of the row contains, while the note of the row is not open.
      */
     isDimmed(step: Step, { folded, noted }: { folded: boolean; noted: boolean }): boolean {
-        return !this.selection.isEmpty && !noted && !this.#holdsShown(step) && !(folded && this.bodyHoldsShown(step));
+        return !this.selection.isEmpty && !noted && !this.#containsShown(step) && !(folded && this.bodyContainsShown(step));
     }
 
     /**
-     * Whether the body of `step` holds the shown symbol.
+     * Whether the body of `step` contains the shown symbol.
      */
-    bodyHoldsShown(step: Step): boolean {
-        return steps.nestedIn(step).some((nested) => this.#holdsShown(nested));
+    bodyContainsShown(step: Step): boolean {
+        return steps.nestedIn(step).some((nested) => this.#containsShown(nested));
     }
 
     /**
@@ -74,7 +74,7 @@ export class AlgorithmSymbols {
         if (isOutside(event, this.host)) this.selection.clear();
     }
 
-    #holdsShown(step: Step): boolean {
+    #containsShown(step: Step): boolean {
         const occurrences = this.#occurrences.get(step.value);
         return occurrences !== undefined && shownAtomsIn(occurrences, this.selection).length > 0;
     }
