@@ -1,8 +1,6 @@
-import { formulaOf, type LegendSymbol, symbolsOf } from "@/math/content";
-import { occurrencesOf } from "@/math/occurrences";
+import { formulaOf, type LegendSymbol, symbolsIn } from "@/math/content";
+import { highlight, occurrencesOf } from "@/math/occurrences";
 import { LegendSelection } from "@/math/selection.svelte";
-
-const HIGHLIGHT_CLASS = "is-highlighted";
 
 /**
  * The legend of an `/// equation` block: its symbols, which one is shown, and the highlight of
@@ -16,9 +14,9 @@ export class EquationLegend {
 
     constructor(private readonly host: HTMLElement) {
         const formula = formulaOf(host);
-        this.symbols = symbolsOf(host);
+        this.symbols = symbolsIn(host, { slot: "symbols", owner: `the equation ${host.id}` });
         this.#occurrences = this.symbols.map(({ notation }) => occurrencesOf({ formula, notation }));
-        $effect(() => this.#highlight(this.selection.shown));
+        $effect(() => highlight(this.#occurrences, this.selection.shown));
     }
 
     /**
@@ -27,11 +25,5 @@ export class EquationLegend {
     clearOutside(event: PointerEvent): void {
         const isOutside = !event.composedPath().includes(this.host);
         if (isOutside) this.selection.clear();
-    }
-
-    #highlight(shown: number): void {
-        this.#occurrences.forEach((atoms, index) => {
-            for (const atom of atoms) atom.classList.toggle(HIGHLIGHT_CLASS, index === shown);
-        });
     }
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { copiesOf } from "@/shared/dom/copies";
     import type { EquationLegend } from "@/math/equation-legend.svelte";
     import SymbolButton from "@/math/SymbolButton.svelte";
+    import SymbolNotes from "@/math/SymbolNotes.svelte";
 
     let { legend }: { legend: EquationLegend } = $props();
 </script>
@@ -12,12 +12,7 @@
             <SymbolButton {symbol} {index} selection={legend.selection} />
         {/each}
     </div>
-    <div class="notes">
-        <p class="hint" hidden={!legend.selection.isEmpty}>Hover, tap or focus a symbol to see what it stands for.</p>
-        {#each legend.symbols as symbol, index (index)}
-            <p class="note" id="symbol-{index}" hidden={legend.selection.shown !== index} {@attach copiesOf(symbol.note)}></p>
-        {/each}
-    </div>
+    <SymbolNotes symbols={legend.symbols} selection={legend.selection} hint="Hover, tap or focus a symbol to see what it stands for." />
 </div>
 
 <style>
@@ -30,28 +25,5 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.4rem;
-    }
-
-    .notes {
-        min-height: 1.65em;
-        margin-top: 0.6rem;
-        font-size: 0.9em;
-    }
-
-    .notes p {
-        margin: 0;
-    }
-
-    .hint {
-        color: var(--faran-text-faint, #a59cb5);
-    }
-
-    .note {
-        color: var(--faran-text-muted, #c9c0d4);
-    }
-
-    .note :global(.katex) {
-        color: var(--faran-text, #f1ecf4);
-        font-size: 1.08em;
     }
 </style>

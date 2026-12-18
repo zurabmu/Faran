@@ -18,14 +18,15 @@ export function formulaOf(host: HTMLElement): Element {
 }
 
 /**
- * Returns the symbols of the `/// equation` block inside `host`, in order.
+ * Returns the symbols in the list that `host` holds in `slot`, in order. Errors call `host`
+ * `owner`, such as "the equation equation-mpc".
  */
-export function symbolsOf(host: HTMLElement): LegendSymbol[] {
-    return [...host.querySelectorAll(':scope > [slot="symbols"] > li')].map((item) => symbolOf(host, item));
+export function symbolsIn(host: HTMLElement, { slot, owner }: { slot: string; owner: string }): LegendSymbol[] {
+    return [...host.querySelectorAll(`:scope > [slot="${slot}"] > li`)].map((item) => symbolOf(item, owner));
 }
 
-function symbolOf(host: HTMLElement, item: Element): LegendSymbol {
-    const symbol = required(item, `the symbol "${item.textContent}" of the equation ${host.id}`);
+function symbolOf(item: Element, owner: string): LegendSymbol {
+    const symbol = required(item, `the symbol "${item.textContent}" of ${owner}`);
     const notation = symbol.child(":scope > .arithmatex:first-child", "inline math at its start");
     const source = symbol.child('annotation[encoding="application/x-tex"]', "the TeX source that KaTeX keeps when it typesets");
     return { notation, source: (source.textContent ?? "").trim(), note: [...item.childNodes] };

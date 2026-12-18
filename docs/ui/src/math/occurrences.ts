@@ -1,5 +1,6 @@
 import { required } from "@/shared/required";
 
+const HIGHLIGHT_CLASS = "is-highlighted";
 const ATOM_CLASSES = ["mord", "mop", "mbin", "mrel", "mopen", "mclose", "mpunct", "minner"];
 const SEPARATOR_CLASSES = ["mopen", "mclose", "mpunct"];
 
@@ -9,6 +10,17 @@ const SEPARATOR_CLASSES = ["mopen", "mclose", "mpunct"];
  */
 export function occurrencesOf({ formula, notation }: { formula: Element; notation: Element }): Element[] {
     return partsOf(notation).flatMap((part) => findPart({ formula, part }));
+}
+
+/**
+ * Highlights the occurrences of the symbol at index `shown` and removes the highlight from the
+ * others. `occurrences` holds the occurrences of each symbol, in the order of the symbols. An
+ * atom where two symbols occur, such as a symbol that is both an input and an output, is
+ * highlighted when either of them is shown.
+ */
+export function highlight(occurrences: readonly (readonly Element[])[], shown: number): void {
+    const highlighted = new Set(occurrences[shown] ?? []);
+    for (const atom of occurrences.flat()) atom.classList.toggle(HIGHLIGHT_CLASS, highlighted.has(atom));
 }
 
 function partsOf(notation: Element): string[][] {
