@@ -26,7 +26,7 @@ The input sequence after the last iteration is the optimal sequence. The nominal
 
 ### Approximation
 
-The derivatives of the transition function and the cost at the nominal states and inputs are computed by the [derivative provider](derivatives.md). The linear dynamics of the approximate problem are the first-order Taylor approximation of the transition function. In the quadratic cost of the approximate problem, the second derivatives of the cost with respect to a state and an input, and with respect to the states or inputs of two different time steps, are left out. For a cost in which each term depends only on the state or only on the input of a single time step, these derivatives are zero, and the quadratic cost is the second-order Taylor approximation of the cost.
+The derivatives of the transition function and the cost at the nominal states and inputs are computed by the [derivative provider](derivatives.md). The linear dynamics of the approximate problem are the first-order Taylor approximation of the transition function. Of the second derivatives of the cost $J$ of the states and inputs, the quadratic cost of the approximate problem contains only $\partial^2 J / \partial \mathsf{x}_t^2$ and $\partial^2 J / \partial \mathsf{u}_t^2$ of each time step $t$. For a cost in which each term depends only on the state or only on the input of a single time step, all other second derivatives are zero, and the quadratic cost is the second-order Taylor approximation of the cost.
 
 ### Backward Pass
 
