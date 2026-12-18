@@ -45,6 +45,10 @@ def texts_in(page: Element, *, slot: str) -> list[str]:
     return [(item[0].tail or "").strip() for item in items]
 
 
+def text_of_line(page: Element, *, id: str) -> str:
+    return "".join(required(page.find(f".//li[@id='{id}']")).itertext())
+
+
 def required(element: Element | None) -> Element:
     assert element is not None
     return element
@@ -80,6 +84,12 @@ def test_that_the_text_of_a_reference_is_the_number_of_the_target() -> None:
     )
 
     assert links_of(page) == {"#line-return": "2", "#algorithm-second": "2"}
+
+
+def test_that_the_id_of_a_line_is_removed_from_the_text_of_the_line() -> None:
+    page = converted(algorithm("1. **return** $x$ {#line-return}"))
+
+    assert "{#line-return}" not in text_of_line(page, id="line-return")
 
 
 def test_that_inputs_and_outputs_are_in_separate_slots() -> None:
