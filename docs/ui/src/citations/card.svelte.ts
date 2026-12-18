@@ -9,7 +9,7 @@ const POSITIONING = { placement: "top-start", strategy: "fixed", gutter: GAP, ov
 
 /**
  * The card that shows the reference of a citation while the pointer or the focus is on the citation.
- * Create the card while a component initializes.
+ * Create the card in the `<script>` block of a Svelte component.
  */
 export class CitationCard {
     readonly hoverCard: HoverCard;

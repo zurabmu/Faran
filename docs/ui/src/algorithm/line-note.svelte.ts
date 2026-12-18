@@ -8,9 +8,9 @@ const MARGIN = 12;
 const POSITIONING: PositioningOptions = { placement: "bottom-end", strategy: "fixed", gutter: GAP, overflowPadding: MARGIN, flip: ["top-end"] };
 
 /**
- * The note of a line of an algorithm. The note opens while the pointer or the focus is on the
- * line, and stays open while the tree keeps the line selected. Create the note while a component
- * initializes.
+ * The note of a line of an algorithm. The note is open while the pointer or the focus is on the
+ * line, and while the line is selected. Create the note in the `<script>` block of a Svelte
+ * component.
  */
 export class LineNote {
     readonly hoverCard: HoverCard;

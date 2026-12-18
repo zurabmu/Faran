@@ -8,7 +8,8 @@ const CLOSE_DELAY = 160;
 /**
  * A card that opens at once while the pointer or the focus is on a trigger of the card, and closes
  * shortly after the pointer leaves the trigger and the card. The props of the hover card machine
- * that the constructor gets override the delays. Create the card while a component initializes.
+ * that the constructor gets override the delays. Create the card in the `<script>` block of a
+ * Svelte component.
  */
 export class HoverCard {
     readonly root = new RootNode();

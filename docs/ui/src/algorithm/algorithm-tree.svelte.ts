@@ -38,7 +38,7 @@ interface AlgorithmTreeOptions {
 /**
  * The rows of an `/// algorithm` block as an accessible tree. The reader moves the focus between
  * the rows, folds the body of a row, and selects a line to keep the note of the line open. Create
- * the tree while a component initializes.
+ * the tree in the `<script>` block of a Svelte component.
  */
 export class AlgorithmTree implements StepControls {
     readonly root = new RootNode();

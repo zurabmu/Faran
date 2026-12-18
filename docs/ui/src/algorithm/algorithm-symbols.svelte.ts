@@ -10,8 +10,7 @@ import { isOutside } from "@/shared/dom/events";
 
 /**
  * The inputs and outputs of an `/// algorithm` block, which symbol is shown, and where the
- * shown symbol occurs in the lines. Create the symbols while a component initializes, after the
- * math of the block is typeset.
+ * shown symbol occurs in the lines. Create the symbols after the math of the block is typeset.
  */
 export class AlgorithmSymbols {
     readonly inputs: readonly LegendSymbol[];
