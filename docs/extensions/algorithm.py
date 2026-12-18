@@ -10,6 +10,7 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
 from docs.extensions.legend import legend
+from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-algorithm"
 ALGORITHM_PREFIX: Final = "algorithm-"
@@ -107,7 +108,7 @@ class AlgorithmBlock(Block):
 class AlgorithmNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
         number_algorithms(root)
-        labels = reference_labels(root)
+        labels = numbering.labels_of(targets.all_in(root))
         for link in root.iter("a"):
             if is_reference(link):
                 write_reference(link, labels)
@@ -244,14 +245,6 @@ class targets:
         return [*targets.algorithms_in(root), *root.iterfind(LINKED_LINES)]
 
     @staticmethod
-    def href_of(target: Element) -> str:
-        return f"#{target.attrib['id']}"
-
-    @staticmethod
-    def label_of(target: Element) -> str:
-        return target.attrib["number"]
-
-    @staticmethod
     def linked_by(href: str) -> bool:
         return any(f"#{prefix}" in href for prefix in TARGET_PREFIXES)
 
@@ -259,13 +252,6 @@ class targets:
 def number_algorithms(root: Element) -> None:
     for number, algorithm in enumerate(targets.algorithms_in(root), start=1):
         algorithm.set("number", str(number))
-
-
-def reference_labels(root: Element) -> dict[str, str]:
-    return {
-        targets.href_of(target): targets.label_of(target)
-        for target in targets.all_in(root)
-    }
 
 
 def is_reference(link: Element) -> bool:

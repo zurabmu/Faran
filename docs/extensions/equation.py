@@ -7,6 +7,7 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.legend import legend
+from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-equation"
 REFERENCE_PREFIX: Final = "#equation-"
@@ -61,9 +62,10 @@ class EquationBlock(Block):
 
 class EquationNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
-        labels = number_equations(root)
+        number_equations(root)
+        labels = numbering.labels_of(targets.all_in(root))
         for link in root.iter("a"):
-            if REFERENCE_PREFIX in link.get("href", ""):
+            if targets.linked_by(link.get("href", "")):
                 write_reference(link, labels)
 
 
@@ -95,13 +97,19 @@ def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
         )
 
 
-def number_equations(root: Element) -> dict[str, str]:
-    labels: dict[str, str] = {}
-    for number, equation in enumerate(root.iter(ELEMENT), start=1):
-        label = f"({number})"
-        equation.set("number", label)
-        labels[f"#{equation.get('id')}"] = label
-    return labels
+class targets:
+    @staticmethod
+    def all_in(root: Element) -> list[Element]:
+        return list(root.iter(ELEMENT))
+
+    @staticmethod
+    def linked_by(href: str) -> bool:
+        return REFERENCE_PREFIX in href
+
+
+def number_equations(root: Element) -> None:
+    for number, equation in enumerate(targets.all_in(root), start=1):
+        equation.set("number", f"({number})")
 
 
 def write_reference(link: Element, labels: dict[str, str]) -> None:
