@@ -1,6 +1,7 @@
 import { formulaOf, type LegendSymbol, symbolsIn } from "@/math/content";
 import { highlight, occurrencesOf } from "@/math/occurrences";
 import { LegendSelection } from "@/math/selection.svelte";
+import { isOutside } from "@/shared/dom/events";
 
 /**
  * The legend of an `/// equation` block: its symbols, which one is shown, and the highlight of
@@ -23,7 +24,6 @@ export class EquationLegend {
      * Clears the selection when the pointer goes down outside the equation.
      */
     clearOutside(event: PointerEvent): void {
-        const isOutside = !event.composedPath().includes(this.host);
-        if (isOutside) this.selection.clear();
+        if (isOutside(event, this.host)) this.selection.clear();
     }
 }

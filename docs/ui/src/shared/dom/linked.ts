@@ -1,4 +1,5 @@
 import { tick } from "svelte";
+import { listen, stopAll } from "@/shared/dom/events";
 
 /**
  * The element that the address links to, when the page has one.
@@ -33,4 +34,33 @@ export function showLinkedSlots(host: HTMLElement, show: (slot: string) => boole
     const listener = () => void showLinked();
     window.addEventListener("hashchange", listener);
     return () => window.removeEventListener("hashchange", listener);
+}
+
+/**
+ * Calls `show` with the ID that the address links to, now, whenever the address changes, and
+ * whenever a link to the current address is clicked again. Returns a function that stops
+ * listening.
+ */
+export function followLinkedIds(show: (id: string) => void): () => void {
+    const showLinked = (): void => {
+        const linked = linkedElement();
+        if (linked !== undefined) show(linked.id);
+    };
+    showLinked();
+    return stopAll([
+        listen(window, "hashchange", showLinked, {}),
+        listen(
+            document,
+            "click",
+            (event) => {
+                if (linksToAddress(event)) showLinked();
+            },
+            {},
+        ),
+    ]);
+}
+
+function linksToAddress(event: MouseEvent): boolean {
+    const link = event.composedPath().find((target) => target instanceof HTMLAnchorElement);
+    return link instanceof HTMLAnchorElement && link.hash !== "" && link.hash === window.location.hash;
 }

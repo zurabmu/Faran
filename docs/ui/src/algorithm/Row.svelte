@@ -1,80 +1,70 @@
 <script lang="ts">
-    import type { AlgorithmLines } from "@/algorithm/algorithm-lines.svelte";
-    import type { Row } from "@/algorithm/outline";
+    import { mergeProps } from "@zag-js/svelte";
     import type { AlgorithmSymbols } from "@/algorithm/algorithm-symbols.svelte";
+    import type { AlgorithmTree } from "@/algorithm/algorithm-tree.svelte";
+    import type { LineNote } from "@/algorithm/line-note.svelte";
+    import { type Step, steps } from "@/algorithm/steps";
     import Icon from "@/shared/Icon.svelte";
     import { icons } from "@/shared/icons";
 
-    let { row, lines, symbols }: { row: Row; lines: AlgorithmLines; symbols: AlgorithmSymbols } = $props();
+    let {
+        step,
+        indexPath,
+        indent,
+        tree,
+        note,
+        symbols,
+    }: { step: Step; indexPath: readonly number[]; indent: number; tree: AlgorithmTree; note: LineNote; symbols: AlgorithmSymbols } = $props();
 
-    const hasBody = $derived(lines.outline.hasBody(row.index));
-    const isFolded = $derived(lines.folded.has(row.index));
-    const isNoted = $derived(lines.note.shown === row.index);
-    const hiddenLines = $derived(lines.outline.linesIn(row.index));
+    const folded = $derived(tree.isFolded(step));
+    const isNoted = $derived(note.isOpenAt(step));
+    const hiddenLines = $derived(steps.linesIn(step));
 </script>
 
-<li
-    class="row {row.step.rowClass}"
-    class:pointed={isNoted && !lines.note.isKept}
-    class:kept={isNoted && lines.note.isKept}
-    class:dimmed={lines.isDimmed(row.index)}
-    role="treeitem"
-    aria-level={row.level + 1}
-    aria-expanded={hasBody ? !isFolded : undefined}
-    aria-selected={isNoted}
-    aria-describedby={isNoted ? "line-note" : undefined}
-    hidden={!lines.isShown(row.index)}
-    tabindex={lines.focused === row.index ? 0 : -1}
-    onpointerenter={(event) => lines.point(row.index, event)}
-    onpointerleave={(event) => lines.leave(event)}
-    onfocus={() => lines.focus(row.index)}
-    onclick={(event) => lines.click(row.index, event)}
-    onkeydown={(event) => lines.press(event)}
-    {@attach lines.keepRow(row.index)}
+<div
+    {...mergeProps(note.triggerProps(step), tree.rowProps(step, indexPath))}
+    class="row {step.rowClass}"
+    class:pointed={isNoted && !note.isKept}
+    class:kept={isNoted && note.isKept}
+    class:dimmed={symbols.isDimmed(step, { folded, noted: isNoted })}
+    aria-describedby={isNoted ? note.contentId : undefined}
+    {@attach tree.keepRow(step)}
 >
-    <span class="number">{row.step.number}</span>
-    <span class="bars">
-        {#each lines.barsOf(row.index) as bar, level (level)}
-            <span class="bar" class:marks={bar.marks} class:starts={bar.starts} class:ends={bar.ends}></span>
-        {/each}
-    </span>
-    {#if hasBody}
-        <button class="fold" type="button" tabindex="-1" aria-label={isFolded ? "Unfold" : "Fold"} onclick={(event) => lines.clickFold(row.index, event)}>
+    <span class="number">{step.number}</span>
+    <span></span>
+    {#if steps.hasBody(step)}
+        <span class="fold" {...tree.foldProps(step, indexPath)} aria-label={folded ? "Unfold" : "Fold"}>
             <Icon path={icons.chevron} />
-        </button>
+        </span>
     {:else}
         <span></span>
     {/if}
     <span class="body">
-        {#each { length: row.indent }, guide (guide)}
+        {#each { length: indent }, guide (guide)}
             <span class="guide"></span>
         {/each}
         <span class="content">
-            <span {@attach lines.keepTextBox(row.index)}>
-                <span class="text" {@attach symbols.showText(row.index, row.step.content)}></span>
-                {#if isFolded}
-                    <button class="hidden-lines" class:hides-shown={lines.hidesShown(row.index)} type="button" tabindex="-1" onclick={(event) => lines.clickFold(row.index, event)}>
+            <span>
+                <span class="text" {@attach tree.passLinkClicks} {@attach symbols.showText(step)}></span>
+                {#if folded}
+                    <span class="hidden-lines" class:hides-shown={symbols.bodyHoldsShown(step)} {...tree.foldProps(step, indexPath)}>
                         {hiddenLines === 1 ? "1 line" : `${hiddenLines} lines`}
-                    </button>
+                    </span>
                 {/if}
             </span>
         </span>
     </span>
-</li>
+</div>
 
 <style>
     .row {
         display: grid;
-        grid-template-columns: 2.6em auto 1.6em minmax(0, 1fr);
+        grid-template-columns: var(--number-width) calc(var(--stage-levels) * var(--bar-width)) 1.6em minmax(0, 1fr);
         outline: none;
         cursor: pointer;
         transition:
             background-color 0.12s,
             opacity 0.15s;
-    }
-
-    .row[hidden] {
-        display: none;
     }
 
     .row:hover {
@@ -107,42 +97,11 @@
         font-variant-numeric: tabular-nums;
     }
 
-    .bars {
-        display: flex;
-    }
-
-    .bar {
-        position: relative;
-        width: 0.55em;
-    }
-
-    .bar.marks::after {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0.15em;
-        width: 2px;
-        background-color: rgba(127, 131, 240, 0.5);
-        content: "";
-    }
-
-    .bar.starts::after {
-        top: 0.8em;
-        border-radius: 1px 1px 0 0;
-    }
-
-    .bar.ends::after {
-        bottom: 0.45em;
-        border-radius: 0 0 1px 1px;
-    }
-
     .fold {
         display: flex;
         align-items: flex-start;
         justify-content: center;
         padding: 0.55em 0 0;
-        border: none;
-        background: none;
         color: var(--faran-text-faint, #a59cb5);
         cursor: pointer;
     }
@@ -155,7 +114,7 @@
         transition: transform 0.15s;
     }
 
-    .row[aria-expanded="false"] .fold :global(.icon) {
+    .fold[data-state="closed"] :global(.icon) {
         transform: rotate(-90deg);
     }
 
@@ -226,7 +185,6 @@
         border-radius: 2px;
         background-color: var(--faran-bg, #0f0d17);
         color: var(--faran-text-faint, #a59cb5);
-        font: inherit;
         font-size: 0.82em;
         cursor: pointer;
     }
@@ -242,7 +200,7 @@
 
     @media (pointer: coarse) {
         .row {
-            grid-template-columns: 2.4em auto 2.6em minmax(0, 1fr);
+            grid-template-columns: var(--number-width) calc(var(--stage-levels) * var(--bar-width)) 2.6em minmax(0, 1fr);
         }
 
         .number,

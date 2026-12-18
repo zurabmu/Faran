@@ -1,98 +1,123 @@
-/**
- * The value of `LineNote.shown` while no note is shown.
- */
-export const NO_NOTE = -1;
+import type { PositioningOptions } from "@zag-js/hover-card";
+import type { AlgorithmTree } from "@/algorithm/algorithm-tree.svelte";
+import type { Step } from "@/algorithm/steps";
+import { HoverCard } from "@/shared/hover-card.svelte";
+
+const GAP = 6;
+const MARGIN = 12;
+const POSITIONING: PositioningOptions = { placement: "bottom-end", strategy: "fixed", gutter: GAP, overflowPadding: MARGIN, flip: ["top-end"] };
 
 /**
- * The delays of a line note in milliseconds: how long the note stays after the pointer leaves
- * it, and how long it takes to move to another line that the pointer reaches.
- */
-export interface NoteDelays {
-    readonly close: number;
-    readonly move: number;
-}
-
-/**
- * Tracks which line of an algorithm shows its note: the line that is kept open by a click, or
- * else the line under the pointer or with the focus.
+ * The note of a line of an algorithm. The note opens while the pointer or the focus is on the
+ * line, and stays open while the tree keeps the line selected. Create the note while a component
+ * initializes.
  */
 export class LineNote {
-    #pointed = $state(NO_NOTE);
-    #kept = $state(NO_NOTE);
-    #cancel = (): void => {};
+    readonly card: HoverCard;
+    readonly #id: string;
+    readonly #tree: AlgorithmTree;
+    #open = $state(false);
+    #trigger = $state("");
 
-    constructor(private readonly delays: NoteDelays) {}
+    constructor({ id, tree }: { id: string; tree: AlgorithmTree }) {
+        this.#id = id;
+        this.#tree = tree;
+        this.card = new HoverCard(() => ({
+            id,
+            positioning: POSITIONING,
+            // The hover card also asks for the ID of a trigger without a value, which no row has.
+            ids: { trigger: (value) => (value === undefined ? `${id}:trigger` : tree.rowIdOf(value)), content: contentIdOf(id) },
+            open: this.isKept || this.#open,
+            triggerValue: this.#trigger,
+            onOpenChange: ({ open }) => {
+                this.#open = open;
+            },
+            onTriggerValueChange: ({ value }) => {
+                if (value === null || this.isKept) return;
+                this.#trigger = value;
+                this.#open = true;
+            },
+        }));
+    }
 
     /**
-     * The index of the line whose note is shown, or `NO_NOTE`.
+     * The line whose note is open.
      */
-    get shown(): number {
-        return this.#kept === NO_NOTE ? this.#pointed : this.#kept;
+    get line(): Step {
+        const value = this.card.api.triggerValue;
+        if (!this.card.api.open || value === null) throw new Error("Expected a note to be open, but none is.");
+        return this.#tree.stepOf(value);
     }
 
     get isKept(): boolean {
-        return this.#kept !== NO_NOTE;
+        return this.#tree.selected.some(hasNote);
+    }
+
+    get contentId(): string {
+        return contentIdOf(this.#id);
+    }
+
+    isOpenAt(step: Step): boolean {
+        return this.card.api.open && this.card.api.triggerValue === step.value;
     }
 
     /**
-     * Shows the note of the line at `index` when the pointer reaches the line. While another
-     * note is shown, the note moves after a delay, so that the pointer can cross other lines
-     * on its way into the note. Does nothing while a note is kept open.
+     * Returns the props that open the note of `step` while the pointer or the focus is on the row,
+     * or none when `step` has no note.
      */
-    point(index: number): void {
-        this.#cancel();
-        if (this.isKept) return;
-        if (this.#pointed === NO_NOTE || this.#pointed === index) this.#pointed = index;
-        else this.#later(this.delays.move, () => (this.#pointed = index));
+    triggerProps(step: Step): ReturnType<HoverCard["api"]["getTriggerProps"]> {
+        return hasNote(step) ? this.card.api.getTriggerProps({ value: step.value }) : {};
     }
 
     /**
-     * Hides the shown note after a delay, when the pointer leaves the line or the note.
+     * Opens the note of `step` when the row of `step` gets the focus, or closes the note when
+     * `step` has no note.
      */
-    leave(): void {
-        this.#later(this.delays.close, () => (this.#pointed = NO_NOTE));
+    followFocus(step: Step): void {
+        this.#trigger = step.value;
+        this.#open = hasNote(step);
     }
 
     /**
-     * Keeps the shown note while the pointer is inside it.
+     * Keeps the note of `step` open when the row of `step` is selected and `step` has a note.
      */
-    stay(): void {
-        this.#cancel();
-    }
-
-    /**
-     * Shows the note of the line at `index` at once, when the line gets the focus. A note that
-     * is kept open on another line closes.
-     */
-    focus(index: number): void {
-        this.#cancel();
-        if (this.#kept !== index) this.#kept = NO_NOTE;
-        this.#pointed = index;
-    }
-
-    /**
-     * Keeps the note of the line at `index` open, or closes it when it is kept open.
-     */
-    toggle(index: number): void {
-        if (this.#kept === index) this.close();
-        else this.keep(index);
-    }
-
-    keep(index: number): void {
-        this.#cancel();
-        this.#kept = index;
-        this.#pointed = NO_NOTE;
+    followSelection(step: Step): void {
+        if (hasNote(step)) this.#trigger = step.value;
     }
 
     close(): void {
-        this.#cancel();
-        this.#kept = NO_NOTE;
-        this.#pointed = NO_NOTE;
+        this.#tree.deselect();
     }
 
-    #later(delay: number, action: () => void): void {
-        this.#cancel();
-        const timer = setTimeout(action, delay);
-        this.#cancel = () => clearTimeout(timer);
+    /**
+     * Closes the kept note when the pointer goes down outside the rows and the note.
+     */
+    closeOutside(event: PointerEvent): void {
+        const isInside = this.#tree.holds(event) || this.#happenedInNote(event);
+        if (!isInside) this.close();
     }
+
+    /**
+     * Closes the kept note when the reader presses Escape. The row of the note gets the focus when
+     * the focus was inside the note.
+     */
+    closeOnEscape(event: KeyboardEvent): void {
+        if (event.key !== "Escape" || !this.isKept) return;
+        const kept = this.#trigger;
+        const focusWasInNote = this.#happenedInNote(event);
+        this.close();
+        if (focusWasInNote) this.#tree.api.focus(kept);
+    }
+
+    #happenedInNote(event: Event): boolean {
+        return event.composedPath().some((target) => target instanceof Element && target.id === this.contentId);
+    }
+}
+
+function hasNote(step: Step): boolean {
+    return step.note.length > 0;
+}
+
+function contentIdOf(id: string): string {
+    return `${id}:note`;
 }

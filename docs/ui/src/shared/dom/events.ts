@@ -32,3 +32,10 @@ export function stopAll(stops: readonly (() => void)[]): () => void {
         for (const stop of [...stops].reverse()) stop();
     };
 }
+
+/**
+ * Whether `event` happened outside `element`, also when `element` is inside a shadow root.
+ */
+export function isOutside(event: Event, element: Element): boolean {
+    return !event.composedPath().includes(element);
+}

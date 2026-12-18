@@ -1,36 +1,41 @@
 import { required } from "@/shared/required";
 
 /**
- * What the rows of an algorithm can do when the reader clicks one or presses Enter on it.
+ * What a step can do to the tree of the algorithm when the reader selects the row of the step.
  */
 export interface StepControls {
     /**
-     * Opens the note of the row at `index` and keeps it open, or closes it when it is kept open.
+     * Folds or unfolds the body of `step`.
      */
-    toggleNote(index: number): void;
+    toggleFold(step: Step): void;
 
     /**
-     * Folds the body of the row at `index`, or unfolds it.
+     * Clears the selection.
      */
-    toggleFold(index: number): void;
+    deselect(): void;
 }
 
 /**
- * A line of an algorithm, or a stage that names the lines nested in it.
+ * A line of an algorithm, or a stage that groups lines under a name.
  */
 export interface Step {
+    /**
+     * The value that identifies the step in the tree of the algorithm.
+     */
+    readonly value: string;
+
     /**
      * The number of the line, or an empty string for a stage.
      */
     readonly number: string;
 
     /**
-     * The id that links to the line point to, or an empty string when the step has none.
+     * The ID that the links to the line point to, or an empty string when the step has none.
      */
     readonly id: string;
 
     /**
-     * The nodes that the row of the step shows.
+     * The nodes of the text of the line, or of the name of the stage.
      */
     readonly content: readonly Node[];
 
@@ -40,7 +45,7 @@ export interface Step {
     readonly note: readonly Node[];
 
     /**
-     * The steps nested in this step: the body of a loop or a branch, or the lines of a stage.
+     * The steps in the body of a loop or a branch, or the lines and substages of a stage.
      */
     readonly steps: readonly Step[];
 
@@ -50,85 +55,135 @@ export interface Step {
     readonly rowClass: string;
 
     /**
-     * Returns the indices of the stage rows that this step and its nested steps belong to,
-     * given the stages around this step and the index of its row.
-     */
-    stagesWith(stages: readonly number[], index: number): readonly number[];
-
-    /**
-     * Returns how many lines enclose the nested steps, given how many enclose this step.
+     * Returns the number of lines that enclose the steps in the body, given the number of lines
+     * that enclose this step.
      */
     indentInside(indent: number): number;
 
     /**
-     * Does what clicking the row of the step at `index` does.
+     * Returns the number of stages that enclose the steps in the body, given the number of stages
+     * that enclose this step.
      */
-    activate(controls: StepControls, index: number): void;
+    stagesInside(stages: number): number;
+
+    /**
+     * Acts on the selection of the row of the step. A stage folds or unfolds the body of the stage
+     * and clears the selection. A line keeps the selection.
+     */
+    select(controls: StepControls): void;
 }
 
 /**
- * Reads the steps of the `/// algorithm` block inside `host`, in order.
+ * Reads the steps of algorithms and measures the steps.
  */
-export function stepsOf(host: HTMLElement): Step[] {
+export const steps = { read, hasBody, nestedIn, linesIn, stageLevelsIn };
+
+/**
+ * Reads the steps of the `/// algorithm` block inside `host`. The returned step holds the steps
+ * at the top of the algorithm and is not shown.
+ */
+function read(host: HTMLElement): Step {
     const lines = required(host, `the algorithm ${host.id}`).child(':scope > [slot="lines"]', "a numbered list of lines");
-    return stepsIn(lines, host.id);
+    const top = stepsIn(lines, { algorithm: host.id, values: counter() });
+    return { value: "", number: "", id: "", content: [], note: [], steps: top, rowClass: "", indentInside: () => 0, stagesInside: () => 0, select: () => {} };
 }
 
 /**
- * Creates a line with its number, the id that links to it, the nodes of its text and its note,
- * and the steps in its body.
+ * Whether `step` holds other steps.
  */
-export function line({ number, id, content, note, steps }: { number: string; id: string; content: readonly Node[]; note: readonly Node[]; steps: readonly Step[] }): Step {
+function hasBody(step: Step): boolean {
+    return step.steps.length > 0;
+}
+
+/**
+ * Returns the steps nested in `step` at any depth, in order.
+ */
+function nestedIn(step: Step): Step[] {
+    return step.steps.flatMap((nested) => [nested, ...nestedIn(nested)]);
+}
+
+/**
+ * Returns the largest number of stages that enclose a step nested in `step`.
+ */
+function stageLevelsIn(step: Step): number {
+    return deepestStages(step.steps, 0);
+}
+
+/**
+ * Returns the number of lines nested in `step` at any depth, without the stages.
+ */
+function linesIn(step: Step): number {
+    return nestedIn(step).filter((nested) => nested.number !== "").length;
+}
+
+function line({ value, number, id, content, note, steps }: { value: string; number: string; id: string; content: readonly Node[]; note: readonly Node[]; steps: readonly Step[] }): Step {
     return {
+        value,
         number,
         id,
         content,
         note,
         steps,
         rowClass: "line",
-        stagesWith: (stages) => stages,
         indentInside: (indent) => indent + 1,
-        activate: (controls, index) => {
-            if (note.length > 0) controls.toggleNote(index);
-        },
+        stagesInside: (stages) => stages,
+        select: () => {},
     };
 }
 
-/**
- * Creates a stage with the nodes of its name and the steps that it names.
- */
-export function stage({ name, steps }: { name: readonly Node[]; steps: readonly Step[] }): Step {
-    return {
+function stage({ value, name, steps }: { value: string; name: readonly Node[]; steps: readonly Step[] }): Step {
+    const created: Step = {
+        value,
         number: "",
         id: "",
         content: name,
         note: [],
         steps,
         rowClass: "stage",
-        stagesWith: (stages, index) => [...stages, index],
         indentInside: (indent) => indent,
-        activate: (controls, index) => controls.toggleFold(index),
+        stagesInside: (stages) => stages + 1,
+        select: (controls) => {
+            controls.toggleFold(created);
+            controls.deselect();
+        },
     };
+    return created;
 }
 
-function stepsIn(list: Element, algorithm: string): Step[] {
-    return [...list.children].map((item) => (item.hasAttribute("stage") ? stageOf(item, algorithm) : lineOf(item, algorithm)));
+interface Reading {
+    readonly algorithm: string;
+    readonly values: () => string;
 }
 
-function lineOf(item: Element, algorithm: string): Step {
+function stepsIn(list: Element, reading: Reading): Step[] {
+    return [...list.children].map((item) => (item.hasAttribute("stage") ? stageOf(item, reading) : lineOf(item, reading)));
+}
+
+function lineOf(item: Element, reading: Reading): Step {
     const number = item.getAttribute("number");
-    if (number === null) throw new Error(`Expected every line of the algorithm ${algorithm} to have a number, but "${item.textContent}" has none.`);
-    const head = required(item, `line ${number} of the algorithm ${algorithm}`).child(":scope > p:first-child", "a paragraph with the line");
+    if (number === null) throw new Error(`Expected every line of the algorithm ${reading.algorithm} to have a number, but "${item.textContent}" has none.`);
+    const value = reading.values();
+    const head = required(item, `line ${number} of the algorithm ${reading.algorithm}`).child(":scope > p:first-child", "a paragraph with the line");
     const note = [...item.children].filter((child) => child !== head && child.tagName !== "OL");
-    return line({ number, id: item.id, content: [...head.childNodes], note, steps: nestedSteps(item, algorithm) });
+    return line({ value, number, id: item.id, content: [...head.childNodes], note, steps: nestedSteps(item, reading) });
 }
 
-function stageOf(item: Element, algorithm: string): Step {
-    const name = required(item, `a stage of the algorithm ${algorithm}`).child(":scope > p:first-child > em", "its name in italics");
-    return stage({ name: [...name.childNodes], steps: nestedSteps(item, algorithm) });
+function stageOf(item: Element, reading: Reading): Step {
+    const value = reading.values();
+    const name = required(item, `a stage of the algorithm ${reading.algorithm}`).child(":scope > p:first-child > em", "the name of the stage in italics");
+    return stage({ value, name: [...name.childNodes], steps: nestedSteps(item, reading) });
 }
 
-function nestedSteps(item: Element, algorithm: string): Step[] {
+function nestedSteps(item: Element, reading: Reading): Step[] {
     const body = item.querySelector(":scope > ol");
-    return body === null ? [] : stepsIn(body, algorithm);
+    return body === null ? [] : stepsIn(body, reading);
+}
+
+function deepestStages(steps: readonly Step[], stages: number): number {
+    return Math.max(stages, ...steps.map((step) => deepestStages(step.steps, step.stagesInside(stages))));
+}
+
+function counter(): () => string {
+    let next = 0;
+    return () => String(next++);
 }

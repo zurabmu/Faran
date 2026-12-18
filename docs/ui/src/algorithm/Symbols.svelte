@@ -20,7 +20,7 @@
         {/each}
     </div>
 </div>
-<SymbolNotes symbols={symbols.all} selection={symbols.selection} hint="Hover, tap or focus a symbol to see what it stands for, or a line to see what it does." />
+<SymbolNotes symbols={symbols.all} selection={symbols.selection} hint="Hover, tap or focus a symbol or a line for a description." />
 
 <style>
     .symbols {

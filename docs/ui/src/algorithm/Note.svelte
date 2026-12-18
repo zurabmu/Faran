@@ -1,44 +1,38 @@
 <script lang="ts">
-    import type { AlgorithmLines } from "@/algorithm/algorithm-lines.svelte";
+    import type { LineNote } from "@/algorithm/line-note.svelte";
     import { copiesOf } from "@/shared/dom/copies";
+    import HoverCardPositioner from "@/shared/HoverCardPositioner.svelte";
     import IconButton from "@/shared/IconButton.svelte";
     import { icons } from "@/shared/icons";
 
-    let { lines, index }: { lines: AlgorithmLines; index: number } = $props();
-
-    const step = $derived(lines.outline.row(index).step);
+    let { note }: { note: LineNote } = $props();
 </script>
 
-<div
-    class="line-note"
-    class:kept={lines.note.isKept}
-    id="line-note"
-    role="note"
-    onpointerenter={() => lines.note.stay()}
-    onpointerleave={(event) => lines.leave(event)}
-    {@attach lines.placeNote()}
->
-    <div class="head">
-        <span>Line {step.number}</span>
-        {#if lines.note.isKept}
-            <IconButton class="close" label="Close the note" icon={icons.close} onclick={() => lines.note.close()} />
+<HoverCardPositioner card={note.card}>
+    <div class="line-note" class:kept={note.isKept} role="note" {...note.card.api.getContentProps()}>
+        {#if note.card.api.open}
+            <div class="head">
+                <span>Line {note.line.number}</span>
+                {#if note.isKept}
+                    <IconButton class="close" label="Close the note" icon={icons.close} onclick={() => note.close()} />
+                {/if}
+            </div>
+            <div class="body" {@attach copiesOf(note.line.note)}></div>
         {/if}
     </div>
-    <div class="body" {@attach copiesOf(step.note)}></div>
-</div>
+</HoverCardPositioner>
 
 <style>
     .line-note {
-        position: absolute;
-        z-index: 5;
         box-sizing: border-box;
-        width: min(22rem, calc(100% - 24px));
+        width: min(22rem, calc(100vw - 24px));
         padding: 0.7rem 1rem 0.85rem;
         border: 1px solid var(--faran-rule-strong, #3e3650);
         border-left: 2px solid var(--faran-end, #7f83f0);
         border-radius: 2px;
         background-color: var(--faran-raised, #1f1b2a);
         box-shadow: 0 0.8rem 2rem rgba(4, 3, 8, 0.55);
+        color: var(--faran-text, #f1ecf4);
         font-size: 0.92em;
         line-height: 1.5;
         animation: open 0.25s var(--faran-ease-water, ease-out) both;
@@ -75,10 +69,6 @@
 
     .head :global(.close:focus-visible) {
         outline: 2px solid var(--faran-end-text, #a3a6ff);
-    }
-
-    .body {
-        color: var(--faran-text, #f1ecf4);
     }
 
     .body :global(p) {
