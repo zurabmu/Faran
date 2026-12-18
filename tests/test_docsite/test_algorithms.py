@@ -86,6 +86,12 @@ def test_that_the_text_of_a_reference_is_the_number_of_the_target() -> None:
     assert links_of(page) == {"#line-return": "2", "#algorithm-second": "2"}
 
 
+def test_that_the_text_of_a_link_to_a_line_is_kept_when_the_link_has_text() -> None:
+    page = converted(algorithm("1. $a$ {#line-a}") + "See [the first line](#line-a).")
+
+    assert links_of(page) == {"#line-a": "the first line"}
+
+
 def test_that_the_id_of_a_line_is_removed_from_the_text_of_the_line() -> None:
     page = converted(algorithm("1. **return** $x$ {#line-return}"))
 
@@ -154,6 +160,10 @@ def test_that_the_line_of_an_item_without_a_note_is_a_paragraph() -> None:
         ),
         (
             markdown := algorithm("1. $a$") + "See line [](#line-missing).",
+            problem := "to link to an algorithm or a line on the same page",
+        ),
+        (
+            markdown := algorithm("1. $a$") + "See [the line](#line-missing).",
             problem := "to link to an algorithm or a line on the same page",
         ),
     ],

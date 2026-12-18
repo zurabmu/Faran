@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Final
 from xml.etree.ElementTree import Element
 
@@ -63,10 +64,12 @@ class EquationBlock(Block):
 class EquationNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
         number_equations(root)
-        labels = numbering.labels_of(targets.all_in(root))
-        for link in html.links_in(root):
-            if targets.linked_by(html.attribute(link, "href")):
-                write_reference(link, labels)
+        numbering.write_references(
+            root,
+            targets=targets.all_in(root),
+            linked_by=targets.linked_by,
+            missing=missing_target,
+        )
 
 
 class EquationExtension(BlocksExtension):
@@ -139,14 +142,11 @@ def number_equations(root: Element) -> None:
         element.set_number(equation, number)
 
 
-def write_reference(link: Element, labels: dict[str, str]) -> None:
-    href = html.attribute(link, "href")
-    if href not in labels:
-        raise EquationError(
-            f"Expected the equation reference '{href}' to link to an equation on the "
-            f"same page, but the page has only {', '.join(labels) or 'no equations'}."
-        )
-    html.set_text(link, labels[href])
+def missing_target(href: str, available: Collection[str]) -> EquationError:
+    return EquationError(
+        f"Expected the equation reference '{href}' to link to an equation on the "
+        f"same page, but the page has only {', '.join(available) or 'no equations'}."
+    )
 
 
 def makeExtension() -> EquationExtension:

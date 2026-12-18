@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from itertools import count
 from typing import Final
 from xml.etree.ElementTree import Element
@@ -106,10 +106,12 @@ class AlgorithmBlock(Block):
 class AlgorithmNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
         number_algorithms(root)
-        labels = numbering.labels_of(targets.all_in(root))
-        for link in html.links_in(root):
-            if is_reference(link):
-                write_reference(link, labels)
+        numbering.write_references(
+            root,
+            targets=targets.all_in(root),
+            linked_by=targets.linked_by,
+            missing=missing_target,
+        )
 
 
 class AlgorithmExtension(BlocksExtension):
@@ -263,18 +265,11 @@ def number_algorithms(root: Element) -> None:
         element.set_number(algorithm, number)
 
 
-def is_reference(link: Element) -> bool:
-    return html.is_empty(link) and targets.linked_by(html.attribute(link, "href"))
-
-
-def write_reference(link: Element, labels: dict[str, str]) -> None:
-    href = html.attribute(link, "href")
-    if href not in labels:
-        raise AlgorithmError(
-            f"Expected the reference '{href}' to link to an algorithm or a line on the "
-            f"same page, but the page has only {', '.join(labels) or 'no algorithms'}."
-        )
-    html.set_text(link, labels[href])
+def missing_target(href: str, available: Collection[str]) -> AlgorithmError:
+    return AlgorithmError(
+        f"Expected the reference '{href}' to link to an algorithm or a line on the "
+        f"same page, but the page has only {', '.join(available) or 'no algorithms'}."
+    )
 
 
 def makeExtension() -> AlgorithmExtension:
