@@ -6,6 +6,8 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
+from docs.extensions.legend import starts_with_symbol
+
 ELEMENT: Final = "faran-equation"
 REFERENCE_PREFIX: Final = "#equation-"
 
@@ -89,13 +91,7 @@ def formula_of(equation: Element) -> Element:
 
 
 def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
-    first = item[0] if len(item) > 0 else None
-    starts_with_symbol = (
-        (item.text or "").strip() == ""
-        and first is not None
-        and "arithmatex" in first.get("class", "")
-    )
-    if not starts_with_symbol:
+    if not starts_with_symbol(item):
         raise EquationError(
             f"Expected every item in the symbol list of the equation '{equation}' to "
             f"start with inline math, but one starts with "
