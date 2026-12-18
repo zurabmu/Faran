@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
+
+from docs.extensions.html import html
 
 
 class ReplayError(Exception):
@@ -38,23 +40,18 @@ class ReplayBlock(Block):
                     f"Expected the replay '{self.argument}' to have the option "
                     f"'{option}', but the replay has none."
                 )
-        replay = SubElement(
+        return element.create(
             parent,
-            "faran-replay",
-            {
-                "caption": self.argument,
-                "recording": self.options["recording"],
-                "notebook": self.options["notebook"],
-            },
+            caption=self.argument,
+            recording=self.options["recording"],
+            notebook=self.options["notebook"],
         )
-        SubElement(replay, "div", {"slot": "source"})
-        return replay
 
     def on_add(self, block: Element) -> Element:
-        return block[0]
+        return element.source_of(block)
 
     def on_end(self, block: Element) -> None:
-        if len(block[0]) == 0:
+        if not html.has_children(element.source_of(block)):
             raise ReplayError(
                 f"Expected the replay '{self.argument}' to contain the code block of the "
                 "example, but the replay is empty."
@@ -66,6 +63,29 @@ class ReplayExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(ReplayBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create(
+        parent: Element, *, caption: str, recording: str, notebook: str
+    ) -> Element:
+        replay = html.add_child(
+            parent,
+            tag="faran-replay",
+            attributes={
+                "caption": caption,
+                "recording": recording,
+                "notebook": notebook,
+            },
+        )
+        source = html.add_child(replay, tag="div")
+        html.place_in_slot(source, "source")
+        return replay
+
+    @staticmethod
+    def source_of(replay: Element) -> Element:
+        return html.child_in_slot(replay, "source")
 
 
 def makeExtension() -> ReplayExtension:

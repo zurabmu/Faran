@@ -1,11 +1,13 @@
 from enum import StrEnum
 from pathlib import Path
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
+
+from docs.extensions.html import html
 
 
 class Status(StrEnum):
@@ -49,10 +51,10 @@ class FeaturesBlock(Block):
     NAME = "features"
 
     def on_create(self, parent: Element) -> Element:
-        container = SubElement(parent, "div", {"class": "faran-features"})
+        features = element.create(parent)
         for area in read_areas(Path(self.config["data_file"])):
-            add_area(container, area)
-        return container
+            element.add_area(features, area)
+        return features
 
 
 class FeaturesExtension(BlocksExtension):
@@ -76,46 +78,75 @@ def read_areas(path: Path) -> list[Area]:
         ) from error
 
 
-def add_area(container: Element, area: Area) -> None:
-    section = SubElement(container, "section", {"class": "faran-features__area"})
-    SubElement(section, "h2").text = area.name
-    lane = SubElement(section, "ol", {"class": "faran-features__lane"})
-    for feature in in_status_order(area.features):
-        add_feature(lane, feature)
-
-
 def in_status_order(features: list[Feature]) -> list[Feature]:
     return sorted(features, key=lambda feature: list(Status).index(feature.status))
 
 
-def add_feature(lane: Element, feature: Feature) -> None:
-    item = SubElement(
-        lane, "li", {"class": f"faran-feature faran-feature--{feature.status}"}
-    )
-    add_name(item, feature)
-    add_description(item, feature)
-    add_links(item, feature.links)
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        return html.add_child(parent, tag="div", attributes={"class": "faran-features"})
 
+    @staticmethod
+    def add_area(features: Element, area: Area) -> None:
+        section = html.add_child(
+            features, tag="section", attributes={"class": "faran-features__area"}
+        )
+        html.add_child(section, tag="h2", text=area.name)
+        lane = html.add_child(
+            section, tag="ol", attributes={"class": "faran-features__lane"}
+        )
+        for feature in in_status_order(area.features):
+            element.add_feature(lane, feature)
 
-def add_name(item: Element, feature: Feature) -> None:
-    name = SubElement(item, "p", {"class": "faran-feature__name"})
-    name.text = feature.name
-    is_planned = feature.status is Status.PLANNED
-    if is_planned:
-        SubElement(name, "span", {"class": "faran-feature__status"}).text = "Planned"
+    @staticmethod
+    def add_feature(lane: Element, feature: Feature) -> None:
+        item = html.add_child(
+            lane,
+            tag="li",
+            attributes={"class": f"faran-feature faran-feature--{feature.status}"},
+        )
+        element.add_name(item, feature)
+        element.add_description(item, feature)
+        element.add_links(item, feature.links)
 
+    @staticmethod
+    def add_name(item: Element, feature: Feature) -> None:
+        name = html.add_child(
+            item,
+            tag="p",
+            attributes={"class": "faran-feature__name"},
+            text=feature.name,
+        )
+        is_planned = feature.status is Status.PLANNED
+        if is_planned:
+            html.add_child(
+                name,
+                tag="span",
+                attributes={"class": "faran-feature__status"},
+                text="Planned",
+            )
 
-def add_description(item: Element, feature: Feature) -> None:
-    description = SubElement(item, "p", {"class": "faran-feature__description"})
-    description.text = feature.description
+    @staticmethod
+    def add_description(item: Element, feature: Feature) -> None:
+        html.add_child(
+            item,
+            tag="p",
+            attributes={"class": "faran-feature__description"},
+            text=feature.description,
+        )
 
-
-def add_links(item: Element, links: list[FeatureLink]) -> None:
-    if not links:
-        return
-    paragraph = SubElement(item, "p", {"class": "faran-feature__links"})
-    for link in links:
-        SubElement(paragraph, "a", {"href": link.href}).text = link.text
+    @staticmethod
+    def add_links(item: Element, links: list[FeatureLink]) -> None:
+        if not links:
+            return
+        paragraph = html.add_child(
+            item, tag="p", attributes={"class": "faran-feature__links"}
+        )
+        for link in links:
+            html.add_child(
+                paragraph, tag="a", attributes={"href": link.href}, text=link.text
+            )
 
 
 def makeExtension(*, data_file: str) -> FeaturesExtension:

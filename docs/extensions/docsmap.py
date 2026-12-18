@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
+
+from docs.extensions.html import html
 
 
 class DocsMapError(Exception):
@@ -28,20 +30,17 @@ class DocsMapBlock(Block):
     NAME = "docs-map"
 
     def on_create(self, parent: Element) -> Element:
-        return SubElement(parent, "div", {"class": "faran-docs-map"})
+        return element.create(parent)
 
     def on_end(self, block: Element) -> None:
-        lists = [child for child in block if child.tag == "ul"]
+        lists = html.bulleted_lists_in(block)
         if len(lists) != 1:
             raise DocsMapError(
                 "Expected a docs map block to contain exactly one list of destinations, "
                 f"but the block contains {len(lists)}."
             )
         (destinations,) = lists
-        block.remove(destinations)
-        docs_map = Element("faran-docs-map")
-        docs_map.append(destinations)
-        block.insert(0, docs_map)
+        element.show_as_map(block, destinations=destinations)
 
 
 class DocsMapExtension(BlocksExtension):
@@ -49,6 +48,17 @@ class DocsMapExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(DocsMapBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        return html.add_child(parent, tag="div", attributes={"class": "faran-docs-map"})
+
+    @staticmethod
+    def show_as_map(container: Element, *, destinations: Element) -> None:
+        docs_map = html.wrap(container, destinations, tag="faran-docs-map")
+        html.move_to_start(container, docs_map)
 
 
 def makeExtension() -> DocsMapExtension:

@@ -1,17 +1,55 @@
-from collections.abc import Sequence
+import re
+from collections.abc import Collection, Mapping, Sequence
+from html import escape
 from itertools import takewhile
+from types import MappingProxyType
 from typing import Final
 from xml.etree.ElementTree import Element, SubElement
 
+NO_ATTRIBUTES: Final[Mapping[str, str]] = MappingProxyType({})
 MATH_CLASS: Final = "arithmatex"
 BLOCK_TAGS: Final = frozenset({"p", "ol", "ul", "div", "pre", "blockquote", "table"})
+HEADING_TAGS: Final = {f"h{level}": level for level in range(1, 7)}
 KINDS: Final = {"ol": "numbered list", "ul": "bulleted list"}
+CLASS_ATTRIBUTE: Final = re.compile(r'class="([^"]*)"')
 
 
 class html:
     @staticmethod
-    def add_child(parent: Element, *, tag: str, attributes: dict[str, str]) -> Element:
-        return SubElement(parent, tag, attributes)
+    def add_child(
+        parent: Element,
+        *,
+        tag: str,
+        attributes: Mapping[str, str] = NO_ATTRIBUTES,
+        text: str = "",
+    ) -> Element:
+        child = SubElement(parent, tag, dict(attributes))
+        if text != "":
+            child.text = text
+        return child
+
+    @staticmethod
+    def wrap(
+        parent: Element,
+        child: Element,
+        *,
+        tag: str,
+        attributes: Mapping[str, str] = NO_ATTRIBUTES,
+    ) -> Element:
+        wrapper = Element(tag, dict(attributes))
+        parent.insert(list(parent).index(child), wrapper)
+        parent.remove(child)
+        wrapper.append(child)
+        return wrapper
+
+    @staticmethod
+    def move_to_start(parent: Element, child: Element) -> None:
+        parent.remove(child)
+        parent.insert(0, child)
+
+    @staticmethod
+    def tag_of(element: Element) -> str:
+        return element.tag
 
     @staticmethod
     def attribute(element: Element, name: str) -> str:
@@ -54,9 +92,23 @@ class html:
         return list(element)
 
     @staticmethod
+    def has_children(element: Element) -> bool:
+        return len(element) > 0
+
+    @staticmethod
+    def append_children(parent: Element, children: Sequence[Element]) -> None:
+        parent.extend(children)
+
+    @staticmethod
     def remove_children(element: Element, children: Sequence[Element]) -> None:
         for child in children:
             element.remove(child)
+
+    @staticmethod
+    def detach_children(element: Element) -> list[Element]:
+        children = html.children_of(element)
+        html.remove_children(element, children)
+        return children
 
     @staticmethod
     def outline_of(element: Element) -> list[str]:
@@ -73,6 +125,14 @@ class html:
     @staticmethod
     def bulleted_lists_in(element: Element) -> list[Element]:
         return element.findall("ul")
+
+    @staticmethod
+    def is_heading(element: Element, *, levels: Collection[int]) -> bool:
+        return HEADING_TAGS.get(element.tag, 0) in levels
+
+    @staticmethod
+    def is_thematic_break(element: Element) -> bool:
+        return element.tag == "hr"
 
     @staticmethod
     def ensure_paragraph_at_start(item: Element) -> Element:
@@ -120,6 +180,25 @@ class html:
     @staticmethod
     def starts_with_math(element: Element) -> bool:
         return is_blank(element.text) and len(element) > 0 and html.is_math(element[0])
+
+    @staticmethod
+    def render(
+        tag: str, *, attributes: Mapping[str, str] = NO_ATTRIBUTES, inner_html: str = ""
+    ) -> str:
+        rendered_attributes = "".join(
+            f' {name}="{escape(value)}"' for name, value in attributes.items()
+        )
+        return f"<{tag}{rendered_attributes}>{inner_html}</{tag}>"
+
+    @staticmethod
+    def escaped(text: str) -> str:
+        return escape(text)
+
+    @staticmethod
+    def fragment_has_class(fragment: str, name: str) -> bool:
+        return any(
+            name in classes.split() for classes in CLASS_ATTRIBUTE.findall(fragment)
+        )
 
 
 def is_blank(text: str | None) -> bool:

@@ -3,6 +3,8 @@ from typing import Final, TypedDict, cast
 from markdown import Extension, Markdown
 from markdown.postprocessors import Postprocessor
 
+from docs.extensions.html import html
+
 API_SYMBOL: Final = "doc-symbol-heading"
 PAGE_TITLE_LEVEL: Final = 1
 
@@ -56,7 +58,7 @@ def with_api_entries_as_children_of_sections(
 
 
 def is_api_entry(entry: TocEntry) -> bool:
-    return API_SYMBOL in entry["html"]
+    return html.fragment_has_class(entry["html"], API_SYMBOL)
 
 
 def makeExtension() -> ContentsExtension:

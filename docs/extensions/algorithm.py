@@ -89,17 +89,17 @@ class AlgorithmBlock(Block):
     def on_create(self, parent: Element) -> Element:
         name = self.options["name"]
         verify_header(self.argument, name=name)
-        return component.create(parent, algorithm=self.argument, name=name)
+        return element.create(parent, algorithm=self.argument, name=name)
 
     def on_end(self, block: Element) -> None:
         lines, inputs, outputs = parts_of(block)
-        component.place_in_slots(lines=lines, inputs=inputs, outputs=outputs)
+        element.place_in_slots(lines=lines, inputs=inputs, outputs=outputs)
 
     def on_inline_end(self, block: Element) -> None:
-        for item in component.symbols_of(block):
+        for item in element.symbols_of(block):
             verify_starts_with_symbol(item, algorithm=self.argument)
         read_steps(
-            component.lines_of(block), algorithm=self.argument, numbers=count(start=1)
+            element.lines_of(block), algorithm=self.argument, numbers=count(start=1)
         )
 
 
@@ -175,11 +175,11 @@ def mark_stage(item: Element, *, name: Element, algorithm: str) -> None:
             f"'{algorithm}' to contain only the name of the stage and a numbered list of "
             f"lines, but the stage also contains {', '.join(after_name) or 'no lines'}."
         )
-    component.mark_stage(item)
+    element.mark_stage(item)
 
 
 def mark_line(item: Element, *, line: Element, number: int, algorithm: str) -> None:
-    component.set_line_number(item, number)
+    element.set_line_number(item, number)
     line_id = take_line_id(line)
     if line_id == "":
         return
@@ -188,7 +188,7 @@ def mark_line(item: Element, *, line: Element, number: int, algorithm: str) -> N
             f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
             f"with '{LINE_PREFIX}', but the ID is '{line_id}'."
         )
-    component.set_line_id(item, line_id)
+    element.set_line_id(item, line_id)
 
 
 def take_line_id(line: Element) -> str:
@@ -200,7 +200,7 @@ def take_line_id(line: Element) -> str:
     return found["id"]
 
 
-class component:
+class element:
     @staticmethod
     def create(parent: Element, *, algorithm: str, name: str) -> Element:
         return html.add_child(
@@ -251,7 +251,7 @@ class component:
 class targets:
     @staticmethod
     def all_in(root: Element) -> list[Element]:
-        return [*component.algorithms_in(root), *component.linked_lines_in(root)]
+        return [*element.algorithms_in(root), *element.linked_lines_in(root)]
 
     @staticmethod
     def linked_by(href: str) -> bool:
@@ -259,8 +259,8 @@ class targets:
 
 
 def number_algorithms(root: Element) -> None:
-    for number, algorithm in enumerate(component.algorithms_in(root), start=1):
-        component.set_number(algorithm, number)
+    for number, algorithm in enumerate(element.algorithms_in(root), start=1):
+        element.set_number(algorithm, number)
 
 
 def is_reference(link: Element) -> bool:

@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_boolean
+
+from docs.extensions.html import html
 
 
 class LiveBlock(Block):
@@ -29,10 +31,9 @@ class LiveBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        attributes = {"caption": self.argument}
-        if self.options["still"]:
-            attributes["still"] = ""
-        return SubElement(parent, "faran-live", attributes)
+        return element.create(
+            parent, caption=self.argument, still=self.options["still"]
+        )
 
 
 class LiveExtension(BlocksExtension):
@@ -40,6 +41,15 @@ class LiveExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(LiveBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create(parent: Element, *, caption: str, still: bool) -> Element:
+        live = html.add_child(parent, tag="faran-live", attributes={"caption": caption})
+        if still:
+            html.set_boolean_attribute(live, "still")
+        return live
 
 
 def makeExtension() -> LiveExtension:

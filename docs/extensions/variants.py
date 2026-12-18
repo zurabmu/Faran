@@ -1,8 +1,13 @@
-from xml.etree.ElementTree import Element, SubElement
+from typing import Final
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
+
+from docs.extensions.html import html
+
+VARIANTS: Final = "faran-variants"
 
 
 class VariantsError(Exception):
@@ -41,10 +46,10 @@ class VariantsBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return SubElement(parent, "faran-variants", {"label": self.argument})
+        return element.create_variants(parent, label=self.argument)
 
     def on_end(self, block: Element) -> None:
-        if len(block) == 0:
+        if not html.has_children(block):
             raise VariantsError(
                 f"Expected the variants block '{self.argument}' to contain at least one "
                 "'variant' block, but the variants block contains none."
@@ -63,19 +68,13 @@ class VariantBlock(Block):
     OPTIONS = {"note": ("", type_string)}
 
     def on_create(self, parent: Element) -> Element:
-        if parent.tag != "faran-variants":
+        if not element.is_variants(parent):
             raise VariantsError(
                 f"Expected the variant '{self.argument}' to be inside a variants block, "
-                f"but it is inside <{parent.tag}>."
+                f"but the variant is inside <{html.tag_of(parent)}>."
             )
-        return SubElement(
-            parent,
-            "div",
-            {
-                "slot": f"variant-{len(parent)}",
-                "data-name": self.argument,
-                "data-note": self.options["note"],
-            },
+        return element.add_variant(
+            parent, name=self.argument, note=self.options["note"]
         )
 
 
@@ -85,6 +84,25 @@ class VariantsExtension(BlocksExtension):
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(VariantsBlock, self.getConfigs())
         block_mgr.register(VariantBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create_variants(parent: Element, *, label: str) -> Element:
+        return html.add_child(parent, tag=VARIANTS, attributes={"label": label})
+
+    @staticmethod
+    def is_variants(candidate: Element) -> bool:
+        return html.tag_of(candidate) == VARIANTS
+
+    @staticmethod
+    def add_variant(variants: Element, *, name: str, note: str) -> Element:
+        index = len(html.children_of(variants))
+        variant = html.add_child(variants, tag="div")
+        html.place_in_slot(variant, f"variant-{index}")
+        html.set_attribute(variant, "data-name", name)
+        html.set_attribute(variant, "data-note", note)
+        return variant
 
 
 def makeExtension() -> VariantsExtension:

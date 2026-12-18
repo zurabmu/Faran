@@ -1,6 +1,5 @@
 import re
 from collections.abc import Mapping, Sequence
-from html import escape
 from pathlib import Path
 from typing import Final, NamedTuple, TypedDict
 
@@ -14,6 +13,8 @@ from citeproc import (
 from citeproc.source.json import CiteProcJSON
 from pybtex.database import BibliographyData, Entry, Person
 from pybtex.richtext import Text
+
+from docs.extensions.html import html
 
 STYLE: Final = Path(__file__).with_name("ieee.csl")
 NUMBER_LABEL: Final = re.compile(r"^\[\d+\]")
@@ -135,7 +136,7 @@ def with_commas_inside_quotes(text: str) -> str:
 
 def with_links(text: str, entry: Entry) -> str:
     for link in links(entry):
-        text = text.replace(escape(link.text), anchor(link), 1)
+        text = text.replace(html.escaped(link.text), anchor(link), 1)
     return text
 
 
@@ -154,7 +155,9 @@ def field(entry: Entry, name: str) -> str:
 
 
 def anchor(link: Link) -> str:
-    return f'<a href="{escape(link.href)}">{escape(link.text)}</a>'
+    return html.render(
+        "a", attributes={"href": link.href}, inner_html=html.escaped(link.text)
+    )
 
 
 def type_of(entry: Entry) -> str:

@@ -1,10 +1,12 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-HEADINGS = ("h2", "h3", "h4")
+from docs.extensions.html import html
+
+HEADING_LEVELS = (2, 3, 4)
 
 
 class GalleryError(Exception):
@@ -36,15 +38,13 @@ class GalleryBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return SubElement(parent, "faran-gallery", {"data-water-ignores-presses": ""})
+        return element.create(parent)
 
     def on_end(self, block: Element) -> None:
-        children = detach_children_of(block)
+        children = html.detach_children(block)
         ensure_first_is_heading(children)
-        for child in children:
-            if is_heading(child):
-                add_section_to(block)
-            add_to_last_section_of(block, child)
+        for index, contents in enumerate(sections_of(children)):
+            element.add_section(block, index=index, contents=contents)
 
 
 class GalleryExtension(BlocksExtension):
@@ -52,13 +52,6 @@ class GalleryExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(GalleryBlock, self.getConfigs())
-
-
-def detach_children_of(block: Element) -> list[Element]:
-    children = list(block)
-    for child in children:
-        block.remove(child)
-    return children
 
 
 def ensure_first_is_heading(children: list[Element]) -> None:
@@ -70,16 +63,31 @@ def ensure_first_is_heading(children: list[Element]) -> None:
         )
 
 
-def is_heading(element: Element) -> bool:
-    return element.tag in HEADINGS
+def is_heading(child: Element) -> bool:
+    return html.is_heading(child, levels=HEADING_LEVELS)
 
 
-def add_section_to(block: Element) -> None:
-    SubElement(block, "section", {"slot": f"panel-{len(block)}"})
+def sections_of(children: list[Element]) -> list[list[Element]]:
+    sections: list[list[Element]] = []
+    for child in children:
+        if is_heading(child):
+            sections.append([])
+        sections[-1].append(child)
+    return sections
 
 
-def add_to_last_section_of(block: Element, child: Element) -> None:
-    block[-1].append(child)
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        gallery = html.add_child(parent, tag="faran-gallery")
+        html.set_boolean_attribute(gallery, "data-water-ignores-presses")
+        return gallery
+
+    @staticmethod
+    def add_section(gallery: Element, *, index: int, contents: list[Element]) -> None:
+        section = html.add_child(gallery, tag="section")
+        html.place_in_slot(section, f"panel-{index}")
+        html.append_children(section, contents)
 
 
 def makeExtension() -> GalleryExtension:

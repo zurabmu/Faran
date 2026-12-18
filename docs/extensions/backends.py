@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
+
+from docs.extensions.html import html
 
 BACKENDS = ("NumPy", "JAX")
 
@@ -32,18 +34,17 @@ class BackendsBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return SubElement(parent, "faran-backends")
+        return element.create(parent)
 
     def on_end(self, block: Element) -> None:
-        if len(block) != len(BACKENDS):
+        parts = html.children_of(block)
+        if len(parts) != len(BACKENDS):
             raise BackendsError(
-                f"Expected a backends block to hold one part for each of {', '.join(BACKENDS)}, "
-                f"but it holds {len(block)} parts."
+                "Expected a backends block to contain one part for each of "
+                f"{', '.join(BACKENDS)}, but the block contains {len(parts)} parts."
             )
-        parts = list(block)
         for backend, part in zip(BACKENDS, parts, strict=True):
-            block.remove(part)
-            SubElement(block, "div", {"slot": backend}).append(part)
+            element.place_in_slot(block, part=part, backend=backend)
 
 
 class BackendsExtension(BlocksExtension):
@@ -51,6 +52,17 @@ class BackendsExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(BackendsBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        return html.add_child(parent, tag="faran-backends")
+
+    @staticmethod
+    def place_in_slot(backends: Element, *, part: Element, backend: str) -> None:
+        wrapper = html.wrap(backends, part, tag="div")
+        html.place_in_slot(wrapper, backend)
 
 
 def makeExtension() -> BackendsExtension:

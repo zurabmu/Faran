@@ -7,6 +7,7 @@ from markdown import Extension, Markdown
 from markdown.preprocessors import Preprocessor
 from pybtex.database import BibliographyData, parse_file
 
+from docs.extensions.html import html
 from docs.extensions.references import formatted_references
 
 CITATION: Final = re.compile(r"\[@([^\]\s]+)\]")
@@ -67,19 +68,15 @@ class CitationPreprocessor(Preprocessor):
             elif is_bibliography_marker(line):
                 yield self.reference_list(numbers)
             else:
-                yield CITATION.sub(lambda match: citation_link(match[1], numbers), line)
+                yield CITATION.sub(
+                    lambda match: element.citation(match[1], number=numbers[match[1]]),
+                    line,
+                )
 
     def reference_list(self, numbers: dict[str, int]) -> str:
         keys = list(numbers)
-        items = "".join(
-            f'<li id="{reference_id(key)}">'
-            f'<span class="faran-reference__label">[{numbers[key]}]</span>'
-            f'<span class="faran-reference__text">{text}</span></li>'
-            for key, text in zip(
-                keys, formatted_references(self.bibliography, keys), strict=True
-            )
-        )
-        return self.md.htmlStash.store(f'<ol class="faran-references">{items}</ol>')
+        texts = formatted_references(self.bibliography, keys)
+        return self.md.htmlStash.store(element.reference_list(numbers, texts=texts))
 
 
 def cited_keys(lines: list[str]) -> list[str]:
@@ -116,13 +113,45 @@ def with_code_flags(lines: Iterable[str]) -> Iterable[tuple[str, bool]]:
         inside_fence = inside_fence != is_fence
 
 
-def citation_link(key: str, numbers: dict[str, int]) -> str:
-    link = f'<a class="faran-citation" href="#{reference_id(key)}">[{numbers[key]}]</a>'
-    return f"<faran-citation>{link}</faran-citation>"
-
-
 def reference_id(key: str) -> str:
     return f"reference-{key}"
+
+
+class element:
+    @staticmethod
+    def citation(key: str, *, number: int) -> str:
+        link = html.render(
+            "a",
+            attributes={"class": "faran-citation", "href": f"#{reference_id(key)}"},
+            inner_html=f"[{number}]",
+        )
+        return html.render("faran-citation", inner_html=link)
+
+    @staticmethod
+    def reference_list(numbers: dict[str, int], *, texts: list[str]) -> str:
+        items = "".join(
+            element.reference(key, number=numbers[key], text=text)
+            for key, text in zip(numbers, texts, strict=True)
+        )
+        return html.render(
+            "ol", attributes={"class": "faran-references"}, inner_html=items
+        )
+
+    @staticmethod
+    def reference(key: str, *, number: int, text: str) -> str:
+        label = html.render(
+            "span",
+            attributes={"class": "faran-reference__label"},
+            inner_html=f"[{number}]",
+        )
+        reference_text = html.render(
+            "span", attributes={"class": "faran-reference__text"}, inner_html=text
+        )
+        return html.render(
+            "li",
+            attributes={"id": reference_id(key)},
+            inner_html=label + reference_text,
+        )
 
 
 def makeExtension(*, bib_file: str) -> CitationExtension:

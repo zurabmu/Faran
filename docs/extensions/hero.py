@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
+
+from docs.extensions.html import html
 
 
 class HeroBlock(Block):
@@ -25,11 +27,7 @@ class HeroBlock(Block):
     NAME = "hero"
 
     def on_create(self, parent: Element) -> Element:
-        hero = SubElement(
-            parent, "section", {"class": "faran-hero", "data-water-strength": "1"}
-        )
-        SubElement(hero, "faran-mark", {"class": "faran-hero__mark", "animate": ""})
-        return hero
+        return element.create(parent)
 
 
 class HeroExtension(BlocksExtension):
@@ -37,6 +35,21 @@ class HeroExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(HeroBlock, self.getConfigs())
+
+
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        hero = html.add_child(
+            parent,
+            tag="section",
+            attributes={"class": "faran-hero", "data-water-strength": "1"},
+        )
+        mark = html.add_child(
+            hero, tag="faran-mark", attributes={"class": "faran-hero__mark"}
+        )
+        html.set_boolean_attribute(mark, "animate")
+        return hero
 
 
 def makeExtension() -> HeroExtension:

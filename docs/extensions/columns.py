@@ -1,8 +1,10 @@
-from xml.etree.ElementTree import Element, SubElement
+from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
+
+from docs.extensions.html import html
 
 
 class ColumnsError(Exception):
@@ -19,13 +21,12 @@ class ColumnsBlock(Block):
     NAME = "columns"
 
     def on_create(self, parent: Element) -> Element:
-        return SubElement(parent, "div", {"class": "faran-columns"})
+        return element.create(parent)
 
     def on_end(self, block: Element) -> None:
-        left, right = split_at_separator(list(block))
-        remove_children(block)
-        add_column(block, side="left", contents=left)
-        add_column(block, side="right", contents=right)
+        left, right = split_at_separator(html.detach_children(block))
+        element.add_column(block, side="left", contents=left)
+        element.add_column(block, side="right", contents=right)
 
 
 class ColumnsExtension(BlocksExtension):
@@ -54,17 +55,20 @@ def separator_index(children: list[Element]) -> int:
 
 
 def is_separator(child: Element) -> bool:
-    return child.tag == "hr"
+    return html.is_thematic_break(child)
 
 
-def remove_children(block: Element) -> None:
-    for child in list(block):
-        block.remove(child)
+class element:
+    @staticmethod
+    def create(parent: Element) -> Element:
+        return html.add_child(parent, tag="div", attributes={"class": "faran-columns"})
 
-
-def add_column(block: Element, *, side: str, contents: list[Element]) -> None:
-    column = SubElement(block, "div", {"class": f"faran-columns__{side}"})
-    column.extend(contents)
+    @staticmethod
+    def add_column(columns: Element, *, side: str, contents: list[Element]) -> None:
+        column = html.add_child(
+            columns, tag="div", attributes={"class": f"faran-columns__{side}"}
+        )
+        html.append_children(column, contents)
 
 
 def makeExtension() -> ColumnsExtension:

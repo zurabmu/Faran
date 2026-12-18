@@ -48,15 +48,15 @@ class EquationBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return component.create(parent, equation=self.argument)
+        return element.create(parent, equation=self.argument)
 
     def on_end(self, block: Element) -> None:
-        component.place_in_slots(
+        element.place_in_slots(
             formula=formula_of(block), symbols=html.bulleted_lists_in(block)
         )
 
     def on_inline_end(self, block: Element) -> None:
-        for item in component.symbols_of(block):
+        for item in element.symbols_of(block):
             verify_starts_with_symbol(item, equation=self.argument)
 
 
@@ -96,7 +96,7 @@ def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
         )
 
 
-class component:
+class element:
     @staticmethod
     def create(parent: Element, *, equation: str) -> Element:
         return html.add_child(parent, tag=ELEMENT, attributes={"id": equation})
@@ -127,7 +127,7 @@ class component:
 class targets:
     @staticmethod
     def all_in(root: Element) -> list[Element]:
-        return component.equations_in(root)
+        return element.equations_in(root)
 
     @staticmethod
     def linked_by(href: str) -> bool:
@@ -135,8 +135,8 @@ class targets:
 
 
 def number_equations(root: Element) -> None:
-    for number, equation in enumerate(component.equations_in(root), start=1):
-        component.set_number(equation, number)
+    for number, equation in enumerate(element.equations_in(root), start=1):
+        element.set_number(equation, number)
 
 
 def write_reference(link: Element, labels: dict[str, str]) -> None:
