@@ -106,8 +106,7 @@ def attempted(
         ),
     )
 
-    # NOTE: A rejected line search ends the iteration, as in the iLQG code of Tassa, so
-    # that the line search runs once in each iteration.
+    # NOTE: A rejected line search ends the iteration, as in the iLQG code of Tassa.
     return Attempt(
         iteration=Iteration(candidate if selection.accepted else nominal, changed),
         finished=True,

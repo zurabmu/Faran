@@ -36,7 +36,7 @@ obstacle_model = model.bicycle.obstacle(
 
 ## Transition Functions
 
-A dynamical model can provide a transition function, which simulates a single time step of the horizon. The bicycle, unicycle, integrator and serial chain models provide a transition function, which the `transition` method returns. The [iLQR](../ilqr/index.md) planner simulates trajectories with the transition function, and the default [derivative providers](../ilqr/derivatives.md) of the planner differentiate the transition function. For a [serial chain](serial.md) on a moving mount or with a tip wrench, the transition function depends on the time step, because the motion of the mount and the tip wrench change over the horizon.
+A dynamical model can provide a transition function, which simulates a single time step of the horizon. The bicycle, unicycle, integrator and serial chain models provide a transition function, which the `transition` method returns. The [iLQR](../ilqr/index.md) planner simulates trajectories with the transition function. For a [serial chain](serial.md) on a moving mount or with a tip wrench, the transition function depends on the time step, because the motion of the mount and the tip wrench change over the horizon.
 
 ::: faran.types.NumPyTransitionModel
     options:
