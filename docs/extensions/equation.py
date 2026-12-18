@@ -53,7 +53,8 @@ class EquationBlock(Block):
 
     def on_end(self, block: Element) -> None:
         element.place_in_slots(
-            formula=formula_of(block), symbols=html.bulleted_lists_in(block)
+            formula=formula_of(block, equation=self.argument),
+            symbols=html.bulleted_lists_in(block),
         )
 
     def on_inline_end(self, block: Element) -> None:
@@ -80,12 +81,12 @@ class EquationExtension(BlocksExtension):
         md.treeprocessors.register(EquationNumbers(md), "equation_numbers", 19)
 
 
-def formula_of(equation: Element) -> Element:
-    formulas = [child for child in html.children_of(equation) if html.is_math(child)]
+def formula_of(block: Element, *, equation: str) -> Element:
+    formulas = [child for child in html.children_of(block) if html.is_math(child)]
     if len(formulas) != 1:
         raise EquationError(
-            f"Expected the equation '{html.attribute(equation, 'id')}' to contain one "
-            f"display formula, but the equation contains {len(formulas)}."
+            f"Expected the equation '{equation}' to contain one display formula, but "
+            f"the equation contains {len(formulas)}."
         )
     (formula,) = formulas
     return formula

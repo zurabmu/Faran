@@ -92,7 +92,7 @@ class AlgorithmBlock(Block):
         return element.create(parent, algorithm=self.argument, name=name)
 
     def on_end(self, block: Element) -> None:
-        lines, inputs, outputs = parts_of(block)
+        lines, inputs, outputs = parts_of(block, algorithm=self.argument)
         element.place_in_slots(lines=lines, inputs=inputs, outputs=outputs)
 
     def on_inline_end(self, block: Element) -> None:
@@ -135,17 +135,16 @@ def verify_header(algorithm: str, *, name: str) -> None:
         )
 
 
-def parts_of(algorithm: Element) -> tuple[Element, Element, Element]:
-    found = html.outline_of(algorithm)
+def parts_of(block: Element, *, algorithm: str) -> tuple[Element, Element, Element]:
+    found = html.outline_of(block)
     if found != PARTS:
         raise AlgorithmError(
-            f"Expected the algorithm '{html.attribute(algorithm, 'id')}' to contain a "
-            "numbered list of lines, the paragraph 'Input' with a list, and the "
-            "paragraph 'Output' with a list, but the algorithm contains "
-            f"{', '.join(found) or 'nothing'}."
+            f"Expected the algorithm '{algorithm}' to contain a numbered list of lines, "
+            "the paragraph 'Input' with a list, and the paragraph 'Output' with a list, "
+            f"but the algorithm contains {', '.join(found) or 'nothing'}."
         )
-    lines, input_label, inputs, output_label, outputs = html.children_of(algorithm)
-    html.remove_children(algorithm, [input_label, output_label])
+    lines, input_label, inputs, output_label, outputs = html.children_of(block)
+    html.remove_children(block, [input_label, output_label])
     return lines, inputs, outputs
 
 
