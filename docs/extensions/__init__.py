@@ -1,3 +1,7 @@
+from .algorithm import (
+    AlgorithmExtension as AlgorithmExtension,
+    AlgorithmError as AlgorithmError,
+)
 from .citations import (
     CitationExtension as CitationExtension,
     CitationError as CitationError,

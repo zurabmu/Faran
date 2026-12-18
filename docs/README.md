@@ -16,6 +16,7 @@ Take the path of the page's URL after `/faran/` and look under [`content/`](cont
 
 Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds. Each module below explains its syntax in the docstring at the top of its block class, with an example you can copy:
 
+- `/// algorithm` shows the lines of an algorithm as pseudocode, with a note for each line, and the inputs and outputs of the algorithm: [`extensions/algorithm.py`](extensions/algorithm.py)
 - `/// backends` shows the NumPy and JAX versions of a class with a tab for each: [`extensions/backends.py`](extensions/backends.py)
 - `[@key]` cites a paper, and `\bibliography` lists the cited papers: [`extensions/citations.py`](extensions/citations.py)
 - `/// columns` puts two parts side by side: [`extensions/columns.py`](extensions/columns.py)
