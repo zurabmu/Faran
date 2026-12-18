@@ -1,3 +1,4 @@
+import "@/algorithm/Algorithm.svelte";
 import "@/backends/Backends.svelte";
 import "@/backends/BackendSwitch.svelte";
 import "@/citations/Citation.svelte";
