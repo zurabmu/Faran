@@ -125,13 +125,13 @@ class AlgorithmExtension(BlocksExtension):
 def verify_header(algorithm: str, *, name: str) -> None:
     if not algorithm.startswith(ALGORITHM_PREFIX):
         raise AlgorithmError(
-            f"Expected the ID of the algorithm '{algorithm}' to start with "
-            f"'{ALGORITHM_PREFIX}', but it does not."
+            f"Expected the ID of an algorithm to start with '{ALGORITHM_PREFIX}', but "
+            f"the ID is '{algorithm}'."
         )
     if name.strip() == "":
         raise AlgorithmError(
             f"Expected the algorithm '{algorithm}' to have a name, such as "
-            "'name: MPPI planner step', but it has none."
+            "'name: MPPI planner step', but the algorithm has none."
         )
 
 
@@ -142,7 +142,7 @@ def parts_of(algorithm: Element) -> tuple[Element, Element, Element]:
         raise AlgorithmError(
             f"Expected the algorithm '{algorithm.get('id')}' to hold a numbered list of "
             "lines, the paragraph 'Input' with a list, and the paragraph 'Output' with a "
-            f"list, but it holds {', '.join(found) or 'nothing'}."
+            f"list, but the algorithm holds {', '.join(found) or 'nothing'}."
         )
     lines, input_label, inputs, output_label, outputs = children
     algorithm.remove(input_label)
@@ -202,8 +202,8 @@ def mark_stage(item: Element, *, head: Element, algorithm: str) -> None:
     if others != ["ol"]:
         raise AlgorithmError(
             f"Expected the stage '{''.join(head.itertext())}' of the algorithm "
-            f"'{algorithm}' to hold only its name and a numbered list of lines, but it "
-            f"also holds {', '.join(others) or 'no lines'}."
+            f"'{algorithm}' to hold only the name of the stage and a numbered list of "
+            f"lines, but the stage also holds {', '.join(others) or 'no lines'}."
         )
     item.set("stage", "")
 
@@ -216,7 +216,7 @@ def mark_line(item: Element, *, head: Element, number: int, algorithm: str) -> N
     if not line_id.startswith(LINE_PREFIX):
         raise AlgorithmError(
             f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
-            f"with '{LINE_PREFIX}', but it is '{line_id}'."
+            f"with '{LINE_PREFIX}', but the ID is '{line_id}'."
         )
     item.set("id", line_id)
 

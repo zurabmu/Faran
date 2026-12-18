@@ -136,7 +136,7 @@ def test_that_the_line_of_an_item_without_a_note_is_a_paragraph() -> None:
                     1. $a$
                 """
             ),
-            problem := "only its name and a numbered list of lines",
+            problem := "only the name of the stage and a numbered list of lines",
         ),
         (
             markdown := algorithm("1. $a$ {#gains}"),

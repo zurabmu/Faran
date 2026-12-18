@@ -82,7 +82,7 @@ def formula_of(equation: Element) -> Element:
     if len(formulas) != 1:
         raise EquationError(
             f"Expected the equation '{equation.get('id')}' to hold one display "
-            f"formula, but it holds {len(formulas)}."
+            f"formula, but the equation holds {len(formulas)}."
         )
     (formula,) = formulas
     return formula
