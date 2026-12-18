@@ -34,3 +34,13 @@ export class HoverCard {
         });
     };
 }
+
+/**
+ * Returns the `ids.trigger` prop of a hover card whose triggers are elements with IDs from the
+ * props of another machine, such as the rows of a tree view. `idOf` returns the ID of the trigger
+ * with the trigger value `value`.
+ */
+export function sharedTriggerIds(idOf: (value: string) => string): (value?: string) => string {
+    // The machine also asks for the ID of a trigger without a value, which no element has.
+    return (value) => (value === undefined ? "" : idOf(value));
+}

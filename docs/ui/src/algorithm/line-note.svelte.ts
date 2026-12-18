@@ -1,7 +1,7 @@
 import type { PositioningOptions } from "@zag-js/hover-card";
 import type { AlgorithmTree } from "@/algorithm/algorithm-tree.svelte";
 import type { Step } from "@/algorithm/steps";
-import { HoverCard } from "@/shared/hover-card.svelte";
+import { HoverCard, sharedTriggerIds } from "@/shared/hover-card.svelte";
 
 const GAP = 6;
 const MARGIN = 12;
@@ -25,8 +25,7 @@ export class LineNote {
         this.hoverCard = new HoverCard(() => ({
             id,
             positioning: POSITIONING,
-            // The hover card also asks for the ID of a trigger without a value, which no row has.
-            ids: { trigger: (value) => (value === undefined ? `${id}:trigger` : tree.rowIdOf(value)), content: contentIdOf(id) },
+            ids: { trigger: sharedTriggerIds(tree.rowIdOf), content: contentIdOf(id) },
             open: this.isKept || this.#open,
             triggerValue: this.#trigger,
             onOpenChange: ({ open }) => {

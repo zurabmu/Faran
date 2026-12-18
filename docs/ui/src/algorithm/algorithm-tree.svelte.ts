@@ -88,9 +88,7 @@ export class AlgorithmTree implements StepControls {
     /**
      * Returns the ID of the row of the step with the value `value`.
      */
-    rowIdOf(value: string): string {
-        return `${this.#id}:row:${value}`;
-    }
+    readonly rowIdOf = (value: string): string => `${this.#id}:row:${value}`;
 
     /**
      * Returns the step with the value `value`. Throws when the algorithm has no such step.
