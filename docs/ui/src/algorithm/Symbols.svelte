@@ -9,14 +9,14 @@
 <div class="symbols">
     <span class="label">Input</span>
     <div class="buttons" role="group" aria-label="Input">
-        {#each symbols.inputs as symbol, index (index)}
-            <SymbolButton {symbol} {index} selection={symbols.selection} />
+        {#each symbols.inputs as symbol (symbol.noteId)}
+            <SymbolButton {symbol} selection={symbols.selection} />
         {/each}
     </div>
     <span class="label">Output</span>
     <div class="buttons" role="group" aria-label="Output">
-        {#each symbols.outputs as symbol, index (index)}
-            <SymbolButton {symbol} index={symbols.inputs.length + index} selection={symbols.selection} />
+        {#each symbols.outputs as symbol (symbol.noteId)}
+            <SymbolButton {symbol} selection={symbols.selection} />
         {/each}
     </div>
 </div>

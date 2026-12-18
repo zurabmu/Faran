@@ -3,7 +3,7 @@ import { untrack } from "svelte";
 import { SvelteMap } from "svelte/reactivity";
 import { type Step, steps } from "@/algorithm/steps";
 import { type LegendSymbol, symbolsIn } from "@/math/content";
-import { highlight, occurrencesOf } from "@/math/occurrences";
+import { highlight, type Occurrences, occurrencesIn, shownAtomsIn } from "@/math/occurrences";
 import { LegendSelection } from "@/math/selection.svelte";
 import { copiesOf } from "@/shared/dom/copies";
 import { isOutside } from "@/shared/dom/events";
@@ -18,12 +18,11 @@ export class AlgorithmSymbols {
     readonly outputs: readonly LegendSymbol[];
 
     /**
-     * The inputs followed by the outputs. The index of a symbol in this list is the index that
-     * the selection uses.
+     * The inputs followed by the outputs.
      */
     readonly all: readonly LegendSymbol[];
     readonly selection = new LegendSelection();
-    readonly #occurrences = new SvelteMap<string, readonly (readonly Element[])[]>();
+    readonly #occurrences = new SvelteMap<string, Occurrences>();
 
     constructor(private readonly host: HTMLElement) {
         const owner = `the algorithm ${host.id}`;
@@ -39,9 +38,9 @@ export class AlgorithmSymbols {
     showText(step: Step): Attachment<HTMLElement> {
         return (element) => {
             copiesOf(step.content)(element);
-            const occurrences = this.all.map(({ notation }) => occurrencesOf({ formula: element, notation }));
+            const occurrences = occurrencesIn({ formula: element, symbols: this.all });
             this.#occurrences.set(step.value, occurrences);
-            untrack(() => highlight(occurrences, this.selection.shown));
+            untrack(() => highlight(occurrences, this.selection));
         };
     }
 
@@ -65,8 +64,7 @@ export class AlgorithmSymbols {
      * highlight follows the selection.
      */
     highlightShown(): void {
-        const { shown } = this.selection;
-        for (const occurrences of this.#occurrences.values()) highlight(occurrences, shown);
+        for (const occurrences of this.#occurrences.values()) highlight(occurrences, this.selection);
     }
 
     /**
@@ -77,7 +75,7 @@ export class AlgorithmSymbols {
     }
 
     #holdsShown(step: Step): boolean {
-        const atoms = this.#occurrences.get(step.value)?.[this.selection.shown] ?? [];
-        return atoms.length > 0;
+        const occurrences = this.#occurrences.get(step.value);
+        return occurrences !== undefined && shownAtomsIn(occurrences, this.selection).length > 0;
     }
 }

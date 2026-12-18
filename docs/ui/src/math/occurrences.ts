@@ -1,3 +1,5 @@
+import type { LegendSymbol } from "@/math/content";
+import type { LegendSelection } from "@/math/selection.svelte";
 import { required } from "@/shared/required";
 
 const HIGHLIGHT_CLASS = "is-highlighted";
@@ -5,22 +7,37 @@ const ATOM_CLASSES = ["mord", "mop", "mbin", "mrel", "mopen", "mclose", "mpunct"
 const SEPARATOR_CLASSES = ["mopen", "mclose", "mpunct"];
 
 /**
- * Returns the atoms of `formula` where `notation` occurs. Both must be typeset by KaTeX. A tuple
- * occurs wherever each part of the tuple occurs.
+ * The atoms of a formula where each symbol of a legend occurs.
  */
-export function occurrencesOf({ formula, notation }: { formula: Element; notation: Element }): Element[] {
-    return partsOf(notation).flatMap((part) => findPart({ formula, part }));
+export type Occurrences = ReadonlyMap<LegendSymbol, readonly Element[]>;
+
+/**
+ * Returns the atoms of `formula` where each of `symbols` occurs. The formula and the notations of
+ * the symbols must be typeset by KaTeX. A tuple occurs wherever each part of the tuple occurs.
+ */
+export function occurrencesIn({ formula, symbols }: { formula: Element; symbols: readonly LegendSymbol[] }): Occurrences {
+    return new Map(symbols.map((symbol) => [symbol, occurrencesOf({ formula, notation: symbol.notation })]));
 }
 
 /**
- * Highlights the occurrences of the symbol at index `shown` and removes the highlight from the
- * others. `occurrences` holds the occurrences of each symbol, in the order of the symbols. An
- * atom where two symbols occur, such as a symbol that is both an input and an output, is
+ * Returns the atoms where the shown symbol occurs.
+ */
+export function shownAtomsIn(occurrences: Occurrences, selection: LegendSelection): Element[] {
+    return [...occurrences].flatMap(([symbol, atoms]) => (selection.isShown(symbol) ? atoms : []));
+}
+
+/**
+ * Highlights the atoms where the shown symbol occurs and removes the highlight from the other
+ * atoms. An atom where two symbols occur, such as a symbol that is both an input and an output, is
  * highlighted when either symbol is shown.
  */
-export function highlight(occurrences: readonly (readonly Element[])[], shown: number): void {
-    const highlighted = new Set(occurrences[shown] ?? []);
-    for (const atom of occurrences.flat()) atom.classList.toggle(HIGHLIGHT_CLASS, highlighted.has(atom));
+export function highlight(occurrences: Occurrences, selection: LegendSelection): void {
+    const highlighted = new Set(shownAtomsIn(occurrences, selection));
+    for (const atom of [...occurrences.values()].flat()) atom.classList.toggle(HIGHLIGHT_CLASS, highlighted.has(atom));
+}
+
+function occurrencesOf({ formula, notation }: { formula: Element; notation: Element }): Element[] {
+    return partsOf(notation).flatMap((part) => findPart({ formula, part }));
 }
 
 function partsOf(notation: Element): string[][] {

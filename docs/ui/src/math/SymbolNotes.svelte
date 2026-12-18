@@ -8,8 +8,8 @@
 
 <div class="notes">
     <p class="hint" hidden={!selection.isEmpty}>{hint}</p>
-    {#each symbols as symbol, index (index)}
-        <p class="note" id="symbol-{index}" hidden={selection.shown !== index} {@attach copiesOf(symbol.note)}></p>
+    {#each symbols as symbol (symbol.noteId)}
+        <p class="note" id={symbol.noteId} hidden={!selection.isShown(symbol)} {@attach copiesOf(symbol.note)}></p>
     {/each}
 </div>
 

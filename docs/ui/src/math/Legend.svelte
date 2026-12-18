@@ -8,8 +8,8 @@
 
 <div class="legend">
     <div class="symbols" role="group" aria-label="Symbols">
-        {#each legend.symbols as symbol, index (index)}
-            <SymbolButton {symbol} {index} selection={legend.selection} />
+        {#each legend.symbols as symbol (symbol.noteId)}
+            <SymbolButton {symbol} selection={legend.selection} />
         {/each}
     </div>
     <SymbolNotes symbols={legend.symbols} selection={legend.selection} hint="Hover, tap or focus a symbol for a description." />

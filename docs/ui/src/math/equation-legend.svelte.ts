@@ -1,5 +1,5 @@
 import { formulaOf, type LegendSymbol, symbolsIn } from "@/math/content";
-import { highlight, occurrencesOf } from "@/math/occurrences";
+import { highlight, type Occurrences, occurrencesIn } from "@/math/occurrences";
 import { LegendSelection } from "@/math/selection.svelte";
 import { isOutside } from "@/shared/dom/events";
 
@@ -11,13 +11,13 @@ import { isOutside } from "@/shared/dom/events";
 export class EquationLegend {
     readonly symbols: readonly LegendSymbol[];
     readonly selection = new LegendSelection();
-    readonly #occurrences: readonly (readonly Element[])[];
+    readonly #occurrences: Occurrences;
 
     constructor(private readonly host: HTMLElement) {
         const formula = formulaOf(host);
         this.symbols = symbolsIn(host, { slot: "symbols", owner: `the equation ${host.id}` });
-        this.#occurrences = this.symbols.map(({ notation }) => occurrencesOf({ formula, notation }));
-        $effect(() => highlight(this.#occurrences, this.selection.shown));
+        this.#occurrences = occurrencesIn({ formula, symbols: this.symbols });
+        $effect(() => highlight(this.#occurrences, this.selection));
     }
 
     /**
