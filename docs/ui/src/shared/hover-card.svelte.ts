@@ -1,0 +1,36 @@
+import * as hoverCard from "@zag-js/hover-card";
+import { normalizeProps, useMachine } from "@zag-js/svelte";
+import type { Attachment } from "svelte/attachments";
+import { RootNode } from "@/shared/dom/root";
+
+const CLOSE_DELAY = 160;
+
+/**
+ * A card that opens at once while the pointer or the focus is on a trigger of the card, and closes
+ * shortly after the pointer leaves the trigger and the card. The props of the hover card machine
+ * that the constructor gets override the delays. Create the card while a component initializes.
+ */
+export class HoverCard {
+    readonly root = new RootNode();
+    readonly api: hoverCard.Api;
+
+    constructor(props: () => Partial<hoverCard.Props>) {
+        const service = useMachine(hoverCard.machine, () => ({
+            getRootNode: this.root.get,
+            openDelay: 0,
+            closeDelay: CLOSE_DELAY,
+            ...props(),
+        }));
+        this.api = $derived(hoverCard.connect(service, normalizeProps));
+    }
+
+    /**
+     * Shows the positioner as a popover while the card is open.
+     */
+    readonly showWhileOpen: Attachment<HTMLElement> = (positioner) => {
+        $effect(() => {
+            if (this.api.open) positioner.showPopover();
+            else if (positioner.matches(":popover-open")) positioner.hidePopover();
+        });
+    };
+}
