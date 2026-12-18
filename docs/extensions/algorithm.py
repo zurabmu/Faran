@@ -9,7 +9,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.legend import starts_with_symbol
+from docs.extensions.legend import legend
 
 ELEMENT: Final = "faran-algorithm"
 ALGORITHM_PREFIX: Final = "algorithm-"
@@ -152,7 +152,7 @@ def part_name(child: Element) -> str:
 
 
 def verify_starts_with_symbol(item: Element, *, algorithm: str) -> None:
-    if not starts_with_symbol(item):
+    if not legend.starts_with_symbol(item):
         raise AlgorithmError(
             f"Expected every input and output of the algorithm '{algorithm}' to start "
             f"with inline math, but one starts with '{''.join(item.itertext())[:40]}'."
