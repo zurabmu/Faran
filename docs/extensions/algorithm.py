@@ -17,6 +17,8 @@ LINE_PREFIX: Final = "line-"
 PARTS: Final = ["ol", "Input", "ul", "Output", "ul"]
 LINE_ID: Final = re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$")
 BLOCK_TAGS: Final = frozenset({"p", "ol", "ul", "div", "pre", "blockquote", "table"})
+LINKED_LINES: Final = ".//li[@number][@id]"
+TARGET_PREFIXES: Final = (ALGORITHM_PREFIX, LINE_PREFIX)
 
 
 class AlgorithmError(Exception):
@@ -105,7 +107,8 @@ class AlgorithmBlock(Block):
 
 class AlgorithmNumbers(Treeprocessor):
     def run(self, root: Element) -> None:
-        labels = number_algorithms(root)
+        number_algorithms(root)
+        labels = reference_labels(root)
         for link in root.iter("a"):
             if is_reference(link):
                 write_reference(link, labels)
@@ -232,22 +235,43 @@ def take_line_id(head: Element) -> str:
     return found["id"]
 
 
-def number_algorithms(root: Element) -> dict[str, str]:
-    labels: dict[str, str] = {}
-    for number, algorithm in enumerate(root.iter(ELEMENT), start=1):
+class targets:
+    @staticmethod
+    def algorithms_in(root: Element) -> list[Element]:
+        return list(root.iter(ELEMENT))
+
+    @staticmethod
+    def all_in(root: Element) -> list[Element]:
+        return [*targets.algorithms_in(root), *root.iterfind(LINKED_LINES)]
+
+    @staticmethod
+    def href_of(target: Element) -> str:
+        return f"#{target.attrib['id']}"
+
+    @staticmethod
+    def label_of(target: Element) -> str:
+        return target.attrib["number"]
+
+    @staticmethod
+    def linked_by(href: str) -> bool:
+        return any(f"#{prefix}" in href for prefix in TARGET_PREFIXES)
+
+
+def number_algorithms(root: Element) -> None:
+    for number, algorithm in enumerate(targets.algorithms_in(root), start=1):
         algorithm.set("number", str(number))
-        labels[f"#{algorithm.get('id')}"] = str(number)
-        for line in algorithm.iter("li"):
-            if "id" in line.attrib:
-                labels[f"#{line.get('id')}"] = line.get("number", "")
-    return labels
+
+
+def reference_labels(root: Element) -> dict[str, str]:
+    return {
+        targets.href_of(target): targets.label_of(target)
+        for target in targets.all_in(root)
+    }
 
 
 def is_reference(link: Element) -> bool:
-    href = link.get("href", "")
     is_empty = (link.text or "").strip() == "" and len(link) == 0
-    links_to_algorithm = f"#{ALGORITHM_PREFIX}" in href or f"#{LINE_PREFIX}" in href
-    return is_empty and links_to_algorithm
+    return is_empty and targets.linked_by(link.get("href", ""))
 
 
 def write_reference(link: Element, labels: dict[str, str]) -> None:
