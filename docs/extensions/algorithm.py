@@ -22,22 +22,15 @@ TARGET_PREFIXES: Final = (ALGORITHM_PREFIX, LINE_PREFIX)
 
 
 class AlgorithmError(Exception):
-    """Raised when an algorithm block or a reference to an algorithm or a line is invalid.
-
-    An algorithm block is invalid if its id does not start with `algorithm-`, it has no
-    name, it does not hold the lines, the inputs and the outputs in this order, an input
-    or an output does not start with inline math, a stage holds more than its name and
-    its lines, or the id of a line does not start with `line-`. A reference is invalid if
-    no algorithm or line on the same page has the id it links to.
-    """
+    """Raised when an algorithm block or a reference to an algorithm or a line is invalid."""
 
 
 class AlgorithmBlock(Block):
-    r"""The lines of an algorithm as pseudocode, followed by its inputs and outputs.
+    r"""The lines of an algorithm as pseudocode, with the inputs and outputs of the algorithm.
 
-    Write `/// algorithm | <id>` with a `name` around a numbered list of the lines, the
+    Write `/// algorithm | <ID>` with a `name` around a numbered list of the lines, the
     paragraph `Input` with a list of the inputs, and the paragraph `Output` with a list
-    of the outputs. The id starts with `algorithm-`:
+    of the outputs. The ID starts with `algorithm-`:
 
         /// algorithm | algorithm-mppi
             name: MPPI planner step
@@ -65,19 +58,25 @@ class AlgorithmBlock(Block):
 
         ///
 
-    The first paragraph of an item is the line. Further paragraphs are the note of the
-    line, which a reader sees when pointing at the line. A nested numbered list is the
-    body of a loop or a branch. Write keywords, such as **for**, in bold. An item that
-    holds only text in italics is a stage, which names the lines in its nested list.
-    A stage can hold further stages. Each input and output starts with a symbol as
-    inline math, followed by a sentence that says what the symbol stands for.
+    The first paragraph of a list item is a line. Further paragraphs of the item are the
+    note of the line, which is shown when the reader points at or clicks the line. A
+    numbered list in the item is the body of a loop or a branch. Keywords, such as
+    **for**, are written in bold.
 
-    Algorithms are numbered in the order they appear on the page, and the lines of each
-    algorithm in the order they appear in it. Stages are not numbered. To refer to a
-    line, end the line with an id that starts with `line-`, such as `{#line-mppi-rollouts}`,
-    and write an empty link to the id, such as `line [](#line-mppi-rollouts)`, which
-    shows the number of the line. An empty link to the id of an algorithm shows the
-    number of the algorithm. The algorithm must be on the same page as the link.
+    A list item that holds only text in italics is a stage, and the text is the name of
+    the stage. The numbered list in the item holds the lines and the substages of the
+    stage.
+
+    Each input and output starts with a symbol as inline math, followed by a description
+    of the symbol.
+
+    The algorithms on a page are numbered in page order. The lines of an algorithm are
+    numbered from 1 in the order of the list, and stages get no number. To refer to a
+    line, put an ID that starts with `line-` in braces at the end of the line, such as
+    `{#line-mppi-rollouts}`. An empty link to the ID gets the number of the line as the
+    text of the link, as in `line [](#line-mppi-rollouts)`. An empty link to the ID of
+    an algorithm gets the number of the algorithm. Algorithms and lines can be referred
+    to only from the page of the algorithm.
     """
 
     NAME = "algorithm"
@@ -125,7 +124,7 @@ class AlgorithmExtension(BlocksExtension):
 def verify_header(algorithm: str, *, name: str) -> None:
     if not algorithm.startswith(ALGORITHM_PREFIX):
         raise AlgorithmError(
-            f"Expected the id of the algorithm '{algorithm}' to start with "
+            f"Expected the ID of the algorithm '{algorithm}' to start with "
             f"'{ALGORITHM_PREFIX}', but it does not."
         )
     if name.strip() == "":
@@ -215,7 +214,7 @@ def mark_line(item: Element, *, head: Element, number: int, algorithm: str) -> N
         return
     if not line_id.startswith(LINE_PREFIX):
         raise AlgorithmError(
-            f"Expected the id of line {number} of the algorithm '{algorithm}' to start "
+            f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
             f"with '{LINE_PREFIX}', but it is '{line_id}'."
         )
     item.set("id", line_id)

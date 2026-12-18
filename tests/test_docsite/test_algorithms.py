@@ -66,7 +66,7 @@ def test_that_lines_are_numbered_in_order_and_stages_are_not() -> None:
     assert steps_of(page) == ["1", "stage", "2", "3"]
 
 
-def test_that_references_show_the_numbers_of_algorithms_and_lines() -> None:
+def test_that_the_text_of_a_reference_is_the_number_of_the_target() -> None:
     page = converted(
         algorithm("1. $a$", id="algorithm-first")
         + algorithm(
