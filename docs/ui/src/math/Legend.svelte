@@ -12,7 +12,7 @@
             <SymbolButton {symbol} {index} selection={legend.selection} />
         {/each}
     </div>
-    <SymbolNotes symbols={legend.symbols} selection={legend.selection} hint="Hover, tap or focus a symbol to see what it stands for." />
+    <SymbolNotes symbols={legend.symbols} selection={legend.selection} hint="Hover, tap or focus a symbol for a description." />
 </div>
 
 <style>

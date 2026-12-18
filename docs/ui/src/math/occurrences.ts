@@ -6,7 +6,7 @@ const SEPARATOR_CLASSES = ["mopen", "mclose", "mpunct"];
 
 /**
  * Returns the atoms of `formula` where `notation` occurs. Both must be typeset by KaTeX. A tuple
- * occurs wherever each of its parts occurs.
+ * occurs wherever each part of the tuple occurs.
  */
 export function occurrencesOf({ formula, notation }: { formula: Element; notation: Element }): Element[] {
     return partsOf(notation).flatMap((part) => findPart({ formula, part }));
@@ -16,7 +16,7 @@ export function occurrencesOf({ formula, notation }: { formula: Element; notatio
  * Highlights the occurrences of the symbol at index `shown` and removes the highlight from the
  * others. `occurrences` holds the occurrences of each symbol, in the order of the symbols. An
  * atom where two symbols occur, such as a symbol that is both an input and an output, is
- * highlighted when either of them is shown.
+ * highlighted when either symbol is shown.
  */
 export function highlight(occurrences: readonly (readonly Element[])[], shown: number): void {
     const highlighted = new Set(occurrences[shown] ?? []);

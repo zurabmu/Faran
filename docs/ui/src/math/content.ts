@@ -37,7 +37,7 @@ export function symbolsIn(host: HTMLElement, { slot, owner }: { slot: string; ow
 
 function symbolOf(item: Element, owner: string): LegendSymbol {
     const symbol = required(item, `the symbol "${item.textContent}" of ${owner}`);
-    const notation = symbol.child(":scope > .arithmatex:first-child", "inline math at its start");
-    const source = symbol.child('annotation[encoding="application/x-tex"]', "the TeX source that KaTeX keeps when it typesets");
+    const notation = symbol.child(":scope > .arithmatex:first-child", "inline math at the start of the symbol");
+    const source = symbol.child('annotation[encoding="application/x-tex"]', "the TeX source that KaTeX keeps in typeset math");
     return { notation, source: (source.textContent ?? "").trim(), note: [...item.childNodes] };
 }

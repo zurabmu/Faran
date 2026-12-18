@@ -4,9 +4,9 @@ import { LegendSelection } from "@/math/selection.svelte";
 import { isOutside } from "@/shared/dom/events";
 
 /**
- * The legend of an `/// equation` block: its symbols, which one is shown, and the highlight of
- * the shown symbol where it occurs in the formula. Create it while a component initializes,
- * after the formula is typeset.
+ * The legend of an `/// equation` block: the symbols of the equation, which symbol is shown, and
+ * the highlight of the shown symbol where the symbol occurs in the formula. Create the legend
+ * while a component initializes, after the formula is typeset.
  */
 export class EquationLegend {
     readonly symbols: readonly LegendSymbol[];

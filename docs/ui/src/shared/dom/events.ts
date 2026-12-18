@@ -1,5 +1,5 @@
 /**
- * Adds `listener` for events of `type` on `target`. Returns a function that removes it.
+ * Adds `listener` for events of `type` on `target`. Returns a function that removes the listener.
  */
 export function listen<Type extends keyof WindowEventMap>(
     target: Window,

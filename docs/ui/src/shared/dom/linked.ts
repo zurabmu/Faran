@@ -10,7 +10,7 @@ export function linkedElement(): HTMLElement | undefined {
 
 /**
  * Returns the slot of the child of `host` that holds the element the address links to, or an
- * empty string when no child of `host` holds it.
+ * empty string when no child of `host` holds the linked element.
  */
 export function linkedSlotIn(host: HTMLElement): string {
     const holder = linkedElement()?.closest<HTMLElement>("[slot]");

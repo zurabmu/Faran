@@ -8,7 +8,7 @@ const GAP = 8;
 const POSITIONING = { placement: "top-start", strategy: "fixed", gutter: GAP, overflowPadding: GAP } as const;
 
 /**
- * The card that shows the reference of a citation while the pointer or the focus is on it.
+ * The card that shows the reference of a citation while the pointer or the focus is on the citation.
  * Create the card while a component initializes.
  */
 export class CitationCard extends HoverCard {
