@@ -20,8 +20,9 @@ export function linkedSlotIn(host: HTMLElement): string {
 
 /**
  * Calls `show` with the slot of the child of `host` that holds the element the address links
- * to, now and whenever the address changes, and scrolls to that element once `show` made it
- * visible. `show` returns whether it showed the slot. Returns a function that stops listening.
+ * to, now and whenever the address changes, and scrolls to the linked element once `show` made
+ * the slot visible. `show` returns whether the slot was shown. Returns a function that stops
+ * listening.
  */
 export function showLinkedSlots(host: HTMLElement, show: (slot: string) => boolean): () => void {
     const showLinked = async (): Promise<void> => {
@@ -31,9 +32,7 @@ export function showLinkedSlots(host: HTMLElement, show: (slot: string) => boole
         linkedElement()?.scrollIntoView();
     };
     void showLinked();
-    const listener = () => void showLinked();
-    window.addEventListener("hashchange", listener);
-    return () => window.removeEventListener("hashchange", listener);
+    return listen(window, "hashchange", () => void showLinked(), {});
 }
 
 /**
