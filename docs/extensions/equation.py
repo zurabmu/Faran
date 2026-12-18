@@ -13,20 +13,15 @@ REFERENCE_PREFIX: Final = "#equation-"
 
 
 class EquationError(Exception):
-    """Raised when an equation block or a reference to an equation is invalid.
-
-    An equation block is invalid if it does not have exactly one display formula,
-    has a symbol that does not start with inline math, or has a reference to an
-    id that no equation on the same page has.
-    """
+    """Raised when an equation block or a reference to an equation is invalid."""
 
 
 class EquationBlock(Block):
-    """An equation followed by the definitions of its symbols.
+    """An equation followed by the definitions of the symbols of the equation.
 
-    Write `/// equation | <id>` around one display formula and a list of its symbols.
-    The id starts with `equation-`. Each list item starts with a symbol as inline math,
-    followed by a sentence that says what the symbol stands for:
+    Write `/// equation | <ID>` around one display formula and a list of the symbols.
+    The ID starts with `equation-`. Each list item starts with a symbol as inline math,
+    followed by a description of the symbol:
 
         /// equation | equation-mpc
 
@@ -39,9 +34,10 @@ class EquationBlock(Block):
 
         ///
 
-    Equations are numbered in the order they appear on the page. To refer to one,
-    write an empty link to its id, such as `equation [](#equation-mpc)`, which shows
-    the equation's number. The equation must be on the same page as the link.
+    The equations on a page are numbered in page order. An empty link to the ID of an
+    equation, such as `equation [](#equation-mpc)`, gets the number of the equation as
+    the text of the link. Equations can be referred to only from the page of the
+    equation.
     """
 
     NAME = "equation"
