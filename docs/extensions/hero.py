@@ -6,9 +6,9 @@ from pymdownx.blocks.block import Block
 
 
 class HeroBlock(Block):
-    """The header of a page: the animated Faran mark above the block's content, centered
-    on the first screen. Links with the class `faran-button` show as buttons, and
-    `faran-button--primary` marks the main one:
+    """The header of a page: the animated Faran mark above the content of the block,
+    centered on the first screen. Links with the class `faran-button` are shown as buttons,
+    and `faran-button--primary` marks the main button:
 
         /// hero
 

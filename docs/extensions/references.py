@@ -60,8 +60,8 @@ class Link(NamedTuple):
 def formatted_references(
     bibliography: BibliographyData, keys: Sequence[str]
 ) -> list[str]:
-    """Returns the IEEE-style HTML of each entry, in the order of `keys`, without its
-    `[n]` label. DOIs and URLs are links."""
+    """Returns the IEEE-style HTML of each entry, in the order of `keys`, without the
+    `[n]` label of the entry. DOIs and URLs are links."""
     entries = {key: bibliography.entries[key] for key in keys}
     return [
         with_links(with_commas_inside_quotes(without_label(text)), entry)
@@ -123,7 +123,7 @@ def arxiv_id(entry: Entry) -> str:
 
 def without_label(text: str) -> str:
     assert NUMBER_LABEL.match(text), (
-        f"Expected the IEEE style to start each reference with its [n] label, but got: {text}"
+        f"Expected the IEEE style to start each reference with the [n] label of the reference, but got: {text}"
     )
     return NUMBER_LABEL.sub("", text, count=1).strip()
 

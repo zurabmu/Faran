@@ -12,8 +12,8 @@ class ColumnsError(Exception):
 class ColumnsBlock(Block):
     """Two columns side by side, which stack on narrow screens.
 
-    Written as a `/// columns` block. A `---` line inside it separates the left column
-    from the right one.
+    Written as a `/// columns` block. A `---` line inside the block separates the left
+    column from the right column.
     """
 
     NAME = "columns"
@@ -46,8 +46,8 @@ def separator_index(children: list[Element]) -> int:
     separators = [index for index, child in enumerate(children) if is_separator(child)]
     if len(separators) != 1:
         raise ColumnsError(
-            "Expected a columns block to have exactly one '---' line between its "
-            f"columns, but it has {len(separators)}."
+            "Expected a columns block to have exactly one '---' line between the "
+            f"columns, but the block has {len(separators)}."
         )
     (separator,) = separators
     return separator

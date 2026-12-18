@@ -41,9 +41,9 @@ class FeaturesError(Exception):
 class FeaturesBlock(Block):
     """The features of the library, one lane per area, read from the features file.
 
-    Written as an empty `/// features` block. Each area becomes a level 2 heading followed by
-    its features in order, available ones first. Links in the file are relative to the page
-    that holds the block.
+    Written as an empty `/// features` block. Each area is shown as a level 2 heading,
+    followed by the features of the area in order, with the available features first. Links
+    in the file are relative to the page that contains the block.
     """
 
     NAME = "features"

@@ -6,14 +6,14 @@ from pymdownx.blocks.block import Block
 
 
 class DocsMapError(Exception):
-    """Raised when a docs map block does not hold exactly one list of destinations."""
+    """Raised when a docs map block does not contain exactly one list of destinations."""
 
 
 class DocsMapBlock(Block):
     """A map of the documentation that a planner drives through.
 
-    Write `/// docs-map` around a list whose items each hold a link followed by a colon
-    and a description. Any other content of the block appears below the map:
+    Write `/// docs-map` around a list in which each item contains a link followed by a
+    colon and a description. Any other content of the block is shown below the map:
 
         /// docs-map
 
@@ -34,8 +34,8 @@ class DocsMapBlock(Block):
         lists = [child for child in block if child.tag == "ul"]
         if len(lists) != 1:
             raise DocsMapError(
-                "Expected a docs map block to hold exactly one list of destinations, "
-                f"but it holds {len(lists)}."
+                "Expected a docs map block to contain exactly one list of destinations, "
+                f"but the block contains {len(lists)}."
             )
         (destinations,) = lists
         block.remove(destinations)

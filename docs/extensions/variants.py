@@ -6,7 +6,7 @@ from pymdownx.blocks.block import Block, type_string
 
 
 class VariantsError(Exception):
-    """Raised when a variants block holds no variant or a variant is outside one."""
+    """Raised when a variants block contains no variant, or a variant is outside a variants block."""
 
 
 class VariantsBlock(Block):
@@ -46,8 +46,8 @@ class VariantsBlock(Block):
     def on_end(self, block: Element) -> None:
         if len(block) == 0:
             raise VariantsError(
-                f"Expected the variants block '{self.argument}' to hold at least one "
-                "'variant' block, but it holds none."
+                f"Expected the variants block '{self.argument}' to contain at least one "
+                "'variant' block, but the variants block contains none."
             )
 
 

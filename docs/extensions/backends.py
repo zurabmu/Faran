@@ -8,14 +8,14 @@ BACKENDS = ("NumPy", "JAX")
 
 
 class BackendsError(Exception):
-    """Raised when a backends block does not hold one part per backend."""
+    """Raised when a backends block does not contain one part for each backend."""
 
 
 class BackendsBlock(Block):
     """A class of the API reference in each backend, with a tab per backend.
 
-    Write `/// backends` around the `:::` block of the NumPy class followed by the one
-    of the JAX class:
+    Write `/// backends` around the `:::` block of the NumPy class followed by the `:::`
+    block of the JAX class:
 
         /// backends
 

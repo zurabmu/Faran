@@ -12,10 +12,10 @@ class GalleryError(Exception):
 
 
 class GalleryBlock(Block):
-    """A gallery that shows one of its sections at a time and moves on by itself.
+    """A gallery that shows one section at a time and switches sections automatically.
 
-    Write `/// gallery` around sections that each start with a heading. The heading's
-    text names the section's tab:
+    Write `/// gallery` around sections that each start with a heading. The text of the
+    heading is the name of the tab of the section:
 
         /// gallery
 
@@ -65,8 +65,8 @@ def ensure_first_is_heading(children: list[Element]) -> None:
     starts_with_heading = len(children) > 0 and is_heading(children[0])
     if not starts_with_heading:
         raise GalleryError(
-            "Expected a gallery block to start with a heading that names its "
-            "first section, but it does not."
+            "Expected a gallery block to start with a heading that names the first "
+            "section of the gallery, but the block does not."
         )
 
 

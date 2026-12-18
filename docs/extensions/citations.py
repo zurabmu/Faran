@@ -15,15 +15,16 @@ FENCE: Final = re.compile(r"^\s*(```|~~~)")
 
 
 class CitationError(Exception):
-    """Raised when a page's citations do not match the bibliography."""
+    """Raised when the citations of a page do not match the bibliography."""
 
 
 class CitationExtension(Extension):
-    """Turns `[@key]` into numbered links and `\\bibliography` into a reference list.
+    """Replaces `[@key]` with a numbered link and `\\bibliography` with a reference list.
 
-    Numbers follow the order in which a page first cites each key. A page that cites
-    a key missing from the BibTeX file, cites without a `\\bibliography` line, or has
-    that line without citing anything raises `CitationError`.
+    The references are numbered in the order in which a page first cites each key.
+    `CitationError` is raised when a page cites a key that the BibTeX file does not
+    contain, cites without a `\\bibliography` line, or has the line without citing
+    anything.
     """
 
     def __init__(self, *, bib_file: str) -> None:

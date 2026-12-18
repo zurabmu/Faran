@@ -10,10 +10,10 @@ class ReplayError(Exception):
 
 
 class ReplayBlock(Block):
-    """A replay of a recorded example run, with the example's code in a panel.
+    """A replay of a recorded example run, with the code of the example in a panel.
 
-    Write `/// replay | <caption>` around the example's code block. The option
-    `recording` is the name of the recording file without its extension, and `notebook`
+    Write `/// replay | <caption>` around the code block of the example. The option
+    `recording` is the name of the recording file without the extension, and `notebook`
     is the name of the notebook that runs the example on Binder:
 
         /// replay | Collision avoidance
@@ -36,7 +36,7 @@ class ReplayBlock(Block):
             if self.options[option] == "":
                 raise ReplayError(
                     f"Expected the replay '{self.argument}' to have the option "
-                    f"'{option}', but it has none."
+                    f"'{option}', but the replay has none."
                 )
         replay = SubElement(
             parent,
@@ -56,8 +56,8 @@ class ReplayBlock(Block):
     def on_end(self, block: Element) -> None:
         if len(block[0]) == 0:
             raise ReplayError(
-                f"Expected the replay '{self.argument}' to hold the example's code "
-                "block, but it is empty."
+                f"Expected the replay '{self.argument}' to contain the code block of the "
+                "example, but the replay is empty."
             )
 
 

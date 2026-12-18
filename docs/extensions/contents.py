@@ -17,8 +17,8 @@ class ContentsExtension(Extension):
     """Gives the table of contents the same structure as the site navigation.
 
     Each API entry that follows a section heading at the top level of the table of
-    contents, or at the level directly below the page title, is a child of that
-    heading's entry.
+    contents, or at the level directly below the page title, is a child of the entry of
+    the heading.
     """
 
     def extendMarkdown(self, md: Markdown) -> None:
@@ -38,7 +38,7 @@ class ContentsPostprocessor(Postprocessor):
 
 
 def toc_entries_of(md: Markdown) -> list[TocEntry]:
-    # Python-Markdown declares no type for the entries its toc extension stores.
+    # Python-Markdown declares no type for the entries that the toc extension stores.
     return cast(list[TocEntry], vars(md)["toc_tokens"])
 
 
