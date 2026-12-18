@@ -13,7 +13,8 @@ export interface ChoiceOption<Value extends string> {
 
 /**
  * An accessible radio group over `options`, which shows `value` and calls `choose` with the
- * option the reader picks. Create it while a component initializes.
+ * option the reader picks. Create the radio group while the `<script>` block of a Svelte
+ * component runs, not later in an event handler or a callback.
  */
 export class RadioChoice<Value extends string> {
     readonly root = new RootNode();
@@ -42,6 +43,6 @@ export class RadioChoice<Value extends string> {
 
 function optionOf<Value extends string>(options: readonly ChoiceOption<Value>[], picked: string | null): ChoiceOption<Value> {
     const option = options.find((candidate) => candidate.value === picked);
-    if (option === undefined) throw new Error(`Expected the picked value "${picked}" to be one of ${options.map(({ value }) => value).join(", ")}, but it is not.`);
+    if (option === undefined) throw new Error(`Expected the picked value "${picked}" to be one of ${options.map(({ value }) => value).join(", ")}, but the value is not an option.`);
     return option;
 }

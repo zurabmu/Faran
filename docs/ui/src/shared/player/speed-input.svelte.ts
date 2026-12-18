@@ -9,7 +9,8 @@ const FORMAT: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFrac
 
 /**
  * A number input for the playback speed, as a multiple of real time, that can also be scrubbed
- * by dragging its label. Create it while a component initializes.
+ * by dragging the label of the input. Create the input while the `<script>` block of a Svelte
+ * component runs, not later in an event handler or a callback.
  */
 export class SpeedInput {
     readonly root = new RootNode();
@@ -34,7 +35,8 @@ export class SpeedInput {
     }
 
     /**
-     * Keeps a press on the field from starting a scrub while the reader types in it.
+     * Keeps a press on the text field of the input from starting a scrub while the reader types in
+     * the text field.
      */
     keepTyping(event: MouseEvent): void {
         if (this.api.focused) event.stopPropagation();
