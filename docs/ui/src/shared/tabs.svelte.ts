@@ -4,8 +4,7 @@ import { RootNode } from "@/shared/dom/root";
 
 /**
  * Accessible tabs that show the tab named by `value` and call `choose` with the tab the reader
- * picks, so the shown tab is stored outside the component. Create the tabs while the `<script>`
- * block of a Svelte component runs, not later in an event handler or a callback.
+ * picks, so the shown tab is stored outside the component.
  */
 export class Tabs {
     readonly root = new RootNode();

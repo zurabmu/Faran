@@ -5,9 +5,7 @@ import { isOutside } from "@/shared/dom/events";
 
 /**
  * The legend of an `/// equation` block: the symbols of the equation, which symbol is shown, and
- * the highlight of the shown symbol where the symbol occurs in the formula. Typeset the formula
- * first, and create the legend while the `<script>` block of a Svelte component runs, not later in
- * an event handler or a callback.
+ * the highlight of the shown symbol where the symbol occurs in the formula.
  */
 export class EquationLegend {
     readonly symbols: readonly LegendSymbol[];

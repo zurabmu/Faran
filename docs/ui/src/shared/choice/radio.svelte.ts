@@ -13,8 +13,7 @@ export interface ChoiceOption<Value extends string> {
 
 /**
  * An accessible radio group over `options`, which shows `value` and calls `choose` with the
- * option the reader picks. Create the radio group while the `<script>` block of a Svelte
- * component runs, not later in an event handler or a callback.
+ * option the reader picks.
  */
 export class RadioChoice<Value extends string> {
     readonly root = new RootNode();

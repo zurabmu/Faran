@@ -9,8 +9,7 @@ const POSITIONING: PositioningOptions = { placement: "bottom-end", strategy: "fi
 
 /**
  * The note of a line of an algorithm. The note is open while the pointer or the focus is on the
- * line, and while the line is selected. Create the note while the `<script>` block of a Svelte
- * component runs, not later in an event handler or a callback.
+ * line, and while the line is selected.
  */
 export class LineNote {
     readonly hoverCard: HoverCard;

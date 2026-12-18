@@ -9,8 +9,7 @@ const FORMAT: Intl.NumberFormatOptions = { minimumFractionDigits: 2, maximumFrac
 
 /**
  * A number input for the playback speed, as a multiple of real time, that can also be scrubbed
- * by dragging the label of the input. Create the input while the `<script>` block of a Svelte
- * component runs, not later in an event handler or a callback.
+ * by dragging the label of the input.
  */
 export class SpeedInput {
     readonly root = new RootNode();
