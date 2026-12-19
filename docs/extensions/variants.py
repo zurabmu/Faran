@@ -46,7 +46,7 @@ class VariantsBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create_variants(parent, label=self.argument)
+        return html.add(parent, element.variants(label=self.argument))
 
     def on_end(self, block: Element) -> None:
         if not html.has_children(block):
@@ -73,9 +73,12 @@ class VariantBlock(Block):
                 f"Expected the variant '{self.argument}' to be inside a variants block, "
                 f"but the variant is inside <{html.tag_of(parent)}>."
             )
-        return element.add_variant(
-            parent, name=self.argument, note=self.options["note"]
+        variant = element.variant(
+            index=len(html.children_of(parent)),
+            name=self.argument,
+            note=self.options["note"],
         )
+        return html.add(parent, variant)
 
 
 class VariantsExtension(BlocksExtension):
@@ -88,23 +91,19 @@ class VariantsExtension(BlocksExtension):
 
 class element:
     @staticmethod
-    def create_variants(parent: Element, *, label: str) -> Element:
-        return html.add(parent, NewElement(VARIANTS, attributes={"label": label}))
+    def variants(*, label: str) -> NewElement:
+        return NewElement(VARIANTS, attributes={"label": label})
 
     @staticmethod
     def is_variants(candidate: Element) -> bool:
         return html.tag_of(candidate) == VARIANTS
 
     @staticmethod
-    def add_variant(variants: Element, *, name: str, note: str) -> Element:
-        index = len(html.children_of(variants))
-        return html.add(
-            variants,
-            NewElement(
-                "div",
-                slot=f"variant-{index}",
-                attributes={"data-name": name, "data-note": note},
-            ),
+    def variant(*, index: int, name: str, note: str) -> NewElement:
+        return NewElement(
+            "div",
+            slot=f"variant-{index}",
+            attributes={"data-name": name, "data-note": note},
         )
 
 

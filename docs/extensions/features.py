@@ -51,7 +51,8 @@ class FeaturesBlock(Block):
     NAME = "features"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent, areas=read_areas(Path(self.config["data_file"])))
+        areas = read_areas(Path(self.config["data_file"]))
+        return html.add(parent, element.features(areas))
 
 
 class FeaturesExtension(BlocksExtension):
@@ -81,14 +82,11 @@ def in_status_order(features: list[Feature]) -> list[Feature]:
 
 class element:
     @staticmethod
-    def create(parent: Element, *, areas: list[Area]) -> Element:
-        return html.add(
-            parent,
-            NewElement(
-                "div",
-                attributes={"class": "faran-features"},
-                children=[element.area(area) for area in areas],
-            ),
+    def features(areas: list[Area]) -> NewElement:
+        return NewElement(
+            "div",
+            attributes={"class": "faran-features"},
+            children=[element.area(area) for area in areas],
         )
 
     @staticmethod

@@ -40,11 +40,13 @@ class ReplayBlock(Block):
                     f"Expected the replay '{self.argument}' to have the option "
                     f"'{option}', but the replay has none."
                 )
-        return element.create(
+        return html.add(
             parent,
-            caption=self.argument,
-            recording=self.options["recording"],
-            notebook=self.options["notebook"],
+            element.replay(
+                caption=self.argument,
+                recording=self.options["recording"],
+                notebook=self.options["notebook"],
+            ),
         )
 
     def on_add(self, block: Element) -> Element:
@@ -67,20 +69,15 @@ class ReplayExtension(BlocksExtension):
 
 class element:
     @staticmethod
-    def create(
-        parent: Element, *, caption: str, recording: str, notebook: str
-    ) -> Element:
-        return html.add(
-            parent,
-            NewElement(
-                "faran-replay",
-                attributes={
-                    "caption": caption,
-                    "recording": recording,
-                    "notebook": notebook,
-                },
-                children=[NewElement("div", slot="source")],
-            ),
+    def replay(*, caption: str, recording: str, notebook: str) -> NewElement:
+        return NewElement(
+            "faran-replay",
+            attributes={
+                "caption": caption,
+                "recording": recording,
+                "notebook": notebook,
+            },
+            children=[NewElement("div", slot="source")],
         )
 
     @staticmethod

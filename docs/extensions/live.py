@@ -31,8 +31,8 @@ class LiveBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(
-            parent, caption=self.argument, still=self.options["still"]
+        return html.add(
+            parent, element.live(caption=self.argument, still=self.options["still"])
         )
 
 
@@ -45,11 +45,8 @@ class LiveExtension(BlocksExtension):
 
 class element:
     @staticmethod
-    def create(parent: Element, *, caption: str, still: bool) -> Element:
-        return html.add(
-            parent,
-            NewElement("faran-live", attributes={"caption": caption, "still": still}),
-        )
+    def live(*, caption: str, still: bool) -> NewElement:
+        return NewElement("faran-live", attributes={"caption": caption, "still": still})
 
 
 def makeExtension() -> LiveExtension:

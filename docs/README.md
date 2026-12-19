@@ -64,7 +64,7 @@ Find the part you want to change:
 
 Write a module in [`extensions/`](extensions/) with a block class and a `makeExtension` function, and add the module to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
 
-Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py), and describe each element that the extension creates as a `NewElement`. Define the tag, the attributes and the slots of the element of a block in an `element` namespace in the module of the block, as [`extensions/algorithm.py`](extensions/algorithm.py) does.
+Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Describe the HTML of a block with values, and pass the values to `html.add`, `html.replace_children` or `html.set_attributes`. A `NewElement` describes an element that the block creates, and a `Slotted` describes an element of the content of the block that is put in a slot. Write the functions that return these values in an `element` namespace in the module of the block, as [`extensions/algorithm.py`](extensions/algorithm.py) does.
 
 ## Check your changes
 

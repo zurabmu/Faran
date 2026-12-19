@@ -7,7 +7,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.html import NewElement, html
+from docs.extensions.html import Attributes, Child, NewElement, Slotted, html
 from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-equation"
@@ -49,12 +49,12 @@ class EquationBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent, equation=self.argument)
+        return html.add(parent, element.equation(equation=self.argument))
 
     def on_end(self, block: Element) -> None:
-        element.place_in_slots(
-            formula=formula_of(block, equation=self.argument),
-            symbols=html.bulleted_lists_in(block),
+        verify_one_formula(block, equation=self.argument)
+        html.replace_children(
+            block, [element.part(child) for child in html.children_of(block)]
         )
 
     def on_inline_end(self, block: Element) -> None:
@@ -81,15 +81,13 @@ class EquationExtension(BlocksExtension):
         md.treeprocessors.register(EquationNumbers(md), "equation_numbers", 19)
 
 
-def formula_of(block: Element, *, equation: str) -> Element:
+def verify_one_formula(block: Element, *, equation: str) -> None:
     formulas = [child for child in html.children_of(block) if html.is_math(child)]
     if len(formulas) != 1:
         raise EquationError(
             f"Expected the equation '{equation}' to contain one display formula, but "
             f"the equation contains {len(formulas)}."
         )
-    (formula,) = formulas
-    return formula
 
 
 def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
@@ -102,14 +100,20 @@ def verify_starts_with_symbol(item: Element, *, equation: str) -> None:
 
 class element:
     @staticmethod
-    def create(parent: Element, *, equation: str) -> Element:
-        return html.add(parent, NewElement(ELEMENT, attributes={"id": equation}))
+    def equation(*, equation: str) -> NewElement:
+        return NewElement(ELEMENT, attributes={"id": equation})
 
     @staticmethod
-    def place_in_slots(*, formula: Element, symbols: list[Element]) -> None:
-        html.place_in_slot(formula, "formula")
-        for symbol_list in symbols:
-            html.place_in_slot(symbol_list, "symbols")
+    def part(child: Element) -> Child:
+        if html.is_math(child):
+            return Slotted(child, slot="formula")
+        if html.is_bulleted_list(child):
+            return Slotted(child, slot="symbols")
+        return child
+
+    @staticmethod
+    def numbered(number: int) -> Attributes:
+        return {"number": f"({number})"}
 
     @staticmethod
     def symbols_of(equation: Element) -> list[Element]:
@@ -118,10 +122,6 @@ class element:
             for symbol_list in html.children_in_slot(equation, "symbols")
             for item in html.items_of(symbol_list)
         ]
-
-    @staticmethod
-    def set_number(equation: Element, number: int) -> None:
-        html.set_attributes(equation, {"number": f"({number})"})
 
     @staticmethod
     def equations_in(root: Element) -> list[Element]:
@@ -140,7 +140,7 @@ class targets:
 
 def number_equations(root: Element) -> None:
     for number, equation in enumerate(element.equations_in(root), start=1):
-        element.set_number(equation, number)
+        html.set_attributes(equation, element.numbered(number))
 
 
 def missing_target(href: str, available: Collection[str]) -> EquationError:

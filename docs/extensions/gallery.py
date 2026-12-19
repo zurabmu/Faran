@@ -38,13 +38,18 @@ class GalleryBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent)
+        return html.add(parent, element.gallery())
 
     def on_end(self, block: Element) -> None:
-        children = html.detach_children(block)
+        children = html.children_of(block)
         ensure_first_is_heading(children)
-        for index, contents in enumerate(sections_of(children)):
-            element.add_section(block, index=index, contents=contents)
+        html.replace_children(
+            block,
+            [
+                element.section(index=index, contents=contents)
+                for index, contents in enumerate(sections_of(children))
+            ],
+        )
 
 
 class GalleryExtension(BlocksExtension):
@@ -78,19 +83,14 @@ def sections_of(children: list[Element]) -> list[list[Element]]:
 
 class element:
     @staticmethod
-    def create(parent: Element) -> Element:
-        return html.add(
-            parent,
-            NewElement(
-                "faran-gallery", attributes={"data-water-ignores-presses": True}
-            ),
+    def gallery() -> NewElement:
+        return NewElement(
+            "faran-gallery", attributes={"data-water-ignores-presses": True}
         )
 
     @staticmethod
-    def add_section(gallery: Element, *, index: int, contents: list[Element]) -> None:
-        html.add(
-            gallery, NewElement("section", slot=f"panel-{index}", children=contents)
-        )
+    def section(*, index: int, contents: list[Element]) -> NewElement:
+        return NewElement("section", slot=f"panel-{index}", children=contents)
 
 
 def makeExtension() -> GalleryExtension:

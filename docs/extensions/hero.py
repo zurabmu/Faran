@@ -27,7 +27,7 @@ class HeroBlock(Block):
     NAME = "hero"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent)
+        return html.add(parent, element.hero())
 
 
 class HeroExtension(BlocksExtension):
@@ -39,17 +39,14 @@ class HeroExtension(BlocksExtension):
 
 class element:
     @staticmethod
-    def create(parent: Element) -> Element:
+    def hero() -> NewElement:
         mark = NewElement(
             "faran-mark", attributes={"class": "faran-hero__mark", "animate": True}
         )
-        return html.add(
-            parent,
-            NewElement(
-                "section",
-                attributes={"class": "faran-hero", "data-water-strength": "1"},
-                children=[mark],
-            ),
+        return NewElement(
+            "section",
+            attributes={"class": "faran-hero", "data-water-strength": "1"},
+            children=[mark],
         )
 
 

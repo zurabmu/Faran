@@ -9,7 +9,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block, type_string
 
-from docs.extensions.html import NewElement, html
+from docs.extensions.html import Attributes, NewElement, Slotted, html
 from docs.extensions.numbering import numbering
 
 ELEMENT: Final = "faran-algorithm"
@@ -89,11 +89,13 @@ class AlgorithmBlock(Block):
     def on_create(self, parent: Element) -> Element:
         name = self.options["name"]
         verify_header(self.argument, name=name)
-        return element.create(parent, algorithm=self.argument, name=name)
+        return html.add(parent, element.algorithm(algorithm=self.argument, name=name))
 
     def on_end(self, block: Element) -> None:
         lines, inputs, outputs = parts_of(block, algorithm=self.argument)
-        element.place_in_slots(lines=lines, inputs=inputs, outputs=outputs)
+        html.replace_children(
+            block, element.parts(lines=lines, inputs=inputs, outputs=outputs)
+        )
 
     def on_inline_end(self, block: Element) -> None:
         for item in element.symbols_of(block):
@@ -143,8 +145,7 @@ def parts_of(block: Element, *, algorithm: str) -> tuple[Element, Element, Eleme
             "the paragraph 'Input' with a list, and the paragraph 'Output' with a list, "
             f"but the algorithm contains {', '.join(found) or 'nothing'}."
         )
-    lines, input_label, inputs, output_label, outputs = html.children_of(block)
-    html.remove_children(block, [input_label, output_label])
+    lines, _, inputs, _, outputs = html.children_of(block)
     return lines, inputs, outputs
 
 
@@ -176,38 +177,54 @@ def mark_stage(item: Element, *, name: Element, algorithm: str) -> None:
             f"'{algorithm}' to contain only the name of the stage and a numbered list of "
             f"lines, but the stage also contains {', '.join(after_name) or 'no lines'}."
         )
-    element.mark_stage(item)
+    html.set_attributes(item, element.stage())
 
 
 def mark_line(item: Element, *, line: Element, number: int, algorithm: str) -> None:
-    element.set_line_number(item, number)
+    html.set_attributes(item, element.numbered(number))
     line_id = take_line_id(line)
     if line_id == "":
         return
-    if not line_id.startswith(LINE_PREFIX):
-        raise AlgorithmError(
-            f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
-            f"with '{LINE_PREFIX}', but the ID is '{line_id}'."
-        )
-    element.set_line_id(item, line_id)
+    verify_line_id(line_id, number=number, algorithm=algorithm)
+    html.set_attributes(item, element.line_id(line_id))
 
 
 def take_line_id(line: Element) -> str:
     return html.take_from_trailing_text(line, LINE_ID, group="id")
 
 
-class element:
-    @staticmethod
-    def create(parent: Element, *, algorithm: str, name: str) -> Element:
-        return html.add(
-            parent, NewElement(ELEMENT, attributes={"id": algorithm, "name": name})
+def verify_line_id(line_id: str, *, number: int, algorithm: str) -> None:
+    if not line_id.startswith(LINE_PREFIX):
+        raise AlgorithmError(
+            f"Expected the ID of line {number} of the algorithm '{algorithm}' to start "
+            f"with '{LINE_PREFIX}', but the ID is '{line_id}'."
         )
 
+
+class element:
     @staticmethod
-    def place_in_slots(*, lines: Element, inputs: Element, outputs: Element) -> None:
-        html.place_in_slot(lines, "lines")
-        html.place_in_slot(inputs, "inputs")
-        html.place_in_slot(outputs, "outputs")
+    def algorithm(*, algorithm: str, name: str) -> NewElement:
+        return NewElement(ELEMENT, attributes={"id": algorithm, "name": name})
+
+    @staticmethod
+    def parts(*, lines: Element, inputs: Element, outputs: Element) -> list[Slotted]:
+        return [
+            Slotted(lines, slot="lines"),
+            Slotted(inputs, slot="inputs"),
+            Slotted(outputs, slot="outputs"),
+        ]
+
+    @staticmethod
+    def numbered(number: int) -> Attributes:
+        return {"number": str(number)}
+
+    @staticmethod
+    def stage() -> Attributes:
+        return {"stage": True}
+
+    @staticmethod
+    def line_id(line_id: str) -> Attributes:
+        return {"id": line_id}
 
     @staticmethod
     def lines_of(algorithm: Element) -> Element:
@@ -218,22 +235,6 @@ class element:
         inputs = html.child_in_slot(algorithm, "inputs")
         outputs = html.child_in_slot(algorithm, "outputs")
         return [*html.items_of(inputs), *html.items_of(outputs)]
-
-    @staticmethod
-    def set_number(algorithm: Element, number: int) -> None:
-        html.set_attributes(algorithm, {"number": str(number)})
-
-    @staticmethod
-    def mark_stage(item: Element) -> None:
-        html.set_attributes(item, {"stage": True})
-
-    @staticmethod
-    def set_line_number(item: Element, number: int) -> None:
-        html.set_attributes(item, {"number": str(number)})
-
-    @staticmethod
-    def set_line_id(item: Element, line_id: str) -> None:
-        html.set_attributes(item, {"id": line_id})
 
     @staticmethod
     def algorithms_in(root: Element) -> list[Element]:
@@ -256,7 +257,7 @@ class targets:
 
 def number_algorithms(root: Element) -> None:
     for number, algorithm in enumerate(element.algorithms_in(root), start=1):
-        element.set_number(algorithm, number)
+        html.set_attributes(algorithm, element.numbered(number))
 
 
 def missing_target(href: str, available: Collection[str]) -> AlgorithmError:

@@ -30,17 +30,14 @@ class DocsMapBlock(Block):
     NAME = "docs-map"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent)
+        return html.add(parent, element.block())
 
     def on_end(self, block: Element) -> None:
-        lists = html.bulleted_lists_in(block)
-        if len(lists) != 1:
-            raise DocsMapError(
-                "Expected a docs map block to contain exactly one list of destinations, "
-                f"but the block contains {len(lists)}."
-            )
-        (destinations,) = lists
-        element.show_as_map(block, destinations=destinations)
+        destinations = destinations_of(block)
+        below_map = [
+            child for child in html.children_of(block) if child is not destinations
+        ]
+        html.replace_children(block, [element.docs_map(destinations), *below_map])
 
 
 class DocsMapExtension(BlocksExtension):
@@ -50,19 +47,25 @@ class DocsMapExtension(BlocksExtension):
         block_mgr.register(DocsMapBlock, self.getConfigs())
 
 
+def destinations_of(block: Element) -> Element:
+    lists = html.bulleted_lists_in(block)
+    if len(lists) != 1:
+        raise DocsMapError(
+            "Expected a docs map block to contain exactly one list of destinations, "
+            f"but the block contains {len(lists)}."
+        )
+    (destinations,) = lists
+    return destinations
+
+
 class element:
     @staticmethod
-    def create(parent: Element) -> Element:
-        return html.add(
-            parent, NewElement("div", attributes={"class": "faran-docs-map"})
-        )
+    def block() -> NewElement:
+        return NewElement("div", attributes={"class": "faran-docs-map"})
 
     @staticmethod
-    def show_as_map(container: Element, *, destinations: Element) -> None:
-        docs_map = html.wrap(
-            container, destinations, wrapper=NewElement("faran-docs-map")
-        )
-        html.move_to_start(container, docs_map)
+    def docs_map(destinations: Element) -> NewElement:
+        return NewElement("faran-docs-map", children=[destinations])
 
 
 def makeExtension() -> DocsMapExtension:

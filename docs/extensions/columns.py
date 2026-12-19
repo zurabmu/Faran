@@ -21,12 +21,17 @@ class ColumnsBlock(Block):
     NAME = "columns"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent)
+        return html.add(parent, element.columns())
 
     def on_end(self, block: Element) -> None:
-        left, right = split_at_separator(html.detach_children(block))
-        element.add_column(block, side="left", contents=left)
-        element.add_column(block, side="right", contents=right)
+        left, right = split_at_separator(html.children_of(block))
+        html.replace_children(
+            block,
+            [
+                element.column(side="left", contents=left),
+                element.column(side="right", contents=right),
+            ],
+        )
 
 
 class ColumnsExtension(BlocksExtension):
@@ -60,18 +65,13 @@ def is_separator(child: Element) -> bool:
 
 class element:
     @staticmethod
-    def create(parent: Element) -> Element:
-        return html.add(
-            parent, NewElement("div", attributes={"class": "faran-columns"})
-        )
+    def columns() -> NewElement:
+        return NewElement("div", attributes={"class": "faran-columns"})
 
     @staticmethod
-    def add_column(columns: Element, *, side: str, contents: list[Element]) -> None:
-        html.add(
-            columns,
-            NewElement(
-                "div", attributes={"class": f"faran-columns__{side}"}, children=contents
-            ),
+    def column(*, side: str, contents: list[Element]) -> NewElement:
+        return NewElement(
+            "div", attributes={"class": f"faran-columns__{side}"}, children=contents
         )
 
 

@@ -1,6 +1,6 @@
 import re
 from collections.abc import Collection, Mapping, Sequence
-from dataclasses import KW_ONLY, dataclass, replace
+from dataclasses import KW_ONLY, dataclass
 from html import escape
 from itertools import takewhile
 from types import MappingProxyType
@@ -8,6 +8,7 @@ from typing import Final
 from xml.etree.ElementTree import Element
 
 type Attributes = Mapping[str, str | bool]
+type Child = NewElement | Slotted | Element
 
 NO_ATTRIBUTES: Final[Mapping[str, str]] = MappingProxyType({})
 SLOT_ATTRIBUTE: Final = "slot"
@@ -25,28 +26,40 @@ class NewElement:
     slot: str = ""
     attributes: Attributes = NO_ATTRIBUTES
     text: str = ""
-    children: Sequence["NewElement | Element"] = ()
+    children: Sequence[Child] = ()
+
+    def build(self) -> Element:
+        slot = {SLOT_ATTRIBUTE: self.slot} if self.slot != "" else {}
+        element = Element(self.tag, slot | present_attributes(self.attributes))
+        if self.text != "":
+            element.text = self.text
+        element.extend(built(child) for child in self.children)
+        return element
+
+
+@dataclass(frozen=True)
+class Slotted:
+    element: Element
+    _: KW_ONLY
+    slot: str
+
+    def build(self) -> Element:
+        self.element.set(SLOT_ATTRIBUTE, self.slot)
+        return self.element
 
 
 class html:
     @staticmethod
     def add(parent: Element, child: NewElement) -> Element:
-        created = built(child)
+        created = child.build()
         parent.append(created)
         return created
 
     @staticmethod
-    def wrap(parent: Element, child: Element, *, wrapper: NewElement) -> Element:
-        position = list(parent).index(child)
-        parent.remove(child)
-        wrapped = built(replace(wrapper, children=[*wrapper.children, child]))
-        parent.insert(position, wrapped)
-        return wrapped
-
-    @staticmethod
-    def move_to_start(parent: Element, child: Element) -> None:
-        parent.remove(child)
-        parent.insert(0, child)
+    def replace_children(parent: Element, children: Sequence[Child]) -> None:
+        replacements = [built(child) for child in children]
+        remove_children(parent)
+        parent.extend(replacements)
 
     @staticmethod
     def tag_of(element: Element) -> str:
@@ -60,10 +73,6 @@ class html:
     def set_attributes(element: Element, attributes: Attributes) -> None:
         for name, value in present_attributes(attributes).items():
             element.set(name, value)
-
-    @staticmethod
-    def place_in_slot(child: Element, slot: str) -> None:
-        child.set(SLOT_ATTRIBUTE, slot)
 
     @staticmethod
     def children_in_slot(element: Element, slot: str) -> list[Element]:
@@ -94,17 +103,6 @@ class html:
         return len(element) > 0
 
     @staticmethod
-    def remove_children(element: Element, children: Sequence[Element]) -> None:
-        for child in children:
-            element.remove(child)
-
-    @staticmethod
-    def detach_children(element: Element) -> list[Element]:
-        children = html.children_of(element)
-        html.remove_children(element, children)
-        return children
-
-    @staticmethod
     def outline_of(element: Element) -> list[str]:
         return [outline_entry(child) for child in element]
 
@@ -118,7 +116,11 @@ class html:
 
     @staticmethod
     def bulleted_lists_in(element: Element) -> list[Element]:
-        return element.findall("ul")
+        return [child for child in element if html.is_bulleted_list(child)]
+
+    @staticmethod
+    def is_bulleted_list(element: Element) -> bool:
+        return element.tag == "ul"
 
     @staticmethod
     def is_heading(element: Element, *, levels: Collection[int]) -> bool:
@@ -149,7 +151,7 @@ class html:
 
     @staticmethod
     def set_text(element: Element, text: str) -> None:
-        html.remove_children(element, html.children_of(element))
+        remove_children(element)
         element.text = text
 
     @staticmethod
@@ -195,17 +197,13 @@ class html:
         )
 
 
-def built(new: NewElement) -> Element:
-    slot = {SLOT_ATTRIBUTE: new.slot} if new.slot != "" else {}
-    element = Element(new.tag, slot | present_attributes(new.attributes))
-    if new.text != "":
-        element.text = new.text
-    element.extend(built_child(child) for child in new.children)
-    return element
+def built(child: Child) -> Element:
+    return child if isinstance(child, Element) else child.build()
 
 
-def built_child(child: NewElement | Element) -> Element:
-    return child if isinstance(child, Element) else built(child)
+def remove_children(element: Element) -> None:
+    for child in list(element):
+        element.remove(child)
 
 
 def present_attributes(attributes: Attributes) -> dict[str, str]:

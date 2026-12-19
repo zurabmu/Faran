@@ -34,17 +34,18 @@ class BackendsBlock(Block):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return element.create(parent)
+        return html.add(parent, element.backends())
 
     def on_end(self, block: Element) -> None:
         parts = html.children_of(block)
-        if len(parts) != len(BACKENDS):
-            raise BackendsError(
-                "Expected a backends block to contain one part for each of "
-                f"{', '.join(BACKENDS)}, but the block contains {len(parts)} parts."
-            )
-        for backend, part in zip(BACKENDS, parts, strict=True):
-            element.place_in_slot(block, part=part, backend=backend)
+        verify_one_part_per_backend(parts)
+        html.replace_children(
+            block,
+            [
+                element.part(backend=backend, contents=part)
+                for backend, part in zip(BACKENDS, parts, strict=True)
+            ],
+        )
 
 
 class BackendsExtension(BlocksExtension):
@@ -54,14 +55,22 @@ class BackendsExtension(BlocksExtension):
         block_mgr.register(BackendsBlock, self.getConfigs())
 
 
+def verify_one_part_per_backend(parts: list[Element]) -> None:
+    if len(parts) != len(BACKENDS):
+        raise BackendsError(
+            "Expected a backends block to contain one part for each of "
+            f"{', '.join(BACKENDS)}, but the block contains {len(parts)} parts."
+        )
+
+
 class element:
     @staticmethod
-    def create(parent: Element) -> Element:
-        return html.add(parent, NewElement("faran-backends"))
+    def backends() -> NewElement:
+        return NewElement("faran-backends")
 
     @staticmethod
-    def place_in_slot(backends: Element, *, part: Element, backend: str) -> None:
-        html.wrap(backends, part, wrapper=NewElement("div", slot=backend))
+    def part(*, backend: str, contents: Element) -> NewElement:
+        return NewElement("div", slot=backend, children=[contents])
 
 
 def makeExtension() -> BackendsExtension:
