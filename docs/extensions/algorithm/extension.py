@@ -46,18 +46,19 @@ class AlgorithmBlock(Block):
 
         ///
 
-    Each item of the numbered list is a line, except an item with only italic text,
-    which is a stage. Lines are numbered in list order, and stages are not. Paragraphs
-    after the first paragraph of a line are the note of the line, and a nested numbered
-    list is the body of a loop, a branch or a stage. The paragraphs `Input` and `Output`
-    are each followed by a list, and each item of these lists starts with a symbol in
-    inline math.
+    Write the lines of the algorithm as a numbered list. Lines are numbered in list
+    order, but an item with only italic text is a stage and gets no number. Any
+    paragraph after the first paragraph of a line belongs to the note of the line. To
+    give a loop, a branch or a stage a body, nest a numbered list in the item. Below the
+    lines come the paragraphs `Input` and `Output`, each followed by a list whose items
+    start with a symbol in inline math.
 
-    Algorithm IDs start with `algorithm-`. Line IDs start with `line-` and go in braces
-    at the end of the line. An empty link to an ID, such as
-    `line [](#line-mppi-rollouts)`, gets the number of the line or the algorithm as the
-    text of the link. Algorithms are numbered in page order, and a link to an algorithm
-    or to a line must be on the page of the algorithm.
+    The ID of the algorithm follows `/// algorithm |` and must start with `algorithm-`.
+    To give a line an ID, end the line with the ID in braces, such as
+    `{#line-mppi-rollouts}`. Line IDs need the prefix `line-`. The text of an empty
+    link, such as `line [](#line-mppi-rollouts)`, becomes the number of the target.
+    Algorithms are numbered in page order. A link to an algorithm or a line on another
+    page raises `AlgorithmError`.
     """
 
     NAME = "algorithm"

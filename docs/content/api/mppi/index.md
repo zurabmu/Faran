@@ -17,27 +17,27 @@ Algorithm [](#algorithm-mppi) shows a planner step.
 
     1. $\mathbf{u}_m \gets \text{sample}(\mathbf{u}, \boldsymbol{\mathcal{Z}})$
 
-        A control perturbation around the nominal sequence is sampled from the sampling distribution.
+        A control sequence for the rollout is drawn from the sampling distribution around the nominal sequence.
 
     1. $\mathbf{x}_m \gets \text{simulate}(\mathbf{u}_m, \mathsf{x}_0, f)$
 
-        The sampled control sequence is simulated with the model, starting at the initial state.
+        The model predicts the states of the rollout from the initial state and the sampled control sequence.
 
     1. $\mathbf{J}_m \gets \mathbf{J}(\mathbf{u}_m, \mathbf{x}_m)$
 
-        The cost of the rollout is evaluated.
+        The cost function maps the states and control inputs of the rollout to the cost of the rollout.
 
 1. $w_1, \dots, w_M \gets$ equation [](#equation-mppi-weights)
 
-    The softmax weight of each rollout is computed from the costs of all rollouts.
+    Each rollout gets a softmax weight that depends on the costs of all rollouts.
 
 1. $\mathbf{u}_{\text{opt}} \gets$ equation [](#equation-mppi-control)
 
-    The optimal control sequence is the weighted average of the sampled control sequences, after the [filter](filter.md) is applied to the average.
+    To get the optimal control sequence, the weighted average of the sampled control sequences is passed through the [filter](filter.md).
 
 1. shift the updated $\mathbf{u}$ by $P$ time steps
 
-    The nominal sequence is updated with the optimal control sequence and shifted forward by $P$ time steps, and the time steps at the end are filled with zeros.
+    For the next planner step, the nominal sequence is updated with the optimal control sequence and shifted forward by $P$ time steps. The last $P$ time steps are then set to zero.
 
 1. **return** $\mathbf{u}_{\text{opt}}, \mathbf{u}$
 

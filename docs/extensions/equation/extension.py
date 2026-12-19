@@ -26,10 +26,11 @@ class EquationBlock(Block):
 
         ///
 
-    Each list item starts with a symbol in inline math. Equation IDs start with
-    `equation-`. An empty link to an ID, such as `equation [](#equation-mpc)`, gets the
-    number of the equation as the text of the link. Equations are numbered in page
-    order, and a link to an equation must be on the page of the equation.
+    Start each item of the list with the symbol in inline math. The ID of the equation
+    must start with `equation-`. The text of an empty link, such as
+    `equation [](#equation-mpc)`, becomes the number of the equation. Equations are
+    numbered in page order. A link to an equation on another page raises
+    `EquationError`.
     """
 
     NAME = "equation"

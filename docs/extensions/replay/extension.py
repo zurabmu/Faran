@@ -19,9 +19,9 @@ class ReplayOptions(msgspec.Struct, frozen=True):
 class ReplayBlock(Block):
     """A replay of a recorded example run, with the code of the example in a panel.
 
-    Write `/// replay | <caption>` around the code block of the example. The option
-    `recording` is the name of the recording file without the extension, and `notebook`
-    is the name of the notebook that runs the example on Binder:
+    Write `/// replay | <caption>` around the code block of the example. Set the option
+    `recording` to the name of the recording file without the extension. The option
+    `notebook` names the notebook that runs the example on Binder:
 
         /// replay | Collision avoidance
             recording: doc-static-obstacles

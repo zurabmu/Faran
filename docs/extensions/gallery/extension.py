@@ -12,8 +12,8 @@ from docs.extensions.html import html
 class GalleryBlock(Block):
     """A gallery that shows one section at a time and switches sections automatically.
 
-    Write `/// gallery` around sections that each start with a heading. The text of the
-    heading is the name of the tab of the section:
+    Write `/// gallery` around sections that each start with a heading. The tab of each
+    section shows the text of the heading:
 
         /// gallery
 
