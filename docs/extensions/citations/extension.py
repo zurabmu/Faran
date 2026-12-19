@@ -1,0 +1,67 @@
+import re
+from collections.abc import Sequence
+from pathlib import Path
+from xml.etree.ElementTree import Element
+
+from markdown import Extension, Markdown
+from markdown.inlinepatterns import InlineProcessor
+from markdown.treeprocessors import Treeprocessor
+from pybtex.database import BibliographyData, parse_file
+
+from docs.extensions.citations.generator import generate
+from docs.extensions.citations.parser import CITATION, Citation, parse
+from docs.extensions.html import html
+
+
+class CitationExtension(Extension):
+    """Replaces `[@key]` with a numbered link, and each paragraph that contains only
+    `\\bibliography` with a reference list.
+
+    The references are numbered in the order in which a page first cites each key.
+    `CitationError` is raised when a page cites a key that the BibTeX file does not
+    contain, cites without a `\\bibliography` paragraph, or has the paragraph without
+    citing anything.
+    """
+
+    def __init__(self, *, bib_file: str) -> None:
+        self.bib_file = bib_file
+        super().__init__()
+
+    def extendMarkdown(self, md: Markdown) -> None:
+        bibliography = parse_file(Path(self.bib_file), bib_format="bibtex")
+        md.inlinePatterns.register(CitationProcessor(CITATION, md), "citations", 175)
+        md.treeprocessors.register(
+            CitationNumbers(md, bibliography), "citation_numbers", 19
+        )
+
+
+class CitationProcessor(InlineProcessor):
+    def handleMatch(self, m: re.Match[str], data: str) -> tuple[Element, int, int]:
+        return html.create(generate.citation(m["key"])), m.start(0), m.end(0)
+
+
+class CitationNumbers(Treeprocessor):
+    def __init__(self, md: Markdown, bibliography: BibliographyData) -> None:
+        super().__init__(md)
+        self.bibliography = bibliography
+
+    def run(self, root: Element) -> None:
+        citations = parse.citations_in(root)
+        numbers = parse.numbers(citations)
+        parse.verify_cited_keys(list(numbers), bibliography=self.bibliography)
+        markers = parse.bibliography_markers(root, cited=list(numbers))
+        number_citations(citations, numbers=numbers)
+        for marker in markers:
+            references = generate.reference_list(
+                numbers, bibliography=self.bibliography
+            )
+            html.replace(root, marker, new=references)
+
+
+def number_citations(citations: Sequence[Citation], *, numbers: dict[str, int]) -> None:
+    for citation in citations:
+        html.set_text(citation.link, generate.label(numbers[citation.key]))
+
+
+def makeExtension(*, bib_file: str) -> CitationExtension:
+    return CitationExtension(bib_file=bib_file)

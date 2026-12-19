@@ -16,18 +16,18 @@ Take the path of the page's URL after `/faran/` and look under [`content/`](cont
 
 Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds. Each module below explains its syntax in the docstring at the top of its block class, with an example you can copy:
 
-- `/// algorithm` shows the lines of an algorithm as pseudocode, with a note for each line, and the inputs and outputs of the algorithm: [`extensions/algorithm.py`](extensions/algorithm.py)
-- `/// backends` shows the NumPy and JAX versions of a class with a tab for each: [`extensions/backends.py`](extensions/backends.py)
-- `[@key]` cites a paper, and `\bibliography` lists the cited papers: [`extensions/citations.py`](extensions/citations.py)
-- `/// columns` puts two parts side by side: [`extensions/columns.py`](extensions/columns.py)
-- `/// docs-map` draws a list of pages as a map: [`extensions/docsmap.py`](extensions/docsmap.py)
-- `/// equation` numbers a formula and explains its symbols: [`extensions/equation.py`](extensions/equation.py)
-- `/// features` lists the features from [`features.yaml`](features.yaml): [`extensions/features.py`](extensions/features.py)
-- `/// gallery` shows one section at a time, with a tab for each: [`extensions/gallery.py`](extensions/gallery.py)
-- `/// hero` is the header at the top of a page, as on the home page: [`extensions/hero.py`](extensions/hero.py)
-- `/// live` runs a code snippet in the browser: [`extensions/live.py`](extensions/live.py)
-- `/// replay` plays back a recorded example run: [`extensions/replay.py`](extensions/replay.py)
-- `/// variants` shows one variant of some content at a time: [`extensions/variants.py`](extensions/variants.py)
+- `/// algorithm` shows the lines of an algorithm as pseudocode, with a note for each line, and the inputs and outputs of the algorithm: [`extensions/algorithm/extension.py`](extensions/algorithm/extension.py)
+- `/// backends` shows the NumPy and JAX versions of a class with a tab for each: [`extensions/backends/extension.py`](extensions/backends/extension.py)
+- `[@key]` cites a paper, and `\bibliography` lists the cited papers: [`extensions/citations/extension.py`](extensions/citations/extension.py)
+- `/// columns` puts two parts side by side: [`extensions/columns/extension.py`](extensions/columns/extension.py)
+- `/// docs-map` draws a list of pages as a map: [`extensions/docsmap/extension.py`](extensions/docsmap/extension.py)
+- `/// equation` numbers a formula and explains its symbols: [`extensions/equation/extension.py`](extensions/equation/extension.py)
+- `/// features` lists the features from [`features.yaml`](features.yaml): [`extensions/features/extension.py`](extensions/features/extension.py)
+- `/// gallery` shows one section at a time, with a tab for each: [`extensions/gallery/extension.py`](extensions/gallery/extension.py)
+- `/// hero` is the header at the top of a page, as on the home page: [`extensions/hero/extension.py`](extensions/hero/extension.py)
+- `/// live` runs a code snippet in the browser: [`extensions/live/extension.py`](extensions/live/extension.py)
+- `/// replay` plays back a recorded example run: [`extensions/replay/extension.py`](extensions/replay/extension.py)
+- `/// variants` shows one variant of some content at a time: [`extensions/variants/extension.py`](extensions/variants/extension.py)
 
 ## Show code
 
@@ -62,9 +62,15 @@ Find the part you want to change:
 
 ## Add your own block
 
-Write a module in [`extensions/`](extensions/) with a block class and a `makeExtension` function, and add the module to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
+Write a package in [`extensions/`](extensions/) for your block, and add the package to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
 
-Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Describe the HTML of a block with values, and pass the values to `html.add`, `html.replace_children` or `html.set_attributes`. A `NewElement` describes an element that the block creates, and a `Slotted` describes an element of the content of the block that is put in a slot. Write the functions that return these values in an `element` namespace in the module of the block, as [`extensions/algorithm.py`](extensions/algorithm.py) does.
+Split the package into these modules, as [`extensions/algorithm/`](extensions/algorithm/) does:
+
+- The `parse` functions in `parser.py` read the header and the content of the block into values, and raise an error when the Markdown is invalid. Syntax that the page does not show, such as the ID at the end of a line of an algorithm, is taken out of the content. The `parse` functions also find the elements of the block on the page, such as the elements to number. A block without anything to read, such as `/// hero`, has no parser.
+- The `generate` functions in `generator.py` return values that describe the HTML of the block. A `NewElement` describes an element that the block creates, a `Slotted` describes an element of the content that is put in a slot, and `Attributes` describe the attributes that an element gets.
+- `extension.py` contains the block class and `makeExtension`. The methods of the block class call the parser and the generator, and apply the values of the generator with `html.add`, `html.replace_children` or `html.set_attributes`.
+
+Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Test the parser and the generator of each block in a folder of [`tests/test_docsite/`](../tests/test_docsite/), such as [`test_algorithm/`](../tests/test_docsite/test_algorithm/).
 
 ## Check your changes
 
