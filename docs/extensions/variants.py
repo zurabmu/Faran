@@ -1,13 +1,19 @@
 from typing import Final
 from xml.etree.ElementTree import Element
 
+import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block, type_string
+from pymdownx.blocks.block import Block
 
+from docs.extensions.header import header
 from docs.extensions.html import NewElement, html
 
 VARIANTS: Final = "faran-variants"
+
+
+class VariantOptions(msgspec.Struct, frozen=True):
+    note: str = ""
 
 
 class VariantsError(Exception):
@@ -45,13 +51,17 @@ class VariantsBlock(Block):
     def on_markdown(self) -> str:
         return "block"
 
+    @property
+    def label(self) -> str:
+        return header.argument_of(self)
+
     def on_create(self, parent: Element) -> Element:
-        return html.add(parent, element.variants(label=self.argument))
+        return html.add(parent, element.variants(label=self.label))
 
     def on_end(self, block: Element) -> None:
         if not html.has_children(block):
             raise VariantsError(
-                f"Expected the variants block '{self.argument}' to contain at least one "
+                f"Expected the variants block '{self.label}' to contain at least one "
                 "'variant' block, but the variants block contains none."
             )
 
@@ -65,18 +75,22 @@ class VariantBlock(Block):
 
     NAME = "variant"
     ARGUMENT = True
-    OPTIONS = {"note": ("", type_string)}
+    OPTIONS = header.options_spec(VariantOptions)
+
+    @property
+    def name(self) -> str:
+        return header.argument_of(self)
 
     def on_create(self, parent: Element) -> Element:
         if not element.is_variants(parent):
             raise VariantsError(
-                f"Expected the variant '{self.argument}' to be inside a variants block, "
+                f"Expected the variant '{self.name}' to be inside a variants block, "
                 f"but the variant is inside <{html.tag_of(parent)}>."
             )
         variant = element.variant(
             index=len(html.children_of(parent)),
-            name=self.argument,
-            note=self.options["note"],
+            name=self.name,
+            note=header.options_of(self, VariantOptions).note,
         )
         return html.add(parent, variant)
 

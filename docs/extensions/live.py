@@ -1,10 +1,16 @@
 from xml.etree.ElementTree import Element
 
+import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block, type_boolean
+from pymdownx.blocks.block import Block
 
+from docs.extensions.header import header
 from docs.extensions.html import NewElement, html
+
+
+class LiveOptions(msgspec.Struct, frozen=True):
+    still: bool = False
 
 
 class LiveBlock(Block):
@@ -25,15 +31,18 @@ class LiveBlock(Block):
 
     NAME = "live"
     ARGUMENT = True
-    OPTIONS = {"still": (False, type_boolean)}
+    OPTIONS = header.options_spec(LiveOptions)
+
+    @property
+    def caption(self) -> str:
+        return header.argument_of(self)
 
     def on_markdown(self) -> str:
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        return html.add(
-            parent, element.live(caption=self.argument, still=self.options["still"])
-        )
+        still = header.options_of(self, LiveOptions).still
+        return html.add(parent, element.live(caption=self.caption, still=still))
 
 
 class LiveExtension(BlocksExtension):

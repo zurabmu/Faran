@@ -7,6 +7,7 @@ from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
+from docs.extensions.header import header
 from docs.extensions.html import Attributes, Child, NewElement, Slotted, html
 from docs.extensions.numbering import numbering
 
@@ -48,18 +49,22 @@ class EquationBlock(Block):
     def on_markdown(self) -> str:
         return "block"
 
+    @property
+    def equation(self) -> str:
+        return header.argument_of(self)
+
     def on_create(self, parent: Element) -> Element:
-        return html.add(parent, element.equation(equation=self.argument))
+        return html.add(parent, element.equation(equation=self.equation))
 
     def on_end(self, block: Element) -> None:
-        verify_one_formula(block, equation=self.argument)
+        verify_one_formula(block, equation=self.equation)
         html.replace_children(
             block, [element.part(child) for child in html.children_of(block)]
         )
 
     def on_inline_end(self, block: Element) -> None:
         for item in element.symbols_of(block):
-            verify_starts_with_symbol(item, equation=self.argument)
+            verify_starts_with_symbol(item, equation=self.equation)
 
 
 class EquationNumbers(Treeprocessor):

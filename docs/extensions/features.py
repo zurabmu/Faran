@@ -36,6 +36,10 @@ class FeaturesFile(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     areas: list[Area]
 
 
+class FeaturesConfig(msgspec.Struct, frozen=True):
+    data_file: str
+
+
 class FeaturesError(Exception):
     """Raised when the features file does not match the expected structure."""
 
@@ -51,7 +55,8 @@ class FeaturesBlock(Block):
     NAME = "features"
 
     def on_create(self, parent: Element) -> Element:
-        areas = read_areas(Path(self.config["data_file"]))
+        config = msgspec.convert(self.config, FeaturesConfig)
+        areas = read_areas(Path(config.data_file))
         return html.add(parent, element.features(areas))
 
 
@@ -63,7 +68,8 @@ class FeaturesExtension(BlocksExtension):
         super().__init__()
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
-        block_mgr.register(FeaturesBlock, {"data_file": self.data_file})
+        config = FeaturesConfig(data_file=self.data_file)
+        block_mgr.register(FeaturesBlock, msgspec.to_builtins(config))
 
 
 def read_areas(path: Path) -> list[Area]:

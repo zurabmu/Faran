@@ -4,11 +4,13 @@ from itertools import count
 from typing import Final
 from xml.etree.ElementTree import Element
 
+import msgspec
 from markdown import Markdown
 from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block, type_string
+from pymdownx.blocks.block import Block
 
+from docs.extensions.header import header
 from docs.extensions.html import Attributes, NewElement, Slotted, html
 from docs.extensions.numbering import numbering
 
@@ -19,6 +21,10 @@ PARTS: Final = ["numbered list", "Input", "bulleted list", "Output", "bulleted l
 STAGE_BODY: Final = ["numbered list"]
 LINE_ID: Final = re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$")
 TARGET_PREFIXES: Final = (ALGORITHM_PREFIX, LINE_PREFIX)
+
+
+class AlgorithmOptions(msgspec.Struct, frozen=True):
+    name: str = ""
 
 
 class AlgorithmError(Exception):
@@ -81,27 +87,31 @@ class AlgorithmBlock(Block):
 
     NAME = "algorithm"
     ARGUMENT = True
-    OPTIONS = {"name": ("", type_string)}
+    OPTIONS = header.options_spec(AlgorithmOptions)
+
+    @property
+    def algorithm(self) -> str:
+        return header.argument_of(self)
 
     def on_markdown(self) -> str:
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        name = self.options["name"]
-        verify_header(self.argument, name=name)
-        return html.add(parent, element.algorithm(algorithm=self.argument, name=name))
+        name = header.options_of(self, AlgorithmOptions).name
+        verify_header(self.algorithm, name=name)
+        return html.add(parent, element.algorithm(algorithm=self.algorithm, name=name))
 
     def on_end(self, block: Element) -> None:
-        lines, inputs, outputs = parts_of(block, algorithm=self.argument)
+        lines, inputs, outputs = parts_of(block, algorithm=self.algorithm)
         html.replace_children(
             block, element.parts(lines=lines, inputs=inputs, outputs=outputs)
         )
 
     def on_inline_end(self, block: Element) -> None:
         for item in element.symbols_of(block):
-            verify_starts_with_symbol(item, algorithm=self.argument)
+            verify_starts_with_symbol(item, algorithm=self.algorithm)
         read_steps(
-            element.lines_of(block), algorithm=self.argument, numbers=count(start=1)
+            element.lines_of(block), algorithm=self.algorithm, numbers=count(start=1)
         )
 
 

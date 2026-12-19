@@ -1,10 +1,17 @@
 from xml.etree.ElementTree import Element
 
+import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block, type_string
+from pymdownx.blocks.block import Block
 
+from docs.extensions.header import header
 from docs.extensions.html import NewElement, html
+
+
+class ReplayOptions(msgspec.Struct, frozen=True):
+    recording: str = ""
+    notebook: str = ""
 
 
 class ReplayError(Exception):
@@ -31,21 +38,22 @@ class ReplayBlock(Block):
 
     NAME = "replay"
     ARGUMENT = True
-    OPTIONS = {"recording": ("", type_string), "notebook": ("", type_string)}
+    OPTIONS = header.options_spec(ReplayOptions)
+
+    @property
+    def caption(self) -> str:
+        return header.argument_of(self)
 
     def on_create(self, parent: Element) -> Element:
-        for option in ("recording", "notebook"):
-            if self.options[option] == "":
-                raise ReplayError(
-                    f"Expected the replay '{self.argument}' to have the option "
-                    f"'{option}', but the replay has none."
-                )
+        options = header.options_of(self, ReplayOptions)
+        verify_has_option(options.recording, option="recording", replay=self.caption)
+        verify_has_option(options.notebook, option="notebook", replay=self.caption)
         return html.add(
             parent,
             element.replay(
-                caption=self.argument,
-                recording=self.options["recording"],
-                notebook=self.options["notebook"],
+                caption=self.caption,
+                recording=options.recording,
+                notebook=options.notebook,
             ),
         )
 
@@ -55,7 +63,7 @@ class ReplayBlock(Block):
     def on_end(self, block: Element) -> None:
         if not html.has_children(element.source_of(block)):
             raise ReplayError(
-                f"Expected the replay '{self.argument}' to contain the code block of the "
+                f"Expected the replay '{self.caption}' to contain the code block of the "
                 "example, but the replay is empty."
             )
 
@@ -65,6 +73,14 @@ class ReplayExtension(BlocksExtension):
 
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(ReplayBlock, self.getConfigs())
+
+
+def verify_has_option(value: str, *, option: str, replay: str) -> None:
+    if value == "":
+        raise ReplayError(
+            f"Expected the replay '{replay}' to have the option '{option}', but the "
+            "replay has none."
+        )
 
 
 class element:
