@@ -15,7 +15,7 @@ PARSERS: Final[dict[type[str] | type[bool], OptionParser]] = {
 
 class header:
     @staticmethod
-    def options_spec(
+    def declared_options(
         options: type[msgspec.Struct],
     ) -> dict[str, tuple[OptionValue, OptionParser]]:
         return {

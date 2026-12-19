@@ -18,11 +18,7 @@ class AlgorithmOptions(msgspec.Struct, frozen=True):
 
 
 class AlgorithmBlock(Block):
-    r"""The lines of an algorithm as pseudocode, with the inputs and outputs of the algorithm.
-
-    Write `/// algorithm | <ID>` with a `name` around a numbered list of the lines, the
-    paragraph `Input` with a list of the inputs, and the paragraph `Output` with a list
-    of the outputs. The ID starts with `algorithm-`:
+    r"""An algorithm as pseudocode, with inputs and outputs:
 
         /// algorithm | algorithm-mppi
             name: MPPI planner step
@@ -50,30 +46,23 @@ class AlgorithmBlock(Block):
 
         ///
 
-    The first paragraph of a list item is a line. Further paragraphs of the item are the
-    note of the line, which is shown when the reader points at or clicks the line. A
-    numbered list in the item is the body of a loop or a branch. Keywords, such as
-    **for**, are written in bold.
+    Each item of the numbered list is a line, except an item with only italic text,
+    which is a stage. Lines are numbered in list order, and stages are not. Paragraphs
+    after the first paragraph of a line are the note of the line, and a nested numbered
+    list is the body of a loop, a branch or a stage. The paragraphs `Input` and `Output`
+    are each followed by a list, and each item of these lists starts with a symbol in
+    inline math.
 
-    A list item that contains only text in italics is a stage, and the text is the name
-    of the stage. The numbered list in the item contains the lines and the substages of
-    the stage.
-
-    Each input and output starts with a symbol as inline math, followed by a description
-    of the symbol.
-
-    The algorithms on a page are numbered in page order. The lines of an algorithm are
-    numbered from 1 in the order of the list, and stages get no number. To refer to a
-    line, put an ID that starts with `line-` in braces at the end of the line, such as
-    `{#line-mppi-rollouts}`. An empty link to the ID gets the number of the line as the
-    text of the link, as in `line [](#line-mppi-rollouts)`. An empty link to the ID of
-    an algorithm gets the number of the algorithm. Algorithms and lines can be referred
-    to only from the page of the algorithm.
+    Algorithm IDs start with `algorithm-`. Line IDs start with `line-` and go in braces
+    at the end of the line. An empty link to an ID, such as
+    `line [](#line-mppi-rollouts)`, gets the number of the line or the algorithm as the
+    text of the link. Algorithms are numbered in page order, and a link to an algorithm
+    or to a line must be on the page of the algorithm.
     """
 
     NAME = "algorithm"
     ARGUMENT = True
-    OPTIONS = header.options_spec(AlgorithmOptions)
+    OPTIONS = header.declared_options(AlgorithmOptions)
 
     @property
     def algorithm(self) -> str:

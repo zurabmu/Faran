@@ -36,7 +36,7 @@ class ReplayBlock(Block):
 
     NAME = "replay"
     ARGUMENT = True
-    OPTIONS = header.options_spec(ReplayOptions)
+    OPTIONS = header.declared_options(ReplayOptions)
 
     @property
     def caption(self) -> str:

@@ -66,7 +66,7 @@ class VariantBlock(Block):
 
     NAME = "variant"
     ARGUMENT = True
-    OPTIONS = header.options_spec(VariantOptions)
+    OPTIONS = header.declared_options(VariantOptions)
 
     @property
     def name(self) -> str:

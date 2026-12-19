@@ -13,11 +13,7 @@ from docs.extensions.numbering import numbering
 
 
 class EquationBlock(Block):
-    """An equation followed by the definitions of the symbols of the equation.
-
-    Write `/// equation | <ID>` around one display formula and a list of the symbols.
-    The ID starts with `equation-`. Each list item starts with a symbol as inline math,
-    followed by a description of the symbol:
+    """An equation with a list of the symbols in the equation:
 
         /// equation | equation-mpc
 
@@ -30,10 +26,10 @@ class EquationBlock(Block):
 
         ///
 
-    The equations on a page are numbered in page order. An empty link to the ID of an
-    equation, such as `equation [](#equation-mpc)`, gets the number of the equation as
-    the text of the link. Equations can be referred to only from the page of the
-    equation.
+    Each list item starts with a symbol in inline math. Equation IDs start with
+    `equation-`. An empty link to an ID, such as `equation [](#equation-mpc)`, gets the
+    number of the equation as the text of the link. Equations are numbered in page
+    order, and a link to an equation must be on the page of the equation.
     """
 
     NAME = "equation"

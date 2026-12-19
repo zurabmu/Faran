@@ -32,7 +32,7 @@ class LiveBlock(Block):
 
     NAME = "live"
     ARGUMENT = True
-    OPTIONS = header.options_spec(LiveOptions)
+    OPTIONS = header.declared_options(LiveOptions)
 
     @property
     def caption(self) -> str:
