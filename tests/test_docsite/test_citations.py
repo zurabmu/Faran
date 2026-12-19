@@ -64,16 +64,24 @@ def test_that_citations_inside_code_blocks_stay_unchanged(bib_file: Path) -> Non
     assert "[@Camacho2004]" in html
 
 
+def test_that_citations_inside_inline_code_stay_unchanged(bib_file: Path) -> None:
+    html = render(
+        "Cited[@Thrun2005] with `[@Camacho2004]`.\n\n\\bibliography", bib_file
+    )
+
+    assert "<code>[@Camacho2004]</code>" in html
+
+
 def test_that_unknown_citation_key_fails(bib_file: Path) -> None:
     with raises(CitationError, match="Missing2020"):
         _ = render("Cited[@Missing2020].\n\n\\bibliography", bib_file)
 
 
-def test_that_citing_without_bibliography_line_fails(bib_file: Path) -> None:
-    with raises(CitationError, match="no '\\\\bibliography' line"):
+def test_that_citing_without_bibliography_paragraph_fails(bib_file: Path) -> None:
+    with raises(CitationError, match="no '\\\\bibliography' paragraph"):
         _ = render("Cited[@Thrun2005].", bib_file)
 
 
-def test_that_bibliography_line_without_citations_fails(bib_file: Path) -> None:
+def test_that_bibliography_paragraph_without_citations_fails(bib_file: Path) -> None:
     with raises(CitationError, match="cites nothing"):
         _ = render("No citations.\n\n\\bibliography", bib_file)

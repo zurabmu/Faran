@@ -1,18 +1,20 @@
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Final
+from xml.etree.ElementTree import Element
 
 from markdown import Extension, Markdown
-from markdown.preprocessors import Preprocessor
+from markdown.inlinepatterns import InlineProcessor
+from markdown.treeprocessors import Treeprocessor
 from pybtex.database import BibliographyData, parse_file
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 from docs.extensions.references import formatted_references
 
-CITATION: Final = re.compile(r"\[@([^\]\s]+)\]")
+CITATION: Final = r"\[@(?P<key>[^\]\s]+)\]"
 BIBLIOGRAPHY_MARKER: Final = "\\bibliography"
-FENCE: Final = re.compile(r"^\s*(```|~~~)")
+REFERENCE_PREFIX: Final = "reference-"
 
 
 class CitationError(Exception):
@@ -20,12 +22,13 @@ class CitationError(Exception):
 
 
 class CitationExtension(Extension):
-    """Replaces `[@key]` with a numbered link and `\\bibliography` with a reference list.
+    """Replaces `[@key]` with a numbered link, and each paragraph that contains only
+    `\\bibliography` with a reference list.
 
     The references are numbered in the order in which a page first cites each key.
     `CitationError` is raised when a page cites a key that the BibTeX file does not
-    contain, cites without a `\\bibliography` line, or has the line without citing
-    anything.
+    contain, cites without a `\\bibliography` paragraph, or has the paragraph without
+    citing anything.
     """
 
     def __init__(self, *, bib_file: str) -> None:
@@ -34,24 +37,34 @@ class CitationExtension(Extension):
 
     def extendMarkdown(self, md: Markdown) -> None:
         bibliography = parse_file(Path(self.bib_file), bib_format="bibtex")
-        md.preprocessors.register(
-            CitationPreprocessor(md, bibliography), "citations", 30
+        md.inlinePatterns.register(CitationProcessor(CITATION, md), "citations", 175)
+        md.treeprocessors.register(
+            CitationNumbers(md, bibliography), "citation_numbers", 19
         )
 
 
-class CitationPreprocessor(Preprocessor):
+class CitationProcessor(InlineProcessor):
+    def handleMatch(self, m: re.Match[str], data: str) -> tuple[Element, int, int]:
+        return html.create(element.citation(m["key"])), m.start(0), m.end(0)
+
+
+class CitationNumbers(Treeprocessor):
     def __init__(self, md: Markdown, bibliography: BibliographyData) -> None:
         super().__init__(md)
         self.bibliography = bibliography
 
-    def run(self, lines: list[str]) -> list[str]:
-        keys = cited_keys(lines)
+    def run(self, root: Element) -> None:
+        citations = element.citations_in(root)
+        keys = cited_keys(citations)
         self.verify_known(keys)
-        verify_bibliography_marker(lines, keys)
+        markers = element.bibliography_markers_in(root)
+        verify_bibliography_marker(markers, keys)
         numbers = {key: number for number, key in enumerate(keys, start=1)}
-        return list(self.replace_citations(lines, numbers))
+        number_citations(citations, numbers=numbers)
+        for marker in markers:
+            html.replace(root, marker, new=self.reference_list(numbers))
 
-    def verify_known(self, keys: Iterable[str]) -> None:
+    def verify_known(self, keys: Sequence[str]) -> None:
         for key in keys:
             if key not in self.bibliography.entries:
                 raise CitationError(
@@ -59,98 +72,96 @@ class CitationPreprocessor(Preprocessor):
                     f"Expected one of: {', '.join(sorted(self.bibliography.entries))}."
                 )
 
-    def replace_citations(
-        self, lines: list[str], numbers: dict[str, int]
-    ) -> Iterable[str]:
-        for line, is_code in with_code_flags(lines):
-            if is_code:
-                yield line
-            elif is_bibliography_marker(line):
-                yield self.reference_list(numbers)
-            else:
-                yield CITATION.sub(
-                    lambda match: element.citation(match[1], number=numbers[match[1]]),
-                    line,
-                )
-
-    def reference_list(self, numbers: dict[str, int]) -> str:
-        keys = list(numbers)
-        texts = formatted_references(self.bibliography, keys)
-        return self.md.htmlStash.store(element.reference_list(numbers, texts=texts))
+    def reference_list(self, numbers: dict[str, int]) -> NewElement:
+        texts = formatted_references(self.bibliography, list(numbers))
+        return element.reference_list(numbers, texts=texts)
 
 
-def cited_keys(lines: list[str]) -> list[str]:
-    keys: dict[str, None] = {}
-    for line, is_code in with_code_flags(lines):
-        if not is_code:
-            keys.update((key, None) for key in CITATION.findall(line))
-    return list(keys)
+def cited_keys(citations: Sequence[Element]) -> list[str]:
+    return list(dict.fromkeys(element.key_of(citation) for citation in citations))
 
 
-def verify_bibliography_marker(lines: Sequence[str], keys: Sequence[str]) -> None:
-    has_marker = any(is_bibliography_marker(line) for line in lines)
+def verify_bibliography_marker(markers: Sequence[Element], keys: Sequence[str]) -> None:
+    has_marker = len(markers) > 0
     if keys and not has_marker:
         raise CitationError(
-            f"Page cites {', '.join(keys)} but has no '{BIBLIOGRAPHY_MARKER}' line. "
-            "Expected a line where the reference list goes."
+            f"Page cites {', '.join(keys)} but has no '{BIBLIOGRAPHY_MARKER}' "
+            "paragraph. Expected a paragraph where the reference list goes."
         )
     if has_marker and not keys:
         raise CitationError(
-            f"Page has a '{BIBLIOGRAPHY_MARKER}' line but cites nothing. "
+            f"Page has a '{BIBLIOGRAPHY_MARKER}' paragraph but cites nothing. "
             "Expected at least one [@key] citation."
         )
 
 
-def is_bibliography_marker(line: str) -> bool:
-    return line.strip() == BIBLIOGRAPHY_MARKER
-
-
-def with_code_flags(lines: Iterable[str]) -> Iterable[tuple[str, bool]]:
-    inside_fence = False
-    for line in lines:
-        is_fence = FENCE.match(line) is not None
-        yield line, inside_fence or is_fence
-        inside_fence = inside_fence != is_fence
+def number_citations(citations: Sequence[Element], *, numbers: dict[str, int]) -> None:
+    for citation in citations:
+        label = element.label(numbers[element.key_of(citation)])
+        html.set_text(element.link_of(citation), label)
 
 
 def reference_id(key: str) -> str:
-    return f"reference-{key}"
+    return f"{REFERENCE_PREFIX}{key}"
 
 
 class element:
     @staticmethod
-    def citation(key: str, *, number: int) -> str:
-        link = html.render(
-            "a",
-            attributes={"class": "faran-citation", "href": f"#{reference_id(key)}"},
-            inner_html=f"[{number}]",
+    def citation(key: str) -> NewElement:
+        link = NewElement(
+            "a", attributes={"class": "faran-citation", "href": f"#{reference_id(key)}"}
         )
-        return html.render("faran-citation", inner_html=link)
+        return NewElement("faran-citation", children=[link])
 
     @staticmethod
-    def reference_list(numbers: dict[str, int], *, texts: list[str]) -> str:
-        items = "".join(
-            element.reference(key, number=numbers[key], text=text)
-            for key, text in zip(numbers, texts, strict=True)
-        )
-        return html.render(
-            "ol", attributes={"class": "faran-references"}, inner_html=items
+    def citations_in(root: Element) -> list[Element]:
+        return html.find_all(root, tag="faran-citation")
+
+    @staticmethod
+    def link_of(citation: Element) -> Element:
+        (link,) = html.children_of(citation)
+        return link
+
+    @staticmethod
+    def key_of(citation: Element) -> str:
+        href = html.attribute(element.link_of(citation), "href")
+        return href.removeprefix(f"#{REFERENCE_PREFIX}")
+
+    @staticmethod
+    def label(number: int) -> str:
+        return f"[{number}]"
+
+    @staticmethod
+    def bibliography_markers_in(root: Element) -> list[Element]:
+        return [
+            paragraph
+            for paragraph in html.find_all(root, tag="p")
+            if html.text_of(paragraph).strip() == BIBLIOGRAPHY_MARKER
+        ]
+
+    @staticmethod
+    def reference_list(numbers: dict[str, int], *, texts: list[str]) -> NewElement:
+        return NewElement(
+            "ol",
+            attributes={"class": "faran-references"},
+            children=[
+                element.reference(key, number=numbers[key], text=text)
+                for key, text in zip(numbers, texts, strict=True)
+            ],
         )
 
     @staticmethod
-    def reference(key: str, *, number: int, text: str) -> str:
-        label = html.render(
+    def reference(key: str, *, number: int, text: str) -> NewElement:
+        label = NewElement(
             "span",
             attributes={"class": "faran-reference__label"},
-            inner_html=f"[{number}]",
+            text=element.label(number),
         )
-        reference_text = html.render(
+        reference_text = NewElement(
             "span", attributes={"class": "faran-reference__text"}, inner_html=text
         )
-        return html.render(
-            "li",
-            attributes={"id": reference_id(key)},
-            inner_html=label + reference_text,
+        return NewElement(
+            "li", attributes={"id": reference_id(key)}, children=[label, reference_text]
         )
 
 

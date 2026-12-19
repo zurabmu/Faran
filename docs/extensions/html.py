@@ -5,13 +5,16 @@ from html import escape
 from itertools import takewhile
 from types import MappingProxyType
 from typing import Final
-from xml.etree.ElementTree import Element
+from xml.etree.ElementTree import Element, fromstring
+
+from markdown.serializers import to_html_string
 
 type Attributes = Mapping[str, str | bool]
 type Child = NewElement | Slotted | Element
 
 NO_ATTRIBUTES: Final[Mapping[str, str]] = MappingProxyType({})
 SLOT_ATTRIBUTE: Final = "slot"
+FRAGMENT_TAG: Final = "fragment"
 MATH_CLASS: Final = "arithmatex"
 BLOCK_TAGS: Final = frozenset({"p", "ol", "ul", "div", "pre", "blockquote", "table"})
 HEADING_TAGS: Final = {f"h{level}": level for level in range(1, 7)}
@@ -26,6 +29,7 @@ class NewElement:
     slot: str = ""
     attributes: Attributes = NO_ATTRIBUTES
     text: str = ""
+    inner_html: str = ""
     children: Sequence[Child] = ()
 
     def build(self) -> Element:
@@ -33,6 +37,8 @@ class NewElement:
         element = Element(self.tag, slot | present_attributes(self.attributes))
         if self.text != "":
             element.text = self.text
+        if self.inner_html != "":
+            append_html(element, self.inner_html)
         element.extend(built(child) for child in self.children)
         return element
 
@@ -50,6 +56,10 @@ class Slotted:
 
 class html:
     @staticmethod
+    def create(new: NewElement) -> Element:
+        return new.build()
+
+    @staticmethod
     def add(parent: Element, child: NewElement) -> Element:
         created = child.build()
         parent.append(created)
@@ -60,6 +70,13 @@ class html:
         replacements = [built(child) for child in children]
         remove_children(parent)
         parent.extend(replacements)
+
+    @staticmethod
+    def replace(root: Element, old: Element, *, new: NewElement) -> None:
+        parent = parent_of(root, old)
+        html.replace_children(
+            parent, [new if child is old else child for child in parent]
+        )
 
     @staticmethod
     def tag_of(element: Element) -> str:
@@ -178,13 +195,8 @@ class html:
         return is_blank(element.text) and len(element) > 0 and html.is_math(element[0])
 
     @staticmethod
-    def render(
-        tag: str, *, attributes: Mapping[str, str] = NO_ATTRIBUTES, inner_html: str = ""
-    ) -> str:
-        rendered_attributes = "".join(
-            f' {name}="{escape(value)}"' for name, value in attributes.items()
-        )
-        return f"<{tag}{rendered_attributes}>{inner_html}</{tag}>"
+    def rendered(new: NewElement) -> str:
+        return to_html_string(new.build())
 
     @staticmethod
     def escaped(text: str) -> str:
@@ -199,6 +211,21 @@ class html:
 
 def built(child: Child) -> Element:
     return child if isinstance(child, Element) else child.build()
+
+
+def append_html(element: Element, inner_html: str) -> None:
+    fragment = fromstring(f"<{FRAGMENT_TAG}>{inner_html}</{FRAGMENT_TAG}>")
+    element.text = (element.text or "") + (fragment.text or "")
+    element.extend(fragment)
+
+
+def parent_of(root: Element, child: Element) -> Element:
+    (parent,) = [
+        candidate
+        for candidate in root.iter()
+        if any(candidate_child is child for candidate_child in candidate)
+    ]
+    return parent
 
 
 def remove_children(element: Element) -> None:

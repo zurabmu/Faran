@@ -14,7 +14,7 @@ from citeproc.source.json import CiteProcJSON
 from pybtex.database import BibliographyData, Entry, Person
 from pybtex.richtext import Text
 
-from docs.extensions.html import html
+from docs.extensions.html import NewElement, html
 
 STYLE: Final = Path(__file__).with_name("ieee.csl")
 NUMBER_LABEL: Final = re.compile(r"^\[\d+\]")
@@ -155,8 +155,8 @@ def field(entry: Entry, name: str) -> str:
 
 
 def anchor(link: Link) -> str:
-    return html.render(
-        "a", attributes={"href": link.href}, inner_html=html.escaped(link.text)
+    return html.rendered(
+        NewElement("a", attributes={"href": link.href}, text=link.text)
     )
 
 
