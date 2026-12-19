@@ -4,13 +4,6 @@ from pybtex.database import parse_string
 from tests.test_docsite.dsl import docsite
 
 
-def test_that_a_citation_links_to_the_reference_of_the_key() -> None:
-    assert docsite.rendered(generate.citation("Thrun2005").build()) == (
-        '<faran-citation><a class="faran-citation" href="#reference-Thrun2005"></a>'
-        "</faran-citation>"
-    )
-
-
 def test_that_each_reference_has_its_label_and_its_ieee_text() -> None:
     bibliography = parse_string(
         """

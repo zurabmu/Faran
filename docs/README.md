@@ -70,7 +70,7 @@ Split the package into these modules, as [`extensions/algorithm/`](extensions/al
 - The `generate` functions in `generator.py` return values that describe the HTML of the block. A `NewElement` describes an element that the block creates, a `Slotted` describes an element of the content that is put in a slot, and `Attributes` describe the attributes that an element gets.
 - `extension.py` contains the block class and `makeExtension`. The methods of the block class call the parser and the generator, and apply the values of the generator with `html.add`, `html.replace_children` or `html.set_attributes`.
 
-Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Test the parser and the generator of each block in a folder of [`tests/test_docsite/`](../tests/test_docsite/), such as [`test_algorithm/`](../tests/test_docsite/test_algorithm/).
+Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Test the parser of each block, and test the generator of a block where the generator has logic beyond plain markup. Put the tests of a block in a folder of [`tests/test_docsite/`](../tests/test_docsite/), such as [`test_algorithm/`](../tests/test_docsite/test_algorithm/).
 
 ## Check your changes
 
