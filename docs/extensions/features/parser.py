@@ -34,11 +34,10 @@ class FeaturesError(Exception):
     """Raised when the features file does not match the expected structure."""
 
 
-class parse:
-    """Functions that read the features file."""
+class FeaturesParser:
+    """Reads the features file."""
 
-    @staticmethod
-    def areas(path: Path) -> list[Area]:
+    def areas(self, path: Path) -> list[Area]:
         """Raises `FeaturesError` when the file at `path` does not match the structure
         of the features file."""
         try:

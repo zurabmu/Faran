@@ -4,15 +4,13 @@ from docs.extensions.columns.parser import Columns
 from docs.extensions.html import NewElement
 
 
-class generate:
-    """Functions that return descriptions of the HTML of columns blocks."""
+class ColumnsGenerator:
+    """Returns descriptions of the HTML of columns blocks."""
 
-    @staticmethod
-    def columns() -> NewElement:
+    def columns(self) -> NewElement:
         return NewElement("div", attributes={"class": "faran-columns"})
 
-    @staticmethod
-    def parts(columns: Columns) -> list[NewElement]:
+    def parts(self, columns: Columns) -> list[NewElement]:
         return [
             column(side="left", contents=columns.left),
             column(side="right", contents=columns.right),

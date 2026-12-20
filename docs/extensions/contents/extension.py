@@ -1,8 +1,13 @@
+from typing import Final
+
 from markdown import Extension, Markdown
 from markdown.postprocessors import Postprocessor
 
-from docs.extensions.contents.arrangement import arrange
-from docs.extensions.contents.parser import parse
+from docs.extensions.contents.arrangement import ContentsArrangement
+from docs.extensions.contents.parser import ContentsParser
+
+parse: Final = ContentsParser(api_class="doc-symbol-heading")
+arrange: Final = ContentsArrangement(parse, title_level=1)
 
 
 class ContentsExtension(Extension):

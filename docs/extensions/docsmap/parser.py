@@ -16,11 +16,10 @@ class DocsMap:
     below_map: tuple[Element, ...]
 
 
-class parse:
-    """Functions that read docs map blocks."""
+class DocsMapParser:
+    """Reads docs map blocks."""
 
-    @staticmethod
-    def docs_map(block: Element) -> DocsMap:
+    def docs_map(self, block: Element) -> DocsMap:
         """Raises `DocsMapError` unless `block` contains exactly one bulleted list."""
         destinations = destinations_of(block)
         below_map = tuple(

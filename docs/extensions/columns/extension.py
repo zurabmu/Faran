@@ -1,12 +1,16 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.columns.generator import generate
-from docs.extensions.columns.parser import parse
+from docs.extensions.columns.generator import ColumnsGenerator
+from docs.extensions.columns.parser import ColumnsParser
 from docs.extensions.html import html
+
+parse: Final = ColumnsParser()
+generate: Final = ColumnsGenerator()
 
 
 class ColumnsBlock(Block):

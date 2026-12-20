@@ -1,12 +1,16 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.gallery.generator import generate
-from docs.extensions.gallery.parser import parse
+from docs.extensions.gallery.generator import GalleryGenerator
+from docs.extensions.gallery.parser import GalleryParser
 from docs.extensions.html import html
+
+parse: Final = GalleryParser(heading_levels=(2, 3, 4))
+generate: Final = GalleryGenerator()
 
 
 class GalleryBlock(Block):

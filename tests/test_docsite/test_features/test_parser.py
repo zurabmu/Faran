@@ -1,6 +1,12 @@
 from pathlib import Path
 
-from docs.extensions.features import Area, Feature, FeaturesError, Status, parse
+from docs.extensions.features import (
+    Area,
+    Feature,
+    FeaturesError,
+    FeaturesParser,
+    Status,
+)
 
 from pytest import raises
 
@@ -15,7 +21,7 @@ def test_that_the_areas_are_read_from_the_features_file(tmp_path: Path) -> None:
         "        description: Sampling-based planner.\n"
     )
 
-    assert parse.areas(features_file) == [
+    assert FeaturesParser().areas(features_file) == [
         Area(
             name="Planning",
             features=[
@@ -42,4 +48,4 @@ def test_that_parsing_fails_when_a_feature_has_an_unknown_status(
     )
 
     with raises(FeaturesError, match="to match the features structure"):
-        parse.areas(features_file)
+        FeaturesParser().areas(features_file)

@@ -1,10 +1,9 @@
-from typing import Final, TypedDict, cast
+from dataclasses import dataclass
+from typing import TypedDict, cast
 
 from markdown import Markdown
 
 from docs.extensions.html import html
-
-API_SYMBOL: Final = "doc-symbol-heading"
 
 
 class TocEntry(TypedDict):
@@ -16,16 +15,18 @@ class TocEntry(TypedDict):
     children: list["TocEntry"]
 
 
-class parse:
-    """Functions that read the table of contents."""
+@dataclass(frozen=True)
+class ContentsParser:
+    """Reads the table of contents. The heading of each object of the API reference
+    contains an element with the class `api_class`."""
 
-    @staticmethod
-    def entries(md: Markdown) -> list[TocEntry]:
+    api_class: str
+
+    def entries(self, md: Markdown) -> list[TocEntry]:
         """Returns the entries that the toc extension stored in `md`."""
         # Python-Markdown declares no type for the entries that the toc extension stores.
         return cast(list[TocEntry], vars(md)["toc_tokens"])
 
-    @staticmethod
-    def is_api_entry(entry: TocEntry) -> bool:
+    def is_api_entry(self, entry: TocEntry) -> bool:
         """Returns whether `entry` is the entry of an object of the API reference."""
-        return html.fragment_has_class(entry["html"], API_SYMBOL)
+        return html.fragment_has_class(entry["html"], self.api_class)

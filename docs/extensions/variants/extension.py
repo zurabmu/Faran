@@ -1,21 +1,26 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block
 
-from docs.extensions.header import header
+from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
-from docs.extensions.variants.generator import generate
-from docs.extensions.variants.parser import parse
+from docs.extensions.variants.config import VariantsConfig
+from docs.extensions.variants.generator import VariantsGenerator
+from docs.extensions.variants.parser import VariantsParser
+
+CONFIG: Final = VariantsConfig(tag="faran-variants")
+parse: Final = VariantsParser(CONFIG)
+generate: Final = VariantsGenerator(CONFIG)
 
 
 class VariantOptions(msgspec.Struct, frozen=True):
     note: str = ""
 
 
-class VariantsBlock(Block):
+class VariantsBlock(TypedBlock):
     """Content that exists in several variants, of which the reader sees one at a time.
 
     Write `/// variants | <label>` around one `//// variant | <name>` block per variant.
@@ -41,14 +46,13 @@ class VariantsBlock(Block):
     """
 
     NAME = "variants"
-    ARGUMENT = True
 
     def on_markdown(self) -> str:
         return "block"
 
     @property
     def label(self) -> str:
-        return header.argument_of(self)
+        return self.argument
 
     def on_create(self, parent: Element) -> Element:
         return html.add(parent, generate.variants(label=self.label))
@@ -57,7 +61,7 @@ class VariantsBlock(Block):
         parse.verify_has_variants(block, label=self.label)
 
 
-class VariantBlock(Block):
+class VariantBlock(TypedBlock[VariantOptions]):
     """One variant inside a variants block.
 
     Write `//// variant | <name>` inside a variants block, described in `VariantsBlock`.
@@ -65,19 +69,17 @@ class VariantBlock(Block):
     """
 
     NAME = "variant"
-    ARGUMENT = True
-    OPTIONS = header.declared_options(VariantOptions)
 
     @property
     def name(self) -> str:
-        return header.argument_of(self)
+        return self.argument
 
     def on_create(self, parent: Element) -> Element:
         parse.verify_inside_variants(parent, variant=self.name)
         variant = generate.variant(
             index=parse.variant_count(parent),
             name=self.name,
-            note=header.options_of(self, VariantOptions).note,
+            note=self.typed_options.note,
         )
         return html.add(parent, variant)
 

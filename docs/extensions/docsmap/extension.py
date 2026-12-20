@@ -1,12 +1,16 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.docsmap.generator import generate
-from docs.extensions.docsmap.parser import parse
+from docs.extensions.docsmap.generator import DocsMapGenerator
+from docs.extensions.docsmap.parser import DocsMapParser
 from docs.extensions.html import html
+
+parse: Final = DocsMapParser()
+generate: Final = DocsMapGenerator()
 
 
 class DocsMapBlock(Block):

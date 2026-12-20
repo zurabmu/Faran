@@ -1,6 +1,6 @@
+from .arrangement import ContentsArrangement as ContentsArrangement
 from .extension import (
     ContentsExtension as ContentsExtension,
     makeExtension as makeExtension,
 )
-from .arrangement import arrange as arrange
-from .parser import TocEntry as TocEntry, parse as parse
+from .parser import ContentsParser as ContentsParser, TocEntry as TocEntry

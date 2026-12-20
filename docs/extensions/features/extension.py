@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Final
 from xml.etree.ElementTree import Element
 
 import msgspec
@@ -6,9 +7,12 @@ from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.features.generator import generate
-from docs.extensions.features.parser import parse
+from docs.extensions.features.generator import FeaturesGenerator
+from docs.extensions.features.parser import FeaturesParser
 from docs.extensions.html import html
+
+parse: Final = FeaturesParser()
+generate: Final = FeaturesGenerator()
 
 
 class FeaturesConfig(msgspec.Struct, frozen=True):

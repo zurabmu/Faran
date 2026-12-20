@@ -1,12 +1,34 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.equation import EquationError, generate, parse
+from docs.extensions.equation import (
+    EquationConfig,
+    EquationError,
+    EquationGenerator,
+    EquationParser,
+)
 
-from pytest import mark, raises
+from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite
 
 
-def test_that_the_formula_and_the_lists_of_symbols_are_read() -> None:
+@fixture
+def config() -> EquationConfig:
+    return EquationConfig(tag="test-equation", id_prefix="equation-")
+
+
+@fixture
+def parse(config: EquationConfig) -> EquationParser:
+    return EquationParser(config)
+
+
+@fixture
+def generate(config: EquationConfig) -> EquationGenerator:
+    return EquationGenerator(config)
+
+
+def test_that_the_formula_and_the_lists_of_symbols_are_read(
+    parse: EquationParser,
+) -> None:
     parsed = parse.content(
         docsite.content("$$\nx = y\n$$\n\n- $x$ is the state."), equation="equation-a"
     )
@@ -15,7 +37,9 @@ def test_that_the_formula_and_the_lists_of_symbols_are_read() -> None:
     assert docsite.texts_of(parsed.symbol_lists) == ["\\(x\\) is the state."]
 
 
-def test_that_content_other_than_the_formula_and_the_symbols_is_kept() -> None:
+def test_that_content_other_than_the_formula_and_the_symbols_is_kept(
+    parse: EquationParser,
+) -> None:
     parsed = parse.content(
         docsite.content("$$\nx = y\n$$\n\nWhere $x$ is the state."),
         equation="equation-a",
@@ -43,13 +67,15 @@ def test_that_content_other_than_the_formula_and_the_symbols_is_kept() -> None:
     ],
 )
 def test_that_parsing_fails_when_the_content_is_invalid(
-    markdown: str, problem: str
+    parse: EquationParser, markdown: str, problem: str
 ) -> None:
     with raises(EquationError, match=problem):
         parse.content(docsite.content(markdown), equation="equation-a")
 
 
-def test_that_the_equations_of_a_page_are_found_in_page_order() -> None:
+def test_that_the_equations_of_a_page_are_found_in_page_order(
+    generate: EquationGenerator, parse: EquationParser
+) -> None:
     page = Element("div")
     page.extend(generate.equation(id).build() for id in ["equation-a", "equation-b"])
 
@@ -66,11 +92,15 @@ def test_that_the_equations_of_a_page_are_found_in_page_order() -> None:
         (href := "#line-rollouts", is_reference := False),
     ],
 )
-def test_that_links_to_equations_are_references(href: str, is_reference: bool) -> None:
+def test_that_links_to_equations_are_references(
+    parse: EquationParser, href: str, is_reference: bool
+) -> None:
     assert parse.is_reference(href) is is_reference
 
 
-def test_that_the_error_for_a_missing_target_names_the_available_targets() -> None:
+def test_that_the_error_for_a_missing_target_names_the_available_targets(
+    parse: EquationParser,
+) -> None:
     error = parse.missing_target("#equation-b", ["#equation-a"])
 
     assert str(error) == (

@@ -1,12 +1,16 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.backends.generator import generate
-from docs.extensions.backends.parser import parse
+from docs.extensions.backends.generator import BackendsGenerator
+from docs.extensions.backends.parser import BackendsParser
 from docs.extensions.html import html
+
+parse: Final = BackendsParser(backends=("NumPy", "JAX"))
+generate: Final = BackendsGenerator()
 
 
 class BackendsBlock(Block):

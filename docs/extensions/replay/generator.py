@@ -1,12 +1,17 @@
+from dataclasses import dataclass
+
 from docs.extensions.html import NewElement
-from docs.extensions.replay.parser import SOURCE_SLOT, Replay
+from docs.extensions.replay.config import ReplayConfig
+from docs.extensions.replay.parser import Replay
 
 
-class generate:
-    """Functions that return descriptions of the HTML of replay blocks."""
+@dataclass(frozen=True)
+class ReplayGenerator:
+    """Returns descriptions of the HTML of replay blocks."""
 
-    @staticmethod
-    def replay(replay: Replay) -> NewElement:
+    config: ReplayConfig
+
+    def replay(self, replay: Replay) -> NewElement:
         return NewElement(
             "faran-replay",
             attributes={
@@ -14,5 +19,5 @@ class generate:
                 "recording": replay.recording,
                 "notebook": replay.notebook,
             },
-            children=[NewElement("div", slot=SOURCE_SLOT)],
+            children=[NewElement("div", slot=self.config.source_slot)],
         )

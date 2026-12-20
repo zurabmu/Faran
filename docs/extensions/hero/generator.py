@@ -1,11 +1,10 @@
 from docs.extensions.html import NewElement
 
 
-class generate:
-    """Functions that return descriptions of the HTML of the hero block."""
+class HeroGenerator:
+    """Returns descriptions of the HTML of the hero block."""
 
-    @staticmethod
-    def hero() -> NewElement:
+    def hero(self) -> NewElement:
         mark = NewElement(
             "faran-mark", attributes={"class": "faran-hero__mark", "animate": True}
         )

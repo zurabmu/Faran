@@ -1,11 +1,14 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
-from docs.extensions.hero.generator import generate
+from docs.extensions.hero.generator import HeroGenerator
 from docs.extensions.html import html
+
+generate: Final = HeroGenerator()
 
 
 class HeroBlock(Block):

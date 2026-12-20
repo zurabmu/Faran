@@ -1,14 +1,19 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 import msgspec
 from markdown import Markdown
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block
 
-from docs.extensions.header import header
+from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
-from docs.extensions.replay.generator import generate
-from docs.extensions.replay.parser import parse
+from docs.extensions.replay.config import ReplayConfig
+from docs.extensions.replay.generator import ReplayGenerator
+from docs.extensions.replay.parser import ReplayParser
+
+CONFIG: Final = ReplayConfig(source_slot="source")
+parse: Final = ReplayParser(CONFIG)
+generate: Final = ReplayGenerator(CONFIG)
 
 
 class ReplayOptions(msgspec.Struct, frozen=True):
@@ -16,7 +21,7 @@ class ReplayOptions(msgspec.Struct, frozen=True):
     notebook: str = ""
 
 
-class ReplayBlock(Block):
+class ReplayBlock(TypedBlock[ReplayOptions]):
     """A replay of a recorded example run, with the code of the example in a panel.
 
     Write `/// replay | <caption>` around the code block of the example. Set the option
@@ -35,16 +40,14 @@ class ReplayBlock(Block):
     """
 
     NAME = "replay"
-    ARGUMENT = True
-    OPTIONS = header.declared_options(ReplayOptions)
 
     @property
     def caption(self) -> str:
-        return header.argument_of(self)
+        return self.argument
 
     def on_create(self, parent: Element) -> Element:
-        options = header.options_of(self, ReplayOptions)
-        replay = parse.header(
+        options = self.typed_options
+        replay = parse.replay(
             self.caption, recording=options.recording, notebook=options.notebook
         )
         return html.add(parent, generate.replay(replay))

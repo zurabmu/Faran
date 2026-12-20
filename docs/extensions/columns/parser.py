@@ -16,11 +16,10 @@ class Columns:
     right: tuple[Element, ...]
 
 
-class parse:
-    """Functions that read columns blocks."""
+class ColumnsParser:
+    """Reads columns blocks."""
 
-    @staticmethod
-    def columns(children: list[Element]) -> Columns:
+    def columns(self, children: list[Element]) -> Columns:
         """Raises `ColumnsError` unless `children` contain exactly one thematic
         break."""
         separator = separator_index(children)

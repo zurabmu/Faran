@@ -3,17 +3,15 @@ from xml.etree.ElementTree import Element
 from docs.extensions.html import NewElement
 
 
-class generate:
-    """Functions that return descriptions of the HTML of gallery blocks."""
+class GalleryGenerator:
+    """Returns descriptions of the HTML of gallery blocks."""
 
-    @staticmethod
-    def gallery() -> NewElement:
+    def gallery(self) -> NewElement:
         return NewElement(
             "faran-gallery", attributes={"data-water-ignores-presses": True}
         )
 
-    @staticmethod
-    def sections(sections: list[list[Element]]) -> list[NewElement]:
+    def sections(self, sections: list[list[Element]]) -> list[NewElement]:
         return [
             NewElement("section", slot=f"panel-{index}", children=contents)
             for index, contents in enumerate(sections)

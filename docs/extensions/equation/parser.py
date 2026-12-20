@@ -1,12 +1,9 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from typing import Final
 from xml.etree.ElementTree import Element
 
+from docs.extensions.equation.config import EquationConfig
 from docs.extensions.html import html
-
-ELEMENT: Final = "faran-equation"
-REFERENCE_PREFIX: Final = "#equation-"
 
 
 class EquationError(Exception):
@@ -22,11 +19,13 @@ class Content:
     other_content: tuple[Element, ...]
 
 
-class parse:
-    """Functions that read equation blocks and the references to equations."""
+@dataclass(frozen=True)
+class EquationParser:
+    """Reads equation blocks and the references to equations."""
 
-    @staticmethod
-    def content(block: Element, *, equation: str) -> Content:
+    config: EquationConfig
+
+    def content(self, block: Element, *, equation: str) -> Content:
         """Reads `block` after inline processing. Raises `EquationError` unless `block`
         contains exactly one display formula, or when an item of a list of symbols does
         not start with inline math."""
@@ -43,18 +42,15 @@ class parse:
             formula=formula, symbol_lists=symbol_lists, other_content=other_content
         )
 
-    @staticmethod
-    def equations_in(root: Element) -> list[Element]:
+    def equations_in(self, root: Element) -> list[Element]:
         """Returns the elements of the equation blocks in `root`, in page order."""
-        return html.find_all(root, tag=ELEMENT)
+        return html.find_all(root, tag=self.config.tag)
 
-    @staticmethod
-    def is_reference(href: str) -> bool:
+    def is_reference(self, href: str) -> bool:
         """Returns whether `href` links to an equation."""
-        return REFERENCE_PREFIX in href
+        return f"#{self.config.id_prefix}" in href
 
-    @staticmethod
-    def missing_target(href: str, available: Collection[str]) -> EquationError:
+    def missing_target(self, href: str, available: Collection[str]) -> EquationError:
         """Returns the error for a reference whose target is not one of the IDs in
         `available`."""
         return EquationError(

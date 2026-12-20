@@ -1,18 +1,23 @@
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Markdown
 from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block
 
-from docs.extensions.equation.generator import generate
-from docs.extensions.equation.parser import parse
-from docs.extensions.header import header
+from docs.extensions.block import TypedBlock
+from docs.extensions.equation.config import EquationConfig
+from docs.extensions.equation.generator import EquationGenerator
+from docs.extensions.equation.parser import EquationParser
 from docs.extensions.html import html
 from docs.extensions.numbering import numbering
 
+CONFIG: Final = EquationConfig(tag="faran-equation", id_prefix="equation-")
+parse: Final = EquationParser(CONFIG)
+generate: Final = EquationGenerator(CONFIG)
 
-class EquationBlock(Block):
+
+class EquationBlock(TypedBlock):
     """An equation with a list of the symbols in the equation:
 
         /// equation | equation-mpc
@@ -34,14 +39,13 @@ class EquationBlock(Block):
     """
 
     NAME = "equation"
-    ARGUMENT = True
 
     def on_markdown(self) -> str:
         return "block"
 
     @property
     def equation(self) -> str:
-        return header.argument_of(self)
+        return self.argument
 
     def on_create(self, parent: Element) -> Element:
         return html.add(parent, generate.equation(self.equation))

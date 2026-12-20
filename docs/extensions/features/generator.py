@@ -2,11 +2,10 @@ from docs.extensions.features.parser import Area, Feature, FeatureLink, Status
 from docs.extensions.html import NewElement
 
 
-class generate:
-    """Functions that return descriptions of the HTML of the features block."""
+class FeaturesGenerator:
+    """Returns descriptions of the HTML of the features block."""
 
-    @staticmethod
-    def features(areas: list[Area]) -> NewElement:
+    def features(self, areas: list[Area]) -> NewElement:
         return NewElement(
             "div",
             attributes={"class": "faran-features"},

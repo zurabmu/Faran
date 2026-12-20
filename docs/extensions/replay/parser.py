@@ -1,10 +1,8 @@
 from dataclasses import dataclass
-from typing import Final
 from xml.etree.ElementTree import Element
 
 from docs.extensions.html import html
-
-SOURCE_SLOT: Final = "source"
+from docs.extensions.replay.config import ReplayConfig
 
 
 class ReplayError(Exception):
@@ -13,30 +11,30 @@ class ReplayError(Exception):
 
 @dataclass(frozen=True)
 class Replay:
-    """The header of a replay block."""
+    """The caption and the options of a replay block."""
 
     caption: str
     recording: str
     notebook: str
 
 
-class parse:
-    """Functions that read replay blocks."""
+@dataclass(frozen=True)
+class ReplayParser:
+    """Reads replay blocks."""
 
-    @staticmethod
-    def header(caption: str, *, recording: str, notebook: str) -> Replay:
+    config: ReplayConfig
+
+    def replay(self, caption: str, *, recording: str, notebook: str) -> Replay:
         """Raises `ReplayError` when `recording` or `notebook` is empty."""
         verify_has_option(recording, option="recording", replay=caption)
         verify_has_option(notebook, option="notebook", replay=caption)
         return Replay(caption=caption, recording=recording, notebook=notebook)
 
-    @staticmethod
-    def source_of(replay: Element) -> Element:
+    def source_of(self, replay: Element) -> Element:
         """Returns the element of `replay` that contains the code of the example."""
-        return html.child_in_slot(replay, SOURCE_SLOT)
+        return html.child_in_slot(replay, self.config.source_slot)
 
-    @staticmethod
-    def verify_source(source: Element, *, replay: str) -> None:
+    def verify_source(self, source: Element, *, replay: str) -> None:
         """Raises `ReplayError` when `source` is empty."""
         if not html.has_children(source):
             raise ReplayError(

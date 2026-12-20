@@ -1,23 +1,36 @@
+import re
+from typing import Final
 from xml.etree.ElementTree import Element
 
 import msgspec
 from markdown import Markdown
 from markdown.treeprocessors import Treeprocessor
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
-from pymdownx.blocks.block import Block
 
-from docs.extensions.algorithm.generator import generate
-from docs.extensions.algorithm.parser import Content, parse
-from docs.extensions.header import header
+from docs.extensions.algorithm.config import AlgorithmConfig
+from docs.extensions.algorithm.generator import AlgorithmGenerator
+from docs.extensions.algorithm.parser import AlgorithmParser, Content
+from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 from docs.extensions.numbering import numbering
+
+CONFIG: Final = AlgorithmConfig(
+    tag="faran-algorithm",
+    algorithm_prefix="algorithm-",
+    line_prefix="line-",
+    input_paragraph="Input",
+    output_paragraph="Output",
+    line_id=re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$"),
+)
+parse: Final = AlgorithmParser(CONFIG)
+generate: Final = AlgorithmGenerator(CONFIG)
 
 
 class AlgorithmOptions(msgspec.Struct, frozen=True):
     name: str = ""
 
 
-class AlgorithmBlock(Block):
+class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
     r"""An algorithm as pseudocode, with inputs and outputs:
 
         /// algorithm | algorithm-mppi
@@ -62,19 +75,16 @@ class AlgorithmBlock(Block):
     """
 
     NAME = "algorithm"
-    ARGUMENT = True
-    OPTIONS = header.declared_options(AlgorithmOptions)
 
     @property
     def algorithm(self) -> str:
-        return header.argument_of(self)
+        return self.argument
 
     def on_markdown(self) -> str:
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        name = header.options_of(self, AlgorithmOptions).name
-        algorithm = parse.header(self.algorithm, name=name)
+        algorithm = parse.algorithm(self.algorithm, name=self.typed_options.name)
         return html.add(parent, generate.algorithm(algorithm))
 
     def on_inline_end(self, block: Element) -> None:

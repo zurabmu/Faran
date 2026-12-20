@@ -1,43 +1,44 @@
-from typing import Final
+from dataclasses import dataclass
 
-from docs.extensions.contents.parser import TocEntry, parse
-
-PAGE_TITLE_LEVEL: Final = 1
+from docs.extensions.contents.parser import ContentsParser, TocEntry
 
 
-class arrange:
-    """Functions that arrange the table of contents."""
+@dataclass(frozen=True)
+class ContentsArrangement:
+    """Arranges the table of contents as described in the docstring of
+    `ContentsExtension`. `title_level` is the level of the entry of the page title."""
 
-    @staticmethod
-    def entries(entries: list[TocEntry]) -> list[TocEntry]:
-        """Returns `entries` arranged as described in the docstring of
-        `ContentsExtension`."""
+    parser: ContentsParser
+    title_level: int
+
+    def entries(self, entries: list[TocEntry]) -> list[TocEntry]:
         return [
-            arranged_below_title(entry)
-            for entry in with_api_entries_as_children_of_sections(entries)
+            self._arranged_below_title(entry)
+            for entry in self._with_api_entries_as_children_of_sections(entries)
         ]
 
+    def _arranged_below_title(self, entry: TocEntry) -> TocEntry:
+        if entry["level"] != self.title_level:
+            return entry
+        return with_children(
+            entry, self._with_api_entries_as_children_of_sections(entry["children"])
+        )
 
-def arranged_below_title(entry: TocEntry) -> TocEntry:
-    if entry["level"] != PAGE_TITLE_LEVEL:
-        return entry
-    return with_children(
-        entry, with_api_entries_as_children_of_sections(entry["children"])
-    )
-
-
-def with_api_entries_as_children_of_sections(
-    entries: list[TocEntry],
-) -> list[TocEntry]:
-    arranged: list[TocEntry] = []
-    for entry in entries:
-        follows_section = len(arranged) > 0 and not parse.is_api_entry(arranged[-1])
-        if parse.is_api_entry(entry) and follows_section:
-            section = arranged[-1]
-            arranged[-1] = with_children(section, [*section["children"], entry])
-        else:
-            arranged.append(entry)
-    return arranged
+    def _with_api_entries_as_children_of_sections(
+        self, entries: list[TocEntry]
+    ) -> list[TocEntry]:
+        arranged: list[TocEntry] = []
+        for entry in entries:
+            is_api_entry = self.parser.is_api_entry(entry)
+            follows_section = len(arranged) > 0 and not self.parser.is_api_entry(
+                arranged[-1]
+            )
+            if is_api_entry and follows_section:
+                section = arranged[-1]
+                arranged[-1] = with_children(section, [*section["children"], entry])
+            else:
+                arranged.append(entry)
+        return arranged
 
 
 def with_children(entry: TocEntry, children: list[TocEntry]) -> TocEntry:

@@ -1,10 +1,28 @@
-from docs.extensions.citations import generate
+from docs.extensions.citations import CitationConfig, CitationGenerator
+
+from pytest import fixture
 
 from pybtex.database import parse_string
 from tests.test_docsite.dsl import docsite
 
 
-def test_that_each_reference_has_its_label_and_its_ieee_text() -> None:
+@fixture
+def config() -> CitationConfig:
+    return CitationConfig(
+        tag="test-citation",
+        reference_prefix="reference-",
+        bibliography_marker="\\bibliography",
+    )
+
+
+@fixture
+def generate(config: CitationConfig) -> CitationGenerator:
+    return CitationGenerator(config)
+
+
+def test_that_each_reference_has_its_label_and_its_ieee_text(
+    generate: CitationGenerator,
+) -> None:
     bibliography = parse_string(
         """
         @book{Thrun2005,

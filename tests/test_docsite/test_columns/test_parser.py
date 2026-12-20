@@ -1,11 +1,11 @@
-from docs.extensions.columns import ColumnsError, parse
+from docs.extensions.columns import ColumnsError, ColumnsParser
 
 from pytest import mark, raises
 from tests.test_docsite.dsl import docsite
 
 
 def test_that_the_columns_are_split_at_the_separator() -> None:
-    columns = parse.columns(
+    columns = ColumnsParser().columns(
         list(docsite.content("Left.\n\nAlso left.\n\n---\n\nRight."))
     )
 
@@ -22,4 +22,4 @@ def test_that_the_columns_are_split_at_the_separator() -> None:
 )
 def test_that_parsing_fails_without_exactly_one_separator(markdown: str) -> None:
     with raises(ColumnsError, match="exactly one '---' line"):
-        parse.columns(list(docsite.content(markdown)))
+        ColumnsParser().columns(list(docsite.content(markdown)))

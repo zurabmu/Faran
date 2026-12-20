@@ -1,12 +1,23 @@
 from collections.abc import Callable, Collection, Iterable
+from typing import Final
 from xml.etree.ElementTree import Element
 
-from docs.extensions.html import html
+from docs.extensions.html import Attributes, html
+
+LABEL_ATTRIBUTE: Final = "number"
 
 type MissingTarget = Callable[[str, Collection[str]], Exception]
 
 
 class numbering:
+    @staticmethod
+    def labeled(label: str) -> Attributes:
+        return {LABEL_ATTRIBUTE: label}
+
+    @staticmethod
+    def targets_in(root: Element, *, tag: str) -> list[Element]:
+        return html.find_all(root, tag=tag, attributes=["id", LABEL_ATTRIBUTE])
+
     @staticmethod
     def write_references(
         root: Element,
@@ -24,7 +35,7 @@ class numbering:
 
 def labels_of(targets: Iterable[Element]) -> dict[str, str]:
     return {
-        f"#{html.attribute(target, 'id')}": html.attribute(target, "number")
+        f"#{html.attribute(target, 'id')}": html.attribute(target, LABEL_ATTRIBUTE)
         for target in targets
     }
 

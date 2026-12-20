@@ -1,43 +1,38 @@
-from docs.extensions.algorithm.parser import (
-    ELEMENT,
-    ID_ATTRIBUTE,
-    NUMBER_ATTRIBUTE,
-    Algorithm,
-    Content,
-    Line,
-)
+from dataclasses import dataclass
+
+from docs.extensions.algorithm.config import AlgorithmConfig
+from docs.extensions.algorithm.parser import Algorithm, Content, Line
 from docs.extensions.html import Attributes, NewElement, Slotted
+from docs.extensions.numbering import numbering
 
 
-class generate:
-    """Functions that return descriptions of the HTML of algorithm blocks."""
+@dataclass(frozen=True)
+class AlgorithmGenerator:
+    """Returns descriptions of the HTML of algorithm blocks."""
 
-    @staticmethod
-    def algorithm(algorithm: Algorithm) -> NewElement:
+    config: AlgorithmConfig
+
+    def algorithm(self, algorithm: Algorithm) -> NewElement:
         return NewElement(
-            ELEMENT, attributes={ID_ATTRIBUTE: algorithm.id, "name": algorithm.name}
+            self.config.tag, attributes={"id": algorithm.id, "name": algorithm.name}
         )
 
-    @staticmethod
-    def parts(content: Content) -> list[Slotted]:
+    def parts(self, content: Content) -> list[Slotted]:
         return [
             Slotted(content.line_list, slot="lines"),
             Slotted(content.input_list, slot="inputs"),
             Slotted(content.output_list, slot="outputs"),
         ]
 
-    @staticmethod
-    def line(line: Line) -> Attributes:
+    def line(self, line: Line) -> Attributes:
         """Returns the attributes of the list item of `line`."""
-        numbered = generate.numbered(line.number)
-        return numbered if line.id == "" else {**numbered, ID_ATTRIBUTE: line.id}
+        numbered = self.numbered(line.number)
+        return numbered if line.id == "" else {**numbered, "id": line.id}
 
-    @staticmethod
-    def stage() -> Attributes:
+    def stage(self) -> Attributes:
         """Returns the attributes of the list item of a stage."""
         return {"stage": True}
 
-    @staticmethod
-    def numbered(number: int) -> Attributes:
+    def numbered(self, number: int) -> Attributes:
         """Returns the attributes of the algorithm or line numbered `number`."""
-        return {NUMBER_ATTRIBUTE: str(number)}
+        return numbering.labeled(str(number))

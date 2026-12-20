@@ -1,6 +1,7 @@
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Final
 from xml.etree.ElementTree import Element
 
 from markdown import Extension, Markdown
@@ -8,9 +9,19 @@ from markdown.inlinepatterns import InlineProcessor
 from markdown.treeprocessors import Treeprocessor
 from pybtex.database import BibliographyData, parse_file
 
-from docs.extensions.citations.generator import generate
-from docs.extensions.citations.parser import CITATION, Citation, parse
+from docs.extensions.citations.config import CitationConfig
+from docs.extensions.citations.generator import CitationGenerator
+from docs.extensions.citations.parser import Citation, CitationParser
 from docs.extensions.html import html
+
+CITATION: Final = r"\[@(?P<key>[^\]\s]+)\]"
+CONFIG: Final = CitationConfig(
+    tag="faran-citation",
+    reference_prefix="reference-",
+    bibliography_marker="\\bibliography",
+)
+parse: Final = CitationParser(CONFIG)
+generate: Final = CitationGenerator(CONFIG)
 
 
 class CitationExtension(Extension):
