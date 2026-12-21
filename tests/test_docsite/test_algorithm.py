@@ -110,13 +110,13 @@ def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> Non
     assert page.empty_references == ()
 
 
-def test_that_reading_succeeds_when_a_reference_with_text_has_no_target(
+def test_that_a_link_with_text_can_target_a_heading_whose_id_starts_with_the_line_prefix(
     read: AlgorithmReader,
 ) -> None:
     page = read.page(
         page_of(
             algorithm("algorithm-a", "1. $a$ {#line-a}"),
-            "See [the line search](#line-search).",
+            "## Line search\n\nSee [the line search](#line-search).",
         )
     )
 
