@@ -50,6 +50,12 @@ type SearchDirection = NumPyIlqrSearchDirection | JaxIlqrSearchDirection
 type PaddingFunction = NumPyPaddingFunction | JaxPaddingFunction
 
 
+def rejecting_line_search(data) -> stubs.IlqrLineSearch:
+    return stubs.IlqrLineSearch.returns(
+        data.step_size_selection(step_size=1.0, accepted=False), record=data.record
+    )
+
+
 def planner_tracking_a_cart_position(
     *,
     create_ilqr,
@@ -262,10 +268,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    line_search=stubs.IlqrLineSearch.returns(
-                        data.step_size_selection(step_size=1.0, accepted=False),
-                        record=data.record,
-                    ),
+                    line_search=rejecting_line_search(data),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -334,10 +337,7 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
                     padding_function=padding.zero(),
                     # NOTE: The line search rejects every step size, so the optimal
                     # input is the nominal input.
-                    line_search=stubs.IlqrLineSearch.returns(
-                        data.step_size_selection(step_size=1.0, accepted=False),
-                        record=data.record,
-                    ),
+                    line_search=rejecting_line_search(data),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.array([[1.0], [2.0], [3.0], [4.0], [5.0]])
@@ -406,12 +406,7 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
                     serial=serial,
                     horizon=(horizon := 20),
                     iterations=(iterations := 3),
-                    line_search=(
-                        line_search := stubs.IlqrLineSearch.returns(
-                            data.step_size_selection(step_size=1.0, accepted=False),
-                            record=data.record,
-                        )
-                    ),
+                    line_search=(line_search := rejecting_line_search(data)),
                 ),
                 line_search,
                 iterations,
@@ -481,12 +476,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
                     horizon=(horizon := 20),
                     iterations=3,
                     regularization=stubs.IlqrRegularization(value=1e12, exceeded=True),
-                    line_search=(
-                        line_search := stubs.IlqrLineSearch.returns(
-                            data.step_size_selection(step_size=1.0, accepted=False),
-                            record=data.record,
-                        )
-                    ),
+                    line_search=(line_search := rejecting_line_search(data)),
                 ),
                 line_search,
                 nominal_input := types.serial.control_input_sequence.create(
@@ -682,12 +672,7 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                     regularization=create_ilqr.regularization.adaptive(
                         initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                     ),
-                    line_search=(
-                        line_search := stubs.IlqrLineSearch.returns(
-                            data.step_size_selection(step_size=1.0, accepted=False),
-                            record=data.record,
-                        )
-                    ),
+                    line_search=(line_search := rejecting_line_search(data)),
                 ),
                 line_search,
                 nominal_input := types.serial.control_input_sequence.create(
