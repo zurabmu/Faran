@@ -16,21 +16,83 @@ The iterative linear quadratic regulator (iLQR) is a gradient-based [MPC](../../
 
 ## Algorithm
 
-A planner step starts from the initial state $\mathsf{x}_0$ and the nominal sequence $\bar{\mathbf{u}}$. The planner step simulates the nominal states $\bar{\mathbf{x}}$ with the [transition function](../model/index.md#transition-functions) $f_t$ of each time step $t$, and then repeats an iteration a fixed number of times. Each iteration consists of three stages[@Tassa2012].
+Algorithm [](#algorithm-ilqr) shows the pseudocode of an iLQR planner step[@Tassa2012].
 
-1. In the [approximation](#approximation), the planning problem is approximated around the nominal states and inputs by a problem with linear dynamics and a quadratic cost[@Li2004].
-2. The [backward pass](#backward-pass) solves the approximate problem by dynamic programming.
-3. The [line search](#line-search) selects a step size by the costs of the trajectories that are simulated for different step sizes.
+/// algorithm | algorithm-ilqr
+    name: iLQR planner step
 
-The input sequence after the last iteration is the optimal sequence. The nominal sequence of the next planner step is the optimal sequence[@Tassa2012], shifted forward by the planning interval $P$, with the time steps at the end filled by the padding function.
+1. $\bar{\mathbf{x}} \gets \text{simulate}(\bar{\mathbf{u}}, \mathsf{x}_0, f_t)$
+
+    The nominal states are simulated from the initial state with the nominal sequence and the [transition function](../model/index.md#transition-functions) of each time step.
+
+1. **for** $i = 1, \dots, N$ **while** $\mu \le \mu_{\max}$
+
+    1. *[Approximation](#approximation)*
+
+        1. approximate $f_t$ and $J$ around $\bar{\mathbf{x}}, \bar{\mathbf{u}}$
+
+    1. *[Backward pass](#backward-pass)*
+
+        1. **repeat**
+
+            1. **for** $t = T - 1, \dots, 0$
+
+                1. $\mathsf{k}_t, \mathsf{K}_t \gets$ equation [](#equation-ilqr-gains) $(Q_u, Q_{uu}, Q_{ux}, \mu)$
+
+            1. **if** $Q_{uu} + \mu I$ is not positive definite at a time step
+
+                1. $\mu \gets \text{increase}(\mu)$
+
+        1. **until** $Q_{uu} + \mu I$ is positive definite at every time step **or** $\mu > \mu_{\max}$
+
+    1. **if** $Q_{uu} + \mu I$ is positive definite at every time step
+
+        1. *[Line search](#line-search)*
+
+            1. $\alpha \gets \text{line search}(\bar{\mathbf{x}}, \bar{\mathbf{u}}, \mathsf{k}_t, \mathsf{K}_t)$
+
+            1. $\hat{\mathbf{x}}, \hat{\mathbf{u}} \gets$ equation [](#equation-ilqr-forward-pass) $(\alpha, \mathsf{x}_0, \bar{\mathbf{x}}, \bar{\mathbf{u}}, \mathsf{k}_t, \mathsf{K}_t, f_t)$
+
+            1. **if** the line search accepts $\alpha$
+
+                1. $\bar{\mathbf{x}}, \bar{\mathbf{u}} \gets \hat{\mathbf{x}}, \hat{\mathbf{u}}$
+
+        1. update $\mu$
+
+1. $\mathbf{u}_{\text{opt}} \gets \bar{\mathbf{u}}$
+
+1. shift $\bar{\mathbf{u}}$ by $P$ time steps
+
+    The nominal sequence of the next planner step is the optimal sequence[@Tassa2012], shifted forward by $P$ time steps. The last $P$ time steps are filled by the padding function.
+
+1. **return** $\mathbf{u}_{\text{opt}}, \bar{\mathbf{u}}$
+
+Input
+
+- $\mathsf{x}_0$ is the initial state.
+- $\bar{\mathbf{u}}$ is the nominal sequence.
+- $f_t$ is the transition function of time step $t$.
+- $J$ is the cost function.
+- $T$ is the number of time steps of the nominal sequence.
+- $N$ is the number of iterations.
+- $\mu$ is the [regularization](#regularization).
+- $\mu_{\max}$ is the upper bound of $\mu$.
+- $P$ is the planning interval.
+
+Output
+
+- $\mathbf{u}_{\text{opt}}$ is the optimal sequence.
+- $\bar{\mathbf{u}}$ is the nominal sequence of the next planner step.
+
+///
 
 ### Approximation
 
-The derivatives of the transition function and the cost at the nominal states and inputs are computed by the [derivative provider](derivatives.md). The linear dynamics of the approximate problem are the first-order Taylor approximation of the transition function. Of the second derivatives of the cost $J$ of the states and inputs, the quadratic cost of the approximate problem contains only $\partial^2 J / \partial \mathsf{x}_t^2$ and $\partial^2 J / \partial \mathsf{u}_t^2$ of each time step $t$. For a cost in which each term depends only on the state or only on the input of a single time step, all other second derivatives are zero, and the quadratic cost is the second-order Taylor approximation of the cost.
+The planning problem is approximated around the nominal states and inputs by a problem with linear dynamics and a quadratic cost[@Li2004]. The derivatives of the transition function and the cost at the nominal states and inputs are computed by the [derivative provider](derivatives.md). The linear dynamics of the approximate problem are the first-order Taylor approximation of the transition function. Of the second derivatives of the cost $J$ of the states and inputs, the quadratic cost of the approximate problem contains only $\partial^2 J / \partial \mathsf{x}_t^2$ and $\partial^2 J / \partial \mathsf{u}_t^2$ of each time step $t$. For a cost in which each term depends only on the state or only on the input of a single time step, all other second derivatives are zero, and the quadratic cost is the second-order Taylor approximation of the cost.
 
 ### Backward Pass
 
-The backward pass computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains)[@Tassa2012].
+The backward pass solves the approximate problem by dynamic programming, and computes a feedforward input $\mathsf{k}_t$ and a feedback gain $\mathsf{K}_t$ for each time step with equation [](#equation-ilqr-gains)[@Tassa2012].
 
 /// equation | equation-ilqr-gains
 
@@ -53,7 +115,7 @@ The approximate cost from time step $t$ to the end of the horizon depends on the
 
 ### Line Search
 
-The trajectory of a step size $\alpha$ is simulated with the inputs of equation [](#equation-ilqr-forward-pass)[@Tassa2012].
+The line search selects a step size by the costs of the trajectories that are simulated for different step sizes. The trajectory of a step size $\alpha$ is simulated with the inputs of equation [](#equation-ilqr-forward-pass)[@Tassa2012].
 
 /// equation | equation-ilqr-forward-pass
 
