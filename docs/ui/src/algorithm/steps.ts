@@ -1,3 +1,4 @@
+import type { Backend } from "@/backends/choice.svelte";
 import { required } from "@/shared/required";
 
 /**
@@ -79,12 +80,12 @@ export interface Step {
 export const steps = { read, hasBody, nestedIn, linesIn, stageLevelsIn };
 
 /**
- * Reads the steps of the `/// algorithm` block inside `host`. The returned step contains the steps
- * at the top of the algorithm and is not shown.
+ * Reads the steps of the `/// algorithm` block inside `host` that are shown for `backend`. The
+ * returned step contains the steps at the top of the algorithm and is not shown.
  */
-function read(host: HTMLElement): Step {
+function read(host: HTMLElement, backend: Backend): Step {
     const lines = required(host, `the algorithm ${host.id}`).child(':scope > [slot="lines"]', "a numbered list of lines");
-    const top = stepsIn(lines, { algorithm: host.id, values: counter() });
+    const top = stepsIn(lines, { algorithm: host.id, backend, values: counter() });
     return { value: "", number: "", id: "", content: [], note: [], steps: top, rowClass: "", indentInside: () => 0, stagesInside: () => 0, select: () => {} };
 }
 
@@ -152,16 +153,28 @@ function stage({ value, name, steps }: { value: string; name: readonly Node[]; s
 
 interface Reading {
     readonly algorithm: string;
+    readonly backend: Backend;
     readonly values: () => string;
 }
 
 function stepsIn(list: Element, reading: Reading): Step[] {
-    return [...list.children].map((item) => (item.hasAttribute("stage") ? stageOf(item, reading) : lineOf(item, reading)));
+    return [...list.children].flatMap((item) => shownStepsOf(item, reading));
 }
 
-function lineOf(item: Element, reading: Reading): Step {
-    const number = item.getAttribute("number");
-    if (number === null) throw new Error(`Expected every line of the algorithm ${reading.algorithm} to have a number, but "${item.textContent}" has none.`);
+function shownStepsOf(item: Element, reading: Reading): Step[] {
+    if (item.hasAttribute("stage")) {
+        const stage = stageOf(item, reading);
+        return hasBody(stage) ? [stage] : [];
+    }
+    const number = item.getAttribute(numberAttributeOf(reading.backend));
+    return number === null ? [] : [lineOf(item, number, reading)];
+}
+
+function numberAttributeOf(backend: Backend): string {
+    return `number-${backend.toLowerCase()}`;
+}
+
+function lineOf(item: Element, number: string, reading: Reading): Step {
     const value = reading.values();
     const head = required(item, `line ${number} of the algorithm ${reading.algorithm}`).child(":scope > p:first-child", "a paragraph with the line");
     const note = [...item.children].filter((child) => child !== head && child.tagName !== "OL");

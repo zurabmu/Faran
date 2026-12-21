@@ -22,7 +22,10 @@ def read() -> AlgorithmReader:
             line_prefix="line-",
             input_paragraph="Input",
             output_paragraph="Output",
-            line_id=re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$"),
+            line_marks=re.compile(
+                r"\s*\{(?P<backend>[^\s{}#]*)\s*(?:#(?P<id>[^\s{}]*))?\}\s*$"
+            ),
+            backends=("NumPy", "JAX"),
         )
     )
 
@@ -65,10 +68,42 @@ def test_that_lines_are_numbered_in_order_and_stages_are_not(
     )
 
     (algorithm_a,) = page.algorithms
-    assert {line.id: line.number for line in algorithm_a.content.lines} == {
+    assert {line.id: line.numbers["NumPy"] for line in algorithm_a.content.lines} == {
         "line-for": 1,
         "line-assign": 2,
         "line-return": 3,
+    }
+
+
+def test_that_lines_are_numbered_separately_for_each_backend(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        page_of(
+            algorithm(
+                "algorithm-a",
+                """
+                1. $x \\gets y$ {#line-shared}
+
+                1. $x \\gets x + 1$ {NumPy #line-numpy}
+
+                1. **for** $t$ {JAX #line-loop}
+
+                    1. $x \\gets 2 x$ {#line-in-loop}
+
+                1. **return** $x$ {#line-return}
+                """,
+            )
+        )
+    )
+
+    (algorithm_a,) = page.algorithms
+    assert {line.id: dict(line.numbers) for line in algorithm_a.content.lines} == {
+        "line-shared": {"NumPy": 1, "JAX": 1},
+        "line-numpy": {"NumPy": 2},
+        "line-loop": {"JAX": 2},
+        "line-in-loop": {"JAX": 3},
+        "line-return": {"NumPy": 3, "JAX": 4},
     }
 
 
@@ -99,12 +134,18 @@ def test_that_an_empty_reference_gets_the_number_of_the_target(
     assert [reference.number for reference in page.empty_references] == [2, 1]
 
 
-def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> None:
+@mark.parametrize(
+    "lines",
+    [
+        lines := "1. $a$ {#line-a}",
+        lines := "1. $a$ {JAX #line-a}",
+    ],
+)
+def test_that_a_reference_with_text_gets_no_number(
+    read: AlgorithmReader, lines: str
+) -> None:
     page = read.page(
-        page_of(
-            algorithm("algorithm-a", "1. $a$ {#line-a}"),
-            "See [the first line](#line-a).",
-        )
+        page_of(algorithm("algorithm-a", lines), "See [the first line](#line-a).")
     )
 
     assert page.empty_references == ()
@@ -184,6 +225,21 @@ def test_that_reading_fails_when_an_empty_reference_has_no_target(
             markdown := algorithm("algorithm-a", "1. $a$ {#gains}"),
             problem := "to start with 'line-'",
         ),
+        (
+            markdown := algorithm("algorithm-a", "1. $a$ {Numpy}"),
+            problem := "to be one of NumPy, JAX, but the backend is 'Numpy'",
+        ),
+        (
+            markdown := algorithm(
+                "algorithm-a",
+                """
+                1. **for** $t$ {JAX}
+
+                    1. $a$ {NumPy}
+                """,
+            ),
+            problem := "to have the backend of the enclosing line",
+        ),
     ],
 )
 def test_that_reading_fails_when_an_algorithm_is_invalid(
@@ -191,3 +247,16 @@ def test_that_reading_fails_when_an_algorithm_is_invalid(
 ) -> None:
     with raises(AlgorithmError, match=problem):
         read.page(page_of(markdown))
+
+
+def test_that_reading_fails_when_an_empty_reference_refers_to_a_line_numbered_differently_in_the_backends(
+    read: AlgorithmReader,
+) -> None:
+    problem = "to have the same number in each of NumPy, JAX"
+    with raises(AlgorithmError, match=problem):
+        read.page(
+            page_of(
+                algorithm("algorithm-a", "1. $a$ {NumPy}\n1. $b$ {#line-b}"),
+                "See line [](#line-b).",
+            )
+        )

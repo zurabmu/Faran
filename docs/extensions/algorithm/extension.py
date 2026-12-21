@@ -10,6 +10,7 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from docs.extensions.algorithm.config import AlgorithmConfig
 from docs.extensions.algorithm.generator import AlgorithmGenerator
 from docs.extensions.algorithm.reader import AlgorithmReader, Line, NumberedAlgorithm
+from docs.extensions.backends import BACKENDS
 from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 
@@ -19,7 +20,10 @@ CONFIG: Final = AlgorithmConfig(
     line_prefix="line-",
     input_paragraph="Input",
     output_paragraph="Output",
-    line_id=re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$"),
+    line_marks=re.compile(
+        r"\s*\{(?P<backend>[^\s{}#]*)\s*(?:#(?P<id>[^\s{}]*))?\}\s*$"
+    ),
+    backends=BACKENDS,
 )
 read: Final = AlgorithmReader(CONFIG)
 generate: Final = AlgorithmGenerator(CONFIG)
@@ -44,6 +48,8 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
         1. *[Weighting](#weighting)*
 
             1. $\mathbf{u}^* \gets$ equation [](#equation-mppi-control) $(\mathbf{u}_1, \dots, \mathbf{u}_M)$
+
+            1. $\mathbf{u}^* \gets \operatorname{clip}(\mathbf{u}^*)$ {JAX #line-mppi-clip}
 
         1. **return** $\mathbf{u}^*$
 
@@ -71,6 +77,12 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
     link, such as `line [](#line-mppi-rollouts)`, becomes the number of the target.
     Algorithms are numbered in page order. An empty link to an algorithm or a line on
     another page raises `AlgorithmError`.
+
+    A line that only one backend computes ends with the backend in braces, such as
+    `{JAX}`, or with the backend before the ID, such as `{JAX #line-mppi-clip}`. The
+    line and the lines in the body of the line are shown only when the reader chooses
+    that backend, and the lines are numbered separately for each backend. An empty link
+    to a line whose number differs between the backends raises `AlgorithmError`.
     """
 
     NAME = "algorithm"
@@ -104,7 +116,7 @@ class AlgorithmExtension(BlocksExtension):
 
 def write_algorithm(algorithm: NumberedAlgorithm) -> None:
     content = algorithm.content
-    html.set_attributes(algorithm.block, generate.numbered(algorithm.number))
+    html.set_attributes(algorithm.block, generate.numbered(algorithm))
     for line in content.lines:
         write_line(line)
     for stage in content.stages:
@@ -115,7 +127,7 @@ def write_algorithm(algorithm: NumberedAlgorithm) -> None:
 
 def write_line(line: Line) -> None:
     html.ensure_paragraph_at_start(line.item)
-    html.remove_at_end_of_start(line.item, CONFIG.line_id)
+    html.remove_at_end_of_start(line.item, CONFIG.line_marks)
     html.set_attributes(line.item, generate.line(line))
 
 

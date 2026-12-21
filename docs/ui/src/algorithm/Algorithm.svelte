@@ -1,49 +1,58 @@
-<svelte:options customElement={{ tag: "faran-algorithm", props: { number: { type: "String" }, name: { type: "String" } } }} />
+<svelte:options
+    customElement={{ tag: "faran-algorithm", props: { number: { type: "String" }, name: { type: "String" }, backendLines: { type: "Boolean", attribute: "backend-lines" } } }}
+/>
 
 <script lang="ts">
     import { AlgorithmSymbols } from "@/algorithm/algorithm-symbols.svelte";
-    import { AlgorithmTree } from "@/algorithm/algorithm-tree.svelte";
-    import { LineNote } from "@/algorithm/line-note.svelte";
-    import Note from "@/algorithm/Note.svelte";
-    import { steps } from "@/algorithm/steps";
-    import Steps from "@/algorithm/Steps.svelte";
+    import Lines from "@/algorithm/Lines.svelte";
+    import { ShownTree } from "@/algorithm/shown-tree";
     import Symbols from "@/algorithm/Symbols.svelte";
+    import BackendTabs from "@/backends/BackendTabs.svelte";
+    import { BACKENDS, type Backend, backendChoice, backendTabs } from "@/backends/choice.svelte";
     import { typesetMath } from "@/math/typeset";
     import { siteUrl } from "@/shared/site";
 
-    let { number, name }: { number: string; name: string } = $props();
+    let { number, name, backendLines }: { number: string; name: string; backendLines: boolean } = $props();
 
     const id = $props.id();
+    const labelId = `${id}:label`;
     const element = $host();
     typesetMath(element);
     const symbols = new AlgorithmSymbols(element);
-    const algorithm = steps.read(element);
-    const tree = new AlgorithmTree({ id, algorithm, onFocus: (step) => note.followFocus(step), onSelect: (step) => note.followSelection(step) });
-    const note = new LineNote({ id: `${id}-note`, tree });
+    const tabs = backendTabs(`${id}:backends`);
+    const shown = new ShownTree();
     const katexStyles = siteUrl("assets/katex/katex.min.css").href;
 
     $effect(() => symbols.highlightShown());
 </script>
 
-<svelte:document
-    onpointerdown={(event) => {
-        symbols.clearOutside(event);
-        note.closeOutside(event);
-    }}
-    onkeydown={(event) => note.closeOnEscape(event)}
-/>
+<svelte:document onpointerdown={(event) => symbols.clearOutside(event)} />
 
 <link rel="stylesheet" href={katexStyles} />
-<div class="algorithm" {@attach tree.followLinks}>
+<div class="algorithm" {...tabs.api.getRootProps()} {@attach tabs.root.attach} {@attach shown.followLinks}>
     <div class="head">
-        <p class="caption" {...tree.api.getLabelProps()}><span class="number">Algorithm {number}</span> <span class="name">{name}</span></p>
+        <p class="caption" id={labelId}><span class="number">Algorithm {number}</span> <span class="name">{name}</span></p>
         <Symbols {symbols} />
+        {#if backendLines}
+            <div class="backends">
+                <BackendTabs {tabs} />
+            </div>
+        {/if}
     </div>
-    <ol class="lines" {...tree.api.getTreeProps()} style:--stage-levels={steps.stageLevelsIn(algorithm)} {@attach tree.root.attach} {@attach note.hoverCard.root.attach}>
-        <Steps parent={algorithm} indexPath={[]} indent={0} stages={0} {tree} {note} {symbols} />
-    </ol>
-    <Note {note} />
+    {#if backendLines}
+        <div {...tabs.contentProps(backendChoice.backend)}>
+            {#key backendChoice.backend}
+                {@render rows(backendChoice.backend)}
+            {/key}
+        </div>
+    {:else}
+        {@render rows(BACKENDS[0])}
+    {/if}
 </div>
+
+{#snippet rows(backend: Backend)}
+    <Lines host={element} {backend} {labelId} {symbols} {shown} />
+{/snippet}
 
 <style>
     :host {
@@ -79,19 +88,7 @@
         font-weight: 600;
     }
 
-    .lines {
-        --number-width: 2.6em;
-        --bar-width: 0.55em;
-
-        margin: 0;
-        padding: 0.45rem 0 0.55rem;
-        outline: none;
-        list-style: none;
-    }
-
-    @media (pointer: coarse) {
-        .lines {
-            --number-width: 2.4em;
-        }
+    .backends {
+        margin: 0.7rem 0 -0.75rem;
     }
 </style>

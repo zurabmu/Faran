@@ -175,7 +175,7 @@ class html:
         item: Element, pattern: re.Pattern[str], *, group: str
     ) -> str:
         found = pattern.search(end_of_start_of(item))
-        return "" if found is None else found[group]
+        return "" if found is None else found[group] or ""
 
     @staticmethod
     def remove_at_end_of_start(item: Element, pattern: re.Pattern[str]) -> None:
@@ -184,14 +184,6 @@ class html:
     @staticmethod
     def outline_after_start(item: Element) -> list[str]:
         return [outline_entry(child) for child in blocks_after_start_of(item)]
-
-    @staticmethod
-    def items_in_order(list_element: Element) -> list[Element]:
-        return [
-            descendant
-            for item in html.items_of(list_element)
-            for descendant in [item, *items_below(item)]
-        ]
 
     @staticmethod
     def text_of(element: Element) -> str:
@@ -299,14 +291,6 @@ def blocks_after_start_of(item: Element) -> list[Element]:
     if starts_with_paragraph(item):
         return list(item)[1:]
     return list(dropwhile(is_inline, item))
-
-
-def items_below(item: Element) -> list[Element]:
-    return [
-        descendant
-        for nested in html.numbered_lists_in(item)
-        for descendant in html.items_in_order(nested)
-    ]
 
 
 def starts_with_paragraph(item: Element) -> bool:

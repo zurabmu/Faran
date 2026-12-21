@@ -14,6 +14,7 @@ from .algorithm import (
     Stage as Stage,
 )
 from .backends import (
+    BACKENDS as BACKENDS,
     BackendClass as BackendClass,
     BackendsBlock as BackendsBlock,
     BackendsError as BackendsError,

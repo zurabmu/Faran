@@ -22,6 +22,13 @@ class numbering:
         return {LABEL_ATTRIBUTE: label}
 
     @staticmethod
+    def labeled_per_variant(labels: Mapping[str, str]) -> Attributes:
+        return {
+            f"{LABEL_ATTRIBUTE}-{variant.lower()}": label
+            for variant, label in labels.items()
+        }
+
+    @staticmethod
     def empty_references(
         links: Iterable[Element],
         *,

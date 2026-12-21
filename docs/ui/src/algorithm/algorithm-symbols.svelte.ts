@@ -40,6 +40,9 @@ export class AlgorithmSymbols {
             const occurrences = occurrencesIn({ formula: element, symbols: this.all });
             this.#occurrences.set(step.value, occurrences);
             untrack(() => highlight(occurrences, this.selection));
+            return () => {
+                if (this.#occurrences.get(step.value) === occurrences) this.#occurrences.delete(step.value);
+            };
         };
     }
 
