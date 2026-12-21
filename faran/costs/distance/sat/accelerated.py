@@ -13,7 +13,7 @@ from faran.costs.collision import JaxDistance
 from faran.costs.distance.sat.common import ConvexPolygon
 from faran.costs.distance.accelerated import replace_missing
 
-from jaxtyping import Array as JaxArray, Float, Scalar, Bool
+from jaxtyping import Array as JaxArray, Float, Scalar
 from numtypes import D
 
 import jax
@@ -22,7 +22,6 @@ import jax.numpy as jnp
 type V = D[1]
 
 
-type BoolScalar = Bool[JaxArray, ""]
 type Vector2d = Float[JaxArray, "2"]
 
 
@@ -238,23 +237,12 @@ def sat_distance_jax(
     normals_b = get_edge_normals_jax(poly_b)
     axes = jnp.vstack([normals_a, normals_b])
 
-    def check_axis(axis: Vector2d) -> tuple[BoolScalar, Scalar, Scalar]:
+    def gap_along(axis: Vector2d) -> Scalar:
         min_a, max_a = project_polygon_jax(poly_a, axis)
         min_b, max_b = project_polygon_jax(poly_b, axis)
 
-        gap_ab = min_b - max_a
-        gap_ba = min_a - max_b
-        gap = jnp.maximum(gap_ab, gap_ba)
+        return jnp.maximum(min_b - max_a, min_a - max_b)
 
-        overlap = jnp.minimum(max_a - min_b, max_b - min_a)
-
-        is_separated = gap > 0
-        return is_separated, gap, -overlap
-
-    is_separated_arr, gaps, penetrations = jax.vmap(check_axis)(axes)
-
-    any_separated = jnp.any(is_separated_arr)
-    min_separation = jnp.where(is_separated_arr, gaps, jnp.inf).min()
-    max_penetration = jnp.where(~is_separated_arr, penetrations, -jnp.inf).max()
-
-    return jnp.where(any_separated, min_separation, max_penetration)
+    # NOTE: A negative gap is the negative overlap of the projections, so the largest gap
+    # is also the penetration depth when the polygons overlap.
+    return jax.vmap(gap_along)(axes).max()
