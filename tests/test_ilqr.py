@@ -94,50 +94,74 @@ def planner_tracking_a_cart_position(
     )
 
 
+def planner_moving_an_integrator_to_a_goal(
+    *,
+    create_ilqr,
+    create_model,
+    create_costs,
+    types,
+    iterations: int,
+):
+    # NOTE: The integrator moves by the time step size times the input, and the costs
+    # are the squared distance of the final position to the goal and the squared
+    # inputs, so the dynamics are linear and the costs are quadratic.
+    return create_ilqr.base(
+        model=create_model.integrator.dynamical(time=types.time(step_size=0.1)),
+        cost_function=create_costs.combined(
+            create_costs.goal(
+                goal=PlanarPoint.of(x=1.0, y=1.0),
+                position_extractor=lambda states: types.positions(
+                    x=states.array[:, 0, :], y=states.array[:, 1, :]
+                ),
+                weight=0.0,
+                terminal_weight=1.0,
+            ),
+            create_costs.comfort.control_effort(weights=np.array([0.1, 0.1])),
+        ),
+        to_states=types.simple.state_batch.wrap,
+        to_inputs=types.simple.control_input_batch.create,
+        iterations=iterations,
+        regularization=create_ilqr.regularization.adaptive(initial=0.0),
+    )
+
+
 class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear_and_costs_are_quadratic:
     @staticmethod
-    def cases(
-        create_ilqr, create_costs, create_extract, create_trajectory, types, serial
-    ) -> Sequence[tuple]:
+    def cases(create_ilqr, create_model, create_costs, types) -> Sequence[tuple]:
         return [
             (
-                planner := planner_tracking_a_cart_position(
+                planner := planner_moving_an_integrator_to_a_goal(
                     create_ilqr=create_ilqr,
+                    create_model=create_model,
                     create_costs=create_costs,
-                    create_extract=create_extract,
-                    create_trajectory=create_trajectory,
                     types=types,
-                    serial=serial,
-                    horizon=(horizon := 20),
-                    iterations=2,
-                    regularization=create_ilqr.regularization.adaptive(initial=0.0),
+                    iterations=1,
                 ),
-                nominal_input := types.serial.control_input_sequence.create(
-                    efforts=np.zeros((horizon, 1))
+                nominal_input := types.simple.control_input_sequence.zeroes(
+                    horizon=(horizon := 10), dimension=2
                 ),
-                initial_state := types.serial.state.create(
-                    positions=np.zeros(1), velocities=np.zeros(1)
-                ),
+                initial_state := types.simple.state.zeroes(dimension=2),
+                # NOTE: Inputs with the same sum move the integrator to the same final
+                # position, and equal inputs have the lowest effort. When every input
+                # is u, the cost of each coordinate is (u - 1)² + u², which is lowest
+                # at u = 0.5.
+                expected_input := np.full((horizon, 2), 0.5),
             ),
         ]
 
     @backends.parametrize(
-        ["planner", "nominal_input", "initial_state"],
+        ["planner", "nominal_input", "initial_state", "expected_input"],
         numpy=cases(
             create_ilqr=create_ilqr.numpy,
+            create_model=create_model.numpy,
             create_costs=create_costs.numpy,
-            create_extract=create_extract.numpy,
-            create_trajectory=create_trajectory.numpy,
             types=types.numpy,
-            serial=serial.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
+            create_model=create_model.jax,
             create_costs=create_costs.jax,
-            create_extract=create_extract.jax,
-            create_trajectory=create_trajectory.jax,
             types=types.jax,
-            serial=serial.jax,
         ),
     )
     def test[StateT: State, InputSequenceT: ControlInputSequence](
@@ -145,14 +169,11 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
         planner: Ilqr[StateT, InputSequenceT],
         nominal_input: InputSequenceT,
         initial_state: StateT,
+        expected_input: Array,
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
-        nominal_cost, first_cost, second_cost = np.asarray(control.debug.costs).sum(
-            axis=1
-        )
 
-        assert first_cost < nominal_cost
-        assert second_cost == approx(first_cost, rel=1e-6)
+        assert np.allclose(control.optimal, expected_input, atol=1e-5)
 
 
 class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_step_size:
