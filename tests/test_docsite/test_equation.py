@@ -1,6 +1,6 @@
 import re
 
-from docs.extensions.equation import EquationConfig, EquationError, EquationReader
+from docs.extensions import EquationConfig, EquationError, EquationReader
 
 from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite

@@ -12,7 +12,7 @@ from citeproc import (
 )
 from citeproc.source.json import CiteProcJSON
 
-from docs.extensions.citations.bibtex import CslItem, Link
+from docs.extensions.citations.bibtex import CslItem, ReferenceLink
 from docs.extensions.html import NewElement, html
 
 STYLE: Final = Path(__file__).with_name("ieee.csl")
@@ -28,7 +28,7 @@ class ieee:
         ]
 
     @staticmethod
-    def with_links(text: str, links: Sequence[Link]) -> str:
+    def with_links(text: str, links: Sequence[ReferenceLink]) -> str:
         for link in links:
             text = text.replace(html.escaped(link.text), anchor(link), 1)
         return text
@@ -55,7 +55,7 @@ def with_commas_inside_quotes(text: str) -> str:
     return text.replace("”,", ",”")
 
 
-def anchor(link: Link) -> str:
+def anchor(link: ReferenceLink) -> str:
     return html.rendered(
         NewElement("a", attributes={"href": link.href}, text=link.text)
     )

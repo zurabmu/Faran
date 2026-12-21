@@ -1,4 +1,4 @@
-from docs.extensions.backends import BackendsError, BackendsReader
+from docs.extensions import BackendsError, BackendsReader
 
 from pytest import raises
 from tests.test_docsite.dsl import docsite

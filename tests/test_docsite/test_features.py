@@ -1,11 +1,11 @@
 from pathlib import Path
 
-from docs.extensions.features import (
-    Area,
+from docs.extensions import (
+    FeatureArea,
     Feature,
     FeaturesError,
     FeaturesReader,
-    Status,
+    FeatureStatus,
 )
 
 from pytest import raises
@@ -22,12 +22,12 @@ def test_that_the_areas_are_read_from_the_features_file(tmp_path: Path) -> None:
     )
 
     assert FeaturesReader().areas(features_file) == [
-        Area(
+        FeatureArea(
             name="Planning",
             features=[
                 Feature(
                     name="MPPI",
-                    status=Status.AVAILABLE,
+                    status=FeatureStatus.AVAILABLE,
                     description="Sampling-based planner.",
                 )
             ],

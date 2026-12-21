@@ -1,4 +1,4 @@
-from docs.extensions.contents import ContentsReader, TocEntry
+from docs.extensions import ContentsReader, TocEntry
 
 
 def arranged(entries: list[TocEntry]) -> list[TocEntry]:

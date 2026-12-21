@@ -1,4 +1,4 @@
-from docs.extensions.columns import ColumnsError, ColumnsReader
+from docs.extensions import ColumnsError, ColumnsReader
 
 from pytest import mark, raises
 from tests.test_docsite.dsl import docsite

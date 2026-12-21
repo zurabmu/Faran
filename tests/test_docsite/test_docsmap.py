@@ -1,4 +1,4 @@
-from docs.extensions.docsmap import DocsMapError, DocsMapReader
+from docs.extensions import DocsMapError, DocsMapReader
 
 from pytest import mark, raises
 from tests.test_docsite.dsl import docsite

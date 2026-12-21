@@ -1,12 +1,12 @@
 from textwrap import dedent
 from xml.etree.ElementTree import Element
 
-from docs.extensions.citations import (
+from docs.extensions import (
     Citation,
     CitationConfig,
     CitationError,
     CitationReader,
-    Link,
+    ReferenceLink,
 )
 
 from pybtex.database import BibliographyData, parse_string
@@ -135,19 +135,25 @@ def test_that_the_arxiv_id_of_a_preprint_is_given_instead_of_the_url(
     [
         (
             fields := "doi = {10.1000/a}, url = {https://example.org/a}",
-            links := (Link(text="10.1000/a", href="https://doi.org/10.1000/a"),),
+            links := (
+                ReferenceLink(text="10.1000/a", href="https://doi.org/10.1000/a"),
+            ),
         ),
         (
             fields := "archiveprefix = {arXiv}, eprint = {2101.00001}, "
             "url = {https://arxiv.org/abs/2101.00001}",
             links := (
-                Link(text="arXiv:2101.00001", href="https://arxiv.org/abs/2101.00001"),
+                ReferenceLink(
+                    text="arXiv:2101.00001", href="https://arxiv.org/abs/2101.00001"
+                ),
             ),
         ),
         (
             fields := "url = {https://example.org/a}",
             links := (
-                Link(text="https://example.org/a", href="https://example.org/a"),
+                ReferenceLink(
+                    text="https://example.org/a", href="https://example.org/a"
+                ),
             ),
         ),
         (
@@ -157,7 +163,7 @@ def test_that_the_arxiv_id_of_a_preprint_is_given_instead_of_the_url(
     ],
 )
 def test_that_a_reference_links_to_the_doi_else_the_arxiv_id_else_the_url(
-    read: CitationReader, fields: str, links: tuple[Link, ...]
+    read: CitationReader, fields: str, links: tuple[ReferenceLink, ...]
 ) -> None:
     page = read.page(
         docsite.content("\\bibliography"),

@@ -4,7 +4,7 @@ from xml.etree.ElementTree import Element
 
 from pybtex.database import BibliographyData
 
-from docs.extensions.citations.bibtex import CslItem, Link, bibtex
+from docs.extensions.citations.bibtex import CslItem, ReferenceLink, bibtex
 from docs.extensions.citations.config import CitationConfig
 from docs.extensions.html import html
 
@@ -30,7 +30,7 @@ class ReferenceEntry:
     key: str
     number: int
     csl: CslItem
-    links: tuple[Link, ...]
+    links: tuple[ReferenceLink, ...]
 
 
 @dataclass(frozen=True)

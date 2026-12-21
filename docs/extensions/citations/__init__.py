@@ -1,4 +1,4 @@
-from .bibtex import Link as Link
+from .bibtex import ReferenceLink as ReferenceLink
 from .config import CitationConfig as CitationConfig
 from .extension import (
     CitationExtension as CitationExtension,

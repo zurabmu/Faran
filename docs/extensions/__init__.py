@@ -1,43 +1,67 @@
 from .algorithm import (
-    AlgorithmExtension as AlgorithmExtension,
+    AlgorithmConfig as AlgorithmConfig,
     AlgorithmError as AlgorithmError,
-)
-from .citations import (
-    CitationExtension as CitationExtension,
-    CitationError as CitationError,
-)
-from .features import (
-    FeaturesExtension as FeaturesExtension,
-    FeaturesError as FeaturesError,
-)
-from .columns import (
-    ColumnsExtension as ColumnsExtension,
-    ColumnsError as ColumnsError,
+    AlgorithmExtension as AlgorithmExtension,
+    AlgorithmReader as AlgorithmReader,
 )
 from .backends import (
-    BackendsExtension as BackendsExtension,
     BackendsError as BackendsError,
+    BackendsExtension as BackendsExtension,
+    BackendsReader as BackendsReader,
 )
-from .contents import ContentsExtension as ContentsExtension
+from .citations import (
+    Citation as Citation,
+    CitationConfig as CitationConfig,
+    CitationError as CitationError,
+    CitationExtension as CitationExtension,
+    CitationReader as CitationReader,
+    ReferenceLink as ReferenceLink,
+)
+from .columns import (
+    ColumnsError as ColumnsError,
+    ColumnsExtension as ColumnsExtension,
+    ColumnsReader as ColumnsReader,
+)
+from .contents import (
+    ContentsExtension as ContentsExtension,
+    ContentsReader as ContentsReader,
+    TocEntry as TocEntry,
+)
 from .docsmap import (
-    DocsMapExtension as DocsMapExtension,
     DocsMapError as DocsMapError,
+    DocsMapExtension as DocsMapExtension,
+    DocsMapReader as DocsMapReader,
 )
 from .equation import (
-    EquationExtension as EquationExtension,
+    EquationConfig as EquationConfig,
     EquationError as EquationError,
+    EquationExtension as EquationExtension,
+    EquationReader as EquationReader,
+)
+from .features import (
+    Feature as Feature,
+    FeatureArea as FeatureArea,
+    FeaturesError as FeaturesError,
+    FeaturesExtension as FeaturesExtension,
+    FeaturesReader as FeaturesReader,
+    FeatureStatus as FeatureStatus,
 )
 from .gallery import (
-    GalleryExtension as GalleryExtension,
     GalleryError as GalleryError,
+    GalleryExtension as GalleryExtension,
+    GalleryReader as GalleryReader,
 )
 from .hero import HeroExtension as HeroExtension
 from .live import LiveExtension as LiveExtension
 from .replay import (
-    ReplayExtension as ReplayExtension,
+    ReplayConfig as ReplayConfig,
     ReplayError as ReplayError,
+    ReplayExtension as ReplayExtension,
+    ReplayReader as ReplayReader,
 )
 from .variants import (
-    VariantsExtension as VariantsExtension,
+    VariantsConfig as VariantsConfig,
     VariantsError as VariantsError,
+    VariantsExtension as VariantsExtension,
+    VariantsReader as VariantsReader,
 )

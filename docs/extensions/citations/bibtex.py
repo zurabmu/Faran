@@ -40,7 +40,7 @@ type CslValue = str | list[CslName] | CslDate
 type CslItem = Mapping[str, CslValue]
 
 
-class Link(NamedTuple):
+class ReferenceLink(NamedTuple):
     text: str
     href: str
 
@@ -51,7 +51,7 @@ class bibtex:
         return csl_item_of(key, entry)
 
     @staticmethod
-    def links(entry: Entry) -> tuple[Link, ...]:
+    def links(entry: Entry) -> tuple[ReferenceLink, ...]:
         return links_of(entry)
 
 
@@ -98,13 +98,13 @@ def arxiv_id(entry: Entry) -> str:
     return f"arXiv:{fields_of(entry)['eprint']}"
 
 
-def links_of(entry: Entry) -> tuple[Link, ...]:
+def links_of(entry: Entry) -> tuple[ReferenceLink, ...]:
     if doi := field(entry, "doi"):
-        return (Link(text=doi, href=f"https://doi.org/{doi}"),)
+        return (ReferenceLink(text=doi, href=f"https://doi.org/{doi}"),)
     if is_arxiv(entry):
-        return (Link(text=arxiv_id(entry), href=field(entry, "url")),)
+        return (ReferenceLink(text=arxiv_id(entry), href=field(entry, "url")),)
     if url := field(entry, "url"):
-        return (Link(text=url, href=url),)
+        return (ReferenceLink(text=url, href=url),)
     return ()
 
 

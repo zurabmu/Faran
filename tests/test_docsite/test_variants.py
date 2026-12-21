@@ -1,6 +1,6 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.variants import VariantsConfig, VariantsError, VariantsReader
+from docs.extensions import VariantsConfig, VariantsError, VariantsReader
 
 from pytest import fixture, raises
 

@@ -1,9 +1,14 @@
-from docs.extensions.features.reader import Area, Feature, FeatureLink, Status
+from docs.extensions.features.reader import (
+    FeatureArea,
+    Feature,
+    FeatureLink,
+    FeatureStatus,
+)
 from docs.extensions.html import NewElement
 
 
 class FeaturesGenerator:
-    def features(self, areas: list[Area]) -> NewElement:
+    def features(self, areas: list[FeatureArea]) -> NewElement:
         return NewElement(
             "div",
             attributes={"class": "faran-features"},
@@ -11,7 +16,7 @@ class FeaturesGenerator:
         )
 
 
-def area_of(area: Area) -> NewElement:
+def area_of(area: FeatureArea) -> NewElement:
     lane = NewElement(
         "ol",
         attributes={"class": "faran-features__lane"},
@@ -33,7 +38,7 @@ def feature_of(feature: Feature) -> NewElement:
 
 
 def name_of(feature: Feature) -> NewElement:
-    is_planned = feature.status is Status.PLANNED
+    is_planned = feature.status is FeatureStatus.PLANNED
     status = NewElement(
         "span", attributes={"class": "faran-feature__status"}, text="Planned"
     )

@@ -1,4 +1,4 @@
-from docs.extensions.gallery import GalleryError, GalleryReader
+from docs.extensions import GalleryError, GalleryReader
 
 from pytest import raises
 from tests.test_docsite.dsl import docsite

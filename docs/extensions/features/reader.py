@@ -4,7 +4,7 @@ from pathlib import Path
 import msgspec
 
 
-class Status(StrEnum):
+class FeatureStatus(StrEnum):
     AVAILABLE = "available"
     PLANNED = "planned"
 
@@ -16,18 +16,18 @@ class FeatureLink(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 class Feature(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     name: str
-    status: Status
+    status: FeatureStatus
     description: str
     links: list[FeatureLink] = []
 
 
-class Area(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
+class FeatureArea(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
     name: str
     features: list[Feature]
 
 
 class FeaturesFile(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
-    areas: list[Area]
+    areas: list[FeatureArea]
 
 
 class FeaturesError(Exception):
@@ -35,11 +35,11 @@ class FeaturesError(Exception):
 
 
 class FeaturesReader:
-    def areas(self, path: Path) -> list[Area]:
+    def areas(self, path: Path) -> list[FeatureArea]:
         return [in_status_order(area) for area in areas_in(path)]
 
 
-def areas_in(path: Path) -> list[Area]:
+def areas_in(path: Path) -> list[FeatureArea]:
     try:
         return msgspec.yaml.decode(path.read_bytes(), type=FeaturesFile).areas
     except msgspec.ValidationError as error:
@@ -49,8 +49,8 @@ def areas_in(path: Path) -> list[Area]:
         ) from error
 
 
-def in_status_order(area: Area) -> Area:
+def in_status_order(area: FeatureArea) -> FeatureArea:
     features = sorted(
-        area.features, key=lambda feature: list(Status).index(feature.status)
+        area.features, key=lambda feature: list(FeatureStatus).index(feature.status)
     )
     return msgspec.structs.replace(area, features=features)

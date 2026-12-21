@@ -1,6 +1,6 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.replay import ReplayConfig, ReplayError, ReplayReader
+from docs.extensions import ReplayConfig, ReplayError, ReplayReader
 
 from pytest import fixture, mark, raises
 

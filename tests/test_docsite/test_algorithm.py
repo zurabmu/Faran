@@ -2,7 +2,7 @@ import re
 from textwrap import dedent
 from xml.etree.ElementTree import Element
 
-from docs.extensions.algorithm import AlgorithmConfig, AlgorithmError, AlgorithmReader
+from docs.extensions import AlgorithmConfig, AlgorithmError, AlgorithmReader
 
 from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite
