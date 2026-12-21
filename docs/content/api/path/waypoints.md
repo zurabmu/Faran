@@ -34,7 +34,17 @@ The closest point on the path is first guessed from a coarse set of samples, whi
 
         $g'$ is the derivative of $g$ with respect to $\phi$, and $\mathbf{c}''(\phi)$ is the second derivative of the path.
 
-    1. $\phi \gets \operatorname{clip}(\phi - g / g', 0, L)$
+    1. $\phi \gets \phi - g / g'$ {NumPy}
+
+        The arc lengths of all positions are refined together. An arc length at which $g'$ is zero stays the same.
+
+    1. **if** $\lvert g / g' \rvert$ is below the tolerance of SciPy for every position {NumPy}
+
+        1. **break**
+
+    1. $\phi \gets \operatorname{clip}(\phi - g / g', 0, L)$ {JAX}
+
+1. $\phi \gets \operatorname{clip}(\phi, 0, L)$ {NumPy}
 
 1. **return** $\phi$
 
