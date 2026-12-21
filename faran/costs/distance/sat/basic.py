@@ -315,19 +315,9 @@ def compute_signed_distances_from_projections(
     gap_ba = ego_min - obs_max
     gaps = np.maximum(gap_ab, gap_ba)
 
-    overlap = np.minimum(ego_max - obs_min, obs_max - ego_min)
-    penetration = -overlap
-
-    is_separated = gaps > 0
-    any_separated = np.any(is_separated, axis=-1)
-
-    separation_values = np.where(is_separated, gaps, np.inf)
-    min_separation = np.min(separation_values, axis=-1)
-
-    penetration_values = np.where(~is_separated, penetration, -np.inf)
-    max_penetration = np.max(penetration_values, axis=-1)
-
-    return np.where(any_separated, min_separation, max_penetration)
+    # NOTE: A negative gap is the negative overlap of the projections, so the largest gap
+    # is also the penetration depth when the polygons overlap.
+    return np.max(gaps, axis=-1)
 
 
 @overload

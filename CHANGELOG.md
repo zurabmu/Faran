@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The replays on the documentation site failing to load, because the `.rrd` files of the replays were not built for the deployed site.
 - The values that the collectors of a JAX planner collected, such as the samples of every step, staying in memory after the planner was no longer used.
 - The gradients of the JAX planar pose tracking cost and of the JAX circle distance being NaN where the tracked frame is at its reference position, or where an ego circle and an obstacle circle have the same center.
+- `distance.sat` returning the smallest of the gaps between the projections onto the separating axes. The SAT distance is now the largest gap, which is the closest lower bound on the distance between two polygons.
 
 ## [0.4.0] — 2026-11-26
 

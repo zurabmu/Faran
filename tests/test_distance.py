@@ -1895,6 +1895,63 @@ class test_that_sat_distance_is_positive_when_separation_exists:
         assert np.all(distances.array > 0)
 
 
+class test_that_sat_distance_is_the_largest_gap_when_several_axes_separate_the_polygons:
+    @staticmethod
+    def cases(distance, types, data) -> Sequence[tuple]:
+        return [
+            (
+                extractor := distance.sat(
+                    ego=ConvexPolygon.square(),
+                    obstacle=ConvexPolygon.square(),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :],
+                        y=states.array[:, 1, :],
+                    ),
+                    heading_extractor=lambda states: types.headings(
+                        heading=states.array[:, 2, :],
+                    ),
+                    obstacle_position_extractor=lambda states: states.positions(),
+                    obstacle_heading_extractor=lambda states: states.headings(),
+                ),
+                states := data.state_batch(
+                    array(
+                        [[[0.0], [0.0], [0.0]]],
+                        shape=(T := 1, D_x := 3, M := 1),
+                    )
+                ),
+                obstacle_states := data.planar_obstacle_pose_samples(
+                    x=array([[[3.0]]], shape=(T, K := 1, N := 1)),
+                    y=array([[[2.0]]], shape=(T, K, N)),
+                    heading=array([[[0.0]]], shape=(T, K, N)),
+                ),
+                expected_distances := array([[[[2.0]]]], shape=(T, V := 1, M, N)),
+            ),
+        ]
+
+    @backends.parametrize(
+        ["extractor", "states", "obstacle_states", "expected_distances"],
+        numpy=cases(distance=distance.numpy, types=types.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(
+            distance=distance.jax, types=types.jax, data=data.jax
+        ),
+    )
+    def test[DistanceT: Distance, ObstacleStatesT: ObstacleStates, StateT: StateBatch](
+        self,
+        extractor: DistanceExtractor[StateT, ObstacleStatesT, DistanceT],
+        states: StateT,
+        obstacle_states: ObstacleStatesT,
+        expected_distances: Array,
+    ) -> None:
+        assert np.allclose(
+            computed := extractor(states=states, obstacle_states=obstacle_states),
+            expected_distances,
+            atol=1e-6,
+        ), (
+            f"SAT distance should be the largest gap between the projections. "
+            f"Expected: {expected_distances}, Got: {computed}"
+        )
+
+
 class test_that_sat_distance_is_zero_when_polygons_are_touching_edge_to_edge:
     @staticmethod
     def cases(distance, types, data) -> Sequence[tuple]:
