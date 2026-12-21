@@ -8,6 +8,7 @@ export const icons = {
     stepBack: "M11.5 3.5v9M9 4 4.5 8 9 12z",
     stepForward: "M4.5 3.5v9M7 4l4.5 4L7 12z",
     chevron: "M4.5 6.5 8 10l3.5-3.5",
+    close: "M4.5 4.5l7 7M11.5 4.5l-7 7",
     stop: "M4.2 4.2h7.6v7.6H4.2z",
     code: "M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5",
     copy: "M5.5 5.5h7v7h-7zM10.5 5.5v-2h-7v7h2",

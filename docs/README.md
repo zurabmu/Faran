@@ -14,19 +14,7 @@ Take the path of the page's URL after `/faran/` and look under [`content/`](cont
 
 ## Use more than plain Markdown
 
-Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds. Each module below explains its syntax in the docstring at the top of its block class, with an example you can copy:
-
-- `/// backends` shows the NumPy and JAX versions of a class with a tab for each: [`extensions/backends.py`](extensions/backends.py)
-- `[@key]` cites a paper, and `\bibliography` lists the cited papers: [`extensions/citations.py`](extensions/citations.py)
-- `/// columns` puts two parts side by side: [`extensions/columns.py`](extensions/columns.py)
-- `/// docs-map` draws a list of pages as a map: [`extensions/docsmap.py`](extensions/docsmap.py)
-- `/// equation` numbers a formula and explains its symbols: [`extensions/equation.py`](extensions/equation.py)
-- `/// features` lists the features from [`features.yaml`](features.yaml): [`extensions/features.py`](extensions/features.py)
-- `/// gallery` shows one section at a time, with a tab for each: [`extensions/gallery.py`](extensions/gallery.py)
-- `/// hero` is the header at the top of a page, as on the home page: [`extensions/hero.py`](extensions/hero.py)
-- `/// live` runs a code snippet in the browser: [`extensions/live.py`](extensions/live.py)
-- `/// replay` plays back a recorded example run: [`extensions/replay.py`](extensions/replay.py)
-- `/// variants` shows one variant of some content at a time: [`extensions/variants.py`](extensions/variants.py)
+Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds in [`extensions/`](extensions/). Each extension explains its syntax in the docstring of its block class, with an example you can copy.
 
 ## Show code
 
@@ -55,13 +43,13 @@ To cite a paper, add its BibTeX entry to [`references.bib`](references.bib).
 Find the part you want to change:
 
 - The Python extensions in [`extensions/`](extensions/) turn the Markdown into HTML.
-- The Svelte components in [`ui/src/`](ui/src/), one folder each, make that HTML interactive. Each component holds its own styles. [`ui/src/index.ts`](ui/src/index.ts) imports all of them.
+- The Svelte components in [`ui/src/`](ui/src/), one folder each, make that HTML interactive. Each component contains its own styles. [`ui/src/index.ts`](ui/src/index.ts) imports all of them.
 - The stylesheets in [`content/stylesheets/`](content/stylesheets/) style the rest of the page. [`loading.css`](content/stylesheets/loading.css) hides the page content until the component script has run, so readers never see a component before it's ready. While the content is hidden, it shows the spinner that [`ui/src/loading/spinner.ts`](ui/src/loading/spinner.ts) draws.
 - The templates in [`overrides/`](overrides/) change the page layout of the Zensical theme.
 
 ## Add your own block
 
-Write a module in [`extensions/`](extensions/) with a block class and a `makeExtension` function, and add the module to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
+Write a package in [`extensions/`](extensions/) for your block, and add the package to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
 
 ## Check your changes
 

@@ -1,36 +1,38 @@
-const NO_SYMBOL = -1;
+import type { LegendSymbol } from "@/math/content";
 
 /**
  * Tracks which symbol of a legend is shown: the hovered one, or else the selected one.
- * `shown` is -1 when no symbol is shown.
  */
 export class LegendSelection {
-    #hovered = $state(NO_SYMBOL);
-    #selected = $state(NO_SYMBOL);
-
-    get shown(): number {
-        const isHovering = this.#hovered !== NO_SYMBOL;
-        return isHovering ? this.#hovered : this.#selected;
-    }
+    #hovered = $state.raw<LegendSymbol>();
+    #selected = $state.raw<LegendSymbol>();
 
     get isEmpty(): boolean {
-        return this.shown === NO_SYMBOL;
+        return this.#shown === undefined;
     }
 
-    hover(index: number): void {
-        this.#hovered = index;
+    isShown(symbol: LegendSymbol): boolean {
+        return this.#shown === symbol;
+    }
+
+    hover(symbol: LegendSymbol): void {
+        this.#hovered = symbol;
     }
 
     leave(): void {
-        this.#hovered = NO_SYMBOL;
+        this.#hovered = undefined;
     }
 
-    select(index: number): void {
-        this.#selected = index;
+    select(symbol: LegendSymbol): void {
+        this.#selected = symbol;
     }
 
     clear(): void {
-        this.#hovered = NO_SYMBOL;
-        this.#selected = NO_SYMBOL;
+        this.#hovered = undefined;
+        this.#selected = undefined;
+    }
+
+    get #shown(): LegendSymbol | undefined {
+        return this.#hovered ?? this.#selected;
     }
 }

@@ -197,6 +197,8 @@ show_docstring_returns = true
 show_docstring_warns = true
 show_docstring_yields = true
 
+[project.markdown_extensions."docs.extensions.algorithm"]
+
 [project.markdown_extensions."docs.extensions.citations"]
 bib_file = "docs/references.bib"
 

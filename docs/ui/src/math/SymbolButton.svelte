@@ -3,7 +3,7 @@
     import { copiesOf } from "@/shared/dom/copies";
     import type { LegendSelection } from "@/math/selection.svelte";
 
-    let { symbol, index, selection }: { symbol: LegendSymbol; index: number; selection: LegendSelection } = $props();
+    let { symbol, selection }: { symbol: LegendSymbol; selection: LegendSelection } = $props();
 
     function clearOnEscape(event: KeyboardEvent): void {
         if (event.key === "Escape") selection.clear();
@@ -12,13 +12,13 @@
 
 <button
     type="button"
-    class:shown={selection.shown === index}
+    class:shown={selection.isShown(symbol)}
     aria-label={symbol.source}
-    aria-describedby="symbol-{index}"
-    onpointerenter={() => selection.hover(index)}
+    aria-describedby={symbol.noteId}
+    onpointerenter={() => selection.hover(symbol)}
     onpointerleave={() => selection.leave()}
-    onclick={() => selection.select(index)}
-    onfocus={() => selection.select(index)}
+    onclick={() => selection.select(symbol)}
+    onfocus={() => selection.select(symbol)}
     onkeydown={clearOnEscape}
     {@attach copiesOf([symbol.notation])}
 ></button>

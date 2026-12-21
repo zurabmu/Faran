@@ -8,12 +8,56 @@ MPPI (Model Predictive Path Integral) is a sampling-based [MPC](../../guide/conc
 
 ## Algorithm
 
-A planner step uses a dynamical model $f$, a cost function $\mathbf{J}$, a sampling distribution $\boldsymbol{\mathcal{Z}}$, a time horizon $T$, a rollout count $M$, a planning interval $P$ and a temperature $\lambda$. The planner step then proceeds in four stages.
+Algorithm [](#algorithm-mppi) shows the pseudocode for a single MPPI planning step.
 
-1. Sample $M$ control perturbations around the nominal sequence: $\mathbf{u}_m = \text{sample}(\mathbf{u}, \boldsymbol{\mathcal{Z}})$
-2. Simulate each sampled control sequence with the model: $\mathbf{x}_m = \text{simulate}(\mathbf{u}_m, \mathsf{x}_0, f)$
-3. Evaluate the cost of each rollout: $\mathbf{J}_m = \mathbf{J}(\mathbf{u}_m, \mathbf{x}_m)$
-4. Compute the softmax weight of each rollout with equation [](#equation-mppi-weights), and the optimal control as the weighted average of the sampled control sequences with equation [](#equation-mppi-control).
+/// algorithm | algorithm-mppi
+    name: MPPI planner step
+
+1. **for** $m = 1, \dots, M$
+
+    1. $\mathbf{u}_m \gets \text{sample}(\mathbf{u}, \boldsymbol{\mathcal{Z}})$
+
+        A control sequence for the rollout is drawn from the sampling distribution around the nominal sequence.
+
+    1. $\mathbf{x}_m \gets \text{simulate}(\mathbf{u}_m, \mathsf{x}_0, f)$
+
+        The model predicts the states of the rollout from the initial state and the sampled control sequence.
+
+    1. $\mathbf{J}_m \gets \mathbf{J}(\mathbf{u}_m, \mathbf{x}_m)$
+
+        The cost function maps the states and control inputs of the rollout to the cost of the rollout.
+
+1. $w_1, \dots, w_M \gets$ equation [](#equation-mppi-weights) $(\mathbf{J}_1, \dots, \mathbf{J}_M, \lambda)$
+
+    Each rollout gets a softmax weight that depends on the costs of all rollouts.
+
+1. $\mathbf{u}_{\text{opt}} \gets$ equation [](#equation-mppi-control) $(w_1, \dots, w_M, \mathbf{u}_1, \dots, \mathbf{u}_M)$
+
+    To get the optimal control sequence, the weighted average of the sampled control sequences is passed through the [filter](filter.md).
+
+1. shift the updated $\mathbf{u}$ by $P$ time steps
+
+    For the next planner step, the nominal sequence is updated with the optimal control sequence and shifted forward by $P$ time steps. The last $P$ time steps are then set to zero.
+
+1. **return** $\mathbf{u}_{\text{opt}}, \mathbf{u}$
+
+Input
+
+- $\mathsf{x}_0$ is the initial state.
+- $\mathbf{u}$ is the nominal sequence.
+- $f$ is the dynamical model.
+- $\mathbf{J}$ is the cost function.
+- $\boldsymbol{\mathcal{Z}}$ is the sampling distribution.
+- $M$ is the rollout count.
+- $P$ is the planning interval.
+- $\lambda$ is the temperature.
+
+Output
+
+- $\mathbf{u}_{\text{opt}}$ is the optimal control sequence.
+- $\mathbf{u}$ is the nominal sequence of the next planner step.
+
+///
 
 /// equation | equation-mppi-weights
 
@@ -44,7 +88,7 @@ $$
 
 ///
 
-Once $\mathbf{u}_{\text{opt}}$ is computed, the nominal sequence is updated and shifted forward by $P$ time steps, and the time steps at the end are filled with zeros. The first $P$ control inputs of $\mathbf{u}_{\text{opt}}$ are then executed.
+After the planner step, the first $P$ control inputs of $\mathbf{u}_{\text{opt}}$ are executed.
 
 ## Configuration Levels
 

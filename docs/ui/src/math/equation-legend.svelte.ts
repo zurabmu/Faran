@@ -1,37 +1,28 @@
-import { formulaOf, type LegendSymbol, symbolsOf } from "@/math/content";
-import { occurrencesOf } from "@/math/occurrences";
+import { formulaOf, type LegendSymbol, symbolsIn } from "@/math/content";
+import { highlight, type Occurrences, occurrencesIn } from "@/math/occurrences";
 import { LegendSelection } from "@/math/selection.svelte";
-
-const HIGHLIGHT_CLASS = "is-highlighted";
+import { isOutside } from "@/shared/dom/events";
 
 /**
- * The legend of an `/// equation` block: its symbols, which one is shown, and the highlight of
- * the shown symbol where it occurs in the formula. Create it while a component initializes,
- * after the formula is typeset.
+ * The legend of an `/// equation` block: the symbols of the equation, which symbol is shown, and
+ * the highlight of the shown symbol where the symbol occurs in the formula.
  */
 export class EquationLegend {
     readonly symbols: readonly LegendSymbol[];
     readonly selection = new LegendSelection();
-    readonly #occurrences: readonly (readonly Element[])[];
+    readonly #occurrences: Occurrences;
 
     constructor(private readonly host: HTMLElement) {
         const formula = formulaOf(host);
-        this.symbols = symbolsOf(host);
-        this.#occurrences = this.symbols.map(({ notation }) => occurrencesOf({ formula, notation }));
-        $effect(() => this.#highlight(this.selection.shown));
+        this.symbols = symbolsIn(host, { slot: "symbols", owner: `the equation ${host.id}` });
+        this.#occurrences = occurrencesIn({ formula, symbols: this.symbols });
+        $effect(() => highlight(this.#occurrences, this.selection));
     }
 
     /**
      * Clears the selection when the pointer goes down outside the equation.
      */
     clearOutside(event: PointerEvent): void {
-        const isOutside = !event.composedPath().includes(this.host);
-        if (isOutside) this.selection.clear();
-    }
-
-    #highlight(shown: number): void {
-        this.#occurrences.forEach((atoms, index) => {
-            for (const atom of atoms) atom.classList.toggle(HIGHLIGHT_CLASS, index === shown);
-        });
+        if (isOutside(event, this.host)) this.selection.clear();
     }
 }

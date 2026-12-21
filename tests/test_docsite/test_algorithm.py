@@ -1,0 +1,180 @@
+import re
+from textwrap import dedent, indent
+from xml.etree.ElementTree import Element
+
+from docs.extensions import (
+    AlgorithmBlock,
+    AlgorithmConfig,
+    AlgorithmError,
+    AlgorithmReader,
+)
+
+from pytest import fixture, mark, raises
+from tests.test_docsite.dsl import docsite
+
+
+@fixture
+def read() -> AlgorithmReader:
+    return AlgorithmReader(
+        AlgorithmConfig(
+            tag="faran-algorithm",
+            algorithm_prefix="algorithm-",
+            line_prefix="line-",
+            input_paragraph="Input",
+            output_paragraph="Output",
+            line_id=re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$"),
+        )
+    )
+
+
+def algorithm(
+    id: str,
+    lines: str,
+    *,
+    name: str = "A step",
+    inputs: str = "- $t$ is the time.",
+    outputs: str = "- $x$ is the result.",
+) -> str:
+    options = indent(f"name: {name}", "    ") if name else ""
+    content = "\n\n".join([dedent(lines).strip(), "Input", inputs, "Output", outputs])
+    return f"/// algorithm | {id}\n{options}\n\n{content}\n\n///\n\n"
+
+
+def page_of(*parts: str) -> Element:
+    return docsite.page("".join(parts), blocks=[AlgorithmBlock])
+
+
+def test_that_lines_are_numbered_in_order_and_stages_are_not(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        page_of(
+            algorithm(
+                "algorithm-a",
+                """
+                1. **for** $t$ {#line-for}
+
+                    1. *Stage*
+
+                        1. $x \\gets y$ {#line-assign}
+
+                1. **return** $x$ {#line-return}
+                """,
+            )
+        )
+    )
+
+    (algorithm_a,) = page.algorithms
+    assert {line.id: line.number for line in algorithm_a.content.lines} == {
+        "line-for": 1,
+        "line-assign": 2,
+        "line-return": 3,
+    }
+
+
+def test_that_algorithms_are_numbered_in_page_order(read: AlgorithmReader) -> None:
+    page = read.page(
+        page_of(algorithm("algorithm-a", "1. $a$"), algorithm("algorithm-b", "1. $b$"))
+    )
+
+    assert {each.id: each.number for each in page.algorithms} == {
+        "algorithm-a": 1,
+        "algorithm-b": 2,
+    }
+
+
+def test_that_an_empty_reference_gets_the_number_of_the_target(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        page_of(
+            algorithm("algorithm-a", "1. $a$"),
+            algorithm(
+                "algorithm-b", "1. $x \\gets y$\n1. **return** $x$ {#line-return}"
+            ),
+            "Line [](#line-return) of algorithm [](#algorithm-a).",
+        )
+    )
+
+    assert [reference.number for reference in page.references] == [2, 1]
+
+
+def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> None:
+    page = read.page(
+        page_of(
+            algorithm("algorithm-a", "1. $a$ {#line-a}"),
+            "See [the first line](#line-a).",
+        )
+    )
+
+    assert page.references == ()
+
+
+def test_that_links_to_other_targets_are_not_references(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        page_of(algorithm("algorithm-a", "1. $a$"), "See equation [](#equation-mpc).")
+    )
+
+    assert page.references == ()
+
+
+@mark.parametrize(
+    "markdown",
+    [
+        markdown := "See line [](#line-b).",
+        markdown := "See [the second line](#line-b).",
+    ],
+)
+def test_that_reading_fails_when_a_reference_has_no_target(
+    read: AlgorithmReader, markdown: str
+) -> None:
+    problem = "but the page has only #algorithm-a, #line-a."
+    with raises(AlgorithmError, match=re.escape(problem)):
+        read.page(page_of(algorithm("algorithm-a", "1. $a$ {#line-a}"), markdown))
+
+
+@mark.parametrize(
+    ["markdown", "problem"],
+    [
+        (
+            markdown := algorithm("mppi", "1. $a$"),
+            problem := "to start with 'algorithm-'",
+        ),
+        (
+            markdown := algorithm("algorithm-a", "1. $a$", name=""),
+            problem := "to have a name",
+        ),
+        (
+            markdown := algorithm("algorithm-a", "1. $a$").replace("Output", "Result"),
+            problem := "the paragraph 'Output'",
+        ),
+        (
+            markdown := algorithm("algorithm-a", "1. $a$", inputs="- The time $t$."),
+            problem := "to start with inline math",
+        ),
+        (
+            markdown := algorithm(
+                "algorithm-a",
+                """
+                1. *Stage*
+
+                    A note of the stage.
+
+                    1. $a$
+                """,
+            ),
+            problem := "only the name of the stage and a numbered list of lines",
+        ),
+        (
+            markdown := algorithm("algorithm-a", "1. $a$ {#gains}"),
+            problem := "to start with 'line-'",
+        ),
+    ],
+)
+def test_that_reading_fails_when_an_algorithm_is_invalid(
+    read: AlgorithmReader, markdown: str, problem: str
+) -> None:
+    with raises(AlgorithmError, match=problem):
+        read.page(page_of(markdown))

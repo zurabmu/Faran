@@ -1,0 +1,83 @@
+import re
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Final
+from xml.etree.ElementTree import Element
+
+from markdown import Extension, Markdown
+from markdown.inlinepatterns import InlineProcessor
+from markdown.treeprocessors import Treeprocessor
+from pybtex.database import BibliographyData, parse_file
+
+from docs.extensions.citations.config import CitationConfig
+from docs.extensions.citations.generator import CitationGenerator
+from docs.extensions.citations.reader import (
+    CitationPage,
+    CitationReader,
+    NumberedCitation,
+)
+from docs.extensions.html import html
+
+CITATION: Final = r"\[@(?P<key>[^\]\s]+)\]"
+CONFIG: Final = CitationConfig(
+    tag="faran-citation",
+    reference_prefix="reference-",
+    bibliography_marker="\\bibliography",
+)
+read: Final = CitationReader(CONFIG)
+generate: Final = CitationGenerator(CONFIG)
+
+
+class CitationExtension(Extension):
+    """Replaces `[@key]` with a numbered link, and each paragraph that contains only
+    `\\bibliography` with a reference list.
+
+    The references are numbered in the order in which a page first cites each key.
+    `CitationError` is raised when a page cites a key that the BibTeX file does not
+    contain, cites without a `\\bibliography` paragraph, or has the paragraph without
+    citing anything.
+    """
+
+    def __init__(self, *, bib_file: str) -> None:
+        self.bib_file = bib_file
+        super().__init__()
+
+    def extendMarkdown(self, md: Markdown) -> None:
+        bibliography = parse_file(Path(self.bib_file), bib_format="bibtex")
+        md.inlinePatterns.register(CitationProcessor(md), "citations", 175)
+        md.treeprocessors.register(
+            CitationPageProcessor(md, bibliography), "citation_page", 19
+        )
+
+
+class CitationProcessor(InlineProcessor):
+    def __init__(self, md: Markdown) -> None:
+        super().__init__(CITATION, md)
+
+    def handleMatch(self, m: re.Match[str], data: str) -> tuple[Element, int, int]:
+        return html.create(generate.citation(m["key"])), m.start(0), m.end(0)
+
+
+class CitationPageProcessor(Treeprocessor):
+    def __init__(self, md: Markdown, bibliography: BibliographyData) -> None:
+        super().__init__(md)
+        self.bibliography = bibliography
+
+    def run(self, root: Element) -> None:
+        page = read.page(root, bibliography=self.bibliography)
+        number_citations(page.citations)
+        replace_with_reference_lists(root, page)
+
+
+def number_citations(citations: Sequence[NumberedCitation]) -> None:
+    for citation in citations:
+        html.set_text(citation.link, generate.label(citation.number))
+
+
+def replace_with_reference_lists(root: Element, page: CitationPage) -> None:
+    for marker in page.markers:
+        html.replace(root, marker, new=generate.reference_list(page.references))
+
+
+def makeExtension(*, bib_file: str) -> CitationExtension:
+    return CitationExtension(bib_file=bib_file)

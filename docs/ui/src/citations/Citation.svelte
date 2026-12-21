@@ -2,26 +2,18 @@
 
 <script lang="ts">
     import { CitationCard } from "@/citations/card.svelte";
+    import HoverCardPositioner from "@/shared/HoverCardPositioner.svelte";
 
     const id = $props.id();
     const card = new CitationCard({ id, host: $host() });
 </script>
 
-<span class="citation" {...card.api.getTriggerProps()} {@attach card.root.attach} {@attach card.openOnFocus}
-    ><slot /><span class="positioner" popover="manual" {...card.api.getPositionerProps()} {@attach card.showWhileOpen}
-        ><aside class="card" role="tooltip" {...card.api.getContentProps()} {@attach card.showReference}></aside></span
+<span class="citation" {...card.hoverCard.api.getTriggerProps()} {@attach card.hoverCard.root.attach} {@attach card.openOnFocus}
+    ><slot /><HoverCardPositioner card={card.hoverCard}
+        ><aside class="card" role="tooltip" {...card.hoverCard.api.getContentProps()} {@attach card.showReference}></aside></HoverCardPositioner
     ></span>
 
 <style>
-    .positioner {
-        inset: auto;
-        margin: 0;
-        padding: 0;
-        border: none;
-        background: none;
-        overflow: visible;
-    }
-
     .card {
         display: grid;
         grid-template-columns: 2.2em minmax(0, 1fr);

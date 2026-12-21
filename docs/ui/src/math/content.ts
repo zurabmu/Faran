@@ -1,32 +1,48 @@
 import { required } from "@/shared/required";
 
 /**
- * A symbol of an equation's legend: its typeset notation, its TeX source, and the nodes of the
- * sentence that says what it stands for, which start with the notation.
+ * A symbol in the legend of an equation, or an input or output of an algorithm.
  */
 export interface LegendSymbol {
+    /**
+     * The typeset notation of the symbol.
+     */
     readonly notation: Element;
+
+    /**
+     * The TeX source of the notation.
+     */
     readonly source: string;
+
+    /**
+     * The nodes of the description of the symbol, starting with the notation.
+     */
     readonly note: readonly Node[];
+
+    /**
+     * The ID of the element that shows the note of the symbol.
+     */
+    readonly noteId: string;
 }
 
 /**
- * Returns the display formula that an `/// equation` block holds inside `host`.
+ * Returns the display formula of the `/// equation` block inside `host`.
  */
 export function formulaOf(host: HTMLElement): Element {
     return required(host, `the equation ${host.id}`).child(':scope > [slot="formula"]', "a display formula");
 }
 
 /**
- * Returns the symbols of the `/// equation` block inside `host`, in order.
+ * Returns the symbols in the list in the slot `slot` of `host`, in order. Errors call `host`
+ * `owner`, such as "the equation equation-mpc".
  */
-export function symbolsOf(host: HTMLElement): LegendSymbol[] {
-    return [...host.querySelectorAll(':scope > [slot="symbols"] > li')].map((item) => symbolOf(host, item));
+export function symbolsIn(host: HTMLElement, { slot, owner }: { slot: string; owner: string }): LegendSymbol[] {
+    return [...host.querySelectorAll(`:scope > [slot="${slot}"] > li`)].map((item, index) => symbolOf(item, { owner, noteId: `note-${slot}-${index}` }));
 }
 
-function symbolOf(host: HTMLElement, item: Element): LegendSymbol {
-    const symbol = required(item, `the symbol "${item.textContent}" of the equation ${host.id}`);
-    const notation = symbol.child(":scope > .arithmatex:first-child", "inline math at its start");
-    const source = symbol.child('annotation[encoding="application/x-tex"]', "the TeX source that KaTeX keeps when it typesets");
-    return { notation, source: (source.textContent ?? "").trim(), note: [...item.childNodes] };
+function symbolOf(item: Element, { owner, noteId }: { owner: string; noteId: string }): LegendSymbol {
+    const symbol = required(item, `the symbol "${item.textContent}" of ${owner}`);
+    const notation = symbol.child(":scope > .arithmatex:first-child", "inline math at the start of the symbol");
+    const source = symbol.child('annotation[encoding="application/x-tex"]', "the TeX source that KaTeX keeps in typeset math");
+    return { notation, source: (source.textContent ?? "").trim(), note: [...item.childNodes], noteId };
 }

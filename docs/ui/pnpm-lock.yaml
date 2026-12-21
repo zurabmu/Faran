@@ -47,6 +47,9 @@ importers:
       '@zag-js/tabs':
         specifier: ^1.49.0
         version: 1.49.0
+      '@zag-js/tree-view':
+        specifier: ^1.49.0
+        version: 1.49.0
       codemirror:
         specifier: 6.0.2
         version: 6.0.2
@@ -721,6 +724,9 @@ packages:
   '@zag-js/anatomy@1.49.0':
     resolution: {integrity: sha512-rPx7ejfUsrwmLUSZAA+6YECD03CsL/S4iO/DU9Gy9Q9cY2aw9AQ/4dOjRrkWflfkr/PT++52dwHZQ9nRQUfyVw==}
 
+  '@zag-js/collection@1.49.0':
+    resolution: {integrity: sha512-23671xqv2XeU6HXmJMVrF07V2ZPjIi4fMGUSEm8KubNoIT+QJBM4iaoDa9/T85dwaWHlmskDzlGhklIIFsuzxA==}
+
   '@zag-js/core@1.49.0':
     resolution: {integrity: sha512-jMGGN9w8578d0q8axWVwHNqxMXXDrSAHOdyHBaxzioFThmCZtumUjqAN4sEeD/6mZgMQ/H2BFgQgHmAqtsPhHg==}
 
@@ -755,6 +761,9 @@ packages:
 
   '@zag-js/tabs@1.49.0':
     resolution: {integrity: sha512-6L7CliIS2RRyJfbiX4mDduBUbek9+SCo8gE0yzpTGMok4SKsWyG3XXHPnVpCzJEgqXKqLu03Jw0I+ehSpA/KyA==}
+
+  '@zag-js/tree-view@1.49.0':
+    resolution: {integrity: sha512-3k9Za7qJ5caywzTtEMaMGfSnqjURIKb9N0jnryPnwgqWoNV3yEM3f64ZFsOIHKHqGkV+50WZ6u/iudNsmXgMqw==}
 
   '@zag-js/types@1.49.0':
     resolution: {integrity: sha512-u8L8Y71dUbOpWiFJj2nIpt5AQqHERioOSK574nOX35YaLSVMwg77za2DmdNso0CHIAcCq91+4gGLlQRzz9TeLg==}
@@ -1564,6 +1573,10 @@ snapshots:
 
   '@zag-js/anatomy@1.49.0': {}
 
+  '@zag-js/collection@1.49.0':
+    dependencies:
+      '@zag-js/utils': 1.49.0
+
   '@zag-js/core@1.49.0':
     dependencies:
       '@zag-js/dom-query': 1.49.0
@@ -1632,6 +1645,15 @@ snapshots:
   '@zag-js/tabs@1.49.0':
     dependencies:
       '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/tree-view@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/collection': 1.49.0
       '@zag-js/core': 1.49.0
       '@zag-js/dom-query': 1.49.0
       '@zag-js/types': 1.49.0

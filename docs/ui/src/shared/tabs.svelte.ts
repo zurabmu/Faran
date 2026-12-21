@@ -4,7 +4,7 @@ import { RootNode } from "@/shared/dom/root";
 
 /**
  * Accessible tabs that show the tab named by `value` and call `choose` with the tab the reader
- * picks, so the shown tab lives outside the component. Create it while a component initializes.
+ * picks, so the shown tab is stored outside the component.
  */
 export class Tabs {
     readonly root = new RootNode();

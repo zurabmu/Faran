@@ -1,5 +1,5 @@
 /**
- * Adds `listener` for events of `type` on `target`. Returns a function that removes it.
+ * Adds `listener` for events of `type` on `target`. Returns a function that removes the listener.
  */
 export function listen<Type extends keyof WindowEventMap>(
     target: Window,
@@ -31,4 +31,11 @@ export function stopAll(stops: readonly (() => void)[]): () => void {
     return () => {
         for (const stop of [...stops].reverse()) stop();
     };
+}
+
+/**
+ * Whether `event` happened outside `element`, also when `element` is inside a shadow root.
+ */
+export function isOutside(event: Event, element: Element): boolean {
+    return !event.composedPath().includes(element);
 }

@@ -1,0 +1,34 @@
+from dataclasses import dataclass
+from xml.etree.ElementTree import Element
+
+from docs.extensions.html import html
+
+
+class DocsMapError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class DocsMap:
+    destinations: Element
+    below_map: tuple[Element, ...]
+
+
+class DocsMapReader:
+    def docs_map(self, block: Element) -> DocsMap:
+        destinations = destinations_of(block)
+        below_map = tuple(
+            child for child in html.children_of(block) if child is not destinations
+        )
+        return DocsMap(destinations=destinations, below_map=below_map)
+
+
+def destinations_of(block: Element) -> Element:
+    lists = html.bulleted_lists_in(block)
+    if len(lists) != 1:
+        raise DocsMapError(
+            "Expected a docs map block to contain exactly one list of destinations, "
+            f"but the block contains {len(lists)}."
+        )
+    (destinations,) = lists
+    return destinations
