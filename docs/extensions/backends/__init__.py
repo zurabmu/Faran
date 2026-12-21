@@ -3,8 +3,8 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import BackendsGenerator as BackendsGenerator
-from .parser import (
+from .reader import (
     BackendsError as BackendsError,
-    BackendsParser as BackendsParser,
+    BackendsReader as BackendsReader,
     Part as Part,
 )

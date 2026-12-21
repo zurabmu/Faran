@@ -1,4 +1,4 @@
-from docs.extensions.features.parser import Area, Feature, FeatureLink, Status
+from docs.extensions.features.reader import Area, Feature, FeatureLink, Status
 from docs.extensions.html import NewElement
 
 
@@ -15,7 +15,7 @@ def area_of(area: Area) -> NewElement:
     lane = NewElement(
         "ol",
         attributes={"class": "faran-features__lane"},
-        children=[feature_of(feature) for feature in in_status_order(area.features)],
+        children=[feature_of(feature) for feature in area.features],
     )
     return NewElement(
         "section",
@@ -63,7 +63,3 @@ def links_of(links: list[FeatureLink]) -> list[NewElement]:
     return [
         NewElement("p", attributes={"class": "faran-feature__links"}, children=anchors)
     ]
-
-
-def in_status_order(features: list[Feature]) -> list[Feature]:
-    return sorted(features, key=lambda feature: list(Status).index(feature.status))

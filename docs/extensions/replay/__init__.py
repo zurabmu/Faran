@@ -4,8 +4,8 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import ReplayGenerator as ReplayGenerator
-from .parser import (
+from .reader import (
     Replay as Replay,
     ReplayError as ReplayError,
-    ReplayParser as ReplayParser,
+    ReplayReader as ReplayReader,
 )

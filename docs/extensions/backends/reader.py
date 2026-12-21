@@ -13,7 +13,7 @@ class Part:
 
 
 @dataclass(frozen=True)
-class BackendsParser:
+class BackendsReader:
     backends: tuple[str, ...]
 
     def parts(self, children: list[Element]) -> list[Part]:

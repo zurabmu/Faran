@@ -9,10 +9,10 @@ from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 from docs.extensions.replay.config import ReplayConfig
 from docs.extensions.replay.generator import ReplayGenerator
-from docs.extensions.replay.parser import ReplayParser
+from docs.extensions.replay.reader import ReplayReader
 
 CONFIG: Final = ReplayConfig(source_slot="source")
-parse: Final = ReplayParser(CONFIG)
+read: Final = ReplayReader(CONFIG)
 generate: Final = ReplayGenerator(CONFIG)
 
 
@@ -47,16 +47,16 @@ class ReplayBlock(TypedBlock[ReplayOptions]):
 
     def on_create(self, parent: Element) -> Element:
         options = self.typed_options
-        replay = parse.replay(
+        replay = read.replay(
             self.caption, recording=options.recording, notebook=options.notebook
         )
         return html.add(parent, generate.replay(replay))
 
     def on_add(self, block: Element) -> Element:
-        return parse.source_of(block)
+        return read.source_of(block)
 
     def on_end(self, block: Element) -> None:
-        parse.verify_source(parse.source_of(block), replay=self.caption)
+        read.verify_source(read.source_of(block), replay=self.caption)
 
 
 class ReplayExtension(BlocksExtension):

@@ -1,13 +1,11 @@
-from typing import Final
+from typing import Final, cast
 
 from markdown import Extension, Markdown
 from markdown.postprocessors import Postprocessor
 
-from docs.extensions.contents.arrangement import ContentsArrangement
-from docs.extensions.contents.parser import ContentsParser
+from docs.extensions.contents.reader import ContentsReader, TocEntry
 
-parse: Final = ContentsParser(api_class="doc-symbol-heading")
-arrange: Final = ContentsArrangement(parse, title_level=1)
+read: Final = ContentsReader(api_class="doc-symbol-heading", title_level=1)
 
 
 class ContentsExtension(Extension):
@@ -24,9 +22,14 @@ class ContentsExtension(Extension):
 
 class ContentsPostprocessor(Postprocessor):
     def run(self, text: str) -> str:
-        entries = parse.entries(self.md)
-        entries[:] = arrange.entries(entries)
+        entries = toc_entries_of(self.md)
+        entries[:] = read.entries(entries)
         return text
+
+
+def toc_entries_of(md: Markdown) -> list[TocEntry]:
+    # Python-Markdown declares no type for the entries that the toc extension stores.
+    return cast(list[TocEntry], vars(md)["toc_tokens"])
 
 
 def makeExtension() -> ContentsExtension:

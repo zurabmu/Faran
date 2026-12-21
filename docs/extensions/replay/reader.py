@@ -17,7 +17,7 @@ class Replay:
 
 
 @dataclass(frozen=True)
-class ReplayParser:
+class ReplayReader:
     config: ReplayConfig
 
     def replay(self, caption: str, *, recording: str, notebook: str) -> Replay:

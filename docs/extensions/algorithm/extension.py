@@ -9,10 +9,13 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 
 from docs.extensions.algorithm.config import AlgorithmConfig
 from docs.extensions.algorithm.generator import AlgorithmGenerator
-from docs.extensions.algorithm.parser import AlgorithmParser, Content
+from docs.extensions.algorithm.reader import (
+    AlgorithmReader,
+    Content,
+    NumberedAlgorithm,
+)
 from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
-from docs.extensions.numbering import numbering
 
 CONFIG: Final = AlgorithmConfig(
     tag="faran-algorithm",
@@ -22,7 +25,7 @@ CONFIG: Final = AlgorithmConfig(
     output_paragraph="Output",
     line_id=re.compile(r"\s*\{#(?P<id>[^\s{}]*)\}\s*$"),
 )
-parse: Final = AlgorithmParser(CONFIG)
+read: Final = AlgorithmReader(CONFIG)
 generate: Final = AlgorithmGenerator(CONFIG)
 
 
@@ -84,30 +87,29 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        algorithm = parse.algorithm(self.algorithm, name=self.typed_options.name)
+        algorithm = read.algorithm(self.algorithm, name=self.typed_options.name)
         return html.add(parent, generate.algorithm(algorithm))
 
-    def on_inline_end(self, block: Element) -> None:
-        content = parse.content(block, algorithm=self.algorithm)
-        mark_steps(content)
-        html.replace_children(block, generate.parts(content))
 
-
-class AlgorithmNumbers(Treeprocessor):
+class AlgorithmPageProcessor(Treeprocessor):
     def run(self, root: Element) -> None:
-        number_algorithms(root)
-        numbering.write_references(
-            root,
-            targets=parse.targets_in(root),
-            linked_by=parse.is_reference,
-            missing=parse.missing_target,
-        )
+        page = read.page(read.algorithms_in(root), root=root)
+        for algorithm in page.algorithms:
+            write_algorithm(algorithm)
+        for reference in page.references:
+            html.set_text(reference.link, generate.reference(reference))
 
 
 class AlgorithmExtension(BlocksExtension):
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(AlgorithmBlock, self.getConfigs())
-        md.treeprocessors.register(AlgorithmNumbers(md), "algorithm_numbers", 19)
+        md.treeprocessors.register(AlgorithmPageProcessor(md), "algorithm_page", 19)
+
+
+def write_algorithm(algorithm: NumberedAlgorithm) -> None:
+    html.set_attributes(algorithm.block, generate.numbered(algorithm.number))
+    mark_steps(algorithm.content)
+    html.replace_children(algorithm.block, generate.parts(algorithm.content))
 
 
 def mark_steps(content: Content) -> None:
@@ -115,11 +117,6 @@ def mark_steps(content: Content) -> None:
         html.set_attributes(line.item, generate.line(line))
     for stage in content.stages:
         html.set_attributes(stage.item, generate.stage())
-
-
-def number_algorithms(root: Element) -> None:
-    for number, algorithm in enumerate(parse.algorithms_in(root), start=1):
-        html.set_attributes(algorithm, generate.numbered(number))
 
 
 def makeExtension() -> AlgorithmExtension:

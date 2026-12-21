@@ -6,10 +6,10 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.gallery.generator import GalleryGenerator
-from docs.extensions.gallery.parser import GalleryParser
+from docs.extensions.gallery.reader import GalleryReader
 from docs.extensions.html import html
 
-parse: Final = GalleryParser(heading_levels=(2, 3, 4))
+read: Final = GalleryReader(heading_levels=(2, 3, 4))
 generate: Final = GalleryGenerator()
 
 
@@ -41,7 +41,7 @@ class GalleryBlock(Block):
         return html.add(parent, generate.gallery())
 
     def on_end(self, block: Element) -> None:
-        sections = parse.sections(html.children_of(block))
+        sections = read.sections(html.children_of(block))
         html.replace_children(block, generate.sections(sections))
 
 

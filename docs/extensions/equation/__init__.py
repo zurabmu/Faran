@@ -4,8 +4,10 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import EquationGenerator as EquationGenerator
-from .parser import (
+from .reader import (
     Content as Content,
     EquationError as EquationError,
-    EquationParser as EquationParser,
+    EquationPage as EquationPage,
+    EquationReader as EquationReader,
+    NumberedEquation as NumberedEquation,
 )

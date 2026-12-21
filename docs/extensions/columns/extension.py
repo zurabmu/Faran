@@ -6,10 +6,10 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.columns.generator import ColumnsGenerator
-from docs.extensions.columns.parser import ColumnsParser
+from docs.extensions.columns.reader import ColumnsReader
 from docs.extensions.html import html
 
-parse: Final = ColumnsParser()
+read: Final = ColumnsReader()
 generate: Final = ColumnsGenerator()
 
 
@@ -26,7 +26,7 @@ class ColumnsBlock(Block):
         return html.add(parent, generate.columns())
 
     def on_end(self, block: Element) -> None:
-        columns = parse.columns(html.children_of(block))
+        columns = read.columns(html.children_of(block))
         html.replace_children(block, generate.parts(columns))
 
 

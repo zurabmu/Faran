@@ -1,23 +1,9 @@
-import re
-from collections.abc import Mapping, Sequence
-from pathlib import Path
+from collections.abc import Mapping
 from typing import Final, NamedTuple, TypedDict
 
-from citeproc import (
-    Citation,
-    CitationItem,
-    CitationStylesBibliography,
-    CitationStylesStyle,
-    formatter,
-)
-from citeproc.source.json import CiteProcJSON
-from pybtex.database import BibliographyData, Entry, Person
+from pybtex.database import Entry, Person
 from pybtex.richtext import Text
 
-from docs.extensions.html import NewElement, html
-
-STYLE: Final = Path(__file__).with_name("ieee.csl")
-NUMBER_LABEL: Final = re.compile(r"^\[\d+\]")
 CSL_TYPES: Final = {
     "article": "article-journal",
     "inproceedings": "paper-conference",
@@ -51,6 +37,7 @@ class CslName(TypedDict):
 CslDate = TypedDict("CslDate", {"date-parts": list[list[int]]})
 
 type CslValue = str | list[CslName] | CslDate
+type CslItem = Mapping[str, CslValue]
 
 
 class Link(NamedTuple):
@@ -58,26 +45,17 @@ class Link(NamedTuple):
     href: str
 
 
-def formatted_references(
-    bibliography: BibliographyData, keys: Sequence[str]
-) -> list[str]:
-    entries = {key: bibliography.entries[key] for key in keys}
-    return [
-        with_links(with_commas_inside_quotes(without_label(text)), entry)
-        for text, entry in zip(ieee_references(entries), entries.values(), strict=True)
-    ]
+class bibtex:
+    @staticmethod
+    def csl_item(key: str, entry: Entry) -> CslItem:
+        return csl_item_of(key, entry)
+
+    @staticmethod
+    def links(entry: Entry) -> tuple[Link, ...]:
+        return links_of(entry)
 
 
-def ieee_references(entries: dict[str, Entry]) -> list[str]:
-    style = CitationStylesStyle(str(STYLE), validate=False)
-    source = CiteProcJSON([csl_item(key, entry) for key, entry in entries.items()])
-    references = CitationStylesBibliography(style, source, formatter.html)
-    for key in entries:
-        references.register(Citation([CitationItem(key)]))
-    return [str(text) for text in references.bibliography()]
-
-
-def csl_item(key: str, entry: Entry) -> dict[str, CslValue]:
+def csl_item_of(key: str, entry: Entry) -> CslItem:
     return {
         "id": key,
         "type": CSL_TYPES[type_of(entry)],
@@ -120,42 +98,18 @@ def arxiv_id(entry: Entry) -> str:
     return f"arXiv:{fields_of(entry)['eprint']}"
 
 
-def without_label(text: str) -> str:
-    assert NUMBER_LABEL.match(text), (
-        f"Expected the IEEE style to start each reference with the [n] label of the reference, but got: {text}"
-    )
-    return NUMBER_LABEL.sub("", text, count=1).strip()
-
-
-def with_commas_inside_quotes(text: str) -> str:
-    # citeproc-py ignores the locale's punctuation-in-quote rule, which IEEE follows.
-    return text.replace("”,", ",”")
-
-
-def with_links(text: str, entry: Entry) -> str:
-    for link in links(entry):
-        text = text.replace(html.escaped(link.text), anchor(link), 1)
-    return text
-
-
-def links(entry: Entry) -> list[Link]:
+def links_of(entry: Entry) -> tuple[Link, ...]:
     if doi := field(entry, "doi"):
-        return [Link(text=doi, href=f"https://doi.org/{doi}")]
+        return (Link(text=doi, href=f"https://doi.org/{doi}"),)
     if is_arxiv(entry):
-        return [Link(text=arxiv_id(entry), href=field(entry, "url"))]
+        return (Link(text=arxiv_id(entry), href=field(entry, "url")),)
     if url := field(entry, "url"):
-        return [Link(text=url, href=url)]
-    return []
+        return (Link(text=url, href=url),)
+    return ()
 
 
 def field(entry: Entry, name: str) -> str:
     return fields_of(entry).get(name, "").strip()
-
-
-def anchor(link: Link) -> str:
-    return html.rendered(
-        NewElement("a", attributes={"href": link.href}, text=link.text)
-    )
 
 
 def type_of(entry: Entry) -> str:

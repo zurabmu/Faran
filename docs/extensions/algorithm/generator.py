@@ -1,9 +1,9 @@
 from dataclasses import dataclass
 
 from docs.extensions.algorithm.config import AlgorithmConfig
-from docs.extensions.algorithm.parser import Algorithm, Content, Line
+from docs.extensions.algorithm.reader import Algorithm, Content, Line
 from docs.extensions.html import Attributes, NewElement, Slotted
-from docs.extensions.numbering import numbering
+from docs.extensions.numbering import Reference, numbering
 
 
 @dataclass(frozen=True)
@@ -30,4 +30,11 @@ class AlgorithmGenerator:
         return {"stage": True}
 
     def numbered(self, number: int) -> Attributes:
-        return numbering.labeled(str(number))
+        return numbering.labeled(label_of(number))
+
+    def reference(self, reference: Reference) -> str:
+        return label_of(reference.number)
+
+
+def label_of(number: int) -> str:
+    return str(number)

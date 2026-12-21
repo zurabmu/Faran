@@ -4,4 +4,8 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import VariantsGenerator as VariantsGenerator
-from .parser import VariantsError as VariantsError, VariantsParser as VariantsParser
+from .reader import (
+    Variant as Variant,
+    VariantsError as VariantsError,
+    VariantsReader as VariantsReader,
+)

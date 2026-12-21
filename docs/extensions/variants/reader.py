@@ -10,7 +10,14 @@ class VariantsError(Exception):
 
 
 @dataclass(frozen=True)
-class VariantsParser:
+class Variant:
+    index: int
+    name: str
+    note: str
+
+
+@dataclass(frozen=True)
+class VariantsReader:
     config: VariantsConfig
 
     def verify_has_variants(self, variants: Element, *, label: str) -> None:
@@ -20,13 +27,14 @@ class VariantsParser:
                 "'variant' block, but the variants block contains none."
             )
 
-    def verify_inside_variants(self, parent: Element, *, variant: str) -> None:
+    def variant(self, parent: Element, *, name: str, note: str) -> Variant:
+        self._verify_inside_variants(parent, variant=name)
+        return Variant(index=len(html.children_of(parent)), name=name, note=note)
+
+    def _verify_inside_variants(self, parent: Element, *, variant: str) -> None:
         is_variants = html.tag_of(parent) == self.config.tag
         if not is_variants:
             raise VariantsError(
                 f"Expected the variant '{variant}' to be inside a variants block, "
                 f"but the variant is inside <{html.tag_of(parent)}>."
             )
-
-    def variant_count(self, variants: Element) -> int:
-        return len(html.children_of(variants))

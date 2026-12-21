@@ -1,20 +1,16 @@
 import re
 from textwrap import dedent
+from xml.etree.ElementTree import Element
 
-from docs.extensions.algorithm import (
-    AlgorithmConfig,
-    AlgorithmError,
-    AlgorithmParser,
-    Content,
-)
+from docs.extensions.algorithm import AlgorithmConfig, AlgorithmError, AlgorithmReader
 
 from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite
 
 
 @fixture
-def parse() -> AlgorithmParser:
-    return AlgorithmParser(
+def read() -> AlgorithmReader:
+    return AlgorithmReader(
         AlgorithmConfig(
             tag="test-algorithm",
             algorithm_prefix="algorithm-",
@@ -26,40 +22,124 @@ def parse() -> AlgorithmParser:
     )
 
 
-def algorithm_content(
+def content(
     lines: str,
     *,
     inputs: str = "- $t$ is the time.",
     outputs: str = "- $x$ is the result.",
-) -> str:
-    return "\n\n".join([dedent(lines).strip(), "Input", inputs, "Output", outputs])
-
-
-def parsed_from(markdown: str, parse: AlgorithmParser) -> Content:
-    return parse.content(docsite.content(markdown), algorithm="algorithm-a")
+) -> Element:
+    return docsite.content(
+        "\n\n".join([dedent(lines).strip(), "Input", inputs, "Output", outputs])
+    )
 
 
 def test_that_lines_are_numbered_in_order_and_stages_are_not(
-    parse: AlgorithmParser,
+    read: AlgorithmReader,
 ) -> None:
-    parsed = parsed_from(
-        algorithm_content("""
-            1. **for** $t$ {#line-for}
+    page = read.page(
+        [
+            (
+                "algorithm-a",
+                content("""
+                    1. **for** $t$ {#line-for}
 
-                1. *Stage*
+                        1. *Stage*
 
-                    1. $x \\gets y$ {#line-assign}
+                            1. $x \\gets y$ {#line-assign}
 
-            1. **return** $x$ {#line-return}
-        """),
-        parse,
+                    1. **return** $x$ {#line-return}
+                """),
+            )
+        ],
+        root=docsite.content(""),
     )
 
-    assert {line.id: line.number for line in parsed.lines} == {
+    (algorithm,) = page.algorithms
+    assert {line.id: line.number for line in algorithm.content.lines} == {
         "line-for": 1,
         "line-assign": 2,
         "line-return": 3,
     }
+
+
+def test_that_algorithms_are_numbered_in_page_order(read: AlgorithmReader) -> None:
+    page = read.page(
+        [("algorithm-a", content("1. $a$")), ("algorithm-b", content("1. $b$"))],
+        root=docsite.content(""),
+    )
+
+    assert {algorithm.id: algorithm.number for algorithm in page.algorithms} == {
+        "algorithm-a": 1,
+        "algorithm-b": 2,
+    }
+
+
+def test_that_an_empty_reference_gets_the_number_of_the_target(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        [
+            ("algorithm-a", content("1. $a$")),
+            (
+                "algorithm-b",
+                content("1. $x \\gets y$\n1. **return** $x$ {#line-return}"),
+            ),
+        ],
+        root=docsite.content("Line [](#line-return) of algorithm [](#algorithm-a)."),
+    )
+
+    assert [reference.number for reference in page.references] == [2, 1]
+
+
+def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> None:
+    page = read.page(
+        [("algorithm-a", content("1. $a$ {#line-a}"))],
+        root=docsite.content("See [the first line](#line-a)."),
+    )
+
+    assert page.references == ()
+
+
+def test_that_links_to_other_targets_are_not_references(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        [("algorithm-a", content("1. $a$"))],
+        root=docsite.content("See equation [](#equation-mpc)."),
+    )
+
+    assert page.references == ()
+
+
+def test_that_the_id_of_a_line_is_taken_out_of_the_text_of_the_line(
+    read: AlgorithmReader,
+) -> None:
+    page = read.page(
+        [("algorithm-a", content("1. **return** result {#line-return}"))],
+        root=docsite.content(""),
+    )
+
+    (algorithm,) = page.algorithms
+    (line,) = algorithm.content.lines
+    assert docsite.texts_of([line.item]) == ["return result"]
+
+
+@mark.parametrize(
+    "markdown",
+    [
+        markdown := "See line [](#line-b).",
+        markdown := "See [the second line](#line-b).",
+    ],
+)
+def test_that_reading_fails_when_a_reference_has_no_target(
+    read: AlgorithmReader, markdown: str
+) -> None:
+    problem = "but the page has only #algorithm-a, #line-a."
+    with raises(AlgorithmError, match=re.escape(problem)):
+        read.page(
+            [("algorithm-a", content("1. $a$ {#line-a}"))],
+            root=docsite.content(markdown),
+        )
 
 
 @mark.parametrize(
@@ -77,26 +157,28 @@ def test_that_lines_are_numbered_in_order_and_stages_are_not(
         ),
     ],
 )
-def test_that_parsing_fails_when_the_id_or_the_name_is_invalid(
-    parse: AlgorithmParser, algorithm: str, name: str, problem: str
+def test_that_reading_fails_when_the_id_or_the_name_is_invalid(
+    read: AlgorithmReader, algorithm: str, name: str, problem: str
 ) -> None:
     with raises(AlgorithmError, match=problem):
-        parse.algorithm(algorithm, name=name)
+        read.algorithm(algorithm, name=name)
 
 
 @mark.parametrize(
-    ["markdown", "problem"],
+    ["block", "problem"],
     [
         (
-            markdown := algorithm_content("1. $a$").replace("Output", "Result"),
+            block := docsite.content(
+                "1. $a$\n\nInput\n\n- $t$ is the time.\n\nResult\n\n- $x$ is the result."
+            ),
             problem := "the paragraph 'Output'",
         ),
         (
-            markdown := algorithm_content("1. $a$", inputs="- The time $t$."),
+            block := content("1. $a$", inputs="- The time $t$."),
             problem := "to start with inline math",
         ),
         (
-            markdown := algorithm_content("""
+            block := content("""
                 1. *Stage*
 
                     A note of the stage.
@@ -106,38 +188,13 @@ def test_that_parsing_fails_when_the_id_or_the_name_is_invalid(
             problem := "only the name of the stage and a numbered list of lines",
         ),
         (
-            markdown := algorithm_content("1. $a$ {#gains}"),
+            block := content("1. $a$ {#gains}"),
             problem := "to start with 'line-'",
         ),
     ],
 )
-def test_that_parsing_fails_when_the_content_is_invalid(
-    parse: AlgorithmParser, markdown: str, problem: str
+def test_that_reading_fails_when_the_content_is_invalid(
+    read: AlgorithmReader, block: Element, problem: str
 ) -> None:
     with raises(AlgorithmError, match=problem):
-        parsed_from(markdown, parse)
-
-
-@mark.parametrize(
-    ["href", "is_reference"],
-    [
-        (href := "#algorithm-mppi", is_reference := True),
-        (href := "#line-rollouts", is_reference := True),
-        (href := "#equation-mpc", is_reference := False),
-    ],
-)
-def test_that_links_to_algorithms_and_lines_are_references(
-    parse: AlgorithmParser, href: str, is_reference: bool
-) -> None:
-    assert parse.is_reference(href) is is_reference
-
-
-def test_that_the_error_for_a_missing_target_names_the_available_targets(
-    parse: AlgorithmParser,
-) -> None:
-    error = parse.missing_target("#line-b", ["#line-a"])
-
-    assert str(error) == (
-        "Expected the reference '#line-b' to link to an algorithm or a line on the "
-        "same page, but the page has only #line-a."
-    )
+        read.page([("algorithm-a", block)], root=docsite.content(""))

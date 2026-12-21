@@ -9,7 +9,7 @@ class GalleryError(Exception):
 
 
 @dataclass(frozen=True)
-class GalleryParser:
+class GalleryReader:
     heading_levels: tuple[int, ...]
 
     def sections(self, children: list[Element]) -> list[list[Element]]:

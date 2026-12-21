@@ -14,7 +14,7 @@ class Columns:
     right: tuple[Element, ...]
 
 
-class ColumnsParser:
+class ColumnsReader:
     def columns(self, children: list[Element]) -> Columns:
         separator = separator_index(children)
         return Columns(

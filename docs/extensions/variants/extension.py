@@ -9,10 +9,10 @@ from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 from docs.extensions.variants.config import VariantsConfig
 from docs.extensions.variants.generator import VariantsGenerator
-from docs.extensions.variants.parser import VariantsParser
+from docs.extensions.variants.reader import VariantsReader
 
 CONFIG: Final = VariantsConfig(tag="faran-variants")
-parse: Final = VariantsParser(CONFIG)
+read: Final = VariantsReader(CONFIG)
 generate: Final = VariantsGenerator(CONFIG)
 
 
@@ -58,7 +58,7 @@ class VariantsBlock(TypedBlock):
         return html.add(parent, generate.variants(label=self.label))
 
     def on_end(self, block: Element) -> None:
-        parse.verify_has_variants(block, label=self.label)
+        read.verify_has_variants(block, label=self.label)
 
 
 class VariantBlock(TypedBlock[VariantOptions]):
@@ -75,13 +75,8 @@ class VariantBlock(TypedBlock[VariantOptions]):
         return self.argument
 
     def on_create(self, parent: Element) -> Element:
-        parse.verify_inside_variants(parent, variant=self.name)
-        variant = generate.variant(
-            index=parse.variant_count(parent),
-            name=self.name,
-            note=self.typed_options.note,
-        )
-        return html.add(parent, variant)
+        variant = read.variant(parent, name=self.name, note=self.typed_options.note)
+        return html.add(parent, generate.variant(variant))
 
 
 class VariantsExtension(BlocksExtension):

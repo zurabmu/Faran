@@ -1,4 +1,4 @@
-from docs.extensions.backends.parser import Part
+from docs.extensions.backends.reader import Part
 from docs.extensions.html import NewElement
 
 

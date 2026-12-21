@@ -6,10 +6,10 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.docsmap.generator import DocsMapGenerator
-from docs.extensions.docsmap.parser import DocsMapParser
+from docs.extensions.docsmap.reader import DocsMapReader
 from docs.extensions.html import html
 
-parse: Final = DocsMapParser()
+read: Final = DocsMapReader()
 generate: Final = DocsMapGenerator()
 
 
@@ -35,7 +35,7 @@ class DocsMapBlock(Block):
         return html.add(parent, generate.block())
 
     def on_end(self, block: Element) -> None:
-        docs_map = parse.docs_map(block)
+        docs_map = read.docs_map(block)
         html.replace_children(
             block, [generate.docs_map(docs_map.destinations), *docs_map.below_map]
         )

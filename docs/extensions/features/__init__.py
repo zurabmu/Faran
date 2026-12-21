@@ -3,11 +3,11 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import FeaturesGenerator as FeaturesGenerator
-from .parser import (
+from .reader import (
     Area as Area,
     Feature as Feature,
     FeatureLink as FeatureLink,
     FeaturesError as FeaturesError,
-    FeaturesParser as FeaturesParser,
+    FeaturesReader as FeaturesReader,
     Status as Status,
 )

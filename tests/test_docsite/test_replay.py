@@ -1,13 +1,13 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.replay import ReplayConfig, ReplayError, ReplayParser
+from docs.extensions.replay import ReplayConfig, ReplayError, ReplayReader
 
 from pytest import fixture, mark, raises
 
 
 @fixture
-def parse() -> ReplayParser:
-    return ReplayParser(ReplayConfig(source_slot="code"))
+def read() -> ReplayReader:
+    return ReplayReader(ReplayConfig(source_slot="code"))
 
 
 @mark.parametrize(
@@ -25,13 +25,13 @@ def parse() -> ReplayParser:
         ),
     ],
 )
-def test_that_parsing_fails_when_an_option_is_missing(
-    parse: ReplayParser, recording: str, notebook: str, problem: str
+def test_that_reading_fails_when_an_option_is_missing(
+    read: ReplayReader, recording: str, notebook: str, problem: str
 ) -> None:
     with raises(ReplayError, match=problem):
-        parse.replay("Obstacles", recording=recording, notebook=notebook)
+        read.replay("Obstacles", recording=recording, notebook=notebook)
 
 
-def test_that_parsing_fails_when_the_source_is_empty(parse: ReplayParser) -> None:
+def test_that_reading_fails_when_the_source_is_empty(read: ReplayReader) -> None:
     with raises(ReplayError, match="the replay is empty"):
-        parse.verify_source(Element("div"), replay="Obstacles")
+        read.verify_source(Element("div"), replay="Obstacles")

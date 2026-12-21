@@ -4,7 +4,7 @@ from docs.extensions.features import (
     Area,
     Feature,
     FeaturesError,
-    FeaturesParser,
+    FeaturesReader,
     Status,
 )
 
@@ -21,7 +21,7 @@ def test_that_the_areas_are_read_from_the_features_file(tmp_path: Path) -> None:
         "        description: Sampling-based planner.\n"
     )
 
-    assert FeaturesParser().areas(features_file) == [
+    assert FeaturesReader().areas(features_file) == [
         Area(
             name="Planning",
             features=[
@@ -35,7 +35,24 @@ def test_that_the_areas_are_read_from_the_features_file(tmp_path: Path) -> None:
     ]
 
 
-def test_that_parsing_fails_when_a_feature_has_an_unknown_status(
+def test_that_available_features_come_before_planned_features(tmp_path: Path) -> None:
+    _ = (features_file := tmp_path / "features.yaml").write_text(
+        "areas:\n"
+        "  - name: Planning\n"
+        "    features:\n"
+        "      - name: iLQR\n"
+        "        status: planned\n"
+        "        description: Gradient-based planner.\n"
+        "      - name: MPPI\n"
+        "        status: available\n"
+        "        description: Sampling-based planner.\n"
+    )
+
+    (area,) = FeaturesReader().areas(features_file)
+    assert [feature.name for feature in area.features] == ["MPPI", "iLQR"]
+
+
+def test_that_reading_fails_when_a_feature_has_an_unknown_status(
     tmp_path: Path,
 ) -> None:
     _ = (features_file := tmp_path / "features.yaml").write_text(
@@ -48,4 +65,4 @@ def test_that_parsing_fails_when_a_feature_has_an_unknown_status(
     )
 
     with raises(FeaturesError, match="to match the features structure"):
-        FeaturesParser().areas(features_file)
+        FeaturesReader().areas(features_file)

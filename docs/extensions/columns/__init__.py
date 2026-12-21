@@ -3,8 +3,8 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import ColumnsGenerator as ColumnsGenerator
-from .parser import (
+from .reader import (
     Columns as Columns,
     ColumnsError as ColumnsError,
-    ColumnsParser as ColumnsParser,
+    ColumnsReader as ColumnsReader,
 )

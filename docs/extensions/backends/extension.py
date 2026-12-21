@@ -6,10 +6,10 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.backends.generator import BackendsGenerator
-from docs.extensions.backends.parser import BackendsParser
+from docs.extensions.backends.reader import BackendsReader
 from docs.extensions.html import html
 
-parse: Final = BackendsParser(backends=("NumPy", "JAX"))
+read: Final = BackendsReader(backends=("NumPy", "JAX"))
 generate: Final = BackendsGenerator()
 
 
@@ -37,7 +37,7 @@ class BackendsBlock(Block):
         return html.add(parent, generate.backends())
 
     def on_end(self, block: Element) -> None:
-        parts = parse.parts(html.children_of(block))
+        parts = read.parts(html.children_of(block))
         html.replace_children(block, [generate.part(part) for part in parts])
 
 

@@ -1,6 +1,6 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.columns.parser import Columns
+from docs.extensions.columns.reader import Columns
 from docs.extensions.html import NewElement
 
 

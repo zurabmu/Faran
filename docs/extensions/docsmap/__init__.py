@@ -3,8 +3,8 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import DocsMapGenerator as DocsMapGenerator
-from .parser import (
+from .reader import (
     DocsMap as DocsMap,
     DocsMapError as DocsMapError,
-    DocsMapParser as DocsMapParser,
+    DocsMapReader as DocsMapReader,
 )

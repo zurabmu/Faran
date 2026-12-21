@@ -1,9 +1,8 @@
-from docs.extensions.contents import ContentsArrangement, ContentsParser, TocEntry
+from docs.extensions.contents import ContentsReader, TocEntry
 
 
 def arranged(entries: list[TocEntry]) -> list[TocEntry]:
-    parser = ContentsParser(api_class="api-heading")
-    return ContentsArrangement(parser, title_level=1).entries(entries)
+    return ContentsReader(api_class="api-heading", title_level=1).entries(entries)
 
 
 def section(name: str) -> TocEntry:
@@ -25,7 +24,7 @@ def outline(entries: list[TocEntry]) -> list[tuple[str, list[str]]]:
     ]
 
 
-def test_that_api_entries_are_children_of_the_section_before_them() -> None:
+def test_that_api_entries_are_children_of_the_preceding_section() -> None:
     entries = [section("Planners"), api("MPPI"), api("iLQR"), section("Costs")]
 
     assert outline(arranged(entries)) == [
@@ -34,7 +33,7 @@ def test_that_api_entries_are_children_of_the_section_before_them() -> None:
     ]
 
 
-def test_that_api_entries_before_any_section_stay_at_their_level() -> None:
+def test_that_api_entries_before_the_first_section_stay_at_the_same_level() -> None:
     entries = [api("MPPI"), section("Planners")]
 
     assert outline(arranged(entries)) == [

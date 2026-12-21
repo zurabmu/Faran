@@ -14,7 +14,7 @@ class DocsMap:
     below_map: tuple[Element, ...]
 
 
-class DocsMapParser:
+class DocsMapReader:
     def docs_map(self, block: Element) -> DocsMap:
         destinations = destinations_of(block)
         below_map = tuple(

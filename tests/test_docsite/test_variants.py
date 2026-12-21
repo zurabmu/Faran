@@ -1,6 +1,6 @@
 from xml.etree.ElementTree import Element
 
-from docs.extensions.variants import VariantsConfig, VariantsError, VariantsParser
+from docs.extensions.variants import VariantsConfig, VariantsError, VariantsReader
 
 from pytest import fixture, raises
 
@@ -11,19 +11,28 @@ def config() -> VariantsConfig:
 
 
 @fixture
-def parse(config: VariantsConfig) -> VariantsParser:
-    return VariantsParser(config)
+def read(config: VariantsConfig) -> VariantsReader:
+    return VariantsReader(config)
 
 
-def test_that_parsing_fails_when_a_variant_is_outside_a_variants_block(
-    parse: VariantsParser,
+def test_that_the_index_of_a_variant_is_the_number_of_variants_before_the_variant(
+    config: VariantsConfig, read: VariantsReader
+) -> None:
+    variants = Element(config.tag)
+    variants.extend([Element("div"), Element("div")])
+
+    assert read.variant(variants, name="JAX", note="").index == 2
+
+
+def test_that_reading_fails_when_a_variant_is_outside_a_variants_block(
+    read: VariantsReader,
 ) -> None:
     with raises(VariantsError, match="inside <div>"):
-        parse.verify_inside_variants(Element("div"), variant="NumPy")
+        read.variant(Element("div"), name="NumPy", note="")
 
 
-def test_that_parsing_fails_when_a_variants_block_has_no_variant(
-    config: VariantsConfig, parse: VariantsParser
+def test_that_reading_fails_when_a_variants_block_has_no_variant(
+    config: VariantsConfig, read: VariantsReader
 ) -> None:
     with raises(VariantsError, match="contains none"):
-        parse.verify_has_variants(Element(config.tag), label="Backend")
+        read.verify_has_variants(Element(config.tag), label="Backend")

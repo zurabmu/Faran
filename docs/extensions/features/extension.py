@@ -8,10 +8,10 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
 from docs.extensions.features.generator import FeaturesGenerator
-from docs.extensions.features.parser import FeaturesParser
+from docs.extensions.features.reader import FeaturesReader
 from docs.extensions.html import html
 
-parse: Final = FeaturesParser()
+read: Final = FeaturesReader()
 generate: Final = FeaturesGenerator()
 
 
@@ -31,7 +31,7 @@ class FeaturesBlock(Block):
 
     def on_create(self, parent: Element) -> Element:
         config = msgspec.convert(self.config, FeaturesConfig)
-        areas = parse.areas(Path(config.data_file))
+        areas = read.areas(Path(config.data_file))
         return html.add(parent, generate.features(areas))
 
 

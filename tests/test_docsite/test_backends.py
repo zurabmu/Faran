@@ -1,11 +1,11 @@
-from docs.extensions.backends import BackendsError, BackendsParser
+from docs.extensions.backends import BackendsError, BackendsReader
 
 from pytest import raises
 from tests.test_docsite.dsl import docsite
 
 
 def test_that_the_parts_belong_to_numpy_and_jax_in_order() -> None:
-    parts = BackendsParser(backends=("NumPy", "JAX")).parts(
+    parts = BackendsReader(backends=("NumPy", "JAX")).parts(
         list(docsite.content("NumPy class.\n\nJAX class."))
     )
 
@@ -16,8 +16,8 @@ def test_that_the_parts_belong_to_numpy_and_jax_in_order() -> None:
     ]
 
 
-def test_that_parsing_fails_when_a_backend_has_no_part() -> None:
+def test_that_reading_fails_when_a_backend_has_no_part() -> None:
     with raises(BackendsError, match="contains 1 parts"):
-        BackendsParser(backends=("NumPy", "JAX")).parts(
+        BackendsReader(backends=("NumPy", "JAX")).parts(
             list(docsite.content("NumPy class."))
         )

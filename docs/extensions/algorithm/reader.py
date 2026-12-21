@@ -1,11 +1,11 @@
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import count
 from xml.etree.ElementTree import Element
 
 from docs.extensions.algorithm.config import AlgorithmConfig
 from docs.extensions.html import html
-from docs.extensions.numbering import numbering
+from docs.extensions.numbering import Reference, numbering
 
 
 class AlgorithmError(Exception):
@@ -40,7 +40,21 @@ class Content:
 
 
 @dataclass(frozen=True)
-class AlgorithmParser:
+class NumberedAlgorithm:
+    id: str
+    block: Element
+    number: int
+    content: Content
+
+
+@dataclass(frozen=True)
+class AlgorithmPage:
+    algorithms: tuple[NumberedAlgorithm, ...]
+    references: tuple[Reference, ...]
+
+
+@dataclass(frozen=True)
+class AlgorithmReader:
     config: AlgorithmConfig
 
     def algorithm(self, algorithm: str, *, name: str) -> Algorithm:
@@ -57,7 +71,36 @@ class AlgorithmParser:
             )
         return Algorithm(id=algorithm, name=name)
 
-    def content(self, block: Element, *, algorithm: str) -> Content:
+    def algorithms_in(self, root: Element) -> list[tuple[str, Element]]:
+        return [
+            (html.attribute(block, "id"), block)
+            for block in html.find_all(root, tag=self.config.tag)
+        ]
+
+    def page(
+        self, algorithms: Sequence[tuple[str, Element]], *, root: Element
+    ) -> AlgorithmPage:
+        numbered = tuple(
+            self._numbered(algorithm, block=block, number=number)
+            for number, (algorithm, block) in enumerate(algorithms, start=1)
+        )
+        references = numbering.references(
+            html.links_in(root),
+            targets=targets_of(numbered),
+            linked_by=self._is_reference,
+            missing=self._missing_target,
+        )
+        return AlgorithmPage(algorithms=numbered, references=references)
+
+    def _numbered(
+        self, algorithm: str, *, block: Element, number: int
+    ) -> NumberedAlgorithm:
+        content = self._content(block, algorithm=algorithm)
+        return NumberedAlgorithm(
+            id=algorithm, block=block, number=number, content=content
+        )
+
+    def _content(self, block: Element, *, algorithm: str) -> Content:
         line_list, input_list, output_list = self._lists_of(block, algorithm=algorithm)
         for item in [*html.items_of(input_list), *html.items_of(output_list)]:
             verify_starts_with_symbol(item, algorithm=algorithm)
@@ -70,17 +113,11 @@ class AlgorithmParser:
             stages=stages,
         )
 
-    def algorithms_in(self, root: Element) -> list[Element]:
-        return html.find_all(root, tag=self.config.tag)
-
-    def targets_in(self, root: Element) -> list[Element]:
-        return [*self.algorithms_in(root), *numbering.targets_in(root, tag="li")]
-
-    def is_reference(self, href: str) -> bool:
+    def _is_reference(self, href: str) -> bool:
         prefixes = [self.config.algorithm_prefix, self.config.line_prefix]
         return any(f"#{prefix}" in href for prefix in prefixes)
 
-    def missing_target(self, href: str, available: Collection[str]) -> AlgorithmError:
+    def _missing_target(self, href: str, available: Collection[str]) -> AlgorithmError:
         return AlgorithmError(
             f"Expected the reference '{href}' to link to an algorithm or a line on the "
             f"same page, but the page has only {', '.join(available) or 'no algorithms'}."
@@ -157,3 +194,14 @@ def stage_of(item: Element, *, name: Element, algorithm: str) -> Stage:
             f"lines, but the stage also contains {', '.join(after_name) or 'no lines'}."
         )
     return Stage(item)
+
+
+def targets_of(algorithms: Sequence[NumberedAlgorithm]) -> dict[str, int]:
+    algorithm_numbers = {algorithm.id: algorithm.number for algorithm in algorithms}
+    line_numbers = {
+        line.id: line.number
+        for algorithm in algorithms
+        for line in algorithm.content.lines
+        if line.id != ""
+    }
+    return {**algorithm_numbers, **line_numbers}

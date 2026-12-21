@@ -4,11 +4,13 @@ from .extension import (
     makeExtension as makeExtension,
 )
 from .generator import AlgorithmGenerator as AlgorithmGenerator
-from .parser import (
+from .reader import (
     Algorithm as Algorithm,
     AlgorithmError as AlgorithmError,
-    AlgorithmParser as AlgorithmParser,
+    AlgorithmPage as AlgorithmPage,
+    AlgorithmReader as AlgorithmReader,
     Content as Content,
     Line as Line,
+    NumberedAlgorithm as NumberedAlgorithm,
     Stage as Stage,
 )

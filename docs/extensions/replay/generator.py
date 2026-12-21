@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from docs.extensions.html import NewElement
 from docs.extensions.replay.config import ReplayConfig
-from docs.extensions.replay.parser import Replay
+from docs.extensions.replay.reader import Replay
 
 
 @dataclass(frozen=True)

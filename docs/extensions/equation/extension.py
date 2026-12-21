@@ -8,12 +8,11 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from docs.extensions.block import TypedBlock
 from docs.extensions.equation.config import EquationConfig
 from docs.extensions.equation.generator import EquationGenerator
-from docs.extensions.equation.parser import EquationParser
+from docs.extensions.equation.reader import EquationReader, NumberedEquation
 from docs.extensions.html import html
-from docs.extensions.numbering import numbering
 
 CONFIG: Final = EquationConfig(tag="faran-equation", id_prefix="equation-")
-parse: Final = EquationParser(CONFIG)
+read: Final = EquationReader(CONFIG)
 generate: Final = EquationGenerator(CONFIG)
 
 
@@ -50,31 +49,26 @@ class EquationBlock(TypedBlock):
     def on_create(self, parent: Element) -> Element:
         return html.add(parent, generate.equation(self.equation))
 
-    def on_inline_end(self, block: Element) -> None:
-        content = parse.content(block, equation=self.equation)
-        html.replace_children(block, [*generate.parts(content), *content.other_content])
 
-
-class EquationNumbers(Treeprocessor):
+class EquationPageProcessor(Treeprocessor):
     def run(self, root: Element) -> None:
-        number_equations(root)
-        numbering.write_references(
-            root,
-            targets=parse.equations_in(root),
-            linked_by=parse.is_reference,
-            missing=parse.missing_target,
-        )
+        page = read.page(read.equations_in(root), root=root)
+        for equation in page.equations:
+            write_equation(equation)
+        for reference in page.references:
+            html.set_text(reference.link, generate.reference(reference))
 
 
 class EquationExtension(BlocksExtension):
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(EquationBlock, self.getConfigs())
-        md.treeprocessors.register(EquationNumbers(md), "equation_numbers", 19)
+        md.treeprocessors.register(EquationPageProcessor(md), "equation_page", 19)
 
 
-def number_equations(root: Element) -> None:
-    for number, equation in enumerate(parse.equations_in(root), start=1):
-        html.set_attributes(equation, generate.numbered(number))
+def write_equation(equation: NumberedEquation) -> None:
+    html.set_attributes(equation.block, generate.numbered(equation.number))
+    parts = generate.parts(equation.content)
+    html.replace_children(equation.block, [*parts, *equation.content.other_content])
 
 
 def makeExtension() -> EquationExtension:
