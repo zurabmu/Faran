@@ -32,7 +32,7 @@ $$
 \begin{aligned}
 K_t &= \hat{\boldsymbol{\Sigma}}_t \, H^\top \bigl(H \, \hat{\boldsymbol{\Sigma}}_t \, H^\top + Q\bigr)^{-1} \\
 \boldsymbol{\mu}_t &= \hat{\boldsymbol{\mu}}_t + K_t \bigl(\mathbf{z}_t - H \, \hat{\boldsymbol{\mu}}_t\bigr) \\
-\boldsymbol{\Sigma}_t &= (I - K_t H) \, \hat{\boldsymbol{\Sigma}}_t
+\boldsymbol{\Sigma}_t &= (I - K_t H) \, \hat{\boldsymbol{\Sigma}}_t \, (I - K_t H)^\top + K_t \, Q \, K_t^\top
 \end{aligned}
 $$
 
