@@ -8,7 +8,7 @@ MPPI (Model Predictive Path Integral) is a sampling-based [MPC](../../guide/conc
 
 ## Algorithm
 
-Algorithm [](#algorithm-mppi) shows a planner step.
+Algorithm [](#algorithm-mppi) shows the pseudocode for a single MPPI planning step.
 
 /// algorithm | algorithm-mppi
     name: MPPI planner step
