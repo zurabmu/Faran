@@ -28,17 +28,29 @@ class TypedBlock[O: msgspec.Struct = NoOptions](Block):
 
     def __init_subclass__(cls) -> None:
         super().__init_subclass__()
-        # The options are declared by the type argument of the base class, as in
-        # `class LiveBlock(TypedBlock[LiveOptions])`.
-        for base in types.get_original_bases(cls):
-            if typing.get_origin(base) is TypedBlock:
-                (cls.options_type,) = typing.get_args(base)
-        cls.OPTIONS = {
-            field.name: (field.default, OPTION_PARSERS[field.type])
-            for field in msgspec.structs.fields(cls.options_type)
-        }
+        cls.options_type = options_type_of(cls)
+        cls.OPTIONS = declared_options(cls.options_type)
 
     @property
     def typed_options(self) -> O:
         # options_type is the type argument O of the base class.
         return cast(O, msgspec.convert(self.options, type=self.options_type))
+
+
+def options_type_of(block: type[TypedBlock[msgspec.Struct]]) -> type[msgspec.Struct]:
+    # The options are declared by the type argument of the base class, as in
+    # `class LiveBlock(TypedBlock[LiveOptions])`.
+    for base in types.get_original_bases(block):
+        if typing.get_origin(base) is TypedBlock:
+            (options_type,) = typing.get_args(base)
+            return options_type
+    return block.options_type
+
+
+def declared_options(
+    options_type: type[msgspec.Struct],
+) -> dict[str, tuple[OptionValue, OptionParser]]:
+    return {
+        field.name: (field.default, OPTION_PARSERS[field.type])
+        for field in msgspec.structs.fields(options_type)
+    }

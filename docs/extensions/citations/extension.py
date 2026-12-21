@@ -62,16 +62,26 @@ class CitationNumbers(Treeprocessor):
         parse.verify_cited_keys(list(numbers), bibliography=self.bibliography)
         markers = parse.bibliography_markers(root, cited=list(numbers))
         number_citations(citations, numbers=numbers)
-        for marker in markers:
-            references = generate.reference_list(
-                numbers, bibliography=self.bibliography
-            )
-            html.replace(root, marker, new=references)
+        replace_with_reference_lists(
+            root, markers, numbers=numbers, bibliography=self.bibliography
+        )
 
 
 def number_citations(citations: Sequence[Citation], *, numbers: dict[str, int]) -> None:
     for citation in citations:
         html.set_text(citation.link, generate.label(numbers[citation.key]))
+
+
+def replace_with_reference_lists(
+    root: Element,
+    markers: Sequence[Element],
+    *,
+    numbers: dict[str, int],
+    bibliography: BibliographyData,
+) -> None:
+    for marker in markers:
+        references = generate.reference_list(numbers, bibliography=bibliography)
+        html.replace(root, marker, new=references)
 
 
 def makeExtension(*, bib_file: str) -> CitationExtension:
