@@ -1,4 +1,5 @@
 from typing import Callable, Sequence
+from functools import partial
 
 from faran.types import Array, NumPyIlqrDerivatives, NumPyIlqrStepSizeSelection
 
@@ -7,10 +8,11 @@ from jaxtyping import Float
 import numpy as np
 from needy import needs
 from tests.dsl.optional import probe
+from tests.dsl.stubs import BackendArray, IlqrDerivativesOfShape
 
 with needs.modules(probe.jax):
     from faran.types import JaxIlqrDerivatives, JaxIlqrStepSizeSelection
-    from jaxtyping import Array as JaxArray
+    from jaxtyping import Array as JaxArray, Bool
     from jax import debug
     import jax.numpy as jnp
 
@@ -26,21 +28,19 @@ class numpy:
 
     @staticmethod
     def derivatives(
-        *,
-        horizon: int,
-        state_dimension: int,
-        input_dimension: int,
-        cost_inputs_inputs: float,
-    ) -> NumPyIlqrDerivatives:
-        return derivatives_of(
+        *, cost_inputs_inputs: float
+    ) -> IlqrDerivativesOfShape[NumPyIlqrDerivatives]:
+        return partial(
+            derivatives_of,
             NumPyIlqrDerivatives,
             zeros=np.zeros,
             identity=np.eye,
-            horizon=horizon,
-            state_dimension=state_dimension,
-            input_dimension=input_dimension,
             cost_inputs_inputs=cost_inputs_inputs,
         )
+
+    @staticmethod
+    def boolean(value: bool) -> bool:
+        return value
 
     @staticmethod
     def step_size_selection(
@@ -49,7 +49,7 @@ class numpy:
         return NumPyIlqrStepSizeSelection(step_size=step_size, accepted=accepted)
 
     @staticmethod
-    def callback(function: Callable[[], None]) -> None:
+    def record(function: Callable[[], None]) -> None:
         function()
 
 
@@ -64,21 +64,19 @@ class jax:
 
     @staticmethod
     def derivatives(
-        *,
-        horizon: int,
-        state_dimension: int,
-        input_dimension: int,
-        cost_inputs_inputs: float,
-    ) -> "JaxIlqrDerivatives":
-        return derivatives_of(
+        *, cost_inputs_inputs: float
+    ) -> "IlqrDerivativesOfShape[JaxIlqrDerivatives]":
+        return partial(
+            derivatives_of,
             JaxIlqrDerivatives,
             zeros=jnp.zeros,
             identity=jnp.eye,
-            horizon=horizon,
-            state_dimension=state_dimension,
-            input_dimension=input_dimension,
             cost_inputs_inputs=cost_inputs_inputs,
         )
+
+    @staticmethod
+    def boolean(value: bool) -> "Bool[JaxArray, '']":
+        return jnp.asarray(value)
 
     @staticmethod
     def step_size_selection(
@@ -89,13 +87,13 @@ class jax:
         )
 
     @staticmethod
-    def callback(function: Callable[[], None]) -> None:
+    def record(function: Callable[[], None]) -> None:
         # NOTE: The JAX planner step is compiled, and a compiled function runs Python
         # code on each call only through a callback.
         debug.callback(function)
 
 
-def derivatives_of[DerivativesT, ArrayT: Float[Array, "..."] | Float[JaxArray, "..."]](
+def derivatives_of[DerivativesT, ArrayT: BackendArray](
     create: Callable[..., DerivativesT],
     *,
     zeros: Callable[[tuple[int, ...]], ArrayT],

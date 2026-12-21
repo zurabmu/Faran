@@ -232,22 +232,38 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
         self.temperature = temperature
 
 
+type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
+
+
+class IlqrDerivativesOfShape[DerivativesT](Protocol):
+    def __call__(
+        self, *, horizon: int, state_dimension: int, input_dimension: int
+    ) -> DerivativesT:
+        """Returns derivatives for a trajectory with the given horizon and
+        dimensions."""
+        ...
+
+
 @dataclass(frozen=True)
 class IlqrDerivativeProvider[DerivativesT]:
-    derivatives: DerivativesT
+    derivatives: IlqrDerivativesOfShape[DerivativesT]
 
     @staticmethod
-    def returns[D](derivatives: D) -> "IlqrDerivativeProvider[D]":
+    def returns[D](
+        derivatives: IlqrDerivativesOfShape[D],
+    ) -> "IlqrDerivativeProvider[D]":
         return IlqrDerivativeProvider(derivatives)
 
     def __call__(
-        self,
-        *,
-        initial_state: "Float[Array, ' D_x'] | Float[JaxArray, ' D_x']",
-        states: "Float[Array, 'T D_x'] | Float[JaxArray, 'T D_x']",
-        inputs: "Float[Array, 'T D_u'] | Float[JaxArray, 'T D_u']",
+        self, *, initial_state: BackendArray, states: BackendArray, inputs: BackendArray
     ) -> DerivativesT:
-        return self.derivatives
+        (horizon, state_dimension), input_dimension = states.shape, inputs.shape[1]
+
+        return self.derivatives(
+            horizon=horizon,
+            state_dimension=state_dimension,
+            input_dimension=input_dimension,
+        )
 
 
 class IlqrRegularization(NamedTuple):
@@ -276,19 +292,19 @@ class Counter:
 @dataclass(frozen=True)
 class IlqrLineSearch[SelectionT]:
     selection: SelectionT
-    callback: Callable[[Callable[[], None]], None]
+    record: Callable[[Callable[[], None]], None]
     searches: Counter = field(default_factory=Counter)
 
     @staticmethod
     def returns[S](
-        selection: S, *, callback: Callable[[Callable[[], None]], None]
+        selection: S, *, record: Callable[[Callable[[], None]], None]
     ) -> "IlqrLineSearch[S]":
-        return IlqrLineSearch(selection=selection, callback=callback)
+        return IlqrLineSearch(selection=selection, record=record)
 
     def search(
         self, direction: "NumPyIlqrSearchDirection | JaxIlqrSearchDirection"
     ) -> SelectionT:
-        self.callback(self.searches.increment)
+        self.record(self.searches.increment)
         return self.selection
 
     @property
@@ -297,13 +313,13 @@ class IlqrLineSearch[SelectionT]:
 
 
 @dataclass(frozen=True)
-class IlqrSearchDirection[ScalarT, ArrayT: Float[Array, " A"] | Float[JaxArray, " A"]]:
+class IlqrSearchDirection[ScalarT, ArrayT: BackendArray]:
     trajectory_costs: ArrayT
     expected_step_sizes: Sequence[float]
     nominal_cost: ScalarT
 
     @staticmethod
-    def returns[S, A: Float[Array, " A"] | Float[JaxArray, " A"]](
+    def returns[S, A: BackendArray](
         costs: A, *, when_step_sizes_are: Sequence[float], nominal_cost: S
     ) -> "IlqrSearchDirection[S, A]":
         return IlqrSearchDirection(

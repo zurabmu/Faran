@@ -264,7 +264,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     horizon=(horizon := 20),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=False),
-                        callback=data.callback,
+                        record=data.record,
                     ),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
@@ -336,7 +336,7 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
                     # input is the nominal input.
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=False),
-                        callback=data.callback,
+                        record=data.record,
                     ),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
@@ -409,7 +409,7 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
                     line_search=(
                         line_search := stubs.IlqrLineSearch.returns(
                             data.step_size_selection(step_size=1.0, accepted=False),
-                            callback=data.callback,
+                            record=data.record,
                         )
                     ),
                 ),
@@ -484,7 +484,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
                     line_search=(
                         line_search := stubs.IlqrLineSearch.returns(
                             data.step_size_selection(step_size=1.0, accepted=False),
-                            callback=data.callback,
+                            record=data.record,
                         )
                     ),
                 ),
@@ -609,12 +609,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
                     serial=serial,
                     horizon=(horizon := 20),
                     derivatives=stubs.IlqrDerivativeProvider.returns(
-                        data.derivatives(
-                            horizon=horizon,
-                            state_dimension=2,
-                            input_dimension=1,
-                            cost_inputs_inputs=0.0,
-                        )
+                        data.derivatives(cost_inputs_inputs=0.0)
                     ),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
@@ -682,12 +677,7 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                     # NOTE: The Hessian of the cost with respect to the inputs is -1,
                     # so the backward pass fails until the regularization exceeds 1.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
-                        data.derivatives(
-                            horizon=horizon,
-                            state_dimension=2,
-                            input_dimension=1,
-                            cost_inputs_inputs=-1.0,
-                        )
+                        data.derivatives(cost_inputs_inputs=-1.0)
                     ),
                     regularization=create_ilqr.regularization.adaptive(
                         initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
@@ -695,7 +685,7 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                     line_search=(
                         line_search := stubs.IlqrLineSearch.returns(
                             data.step_size_selection(step_size=1.0, accepted=False),
-                            callback=data.callback,
+                            record=data.record,
                         )
                     ),
                 ),
