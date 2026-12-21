@@ -6,18 +6,57 @@ status: draft
 
 ## Collision Cost
 
-Equation [](#equation-collision) shows the collision cost, a hinge loss on the signed distance of each ego part[@Schulman2013].
+The collision cost is computed from the hinge loss in equation [](#equation-collision) on the signed distance of each ego part[@Schulman2013]. Algorithm [](#algorithm-collision-cost) shows how the cost of a rollout at a time step is computed from samples of the obstacle states.
 
 /// equation | equation-collision
 
 $$
-J_{\text{col}} = \sum_{i=1}^{V} k_{\text{col}} \max(0,\; d_0^{(i)} - d_i)
+J = \sum_{i=1}^{V} \max(0,\; d_0^{(i)} - d_i)
 $$
 
+- $J$ is the collision cost for one sample of the obstacle states, before weighting.
 - $V$ is the number of ego parts.
 - $d_i$ is the signed distance of ego part $i$.
 - $d_0^{(i)}$ is the distance threshold of ego part $i$.
+
+///
+
+/// algorithm | algorithm-collision-cost
+    name: Collision cost
+
+1. **if** there are no obstacles
+
+    1. **return** $0$
+
+1. **for** $n = 1, \dots, N$
+
+    1. $\mathcal{O}^{(n)} \gets \operatorname{sample}(\mathcal{O})$
+
+        The obstacle pose sampler draws the sample from the predicted distribution of the obstacle states.
+
+    1. $d_1^{(n)}, \dots, d_V^{(n)} \gets \operatorname{distance}(\mathsf{x}, \mathcal{O}^{(n)})$
+
+        The distance function computes the signed distance between each ego part and the nearest obstacle of the sample.
+
+    1. $J^{(n)} \gets$ equation [](#equation-collision) $(d_1^{(n)}, \dots, d_V^{(n)})$
+
+1. $J_{\text{col}} \gets k_{\text{col}} \, \rho(J^{(1)}, \dots, J^{(N)})$
+
+    The [risk metric](risk.md) $\rho$ reduces the costs of the samples to one cost. Without a risk metric, one sample is drawn, and the risk is the cost of the sample.
+
+1. **return** $J_{\text{col}}$
+
+Input
+
+- $\mathsf{x}$ is the state of the rollout at the time step.
+- $\mathcal{O}$ is the predicted distribution of the obstacle states at the time step.
+- $N$ is the sample count of the risk metric, `sample_count`.
+- $\rho$ is the risk metric.
 - $k_{\text{col}}$ is the collision weight.
+
+Output
+
+- $J_{\text{col}}$ is the collision cost of the rollout at the time step.
 
 ///
 
@@ -55,7 +94,7 @@ collision = costs.safety.collision(
 
 ## Boundary Cost
 
-The boundary cost applies the hinge loss of equation [](#equation-collision) to the signed distance from the corridor boundary, with the threshold $d_0$ and the weight $k_{\text{boundary}}$. [Boundary](../boundary/index.md) describes the available boundary types.
+The boundary cost is the hinge loss of equation [](#equation-collision) on the signed distance from the corridor boundary, with the threshold $d_0$, multiplied by the weight $k_{\text{boundary}}$. [Boundary](../boundary/index.md) describes the available boundary types.
 
 /// backends
 
