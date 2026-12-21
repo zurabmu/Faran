@@ -214,7 +214,7 @@ $$
 
 ///
 
-Besides the joint positions and velocities, the bias effort depends on gravity, the tip wrench and the motion of the mount. The bias effort is computed with the recursive Newton–Euler algorithm[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm is used[@Walker1982].
+Besides the joint positions and velocities, the bias effort depends on gravity, the tip wrench and the motion of the mount. The bias effort is computed with the recursive Newton–Euler algorithm (RNEA)[@Featherstone2008]. For the mass matrix, the composite rigid body algorithm (CRBA) is used[@Walker1982].
 
 When the joint velocities and accelerations are zero, equation [](#equation-serial-motion) reduces to equation [](#equation-serial-equilibrium).
 
@@ -271,6 +271,51 @@ More substeps per time step reduce the drift of the total energy $T + V$ from eq
       heading_level: 3
       members:
         - create
+
+///
+
+### Simulation
+
+Algorithm [](#algorithm-serial-simulation) shows how a chain is simulated over a horizon with the semi-implicit Euler method.
+
+/// algorithm | algorithm-serial-simulation
+    name: Serial chain simulation
+
+1. $[\mathbf{q}, \dot{\mathbf{q}}] \gets \mathsf{x}_0$
+
+1. **for** $t = 0, \dots, T - 1$
+
+    1. $\boldsymbol{\tau} \gets$ equation [](#equation-serial-effort) $(\mathsf{u}_t)$
+
+    1. **for** $s = 1, \dots, N$
+
+        1. $\mathbf{b} \gets \operatorname{RNEA}(\mathbf{q}, \dot{\mathbf{q}}, \mathbf{0})$
+
+            The RNEA computes the bias effort in two passes. The first pass computes the position, velocity and acceleration of each link from the mount to the tip, at zero joint accelerations and with the mount motion of substep $s$ of time step $t$. Gravity is included as an upward acceleration of the mount. The second pass computes the wrench on each link from the tip to the mount, starting with the tip wrench of time step $t$. The bias effort of joint $k$ is the part of the wrench on link $k + 1$ that acts along joint $k$.
+
+        1. $M \gets \operatorname{CRBA}(\mathbf{q})$
+
+            The CRBA sums the inertias of the links from the tip to the mount. Entry $(i, j)$ of the mass matrix is computed from the summed inertia of the links that both joint $i$ and joint $j$ move, projected onto the motions of the two joints.
+
+        1. $\ddot{\mathbf{q}} \gets$ equation [](#equation-serial-motion) $(M, \boldsymbol{\tau}, \mathbf{b})$
+
+        1. $\mathbf{q}, \dot{\mathbf{q}} \gets$ equation [](#equation-serial-integration) $(\mathbf{q}, \dot{\mathbf{q}}, \ddot{\mathbf{q}}, h)$
+
+    1. $\mathsf{x}_{t+1} \gets [\mathbf{q}, \dot{\mathbf{q}}]$
+
+1. **return** $\mathsf{x}_1, \dots, \mathsf{x}_T$
+
+Input
+
+- $\mathsf{x}_0$ is the initial state.
+- $\mathsf{u}_t$ is the control input at time step $t$.
+- $T$ is the number of time steps.
+- $N$ is the substep count.
+- $h$ is the substep size.
+
+Output
+
+- $\mathsf{x}_t$ is the state at time step $t$.
 
 ///
 
