@@ -40,7 +40,6 @@ with needs.modules(probe.jax):
         JaxPaddingFunction,
     )
 
-    import jax.numpy as jnp
 
 type DerivativeProvider = NumPyIlqrDerivativeProvider | JaxIlqrDerivativeProvider
 type Derivatives = NumPyIlqrDerivatives | JaxIlqrDerivatives
@@ -720,7 +719,7 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
 class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_linear_model_with_quadratic_costs:
     @staticmethod
     def cases(
-        create_derivatives, create_model, create_costs, types, as_array, tolerance
+        create_derivatives, create_model, create_costs, types, data, tolerance
     ) -> Sequence[tuple]:
         return [
             (
@@ -744,9 +743,9 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                 ),
-                initial_state := as_array([0.0, 0.0]),
-                states := as_array([[0.1, 0.0], [0.1, 0.1]]),
-                inputs := as_array([[1.0, 0.0], [0.0, 1.0]]),
+                initial_state := data.array([0.0, 0.0]),
+                states := data.array([[0.1, 0.0], [0.1, 0.1]]),
+                inputs := data.array([[1.0, 0.0], [0.0, 1.0]]),
                 expected := NumPyIlqrDerivatives(
                     transition_states=np.array([np.eye(2), np.eye(2)]),
                     transition_inputs=np.array([0.1 * np.eye(2), 0.1 * np.eye(2)]),
@@ -768,7 +767,7 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
             create_model=create_model.numpy,
             create_costs=create_costs.numpy,
             types=types.numpy,
-            as_array=np.asarray,
+            data=data.numpy,
             tolerance=1e-6,
         ),
         jax=lambda cases=cases: cases(
@@ -776,7 +775,7 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
-            as_array=jnp.asarray,
+            data=data.jax,
             tolerance=1e-6,
         ),
     )

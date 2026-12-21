@@ -23,7 +23,9 @@ class numpy:
         return value
 
     @staticmethod
-    def array(values: Sequence[float]) -> Float[Array, " N"]:
+    def array(
+        values: Sequence[float] | Sequence[Sequence[float]],
+    ) -> Float[Array, "..."]:
         return np.asarray(values, dtype=float)
 
     @staticmethod
@@ -59,7 +61,9 @@ class jax:
         return jnp.asarray(value)
 
     @staticmethod
-    def array(values: Sequence[float]) -> "Float[JaxArray, ' N']":
+    def array(
+        values: Sequence[float] | Sequence[Sequence[float]],
+    ) -> "Float[JaxArray, '...']":
         return jnp.asarray(values, dtype=float)
 
     @staticmethod
