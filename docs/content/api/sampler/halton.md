@@ -4,7 +4,7 @@ status: draft
 
 # Halton Spline Sampler
 
-The Halton spline sampler draws quasi-random perturbations that change smoothly over time. A Halton sequence[@Halton1960] gives uniform samples with low discrepancy, with one dimension for each control input at each spline knot. The uniform samples are mapped to Gaussian samples with the inverse normal CDF and then interpolated over the time horizon with natural cubic splines. STORM[@Bhardwaj2022] samples in a similar way. Algorithm [](#algorithm-halton-spline) shows how the sampler draws the control sequences of one planner step.
+The Halton spline sampler draws quasi-random perturbations that change smoothly over time. A Halton sequence[@Halton1960] gives uniform samples with low discrepancy, with one dimension for each control input at each spline knot. The uniform samples are mapped to Gaussian samples with the inverse normal CDF and then interpolated over the time horizon with cubic splines. STORM[@Bhardwaj2022] samples in a similar way. Algorithm [](#algorithm-halton-spline) shows how the sampler draws the control sequences of one planner step.
 
 /// algorithm | algorithm-halton-spline
     name: Halton spline sampling
@@ -13,7 +13,11 @@ The Halton spline sampler draws quasi-random perturbations that change smoothly 
 
 1. **for** $m = 1, \dots, M$
 
-    1. $\mathbf{h}^{(m)} \gets$ point $i_0 + m - 1$ of the Halton sequence in $[0, 1]^{K D_u}$
+    1. $\mathbf{h}^{(m)} \gets$ point $i_0 + m - 1$ of the scrambled Halton sequence in $[0, 1]^{K D_u}$ {NumPy}
+
+        Each point has one dimension for each control input at each knot.
+
+    1. $\mathbf{h}^{(m)} \gets$ point $i_0 + m - 1$ of the Halton sequence in $[0, 1]^{K D_u}$ {JAX}
 
         Each point has one dimension for each control input at each knot.
 
@@ -23,7 +27,13 @@ The Halton spline sampler draws quasi-random perturbations that change smoothly 
 
     1. **for** $d = 1, \dots, D_u$
 
-        1. $s \gets$ the cubic spline through the knots $(t_k, g^{(m)}_{k,d})$ for $k = 1, \dots, K$
+        1. $s \gets$ the not-a-knot cubic spline through the knots $(t_k, g^{(m)}_{k,d})$ for $k = 1, \dots, K$ {NumPy}
+
+            The third derivative of a not-a-knot spline is continuous at the second knot and at the second to last knot.
+
+        1. $s \gets$ the natural cubic spline through the knots $(t_k, g^{(m)}_{k,d})$ for $k = 1, \dots, K$ {JAX}
+
+            The second derivative of a natural spline is zero at the first and the last knot.
 
         1. $\epsilon^{(m)}_{t,d} \gets s(t)$ for $t = 0, \dots, T - 1$
 
