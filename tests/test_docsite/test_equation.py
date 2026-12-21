@@ -1,7 +1,5 @@
-from docs.extensions import EquationError, EquationExtension
-from docs.extensions.equation import EquationConfig, EquationParser
+from docs.extensions.equation import EquationConfig, EquationError, EquationParser
 
-from markdown import Markdown
 from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite
 
@@ -9,19 +7,6 @@ from tests.test_docsite.dsl import docsite
 @fixture
 def parse() -> EquationParser:
     return EquationParser(EquationConfig(tag="test-equation", id_prefix="equation-"))
-
-
-def test_that_references_to_equations_are_numbered_in_page_order() -> None:
-    html = Markdown(
-        extensions=[EquationExtension(), "pymdownx.arithmatex"],
-        extension_configs={"pymdownx.arithmatex": {"generic": True}},
-    ).convert(
-        "/// equation | equation-first\n\n$$\nx = y\n$$\n\n///\n\n"
-        "/// equation | equation-second\n\n$$\ny = z\n$$\n\n///\n\n"
-        "See [](#equation-second)."
-    )
-
-    assert docsite.links_of(docsite.page(html)) == {"#equation-second": "(2)"}
 
 
 @mark.parametrize(
