@@ -27,11 +27,11 @@ Algorithm [](#algorithm-mppi) shows a planner step.
 
         The cost function maps the states and control inputs of the rollout to the cost of the rollout.
 
-1. $w_1, \dots, w_M \gets$ equation [](#equation-mppi-weights)
+1. $w_1, \dots, w_M \gets$ equation [](#equation-mppi-weights) $(\mathbf{J}_1, \dots, \mathbf{J}_M, \lambda)$
 
     Each rollout gets a softmax weight that depends on the costs of all rollouts.
 
-1. $\mathbf{u}_{\text{opt}} \gets$ equation [](#equation-mppi-control)
+1. $\mathbf{u}_{\text{opt}} \gets$ equation [](#equation-mppi-control) $(w_1, \dots, w_M, \mathbf{u}_1, \dots, \mathbf{u}_M)$
 
     To get the optimal control sequence, the weighted average of the sampled control sequences is passed through the [filter](filter.md).
 

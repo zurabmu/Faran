@@ -44,7 +44,7 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
 
         1. *[Weighting](#weighting)*
 
-            1. $\mathbf{u}^* \gets$ equation [](#equation-mppi-control)
+            1. $\mathbf{u}^* \gets$ equation [](#equation-mppi-control) $(\mathbf{u}_1, \dots, \mathbf{u}_M)$
 
         1. **return** $\mathbf{u}^*$
 
