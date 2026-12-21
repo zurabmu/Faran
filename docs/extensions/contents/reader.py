@@ -1,13 +1,23 @@
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from typing import TypedDict
 
 from docs.extensions.html import html
 
 
-class ContentsEntry(TypedDict):
+class TocToken(TypedDict):
     level: int
+    id: str
     html: str
-    children: list["ContentsEntry"]
+    children: list["TocToken"]
+
+
+@dataclass(frozen=True)
+class ContentsEntry:
+    id: str
+    level: int
+    is_api: bool
+    children: tuple["ContentsEntry", ...] = ()
 
 
 @dataclass(frozen=True)
@@ -15,38 +25,38 @@ class ContentsReader:
     api_class: str
     title_level: int
 
-    def entries(self, entries: list[ContentsEntry]) -> list[ContentsEntry]:
-        return [
-            self._arranged_below_title(entry)
-            for entry in self._with_api_entries_as_children_of_sections(entries)
-        ]
+    def entries(self, tokens: Sequence[TocToken]) -> tuple[ContentsEntry, ...]:
+        return tuple(self._entry_of(token) for token in tokens)
 
-    def _arranged_below_title(self, entry: ContentsEntry) -> ContentsEntry:
-        if entry["level"] != self.title_level:
-            return entry
-        return with_children(
-            entry, self._with_api_entries_as_children_of_sections(entry["children"])
+    def arranged(self, entries: Sequence[ContentsEntry]) -> tuple[ContentsEntry, ...]:
+        return tuple(
+            self._arranged_below_title(entry)
+            for entry in with_api_entries_under_sections(entries)
         )
 
-    def _with_api_entries_as_children_of_sections(
-        self, entries: list[ContentsEntry]
-    ) -> list[ContentsEntry]:
-        arranged: list[ContentsEntry] = []
-        for entry in entries:
-            is_api_entry = self._is_api_entry(entry)
-            follows_section = len(arranged) > 0 and not self._is_api_entry(arranged[-1])
-            if is_api_entry and follows_section:
-                section = arranged[-1]
-                arranged[-1] = with_children(section, [*section["children"], entry])
-            else:
-                arranged.append(entry)
-        return arranged
+    def _entry_of(self, token: TocToken) -> ContentsEntry:
+        return ContentsEntry(
+            id=token["id"],
+            level=token["level"],
+            is_api=html.fragment_has_class(token["html"], self.api_class),
+            children=self.entries(token["children"]),
+        )
 
-    def _is_api_entry(self, entry: ContentsEntry) -> bool:
-        return html.fragment_has_class(entry["html"], self.api_class)
+    def _arranged_below_title(self, entry: ContentsEntry) -> ContentsEntry:
+        if entry.level != self.title_level:
+            return entry
+        return replace(entry, children=with_api_entries_under_sections(entry.children))
 
 
-def with_children(entry: ContentsEntry, children: list[ContentsEntry]) -> ContentsEntry:
-    copied = entry.copy()
-    copied["children"] = children
-    return copied
+def with_api_entries_under_sections(
+    entries: Sequence[ContentsEntry],
+) -> tuple[ContentsEntry, ...]:
+    arranged: list[ContentsEntry] = []
+    for entry in entries:
+        follows_section = len(arranged) > 0 and not arranged[-1].is_api
+        if entry.is_api and follows_section:
+            section = arranged[-1]
+            arranged[-1] = replace(section, children=(*section.children, entry))
+        else:
+            arranged.append(entry)
+    return tuple(arranged)

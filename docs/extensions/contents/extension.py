@@ -3,9 +3,11 @@ from typing import Final, cast
 from markdown import Extension, Markdown
 from markdown.postprocessors import Postprocessor
 
-from docs.extensions.contents.reader import ContentsReader, ContentsEntry
+from docs.extensions.contents.generator import ContentsGenerator
+from docs.extensions.contents.reader import ContentsReader, TocToken
 
 read: Final = ContentsReader(api_class="doc-symbol-heading", title_level=1)
+generate: Final = ContentsGenerator()
 
 
 class ContentsExtension(Extension):
@@ -22,14 +24,15 @@ class ContentsExtension(Extension):
 
 class ContentsPostprocessor(Postprocessor):
     def run(self, text: str) -> str:
-        entries = toc_entries_of(self.md)
-        entries[:] = read.entries(entries)
+        tokens = toc_tokens_of(self.md)
+        entries = read.arranged(read.entries(tokens))
+        tokens[:] = generate.tokens(entries, original=tokens)
         return text
 
 
-def toc_entries_of(md: Markdown) -> list[ContentsEntry]:
+def toc_tokens_of(md: Markdown) -> list[TocToken]:
     # Python-Markdown declares no type for the entries that the toc extension stores.
-    return cast(list[ContentsEntry], vars(md)["toc_tokens"])
+    return cast(list[TocToken], vars(md)["toc_tokens"])
 
 
 def makeExtension() -> ContentsExtension:
