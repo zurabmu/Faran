@@ -19,9 +19,9 @@ class BackendsReader:
     def classes(self, children: list[Element]) -> list[BackendClass]:
         if len(children) != len(self.backends):
             raise BackendsError(
-                "Expected a backends block to contain the class of each of "
-                f"{', '.join(self.backends)}, but the block contains {len(children)} "
-                "classes."
+                "Expected a backends block to contain the documentation of one class "
+                f"for each of {', '.join(self.backends)}, but the number of classes in "
+                f"the block is {len(children)}."
             )
         return [
             BackendClass(backend=backend, documentation=documentation)

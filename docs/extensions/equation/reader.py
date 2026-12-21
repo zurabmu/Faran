@@ -1,4 +1,4 @@
-from collections.abc import Collection, Sequence
+from collections.abc import Collection
 from dataclasses import dataclass
 from xml.etree.ElementTree import Element
 
@@ -12,7 +12,7 @@ class EquationError(Exception):
 
 
 @dataclass(frozen=True)
-class Content:
+class EquationContent:
     formula: Element
     symbol_lists: tuple[Element, ...]
     other_content: tuple[Element, ...]
@@ -23,7 +23,7 @@ class NumberedEquation:
     id: str
     block: Element
     number: int
-    content: Content
+    content: EquationContent
 
 
 @dataclass(frozen=True)
@@ -36,23 +36,11 @@ class EquationPage:
 class EquationReader:
     config: EquationConfig
 
-    def equations_in(self, root: Element) -> list[tuple[str, Element]]:
-        return [
-            (html.attribute(block, "id"), block)
-            for block in html.find_all(root, tag=self.config.tag)
-        ]
-
-    def page(
-        self, equations: Sequence[tuple[str, Element]], *, root: Element
-    ) -> EquationPage:
+    def page(self, root: Element) -> EquationPage:
+        blocks = html.find_all(root, tag=self.config.tag)
         numbered = tuple(
-            NumberedEquation(
-                id=equation,
-                block=block,
-                number=number,
-                content=content_of(block, equation=equation),
-            )
-            for number, (equation, block) in enumerate(equations, start=1)
+            numbered_equation(block, number=number)
+            for number, block in enumerate(blocks, start=1)
         )
         references = numbering.references(
             html.links_in(root),
@@ -72,7 +60,13 @@ class EquationReader:
         )
 
 
-def content_of(block: Element, *, equation: str) -> Content:
+def numbered_equation(block: Element, *, number: int) -> NumberedEquation:
+    equation = html.attribute(block, "id")
+    content = content_of(block, equation=equation)
+    return NumberedEquation(id=equation, block=block, number=number, content=content)
+
+
+def content_of(block: Element, *, equation: str) -> EquationContent:
     formula = formula_of(block, equation=equation)
     symbol_lists = tuple(html.bulleted_lists_in(block))
     for item in symbols_in(symbol_lists):
@@ -82,7 +76,7 @@ def content_of(block: Element, *, equation: str) -> Content:
         for child in html.children_of(block)
         if child is not formula and not html.is_bulleted_list(child)
     )
-    return Content(
+    return EquationContent(
         formula=formula, symbol_lists=symbol_lists, other_content=other_content
     )
 

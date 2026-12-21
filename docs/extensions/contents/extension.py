@@ -25,7 +25,7 @@ class ContentsExtension(Extension):
 class ContentsPostprocessor(Postprocessor):
     def run(self, text: str) -> str:
         tokens = toc_tokens_of(self.md)
-        entries = read.arranged(read.entries(tokens))
+        entries = read.entries(tokens)
         tokens[:] = generate.tokens(entries, original=tokens)
         return text
 

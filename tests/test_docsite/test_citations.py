@@ -1,8 +1,6 @@
 from textwrap import dedent
-from xml.etree.ElementTree import Element
 
 from docs.extensions import (
-    Citation,
     CitationConfig,
     CitationError,
     CitationReader,
@@ -18,7 +16,7 @@ from tests.test_docsite.dsl import docsite
 def read() -> CitationReader:
     return CitationReader(
         CitationConfig(
-            tag="test-citation",
+            tag="faran-citation",
             reference_prefix="reference-",
             bibliography_marker="\\bibliography",
         )
@@ -53,16 +51,13 @@ def bibliography_of(bibtex: str) -> BibliographyData:
     return parse_string(dedent(bibtex), "bibtex")
 
 
-def citations_of(*keys: str) -> list[Citation]:
-    return [Citation(link=Element("a"), key=key) for key in keys]
-
-
 def test_that_citations_are_numbered_in_order_of_first_citation(
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
     page = read.page(
-        docsite.content("\\bibliography"),
-        citations=citations_of("Camacho2004", "Thrun2005", "Camacho2004"),
+        docsite.cited(
+            "First[@Camacho2004], then[@Thrun2005], again[@Camacho2004].\n\n\\bibliography"
+        ),
         bibliography=bibliography,
     )
 
@@ -73,8 +68,7 @@ def test_that_the_reference_list_contains_only_the_cited_papers_in_citation_orde
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
     page = read.page(
-        docsite.content("\\bibliography"),
-        citations=citations_of("Thrun2005", "Camacho2004"),
+        docsite.cited("Cited[@Thrun2005][@Camacho2004].\n\n\\bibliography"),
         bibliography=bibliography,
     )
 
@@ -88,8 +82,7 @@ def test_that_the_metadata_of_a_book_is_read_from_the_bibliography(
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
     page = read.page(
-        docsite.content("\\bibliography"),
-        citations=citations_of("Camacho2004"),
+        docsite.cited("Cited[@Camacho2004].\n\n\\bibliography"),
         bibliography=bibliography,
     )
 
@@ -111,8 +104,7 @@ def test_that_a_preprint_is_identified_by_the_preprint_number_instead_of_the_url
     read: CitationReader,
 ) -> None:
     page = read.page(
-        docsite.content("\\bibliography"),
-        citations=citations_of("Preprint2021"),
+        docsite.cited("Cited[@Preprint2021].\n\n\\bibliography"),
         bibliography=bibliography_of("""
             @misc{Preprint2021,
               title         = {A Preprint},
@@ -166,8 +158,7 @@ def test_that_a_reference_links_to_the_most_persistent_identifier_of_the_paper(
     read: CitationReader, fields: str, links: tuple[ReferenceLink, ...]
 ) -> None:
     page = read.page(
-        docsite.content("\\bibliography"),
-        citations=citations_of("Paper2021"),
+        docsite.cited("Cited[@Paper2021].\n\n\\bibliography"),
         bibliography=bibliography_of(
             "@misc{Paper2021, title = {A Paper}, author = {Doe, Jane}, "
             f"year = {{2021}}, {fields}}}"
@@ -181,12 +172,10 @@ def test_that_a_reference_links_to_the_most_persistent_identifier_of_the_paper(
 def test_that_a_paragraph_is_a_marker_only_when_the_paragraph_contains_nothing_else(
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
-    root = docsite.content("See \\bibliography for details.\n\n\\bibliography")
+    root = docsite.cited("Cited[@Thrun2005] below \\bibliography.\n\n\\bibliography")
     _, marker = root
 
-    page = read.page(
-        root, citations=citations_of("Thrun2005"), bibliography=bibliography
-    )
+    page = read.page(root, bibliography=bibliography)
 
     assert page.markers == (marker,)
 
@@ -196,8 +185,7 @@ def test_that_reading_fails_when_a_cited_key_is_not_in_the_bibliography(
 ) -> None:
     with raises(CitationError, match="'Missing2020' is not in the bibliography"):
         read.page(
-            docsite.content("\\bibliography"),
-            citations=citations_of("Missing2020"),
+            docsite.cited("Cited[@Missing2020].\n\n\\bibliography"),
             bibliography=bibliography,
         )
 
@@ -207,8 +195,7 @@ def test_that_reading_fails_when_a_page_cites_without_a_bibliography_marker(
 ) -> None:
     with raises(CitationError, match="no '\\\\bibliography' paragraph"):
         read.page(
-            docsite.content("Cited."),
-            citations=citations_of("Thrun2005"),
+            docsite.cited("Cited[@Thrun2005]."),
             bibliography=bibliography,
         )
 
@@ -218,7 +205,6 @@ def test_that_reading_fails_when_a_page_has_a_bibliography_marker_but_cites_noth
 ) -> None:
     with raises(CitationError, match="cites nothing"):
         read.page(
-            docsite.content("\\bibliography"),
-            citations=citations_of(),
+            docsite.cited("No citations.\n\n\\bibliography"),
             bibliography=bibliography,
         )

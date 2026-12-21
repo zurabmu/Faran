@@ -1,6 +1,13 @@
 import re
+from xml.etree.ElementTree import Element
 
-from docs.extensions import EquationConfig, EquationError, EquationReader
+from docs.extensions import (
+    EquationBlock,
+    EquationConfig,
+    EquationContent,
+    EquationError,
+    EquationReader,
+)
 
 from pytest import fixture, mark, raises
 from tests.test_docsite.dsl import docsite
@@ -8,19 +15,21 @@ from tests.test_docsite.dsl import docsite
 
 @fixture
 def read() -> EquationReader:
-    return EquationReader(EquationConfig(tag="test-equation", id_prefix="equation-"))
+    return EquationReader(EquationConfig(tag="faran-equation", id_prefix="equation-"))
+
+
+def equation(id: str, content: str = "$$\nx = y\n$$") -> str:
+    return f"/// equation | {id}\n\n{content}\n\n///\n\n"
+
+
+def page_of(*parts: str) -> Element:
+    return docsite.page("".join(parts), blocks=[EquationBlock])
 
 
 def test_that_equations_are_numbered_in_page_order(read: EquationReader) -> None:
-    page = read.page(
-        [
-            ("equation-a", docsite.content("$$\nx = y\n$$")),
-            ("equation-b", docsite.content("$$\ny = z\n$$")),
-        ],
-        root=docsite.content(""),
-    )
+    page = read.page(page_of(equation("equation-a"), equation("equation-b")))
 
-    assert {equation.id: equation.number for equation in page.equations} == {
+    assert {each.id: each.number for each in page.equations} == {
         "equation-a": 1,
         "equation-b": 2,
     }
@@ -30,11 +39,11 @@ def test_that_an_empty_reference_gets_the_number_of_the_equation(
     read: EquationReader,
 ) -> None:
     page = read.page(
-        [
-            ("equation-a", docsite.content("$$\nx = y\n$$")),
-            ("equation-b", docsite.content("$$\ny = z\n$$")),
-        ],
-        root=docsite.content("See equation [](#equation-b)."),
+        page_of(
+            equation("equation-a"),
+            equation("equation-b"),
+            "See equation [](#equation-b).",
+        )
     )
 
     assert [reference.number for reference in page.references] == [2]
@@ -42,18 +51,14 @@ def test_that_an_empty_reference_gets_the_number_of_the_equation(
 
 def test_that_a_reference_with_text_gets_no_number(read: EquationReader) -> None:
     page = read.page(
-        [("equation-a", docsite.content("$$\nx = y\n$$"))],
-        root=docsite.content("See [the first equation](#equation-a)."),
+        page_of(equation("equation-a"), "See [the first equation](#equation-a).")
     )
 
     assert page.references == ()
 
 
 def test_that_links_to_other_targets_are_not_references(read: EquationReader) -> None:
-    page = read.page(
-        [("equation-a", docsite.content("$$\nx = y\n$$"))],
-        root=docsite.content("See line [](#line-rollouts)."),
-    )
+    page = read.page(page_of(equation("equation-a"), "See line [](#line-rollouts)."))
 
     assert page.references == ()
 
@@ -62,42 +67,45 @@ def test_that_reading_fails_when_a_reference_has_no_target(
     read: EquationReader,
 ) -> None:
     with raises(EquationError, match=re.escape("but the page has only #equation-a.")):
-        read.page(
-            [("equation-a", docsite.content("$$\nx = y\n$$"))],
-            root=docsite.content("See equation [](#equation-b)."),
+        read.page(page_of(equation("equation-a"), "See equation [](#equation-b)."))
+
+
+def test_that_a_paragraph_in_an_equation_is_other_content(read: EquationReader) -> None:
+    page = read.page(
+        page_of(
+            equation(
+                "equation-a",
+                "$$\nx = y\n$$\n\n- $x$ is the state.\n\nWhere y is the reference.",
+            )
         )
+    )
 
-
-def test_that_other_content_of_an_equation_is_kept(read: EquationReader) -> None:
-    block = docsite.content("$$\nx = y\n$$\n\nWhere y is the state.")
-    _, note = block
-
-    page = read.page([("equation-a", block)], root=docsite.content(""))
-
-    (equation,) = page.equations
-    assert equation.content.symbol_lists == ()
-    assert equation.content.other_content == (note,)
+    (equation_a,) = page.equations
+    formula, symbols, note = equation_a.block
+    assert equation_a.content == EquationContent(
+        formula=formula, symbol_lists=(symbols,), other_content=(note,)
+    )
 
 
 @mark.parametrize(
-    ["markdown", "problem"],
+    ["content", "problem"],
     [
         (
-            markdown := "- $x$ is the state.",
+            content := "- $x$ is the state.",
             problem := "to contain one display formula, but the equation contains 0",
         ),
         (
-            markdown := "$$\nx = y\n$$\n\n$$\ny = z\n$$",
+            content := "$$\nx = y\n$$\n\n$$\ny = z\n$$",
             problem := "to contain one display formula, but the equation contains 2",
         ),
         (
-            markdown := "$$\nx = y\n$$\n\n- The state $x$.",
+            content := "$$\nx = y\n$$\n\n- The state $x$.",
             problem := "to start with inline math",
         ),
     ],
 )
 def test_that_reading_fails_when_the_content_is_invalid(
-    read: EquationReader, markdown: str, problem: str
+    read: EquationReader, content: str, problem: str
 ) -> None:
     with raises(EquationError, match=problem):
-        read.page([("equation-a", docsite.content(markdown))], root=docsite.content(""))
+        read.page(page_of(equation("equation-a", content)))

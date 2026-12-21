@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from itertools import count
 from xml.etree.ElementTree import Element
@@ -10,12 +10,6 @@ from docs.extensions.numbering import Reference, numbering
 
 class AlgorithmError(Exception):
     pass
-
-
-@dataclass(frozen=True)
-class Algorithm:
-    id: str
-    name: str
 
 
 @dataclass(frozen=True)
@@ -31,7 +25,7 @@ class Stage:
 
 
 @dataclass(frozen=True)
-class Content:
+class AlgorithmContent:
     line_list: Element
     input_list: Element
     output_list: Element
@@ -44,7 +38,7 @@ class NumberedAlgorithm:
     id: str
     block: Element
     number: int
-    content: Content
+    content: AlgorithmContent
 
 
 @dataclass(frozen=True)
@@ -57,7 +51,29 @@ class AlgorithmPage:
 class AlgorithmReader:
     config: AlgorithmConfig
 
-    def algorithm(self, algorithm: str, *, name: str) -> Algorithm:
+    def page(self, root: Element) -> AlgorithmPage:
+        blocks = html.find_all(root, tag=self.config.tag)
+        algorithms = tuple(
+            self._algorithm(block, number=number)
+            for number, block in enumerate(blocks, start=1)
+        )
+        references = numbering.references(
+            html.links_in(root),
+            targets=targets_of(algorithms),
+            linked_by=self._is_reference,
+            missing=self._missing_target,
+        )
+        return AlgorithmPage(algorithms=algorithms, references=references)
+
+    def _algorithm(self, block: Element, *, number: int) -> NumberedAlgorithm:
+        algorithm = html.attribute(block, "id")
+        self._verify_id_and_name(algorithm, name=html.attribute(block, "name"))
+        content = self._content(block, algorithm=algorithm)
+        return NumberedAlgorithm(
+            id=algorithm, block=block, number=number, content=content
+        )
+
+    def _verify_id_and_name(self, algorithm: str, *, name: str) -> None:
         prefix = self.config.algorithm_prefix
         if not algorithm.startswith(prefix):
             raise AlgorithmError(
@@ -69,43 +85,14 @@ class AlgorithmReader:
                 f"Expected the algorithm '{algorithm}' to have a name, such as "
                 "'name: MPPI planner step', but the algorithm has none."
             )
-        return Algorithm(id=algorithm, name=name)
 
-    def algorithms_in(self, root: Element) -> list[tuple[str, Element]]:
-        return [
-            (html.attribute(block, "id"), block)
-            for block in html.find_all(root, tag=self.config.tag)
-        ]
-
-    def page(
-        self, algorithms: Sequence[tuple[str, Element]], *, root: Element
-    ) -> AlgorithmPage:
-        numbered = tuple(
-            self._numbered(algorithm, block=block, number=number)
-            for number, (algorithm, block) in enumerate(algorithms, start=1)
-        )
-        references = numbering.references(
-            html.links_in(root),
-            targets=targets_of(numbered),
-            linked_by=self._is_reference,
-            missing=self._missing_target,
-        )
-        return AlgorithmPage(algorithms=numbered, references=references)
-
-    def _numbered(
-        self, algorithm: str, *, block: Element, number: int
-    ) -> NumberedAlgorithm:
-        content = self._content(block, algorithm=algorithm)
-        return NumberedAlgorithm(
-            id=algorithm, block=block, number=number, content=content
-        )
-
-    def _content(self, block: Element, *, algorithm: str) -> Content:
-        line_list, input_list, output_list = self._lists_of(block, algorithm=algorithm)
+    def _content(self, block: Element, *, algorithm: str) -> AlgorithmContent:
+        self._verify_outline(block, algorithm=algorithm)
+        line_list, _, input_list, _, output_list = html.children_of(block)
         for item in [*html.items_of(input_list), *html.items_of(output_list)]:
             verify_starts_with_symbol(item, algorithm=algorithm)
         lines, stages = self._steps_of(line_list, algorithm=algorithm)
-        return Content(
+        return AlgorithmContent(
             line_list=line_list,
             input_list=input_list,
             output_list=output_list,
@@ -123,9 +110,7 @@ class AlgorithmReader:
             f"same page, but the page has only {', '.join(available) or 'no algorithms'}."
         )
 
-    def _lists_of(
-        self, block: Element, *, algorithm: str
-    ) -> tuple[Element, Element, Element]:
+    def _verify_outline(self, block: Element, *, algorithm: str) -> None:
         inputs, outputs = self.config.input_paragraph, self.config.output_paragraph
         expected = ["numbered list", inputs, "bulleted list", outputs, "bulleted list"]
         found = html.outline_of(block)
@@ -136,8 +121,6 @@ class AlgorithmReader:
                 f"'{outputs}' with a list, but the algorithm contains "
                 f"{', '.join(found) or 'nothing'}."
             )
-        line_list, _, input_list, _, output_list = html.children_of(block)
-        return line_list, input_list, output_list
 
     def _steps_of(
         self, line_list: Element, *, algorithm: str
@@ -145,22 +128,16 @@ class AlgorithmReader:
         lines: list[Line] = []
         stages: list[Stage] = []
         numbers = count(start=1)
-        for item in items_in_order(line_list):
-            head = html.ensure_paragraph_at_start(item)
-            names_stage = html.contains_only_emphasis(head)
-            if names_stage:
-                stages.append(stage_of(item, name=head, algorithm=algorithm))
+        for item in html.items_in_order(line_list):
+            if html.starts_with_only_emphasis(item):
+                stages.append(stage_of(item, algorithm=algorithm))
             else:
-                number = next(numbers)
-                lines.append(
-                    self._line_of(item, head=head, number=number, algorithm=algorithm)
-                )
+                line = self._line_of(item, number=next(numbers), algorithm=algorithm)
+                lines.append(line)
         return tuple(lines), tuple(stages)
 
-    def _line_of(
-        self, item: Element, *, head: Element, number: int, algorithm: str
-    ) -> Line:
-        line_id = html.remove_from_trailing_text(head, self.config.line_id, group="id")
+    def _line_of(self, item: Element, *, number: int, algorithm: str) -> Line:
+        line_id = html.match_at_end_of_start(item, self.config.line_id, group="id")
         prefix = self.config.line_prefix
         if line_id != "" and not line_id.startswith(prefix):
             raise AlgorithmError(
@@ -178,18 +155,11 @@ def verify_starts_with_symbol(item: Element, *, algorithm: str) -> None:
         )
 
 
-def items_in_order(step_list: Element) -> Iterator[Element]:
-    for item in html.items_of(step_list):
-        yield item
-        for body in html.numbered_lists_in(item):
-            yield from items_in_order(body)
-
-
-def stage_of(item: Element, *, name: Element, algorithm: str) -> Stage:
-    after_name = html.outline_of(item)[1:]
+def stage_of(item: Element, *, algorithm: str) -> Stage:
+    after_name = html.outline_after_start(item)
     if after_name != ["numbered list"]:
         raise AlgorithmError(
-            f"Expected the stage '{html.text_of(name)}' of the algorithm "
+            f"Expected the stage '{html.starting_text_of(item)}' of the algorithm "
             f"'{algorithm}' to contain only the name of the stage and a numbered list of "
             f"lines, but the stage also contains {', '.join(after_name) or 'no lines'}."
         )

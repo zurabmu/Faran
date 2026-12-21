@@ -44,19 +44,11 @@ class CitationPage:
 class CitationReader:
     config: CitationConfig
 
-    def citations_in(self, root: Element) -> list[Citation]:
-        return [
+    def page(self, root: Element, *, bibliography: BibliographyData) -> CitationPage:
+        citations = [
             self._citation_of(element)
             for element in html.find_all(root, tag=self.config.tag)
         ]
-
-    def page(
-        self,
-        root: Element,
-        *,
-        citations: Sequence[Citation],
-        bibliography: BibliographyData,
-    ) -> CitationPage:
         numbers = numbers_of(citations)
         verify_cited_keys(list(numbers), bibliography=bibliography)
         return CitationPage(

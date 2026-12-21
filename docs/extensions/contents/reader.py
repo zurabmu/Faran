@@ -26,20 +26,21 @@ class ContentsReader:
     title_level: int
 
     def entries(self, tokens: Sequence[TocToken]) -> tuple[ContentsEntry, ...]:
-        return tuple(self._entry_of(token) for token in tokens)
-
-    def arranged(self, entries: Sequence[ContentsEntry]) -> tuple[ContentsEntry, ...]:
+        entries = self._entries_of(tokens)
         return tuple(
             self._arranged_below_title(entry)
             for entry in with_api_entries_under_sections(entries)
         )
+
+    def _entries_of(self, tokens: Sequence[TocToken]) -> tuple[ContentsEntry, ...]:
+        return tuple(self._entry_of(token) for token in tokens)
 
     def _entry_of(self, token: TocToken) -> ContentsEntry:
         return ContentsEntry(
             id=token["id"],
             level=token["level"],
             is_api=html.fragment_has_class(token["html"], self.api_class),
-            children=self.entries(token["children"]),
+            children=self._entries_of(token["children"]),
         )
 
     def _arranged_below_title(self, entry: ContentsEntry) -> ContentsEntry:

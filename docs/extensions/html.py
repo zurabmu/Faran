@@ -2,7 +2,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass
 from html import escape
-from itertools import takewhile
+from itertools import dropwhile, takewhile
 from types import MappingProxyType
 from typing import Final
 from xml.etree.ElementTree import Element, fromstring
@@ -154,13 +154,44 @@ class html:
         return item[0]
 
     @staticmethod
-    def contains_only_emphasis(paragraph: Element) -> bool:
+    def starts_with_only_emphasis(item: Element) -> bool:
+        container, elements = inline_start_of(item)
         return (
-            len(paragraph) == 1
-            and paragraph[0].tag == "em"
-            and is_blank(paragraph.text)
-            and is_blank(paragraph[0].tail)
+            len(elements) == 1
+            and elements[0].tag == "em"
+            and is_blank(container.text)
+            and is_blank(elements[0].tail)
         )
+
+    @staticmethod
+    def starting_text_of(item: Element) -> str:
+        container, elements = inline_start_of(item)
+        return (container.text or "") + "".join(
+            html.text_of(element) + (element.tail or "") for element in elements
+        )
+
+    @staticmethod
+    def match_at_end_of_start(
+        item: Element, pattern: re.Pattern[str], *, group: str
+    ) -> str:
+        found = pattern.search(end_of_start_of(item))
+        return "" if found is None else found[group]
+
+    @staticmethod
+    def remove_at_end_of_start(item: Element, pattern: re.Pattern[str]) -> None:
+        replace_end_of_start(item, pattern.sub("", end_of_start_of(item), count=1))
+
+    @staticmethod
+    def outline_after_start(item: Element) -> list[str]:
+        return [outline_entry(child) for child in blocks_after_start_of(item)]
+
+    @staticmethod
+    def items_in_order(list_element: Element) -> list[Element]:
+        return [
+            descendant
+            for item in html.items_of(list_element)
+            for descendant in [item, *items_below(item)]
+        ]
 
     @staticmethod
     def text_of(element: Element) -> str:
@@ -174,17 +205,6 @@ class html:
     @staticmethod
     def is_empty(element: Element) -> bool:
         return is_blank(element.text) and len(element) == 0
-
-    @staticmethod
-    def remove_from_trailing_text(
-        element: Element, pattern: re.Pattern[str], *, group: str
-    ) -> str:
-        text = trailing_text(element)
-        found = pattern.search(text)
-        if found is None:
-            return ""
-        replace_trailing_text(element, text[: found.start()] + text[found.end() :])
-        return found[group]
 
     @staticmethod
     def is_math(element: Element) -> bool:
@@ -255,6 +275,40 @@ def outline_entry(child: Element) -> str:
     return KINDS.get(child.tag, child.tag)
 
 
+def inline_start_of(item: Element) -> tuple[Element, list[Element]]:
+    if starts_with_paragraph(item):
+        paragraph = item[0]
+        return paragraph, list(paragraph)
+    return item, list(takewhile(is_inline, item))
+
+
+def end_of_start_of(item: Element) -> str:
+    container, elements = inline_start_of(item)
+    return (elements[-1].tail if len(elements) > 0 else container.text) or ""
+
+
+def replace_end_of_start(item: Element, text: str) -> None:
+    container, elements = inline_start_of(item)
+    if len(elements) > 0:
+        elements[-1].tail = text
+    else:
+        container.text = text
+
+
+def blocks_after_start_of(item: Element) -> list[Element]:
+    if starts_with_paragraph(item):
+        return list(item)[1:]
+    return list(dropwhile(is_inline, item))
+
+
+def items_below(item: Element) -> list[Element]:
+    return [
+        descendant
+        for nested in html.numbered_lists_in(item)
+        for descendant in html.items_in_order(nested)
+    ]
+
+
 def starts_with_paragraph(item: Element) -> bool:
     return is_blank(item.text) and len(item) > 0 and item[0].tag == "p"
 
@@ -270,14 +324,3 @@ def wrap_inline_start_in_paragraph(item: Element) -> None:
 
 def is_inline(element: Element) -> bool:
     return element.tag not in BLOCK_TAGS
-
-
-def trailing_text(element: Element) -> str:
-    return (element[-1].tail if len(element) > 0 else element.text) or ""
-
-
-def replace_trailing_text(element: Element, text: str) -> None:
-    if len(element) > 0:
-        element[-1].tail = text
-    else:
-        element.text = text

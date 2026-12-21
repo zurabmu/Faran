@@ -1,4 +1,5 @@
 from .extension import (
+    GalleryBlock as GalleryBlock,
     GalleryExtension as GalleryExtension,
     makeExtension as makeExtension,
 )

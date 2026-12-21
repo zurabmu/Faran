@@ -18,7 +18,7 @@ def test_that_the_classes_belong_to_the_backends_in_order() -> None:
 
 
 def test_that_reading_fails_when_a_backend_has_no_class() -> None:
-    with raises(BackendsError, match="contains 1 classes"):
+    with raises(BackendsError, match="the number of classes in the block is 1"):
         BackendsReader(backends=("NumPy", "JAX")).classes(
             list(docsite.content("NumPy class."))
         )

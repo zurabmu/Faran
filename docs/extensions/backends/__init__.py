@@ -1,4 +1,5 @@
 from .extension import (
+    BackendsBlock as BackendsBlock,
     BackendsExtension as BackendsExtension,
     makeExtension as makeExtension,
 )

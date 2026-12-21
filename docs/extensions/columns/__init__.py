@@ -1,4 +1,5 @@
 from .extension import (
+    ColumnsBlock as ColumnsBlock,
     ColumnsExtension as ColumnsExtension,
     makeExtension as makeExtension,
 )

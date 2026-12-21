@@ -52,7 +52,7 @@ class EquationBlock(TypedBlock):
 
 class EquationPageProcessor(Treeprocessor):
     def run(self, root: Element) -> None:
-        page = read.page(read.equations_in(root), root=root)
+        page = read.page(root)
         for equation in page.equations:
             write_equation(equation)
         for reference in page.references:

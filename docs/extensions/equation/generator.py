@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from docs.extensions.equation.config import EquationConfig
-from docs.extensions.equation.reader import Content
+from docs.extensions.equation.reader import EquationContent
 from docs.extensions.html import Attributes, Child, NewElement, Slotted
 from docs.extensions.numbering import Reference, numbering
 
@@ -13,7 +13,7 @@ class EquationGenerator:
     def equation(self, equation: str) -> NewElement:
         return NewElement(self.config.tag, attributes={"id": equation})
 
-    def children(self, content: Content) -> list[Child]:
+    def children(self, content: EquationContent) -> list[Child]:
         symbol_lists = [
             Slotted(symbol_list, slot="symbols") for symbol_list in content.symbol_lists
         ]

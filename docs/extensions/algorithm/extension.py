@@ -9,11 +9,7 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 
 from docs.extensions.algorithm.config import AlgorithmConfig
 from docs.extensions.algorithm.generator import AlgorithmGenerator
-from docs.extensions.algorithm.reader import (
-    AlgorithmReader,
-    Content,
-    NumberedAlgorithm,
-)
+from docs.extensions.algorithm.reader import AlgorithmReader, Line, NumberedAlgorithm
 from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 
@@ -87,13 +83,13 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
         return "block"
 
     def on_create(self, parent: Element) -> Element:
-        algorithm = read.algorithm(self.algorithm, name=self.typed_options.name)
-        return html.add(parent, generate.algorithm(algorithm))
+        algorithm = generate.algorithm(self.algorithm, name=self.typed_options.name)
+        return html.add(parent, algorithm)
 
 
 class AlgorithmPageProcessor(Treeprocessor):
     def run(self, root: Element) -> None:
-        page = read.page(read.algorithms_in(root), root=root)
+        page = read.page(root)
         for algorithm in page.algorithms:
             write_algorithm(algorithm)
         for reference in page.references:
@@ -107,16 +103,20 @@ class AlgorithmExtension(BlocksExtension):
 
 
 def write_algorithm(algorithm: NumberedAlgorithm) -> None:
+    content = algorithm.content
     html.set_attributes(algorithm.block, generate.numbered(algorithm.number))
-    mark_steps(algorithm.content)
-    html.replace_children(algorithm.block, generate.children(algorithm.content))
-
-
-def mark_steps(content: Content) -> None:
     for line in content.lines:
-        html.set_attributes(line.item, generate.line(line))
+        write_line(line)
     for stage in content.stages:
+        html.ensure_paragraph_at_start(stage.item)
         html.set_attributes(stage.item, generate.stage())
+    html.replace_children(algorithm.block, generate.children(content))
+
+
+def write_line(line: Line) -> None:
+    html.ensure_paragraph_at_start(line.item)
+    html.remove_at_end_of_start(line.item, CONFIG.line_id)
+    html.set_attributes(line.item, generate.line(line))
 
 
 def makeExtension() -> AlgorithmExtension:

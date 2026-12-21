@@ -44,13 +44,16 @@ class CitationExtension(Extension):
 
     def extendMarkdown(self, md: Markdown) -> None:
         bibliography = parse_file(Path(self.bib_file), bib_format="bibtex")
-        md.inlinePatterns.register(CitationProcessor(CITATION, md), "citations", 175)
+        md.inlinePatterns.register(CitationProcessor(md), "citations", 175)
         md.treeprocessors.register(
             CitationPageProcessor(md, bibliography), "citation_page", 19
         )
 
 
 class CitationProcessor(InlineProcessor):
+    def __init__(self, md: Markdown) -> None:
+        super().__init__(CITATION, md)
+
     def handleMatch(self, m: re.Match[str], data: str) -> tuple[Element, int, int]:
         return html.create(generate.citation(m["key"])), m.start(0), m.end(0)
 
@@ -61,11 +64,7 @@ class CitationPageProcessor(Treeprocessor):
         self.bibliography = bibliography
 
     def run(self, root: Element) -> None:
-        page = read.page(
-            root,
-            citations=read.citations_in(root),
-            bibliography=self.bibliography,
-        )
+        page = read.page(root, bibliography=self.bibliography)
         number_citations(page.citations)
         replace_with_reference_lists(root, page)
 

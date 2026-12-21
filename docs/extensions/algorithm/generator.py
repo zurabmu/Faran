@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from docs.extensions.algorithm.config import AlgorithmConfig
-from docs.extensions.algorithm.reader import Algorithm, Content, Line
+from docs.extensions.algorithm.reader import AlgorithmContent, Line
 from docs.extensions.html import Attributes, NewElement, Slotted
 from docs.extensions.numbering import Reference, numbering
 
@@ -10,12 +10,10 @@ from docs.extensions.numbering import Reference, numbering
 class AlgorithmGenerator:
     config: AlgorithmConfig
 
-    def algorithm(self, algorithm: Algorithm) -> NewElement:
-        return NewElement(
-            self.config.tag, attributes={"id": algorithm.id, "name": algorithm.name}
-        )
+    def algorithm(self, algorithm: str, *, name: str) -> NewElement:
+        return NewElement(self.config.tag, attributes={"id": algorithm, "name": name})
 
-    def children(self, content: Content) -> list[Slotted]:
+    def children(self, content: AlgorithmContent) -> list[Slotted]:
         return [
             Slotted(content.line_list, slot="lines"),
             Slotted(content.input_list, slot="inputs"),

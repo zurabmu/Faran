@@ -1,11 +1,13 @@
 from .config import EquationConfig as EquationConfig
 from .extension import (
+    EquationBlock as EquationBlock,
     EquationExtension as EquationExtension,
+    EquationPageProcessor as EquationPageProcessor,
     makeExtension as makeExtension,
 )
 from .generator import EquationGenerator as EquationGenerator
 from .reader import (
-    Content as Content,
+    EquationContent as EquationContent,
     EquationError as EquationError,
     EquationPage as EquationPage,
     EquationReader as EquationReader,

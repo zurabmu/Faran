@@ -1,4 +1,5 @@
 from .extension import (
+    DocsMapBlock as DocsMapBlock,
     DocsMapExtension as DocsMapExtension,
     makeExtension as makeExtension,
 )
