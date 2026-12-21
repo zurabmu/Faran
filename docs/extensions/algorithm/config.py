@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class AlgorithmConfig:
-    """
+    """Syntax and HTML names of algorithm blocks.
+
     Attributes:
         tag: Tag of the HTML element of an algorithm block.
         algorithm_prefix: Start of the ID of every algorithm.
