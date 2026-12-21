@@ -68,17 +68,15 @@ def test_that_reading_fails_when_a_reference_has_no_target(
         )
 
 
-def test_that_other_content_of_an_equation_is_kept(
-    read: EquationReader,
-) -> None:
-    page = read.page(
-        [("equation-a", docsite.content("$$\nx = y\n$$\n\nWhere y is the state."))],
-        root=docsite.content(""),
-    )
+def test_that_other_content_of_an_equation_is_kept(read: EquationReader) -> None:
+    block = docsite.content("$$\nx = y\n$$\n\nWhere y is the state.")
+    _, note = block
+
+    page = read.page([("equation-a", block)], root=docsite.content(""))
 
     (equation,) = page.equations
     assert equation.content.symbol_lists == ()
-    assert docsite.texts_of(equation.content.other_content) == ["Where y is the state."]
+    assert equation.content.other_content == (note,)
 
 
 @mark.parametrize(

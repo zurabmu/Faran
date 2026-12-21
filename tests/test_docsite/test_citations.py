@@ -181,13 +181,14 @@ def test_that_a_reference_links_to_the_most_persistent_identifier_of_the_paper(
 def test_that_a_paragraph_is_a_marker_only_when_the_paragraph_contains_nothing_else(
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
+    root = docsite.content("See \\bibliography for details.\n\n\\bibliography")
+    _, marker = root
+
     page = read.page(
-        docsite.content("See \\bibliography for details.\n\n\\bibliography"),
-        citations=citations_of("Thrun2005"),
-        bibliography=bibliography,
+        root, citations=citations_of("Thrun2005"), bibliography=bibliography
     )
 
-    assert docsite.texts_of(page.markers) == ["\\bibliography"]
+    assert page.markers == (marker,)
 
 
 def test_that_reading_fails_when_a_cited_key_is_not_in_the_bibliography(

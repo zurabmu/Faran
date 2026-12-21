@@ -121,7 +121,7 @@ def test_that_the_id_of_a_line_is_removed_from_the_text_of_the_line(
 
     (algorithm,) = page.algorithms
     (line,) = algorithm.content.lines
-    assert docsite.texts_of([line.item]) == ["return result"]
+    assert "".join(line.item.itertext()) == "return result"
 
 
 @mark.parametrize(

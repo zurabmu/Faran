@@ -5,18 +5,13 @@ from tests.test_docsite.dsl import docsite
 
 
 def test_that_each_heading_starts_a_section() -> None:
-    sections = GalleryReader(heading_levels=(3,)).sections(
-        list(
-            docsite.content(
-                "### Composable\n\nFirst.\n\n### Tested\n\nSecond.\n\nMore."
-            )
-        )
+    children = list(
+        docsite.content("### Composable\n\nFirst.\n\n### Tested\n\nSecond.\n\nMore.")
     )
 
-    assert [docsite.texts_of(section) for section in sections] == [
-        ["Composable", "First."],
-        ["Tested", "Second.", "More."],
-    ]
+    sections = GalleryReader(heading_levels=(3,)).sections(children)
+
+    assert sections == [children[0:2], children[2:5]]
 
 
 def test_that_reading_fails_when_the_gallery_does_not_start_with_a_heading() -> None:

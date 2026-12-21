@@ -5,12 +5,14 @@ from tests.test_docsite.dsl import docsite
 
 
 def test_that_the_columns_are_split_at_the_separator() -> None:
-    columns = ColumnsReader().columns(
-        list(docsite.content("Left.\n\nAlso left.\n\n---\n\nRight."))
+    left, also_left, separator, right = docsite.content(
+        "Left.\n\nAlso left.\n\n---\n\nRight."
     )
 
-    assert docsite.texts_of(columns.left) == ["Left.", "Also left."]
-    assert docsite.texts_of(columns.right) == ["Right."]
+    columns = ColumnsReader().columns([left, also_left, separator, right])
+
+    assert columns.left == (left, also_left)
+    assert columns.right == (right,)
 
 
 @mark.parametrize(
