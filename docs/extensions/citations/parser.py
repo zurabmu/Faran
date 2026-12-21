@@ -9,7 +9,7 @@ from docs.extensions.html import html
 
 
 class CitationError(Exception):
-    """Raised when the citations of a page do not match the bibliography."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -20,14 +20,11 @@ class Citation:
 
 @dataclass(frozen=True)
 class CitationParser:
-    """Reads citations and the paragraphs that mark the place of the reference list."""
-
     config: CitationConfig
 
     def verify_cited_keys(
         self, keys: Sequence[str], *, bibliography: BibliographyData
     ) -> None:
-        """Raises `CitationError` when `bibliography` does not contain one of `keys`."""
         for key in keys:
             if key not in bibliography.entries:
                 raise CitationError(
@@ -36,24 +33,18 @@ class CitationParser:
                 )
 
     def citations_in(self, root: Element) -> list[Citation]:
-        """Returns the citations in `root`, in page order."""
         return [
             self._citation_of(element)
             for element in html.find_all(root, tag=self.config.tag)
         ]
 
     def numbers(self, citations: Sequence[Citation]) -> dict[str, int]:
-        """Numbers the keys in the order in which each key first appears in
-        `citations`."""
         keys = dict.fromkeys(citation.key for citation in citations)
         return {key: number for number, key in enumerate(keys, start=1)}
 
     def bibliography_markers(
         self, root: Element, *, cited: Sequence[str]
     ) -> list[Element]:
-        """Returns the paragraphs of `root` that contain only the bibliography marker.
-        Raises `CitationError` when the page cites keys without such a paragraph, or has
-        such a paragraph without citing anything."""
         markers = [
             paragraph
             for paragraph in html.find_all(root, tag="p")

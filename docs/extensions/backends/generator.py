@@ -3,8 +3,6 @@ from docs.extensions.html import NewElement
 
 
 class BackendsGenerator:
-    """Returns descriptions of the HTML of backends blocks."""
-
     def backends(self) -> NewElement:
         return NewElement("faran-backends")
 

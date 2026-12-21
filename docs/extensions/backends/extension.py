@@ -42,8 +42,6 @@ class BackendsBlock(Block):
 
 
 class BackendsExtension(BlocksExtension):
-    """Adds the `/// backends` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(BackendsBlock, self.getConfigs())
 

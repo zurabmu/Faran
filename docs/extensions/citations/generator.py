@@ -9,8 +9,6 @@ from docs.extensions.html import NewElement
 
 @dataclass(frozen=True)
 class CitationGenerator:
-    """Returns descriptions of the HTML of citations and reference lists."""
-
     config: CitationConfig
 
     def citation(self, key: str) -> NewElement:
@@ -24,14 +22,11 @@ class CitationGenerator:
         return NewElement(self.config.tag, children=[link])
 
     def label(self, number: int) -> str:
-        """Returns the text of a link to the reference numbered `number`."""
         return f"[{number}]"
 
     def reference_list(
         self, numbers: dict[str, int], *, bibliography: BibliographyData
     ) -> NewElement:
-        """Returns the reference list for the keys of `numbers`, with each entry of
-        `bibliography` formatted in the IEEE style."""
         texts = formatted_references(bibliography, list(numbers))
         return NewElement(
             "ol",

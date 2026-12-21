@@ -31,15 +31,11 @@ class FeaturesFile(msgspec.Struct, frozen=True, forbid_unknown_fields=True):
 
 
 class FeaturesError(Exception):
-    """Raised when the features file does not match the expected structure."""
+    pass
 
 
 class FeaturesParser:
-    """Reads the features file."""
-
     def areas(self, path: Path) -> list[Area]:
-        """Raises `FeaturesError` when the file at `path` does not match the structure
-        of the features file."""
         try:
             return msgspec.yaml.decode(path.read_bytes(), type=FeaturesFile).areas
         except msgspec.ValidationError as error:

@@ -31,8 +31,6 @@ class ColumnsBlock(Block):
 
 
 class ColumnsExtension(BlocksExtension):
-    """Adds the `/// columns` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(ColumnsBlock, self.getConfigs())
 

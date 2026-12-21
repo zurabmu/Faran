@@ -5,9 +5,6 @@ from docs.extensions.contents.parser import ContentsParser, TocEntry
 
 @dataclass(frozen=True)
 class ContentsArrangement:
-    """Arranges the table of contents as described in the docstring of
-    `ContentsExtension`. `title_level` is the level of the entry of the page title."""
-
     parser: ContentsParser
     title_level: int
 

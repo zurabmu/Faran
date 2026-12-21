@@ -5,8 +5,6 @@ from docs.extensions.html import NewElement
 
 
 class ColumnsGenerator:
-    """Returns descriptions of the HTML of columns blocks."""
-
     def columns(self) -> NewElement:
         return NewElement("div", attributes={"class": "faran-columns"})
 

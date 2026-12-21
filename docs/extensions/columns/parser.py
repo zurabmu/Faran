@@ -5,23 +5,17 @@ from docs.extensions.html import html
 
 
 class ColumnsError(Exception):
-    """Raised when a columns block does not have exactly one `---` line."""
+    pass
 
 
 @dataclass(frozen=True)
 class Columns:
-    """The children of a columns block on each side of the separator."""
-
     left: tuple[Element, ...]
     right: tuple[Element, ...]
 
 
 class ColumnsParser:
-    """Reads columns blocks."""
-
     def columns(self, children: list[Element]) -> Columns:
-        """Raises `ColumnsError` unless `children` contain exactly one thematic
-        break."""
         separator = separator_index(children)
         return Columns(
             left=tuple(children[:separator]), right=tuple(children[separator + 1 :])

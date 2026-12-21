@@ -7,13 +7,11 @@ from docs.extensions.html import html
 
 
 class EquationError(Exception):
-    """Raised when an equation block or a reference to an equation is invalid."""
+    pass
 
 
 @dataclass(frozen=True)
 class Content:
-    """The content of an equation block."""
-
     formula: Element
     symbol_lists: tuple[Element, ...]
     other_content: tuple[Element, ...]
@@ -21,14 +19,9 @@ class Content:
 
 @dataclass(frozen=True)
 class EquationParser:
-    """Reads equation blocks and the references to equations."""
-
     config: EquationConfig
 
     def content(self, block: Element, *, equation: str) -> Content:
-        """Reads `block` after inline processing. Raises `EquationError` unless `block`
-        contains exactly one display formula, or when an item of a list of symbols does
-        not start with inline math."""
         formula = formula_of(block, equation=equation)
         symbol_lists = tuple(html.bulleted_lists_in(block))
         for item in symbols_in(symbol_lists):
@@ -43,16 +36,12 @@ class EquationParser:
         )
 
     def equations_in(self, root: Element) -> list[Element]:
-        """Returns the elements of the equation blocks in `root`, in page order."""
         return html.find_all(root, tag=self.config.tag)
 
     def is_reference(self, href: str) -> bool:
-        """Returns whether `href` links to an equation."""
         return f"#{self.config.id_prefix}" in href
 
     def missing_target(self, href: str, available: Collection[str]) -> EquationError:
-        """Returns the error for a reference whose target is not one of the IDs in
-        `available`."""
         return EquationError(
             f"Expected the equation reference '{href}' to link to an equation on the "
             f"same page, but the page has only {', '.join(available) or 'no equations'}."

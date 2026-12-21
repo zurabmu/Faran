@@ -46,8 +46,6 @@ class GalleryBlock(Block):
 
 
 class GalleryExtension(BlocksExtension):
-    """Adds the `/// gallery` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(GalleryBlock, self.getConfigs())
 

@@ -5,22 +5,17 @@ from docs.extensions.html import html
 
 
 class DocsMapError(Exception):
-    """Raised when a docs map block does not contain exactly one list of destinations."""
+    pass
 
 
 @dataclass(frozen=True)
 class DocsMap:
-    """The content of a docs map block."""
-
     destinations: Element
     below_map: tuple[Element, ...]
 
 
 class DocsMapParser:
-    """Reads docs map blocks."""
-
     def docs_map(self, block: Element) -> DocsMap:
-        """Raises `DocsMapError` unless `block` contains exactly one bulleted list."""
         destinations = destinations_of(block)
         below_map = tuple(
             child for child in html.children_of(block) if child is not destinations

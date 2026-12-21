@@ -47,8 +47,6 @@ class LiveBlock(TypedBlock[LiveOptions]):
 
 
 class LiveExtension(BlocksExtension):
-    """Adds the `/// live` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(LiveBlock, self.getConfigs())
 

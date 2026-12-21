@@ -85,8 +85,6 @@ class VariantBlock(TypedBlock[VariantOptions]):
 
 
 class VariantsExtension(BlocksExtension):
-    """Adds the `/// variants` and `/// variant` blocks."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(VariantsBlock, self.getConfigs())
         block_mgr.register(VariantBlock, self.getConfigs())

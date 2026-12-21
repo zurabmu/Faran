@@ -5,18 +5,14 @@ from docs.extensions.html import html
 
 
 class GalleryError(Exception):
-    """Raised when a gallery block does not start with a heading."""
+    pass
 
 
 @dataclass(frozen=True)
 class GalleryParser:
-    """Reads gallery blocks. A heading at one of `heading_levels` starts a section."""
-
     heading_levels: tuple[int, ...]
 
     def sections(self, children: list[Element]) -> list[list[Element]]:
-        """Splits `children` into sections that each start with a heading. Raises
-        `GalleryError` when `children` do not start with a heading."""
         self._verify_first_is_heading(children)
         sections: list[list[Element]] = []
         for child in children:

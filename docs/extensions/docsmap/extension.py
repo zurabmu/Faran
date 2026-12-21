@@ -42,8 +42,6 @@ class DocsMapBlock(Block):
 
 
 class DocsMapExtension(BlocksExtension):
-    """Adds the `/// docs-map` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(DocsMapBlock, self.getConfigs())
 

@@ -8,8 +8,6 @@ from docs.extensions.numbering import numbering
 
 @dataclass(frozen=True)
 class AlgorithmGenerator:
-    """Returns descriptions of the HTML of algorithm blocks."""
-
     config: AlgorithmConfig
 
     def algorithm(self, algorithm: Algorithm) -> NewElement:
@@ -25,14 +23,11 @@ class AlgorithmGenerator:
         ]
 
     def line(self, line: Line) -> Attributes:
-        """Returns the attributes of the list item of `line`."""
         numbered = self.numbered(line.number)
         return numbered if line.id == "" else {**numbered, "id": line.id}
 
     def stage(self) -> Attributes:
-        """Returns the attributes of the list item of a stage."""
         return {"stage": True}
 
     def numbered(self, number: int) -> Attributes:
-        """Returns the attributes of the algorithm or line numbered `number`."""
         return numbering.labeled(str(number))

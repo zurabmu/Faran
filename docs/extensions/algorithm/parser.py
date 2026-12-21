@@ -9,21 +9,17 @@ from docs.extensions.numbering import numbering
 
 
 class AlgorithmError(Exception):
-    """Raised when an algorithm block or a reference to an algorithm or a line is invalid."""
+    pass
 
 
 @dataclass(frozen=True)
 class Algorithm:
-    """The ID and the name of an algorithm block."""
-
     id: str
     name: str
 
 
 @dataclass(frozen=True)
 class Line:
-    """A numbered line of an algorithm. `id` is empty when the line has no ID."""
-
     item: Element
     number: int
     id: str
@@ -36,8 +32,6 @@ class Stage:
 
 @dataclass(frozen=True)
 class Content:
-    """The content of an algorithm block. `lines` and `stages` are in page order."""
-
     line_list: Element
     input_list: Element
     output_list: Element
@@ -47,13 +41,9 @@ class Content:
 
 @dataclass(frozen=True)
 class AlgorithmParser:
-    """Reads algorithm blocks and the references to algorithms and lines. The syntax is
-    described in the docstring of `AlgorithmBlock`."""
-
     config: AlgorithmConfig
 
     def algorithm(self, algorithm: str, *, name: str) -> Algorithm:
-        """Raises `AlgorithmError` when `algorithm` is not a valid ID or `name` is empty."""
         prefix = self.config.algorithm_prefix
         if not algorithm.startswith(prefix):
             raise AlgorithmError(
@@ -68,9 +58,6 @@ class AlgorithmParser:
         return Algorithm(id=algorithm, name=name)
 
     def content(self, block: Element, *, algorithm: str) -> Content:
-        """Reads `block` after inline processing. The ID of each line is taken out of
-        the text of the line, and text at the start of a list item is put in a
-        paragraph. Raises `AlgorithmError` when the content is invalid."""
         line_list, input_list, output_list = self._lists_of(block, algorithm=algorithm)
         for item in [*html.items_of(input_list), *html.items_of(output_list)]:
             verify_starts_with_symbol(item, algorithm=algorithm)
@@ -84,22 +71,16 @@ class AlgorithmParser:
         )
 
     def algorithms_in(self, root: Element) -> list[Element]:
-        """Returns the elements of the algorithm blocks in `root`, in page order."""
         return html.find_all(root, tag=self.config.tag)
 
     def targets_in(self, root: Element) -> list[Element]:
-        """Returns the elements in `root` that a reference can link to: the algorithms
-        and the lines with an ID."""
         return [*self.algorithms_in(root), *numbering.targets_in(root, tag="li")]
 
     def is_reference(self, href: str) -> bool:
-        """Returns whether `href` links to an algorithm or a line."""
         prefixes = [self.config.algorithm_prefix, self.config.line_prefix]
         return any(f"#{prefix}" in href for prefix in prefixes)
 
     def missing_target(self, href: str, available: Collection[str]) -> AlgorithmError:
-        """Returns the error for a reference whose target is not one of the IDs in
-        `available`."""
         return AlgorithmError(
             f"Expected the reference '{href}' to link to an algorithm or a line on the "
             f"same page, but the page has only {', '.join(available) or 'no algorithms'}."

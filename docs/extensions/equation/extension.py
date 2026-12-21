@@ -67,8 +67,6 @@ class EquationNumbers(Treeprocessor):
 
 
 class EquationExtension(BlocksExtension):
-    """Adds the `/// equation` block, described in `EquationBlock`."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(EquationBlock, self.getConfigs())
         md.treeprocessors.register(EquationNumbers(md), "equation_numbers", 19)

@@ -61,8 +61,6 @@ class Link(NamedTuple):
 def formatted_references(
     bibliography: BibliographyData, keys: Sequence[str]
 ) -> list[str]:
-    """Returns the IEEE-style HTML of each entry, in the order of `keys`, without the
-    `[n]` label of the entry. DOIs and URLs are links."""
     entries = {key: bibliography.entries[key] for key in keys}
     return [
         with_links(with_commas_inside_quotes(without_label(text)), entry)

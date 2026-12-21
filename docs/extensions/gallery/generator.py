@@ -4,8 +4,6 @@ from docs.extensions.html import NewElement
 
 
 class GalleryGenerator:
-    """Returns descriptions of the HTML of gallery blocks."""
-
     def gallery(self) -> NewElement:
         return NewElement(
             "faran-gallery", attributes={"data-water-ignores-presses": True}

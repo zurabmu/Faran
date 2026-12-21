@@ -105,8 +105,6 @@ class AlgorithmNumbers(Treeprocessor):
 
 
 class AlgorithmExtension(BlocksExtension):
-    """Adds the `/// algorithm` block, described in `AlgorithmBlock`."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(AlgorithmBlock, self.getConfigs())
         md.treeprocessors.register(AlgorithmNumbers(md), "algorithm_numbers", 19)

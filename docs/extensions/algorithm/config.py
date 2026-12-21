@@ -4,10 +4,15 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class AlgorithmConfig:
-    """The names in the Markdown and the HTML of algorithm blocks. `tag` is the tag of
-    the element of an algorithm block. The lists of inputs and outputs follow the
-    paragraphs with the texts `input_paragraph` and `output_paragraph`. `line_id`
-    matches the ID at the end of a line, in the group `id`."""
+    """
+    Attributes:
+        tag: Tag of the HTML element of an algorithm block.
+        algorithm_prefix: Start of the ID of every algorithm.
+        line_prefix: Start of the ID of every line.
+        input_paragraph: Text of the paragraph before the list of inputs.
+        output_paragraph: Text of the paragraph before the list of outputs.
+        line_id: Pattern of the ID at the end of a line, with the ID in the group `id`.
+    """
 
     tag: str
     algorithm_prefix: str

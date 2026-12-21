@@ -4,8 +4,6 @@ from docs.extensions.html import NewElement
 
 
 class DocsMapGenerator:
-    """Returns descriptions of the HTML of docs map blocks."""
-
     def block(self) -> NewElement:
         return NewElement("div", attributes={"class": "faran-docs-map"})
 

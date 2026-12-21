@@ -36,8 +36,6 @@ class FeaturesBlock(Block):
 
 
 class FeaturesExtension(BlocksExtension):
-    """Adds the `/// features` block."""
-
     def __init__(self, *, data_file: str) -> None:
         self.data_file = data_file
         super().__init__()

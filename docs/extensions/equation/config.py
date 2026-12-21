@@ -3,8 +3,11 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class EquationConfig:
-    """The names in the Markdown and the HTML of equation blocks. `tag` is the tag of
-    the element of an equation block."""
+    """
+    Attributes:
+        tag: Tag of the HTML element of an equation block.
+        id_prefix: Start of the ID of every equation.
+    """
 
     tag: str
     id_prefix: str

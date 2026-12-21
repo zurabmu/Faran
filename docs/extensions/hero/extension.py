@@ -35,8 +35,6 @@ class HeroBlock(Block):
 
 
 class HeroExtension(BlocksExtension):
-    """Adds the `/// hero` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(HeroBlock, self.getConfigs())
 

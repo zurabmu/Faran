@@ -3,8 +3,6 @@ from docs.extensions.html import NewElement
 
 
 class FeaturesGenerator:
-    """Returns descriptions of the HTML of the features block."""
-
     def features(self, areas: list[Area]) -> NewElement:
         return NewElement(
             "div",

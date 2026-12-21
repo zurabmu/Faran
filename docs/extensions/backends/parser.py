@@ -3,26 +3,20 @@ from xml.etree.ElementTree import Element
 
 
 class BackendsError(Exception):
-    """Raised when a backends block does not contain one part for each backend."""
+    pass
 
 
 @dataclass(frozen=True)
 class Part:
-    """The contents of a backends block for one backend."""
-
     backend: str
     contents: Element
 
 
 @dataclass(frozen=True)
 class BackendsParser:
-    """Reads backends blocks."""
-
     backends: tuple[str, ...]
 
     def parts(self, children: list[Element]) -> list[Part]:
-        """Pairs each of `children` with a backend, in the order of the backends. Raises
-        `BackendsError` unless there is one child for each backend."""
         if len(children) != len(self.backends):
             raise BackendsError(
                 "Expected a backends block to contain one part for each of "

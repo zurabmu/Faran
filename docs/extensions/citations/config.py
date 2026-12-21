@@ -3,9 +3,14 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class CitationConfig:
-    """The names in the Markdown and the HTML of citations. `tag` is the tag of the
-    element of a citation, and a paragraph that contains only `bibliography_marker` is
-    replaced with the reference list."""
+    """
+    Attributes:
+        tag: Tag of the HTML element of a citation.
+        reference_prefix: Start of the ID of each entry in the reference list, which is
+            followed by the key of the entry.
+        bibliography_marker: Text of the paragraph that is replaced with the reference
+            list.
+    """
 
     tag: str
     reference_prefix: str

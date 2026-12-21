@@ -6,17 +6,14 @@ from docs.extensions.variants.config import VariantsConfig
 
 
 class VariantsError(Exception):
-    """Raised when a variants block contains no variant, or a variant is outside a variants block."""
+    pass
 
 
 @dataclass(frozen=True)
 class VariantsParser:
-    """Reads variants blocks."""
-
     config: VariantsConfig
 
     def verify_has_variants(self, variants: Element, *, label: str) -> None:
-        """Raises `VariantsError` when `variants` contains no variant."""
         if not html.has_children(variants):
             raise VariantsError(
                 f"Expected the variants block '{label}' to contain at least one "
@@ -24,7 +21,6 @@ class VariantsParser:
             )
 
     def verify_inside_variants(self, parent: Element, *, variant: str) -> None:
-        """Raises `VariantsError` when `parent` is not a variants block."""
         is_variants = html.tag_of(parent) == self.config.tag
         if not is_variants:
             raise VariantsError(

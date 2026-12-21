@@ -60,8 +60,6 @@ class ReplayBlock(TypedBlock[ReplayOptions]):
 
 
 class ReplayExtension(BlocksExtension):
-    """Adds the `/// replay` block."""
-
     def extendMarkdownBlocks(self, md: Markdown, block_mgr: BlocksProcessor) -> None:
         block_mgr.register(ReplayBlock, self.getConfigs())
 

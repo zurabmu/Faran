@@ -7,8 +7,6 @@ from docs.extensions.replay.parser import Replay
 
 @dataclass(frozen=True)
 class ReplayGenerator:
-    """Returns descriptions of the HTML of replay blocks."""
-
     config: ReplayConfig
 
     def replay(self, replay: Replay) -> NewElement:
