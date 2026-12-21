@@ -4,16 +4,22 @@ status: draft
 
 # Extended Kalman Filter
 
-The extended Kalman filter (EKF) estimates the state of a nonlinear model[@Thrun2005]. Faran has an EKF for the [bicycle](../model/bicycle.md) and the [unicycle](../model/unicycle.md) model. The EKF approximates the dynamics to first order, with the Jacobian $F_t = \frac{\partial f}{\partial \mathbf{x}}\big|_{\boldsymbol{\mu}_{t-1}}$ at the previous estimate. Prediction and update work as in the [Kalman filter](kalman.md), with $F_t$ in place of $A$. The predicted covariance is then given by equation [](#equation-ekf-covariance-prediction).
+The extended Kalman filter (EKF) estimates the state of a nonlinear model[@Thrun2005]. Faran has an EKF for the [bicycle](../model/bicycle.md) and the [unicycle](../model/unicycle.md) model. The EKF runs the [algorithm of the Kalman filter](kalman.md#filtering), but predicts the belief with equation [](#equation-ekf-prediction) instead of the linear prediction. The covariance is predicted with the Jacobian of the dynamics at the previous estimate, which approximates the dynamics to first order.
 
-/// equation | equation-ekf-covariance-prediction
+/// equation | equation-ekf-prediction
 
 $$
-\hat{\boldsymbol{\Sigma}}_t = F_t \, \boldsymbol{\Sigma}_{t-1} \, F_t^\top + R
+\begin{aligned}
+\hat{\boldsymbol{\mu}}_t &= f(\boldsymbol{\mu}_{t-1}) \\
+\hat{\boldsymbol{\Sigma}}_t &= F_t \, \boldsymbol{\Sigma}_{t-1} \, F_t^\top + R \\
+F_t &= \frac{\partial f}{\partial \mathbf{x}}\bigg|_{\boldsymbol{\mu}_{t-1}}
+\end{aligned}
 $$
 
+- $\hat{\boldsymbol{\mu}}_t$ is the predicted state mean.
 - $\hat{\boldsymbol{\Sigma}}_t$ is the predicted state covariance.
-- $F_t$ is the Jacobian of the dynamics at the previous estimate.
+- $f$ is the state transition function of the model.
+- $F_t$ is the Jacobian of the state transition function at the previous estimate.
 - $\boldsymbol{\Sigma}_{t-1}$ is the previous state covariance.
 - $R$ is the process noise covariance.
 
