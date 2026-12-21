@@ -1,3 +1,5 @@
+import { Tabs } from "@/shared/tabs.svelte";
+
 export const BACKENDS = ["NumPy", "JAX"] as const;
 
 export type Backend = (typeof BACKENDS)[number];
@@ -34,4 +36,12 @@ export const backendChoice = new BackendChoice();
 
 function backendNamed(name: string): Backend | undefined {
     return BACKENDS.find((backend) => backend === name);
+}
+
+/**
+ * Creates tabs that show the chosen backend and choose the backend that the reader picks. Every
+ * component with such tabs shows the same backend.
+ */
+export function backendTabs(id: string): Tabs {
+    return new Tabs({ id, value: () => backendChoice.backend, choose: (name) => backendChoice.choose(name) });
 }
