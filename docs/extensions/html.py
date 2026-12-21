@@ -176,7 +176,7 @@ class html:
         return is_blank(element.text) and len(element) == 0
 
     @staticmethod
-    def take_from_trailing_text(
+    def remove_from_trailing_text(
         element: Element, pattern: re.Pattern[str], *, group: str
     ) -> str:
         text = trailing_text(element)

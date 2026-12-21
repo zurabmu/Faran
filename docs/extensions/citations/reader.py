@@ -29,7 +29,7 @@ class NumberedCitation:
 class ReferenceEntry:
     key: str
     number: int
-    csl: CslItem
+    metadata: CslItem
     links: tuple[ReferenceLink, ...]
 
 
@@ -123,7 +123,7 @@ def references_of(
         ReferenceEntry(
             key=key,
             number=number,
-            csl=bibtex.csl_item(key, bibliography.entries[key]),
+            metadata=bibtex.csl_item(key, bibliography.entries[key]),
             links=bibtex.links(bibliography.entries[key]),
         )
         for key, number in numbers.items()

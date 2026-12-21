@@ -160,7 +160,7 @@ class AlgorithmReader:
     def _line_of(
         self, item: Element, *, head: Element, number: int, algorithm: str
     ) -> Line:
-        line_id = html.take_from_trailing_text(head, self.config.line_id, group="id")
+        line_id = html.remove_from_trailing_text(head, self.config.line_id, group="id")
         prefix = self.config.line_prefix
         if line_id != "" and not line_id.startswith(prefix):
             raise AlgorithmError(

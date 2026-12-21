@@ -68,7 +68,7 @@ def test_that_reading_fails_when_a_reference_has_no_target(
         )
 
 
-def test_that_content_other_than_the_formula_and_the_symbols_is_kept(
+def test_that_other_content_of_an_equation_is_kept(
     read: EquationReader,
 ) -> None:
     page = read.page(

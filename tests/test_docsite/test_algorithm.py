@@ -111,7 +111,7 @@ def test_that_links_to_other_targets_are_not_references(
     assert page.references == ()
 
 
-def test_that_the_id_of_a_line_is_taken_out_of_the_text_of_the_line(
+def test_that_the_id_of_a_line_is_removed_from_the_text_of_the_line(
     read: AlgorithmReader,
 ) -> None:
     page = read.page(
@@ -157,7 +157,7 @@ def test_that_reading_fails_when_a_reference_has_no_target(
         ),
     ],
 )
-def test_that_reading_fails_when_the_id_or_the_name_is_invalid(
+def test_that_reading_fails_when_the_header_of_an_algorithm_is_invalid(
     read: AlgorithmReader, algorithm: str, name: str, problem: str
 ) -> None:
     with raises(AlgorithmError, match=problem):

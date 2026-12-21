@@ -26,7 +26,7 @@ class CitationGenerator:
 
     def reference_list(self, references: Sequence[ReferenceEntry]) -> NewElement:
         texts = ieee.formatted(
-            {reference.key: reference.csl for reference in references}
+            {reference.key: reference.metadata for reference in references}
         )
         return NewElement(
             "ol",

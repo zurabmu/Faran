@@ -84,7 +84,7 @@ def test_that_the_reference_list_contains_only_the_cited_papers_in_citation_orde
     ]
 
 
-def test_that_a_book_is_described_by_the_authors_year_title_and_publisher_of_the_book(
+def test_that_the_metadata_of_a_book_is_read_from_the_bibliography(
     read: CitationReader, bibliography: BibliographyData
 ) -> None:
     page = read.page(
@@ -94,7 +94,7 @@ def test_that_a_book_is_described_by_the_authors_year_title_and_publisher_of_the
     )
 
     (reference,) = page.references
-    assert reference.csl == {
+    assert reference.metadata == {
         "id": "Camacho2004",
         "type": "book",
         "author": [
@@ -107,7 +107,7 @@ def test_that_a_book_is_described_by_the_authors_year_title_and_publisher_of_the
     }
 
 
-def test_that_the_arxiv_id_of_a_preprint_is_given_instead_of_the_url(
+def test_that_a_preprint_is_identified_by_the_preprint_number_instead_of_the_url(
     read: CitationReader,
 ) -> None:
     page = read.page(
@@ -126,8 +126,8 @@ def test_that_the_arxiv_id_of_a_preprint_is_given_instead_of_the_url(
     )
 
     (reference,) = page.references
-    assert reference.csl["number"] == "arXiv:2101.00001"
-    assert "URL" not in reference.csl
+    assert reference.metadata["number"] == "arXiv:2101.00001"
+    assert "URL" not in reference.metadata
 
 
 @mark.parametrize(
@@ -162,7 +162,7 @@ def test_that_the_arxiv_id_of_a_preprint_is_given_instead_of_the_url(
         ),
     ],
 )
-def test_that_a_reference_links_to_the_doi_else_the_arxiv_id_else_the_url(
+def test_that_a_reference_links_to_the_most_persistent_identifier_of_the_paper(
     read: CitationReader, fields: str, links: tuple[ReferenceLink, ...]
 ) -> None:
     page = read.page(
