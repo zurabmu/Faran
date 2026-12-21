@@ -3,7 +3,6 @@ from textwrap import dedent
 from xml.etree.ElementTree import Element, fromstring, tostring
 
 from markdown import Markdown
-from markdown.serializers import to_html_string
 
 
 class docsite:
@@ -13,16 +12,11 @@ class docsite:
             extensions=["pymdownx.arithmatex"],
             extension_configs={"pymdownx.arithmatex": {"generic": True}},
         ).convert(dedent(markdown).strip())
-        return fromstring(f"<div>{converted}</div>")
+        return docsite.page(converted)
 
     @staticmethod
-    def algorithm_content(
-        lines: str,
-        *,
-        inputs: str = "- $t$ is the time.",
-        outputs: str = "- $x$ is the result.",
-    ) -> str:
-        return "\n\n".join([dedent(lines).strip(), "Input", inputs, "Output", outputs])
+    def page(html: str) -> Element:
+        return fromstring(f"<div>{html}</div>")
 
     @staticmethod
     def texts_of(elements: Sequence[Element]) -> list[str]:
@@ -32,5 +26,5 @@ class docsite:
         ]
 
     @staticmethod
-    def rendered(element: Element) -> str:
-        return to_html_string(element)
+    def links_of(page: Element) -> dict[str, str]:
+        return {link.get("href", ""): link.text or "" for link in page.iter("a")}
