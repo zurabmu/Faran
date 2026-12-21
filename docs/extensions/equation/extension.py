@@ -55,7 +55,7 @@ class EquationPageProcessor(Treeprocessor):
         page = read.page(root)
         for equation in page.equations:
             write_equation(equation)
-        for reference in page.references:
+        for reference in page.empty_references:
             html.set_text(reference.link, generate.reference(reference))
 
 

@@ -96,32 +96,41 @@ def test_that_an_empty_reference_gets_the_number_of_the_target(
         )
     )
 
-    assert [reference.number for reference in page.references] == [2, 1]
+    assert [reference.number for reference in page.empty_references] == [2, 1]
 
 
-@mark.parametrize(
-    "markdown",
-    [
-        markdown := "See [the first line](#line-a).",
-        markdown := "See [the line search](#line-search).",
-    ],
-)
-def test_that_a_link_with_text_is_not_a_reference(
-    read: AlgorithmReader, markdown: str
+def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> None:
+    page = read.page(
+        page_of(
+            algorithm("algorithm-a", "1. $a$ {#line-a}"),
+            "See [the first line](#line-a).",
+        )
+    )
+
+    assert page.empty_references == ()
+
+
+def test_that_reading_succeeds_when_a_reference_with_text_has_no_target(
+    read: AlgorithmReader,
 ) -> None:
-    page = read.page(page_of(algorithm("algorithm-a", "1. $a$ {#line-a}"), markdown))
+    page = read.page(
+        page_of(
+            algorithm("algorithm-a", "1. $a$ {#line-a}"),
+            "See [the line search](#line-search).",
+        )
+    )
 
-    assert page.references == ()
+    assert page.empty_references == ()
 
 
-def test_that_links_to_other_targets_are_not_references(
+def test_that_references_to_other_targets_are_ignored(
     read: AlgorithmReader,
 ) -> None:
     page = read.page(
         page_of(algorithm("algorithm-a", "1. $a$"), "See equation [](#equation-mpc).")
     )
 
-    assert page.references == ()
+    assert page.empty_references == ()
 
 
 @mark.parametrize(
@@ -131,7 +140,7 @@ def test_that_links_to_other_targets_are_not_references(
         markdown := "See line [](other.md#line-a).",
     ],
 )
-def test_that_reading_fails_when_a_reference_has_no_target(
+def test_that_reading_fails_when_an_empty_reference_has_no_target(
     read: AlgorithmReader, markdown: str
 ) -> None:
     problem = "but the page has only #algorithm-a, #line-a."

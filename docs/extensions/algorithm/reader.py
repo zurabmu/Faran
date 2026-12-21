@@ -44,7 +44,7 @@ class NumberedAlgorithm:
 @dataclass(frozen=True)
 class AlgorithmPage:
     algorithms: tuple[NumberedAlgorithm, ...]
-    references: tuple[Reference, ...]
+    empty_references: tuple[Reference, ...]
 
 
 @dataclass(frozen=True)
@@ -57,13 +57,13 @@ class AlgorithmReader:
             self._algorithm(block, number=number)
             for number, block in enumerate(blocks, start=1)
         )
-        references = numbering.references(
+        empty_references = numbering.empty_references(
             html.links_in(root),
             targets=targets_of(algorithms),
             linked_by=self._is_reference,
             missing=self._missing_target,
         )
-        return AlgorithmPage(algorithms=algorithms, references=references)
+        return AlgorithmPage(algorithms=algorithms, empty_references=empty_references)
 
     def _algorithm(self, block: Element, *, number: int) -> NumberedAlgorithm:
         algorithm = html.attribute(block, "id")

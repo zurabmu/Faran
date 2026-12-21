@@ -22,7 +22,7 @@ class numbering:
         return {LABEL_ATTRIBUTE: label}
 
     @staticmethod
-    def references(
+    def empty_references(
         links: Iterable[Element],
         *,
         targets: Mapping[str, int],

@@ -29,7 +29,7 @@ class NumberedEquation:
 @dataclass(frozen=True)
 class EquationPage:
     equations: tuple[NumberedEquation, ...]
-    references: tuple[Reference, ...]
+    empty_references: tuple[Reference, ...]
 
 
 @dataclass(frozen=True)
@@ -42,13 +42,13 @@ class EquationReader:
             numbered_equation(block, number=number)
             for number, block in enumerate(blocks, start=1)
         )
-        references = numbering.references(
+        empty_references = numbering.empty_references(
             html.links_in(root),
             targets={equation.id: equation.number for equation in numbered},
             linked_by=self._is_reference,
             missing=self._missing_target,
         )
-        return EquationPage(equations=numbered, references=references)
+        return EquationPage(equations=numbered, empty_references=empty_references)
 
     def _is_reference(self, href: str) -> bool:
         return f"#{self.config.id_prefix}" in href

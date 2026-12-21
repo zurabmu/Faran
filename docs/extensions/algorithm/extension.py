@@ -92,7 +92,7 @@ class AlgorithmPageProcessor(Treeprocessor):
         page = read.page(root)
         for algorithm in page.algorithms:
             write_algorithm(algorithm)
-        for reference in page.references:
+        for reference in page.empty_references:
             html.set_text(reference.link, generate.reference(reference))
 
 
