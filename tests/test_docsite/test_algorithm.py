@@ -99,13 +99,17 @@ def test_that_an_empty_reference_gets_the_number_of_the_target(
     assert [reference.number for reference in page.references] == [2, 1]
 
 
-def test_that_a_reference_with_text_gets_no_number(read: AlgorithmReader) -> None:
-    page = read.page(
-        page_of(
-            algorithm("algorithm-a", "1. $a$ {#line-a}"),
-            "See [the first line](#line-a).",
-        )
-    )
+@mark.parametrize(
+    "markdown",
+    [
+        markdown := "See [the first line](#line-a).",
+        markdown := "See [the line search](#line-search).",
+    ],
+)
+def test_that_a_link_with_text_is_not_a_reference(
+    read: AlgorithmReader, markdown: str
+) -> None:
+    page = read.page(page_of(algorithm("algorithm-a", "1. $a$ {#line-a}"), markdown))
 
     assert page.references == ()
 
@@ -124,7 +128,7 @@ def test_that_links_to_other_targets_are_not_references(
     "markdown",
     [
         markdown := "See line [](#line-b).",
-        markdown := "See [the second line](#line-b).",
+        markdown := "See line [](other.md#line-a).",
     ],
 )
 def test_that_reading_fails_when_a_reference_has_no_target(

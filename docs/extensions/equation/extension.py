@@ -33,7 +33,7 @@ class EquationBlock(TypedBlock):
     Start each item of the list with the symbol in inline math. The ID of the equation
     must start with `equation-`. The text of an empty link, such as
     `equation [](#equation-mpc)`, becomes the number of the equation. Equations are
-    numbered in page order. A link to an equation on another page raises
+    numbered in page order. An empty link to an equation on another page raises
     `EquationError`.
     """
 

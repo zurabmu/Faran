@@ -69,8 +69,8 @@ class AlgorithmBlock(TypedBlock[AlgorithmOptions]):
     To give a line an ID, end the line with the ID in braces, such as
     `{#line-mppi-rollouts}`. Line IDs need the prefix `line-`. The text of an empty
     link, such as `line [](#line-mppi-rollouts)`, becomes the number of the target.
-    Algorithms are numbered in page order. A link to an algorithm or a line on another
-    page raises `AlgorithmError`.
+    Algorithms are numbered in page order. An empty link to an algorithm or a line on
+    another page raises `AlgorithmError`.
     """
 
     NAME = "algorithm"
