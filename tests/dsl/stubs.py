@@ -36,9 +36,7 @@ from faran import (
     ObstacleStateObserver as ObstacleStateObserverLike,
     SimulationData,
     access,
-    NumPyIlqrDerivatives,
     NumPyIlqrSearchDirection,
-    NumPyIlqrStepSizeSelection,
 )
 from faran.types import Array, Metric as MetricLike, Measurements as MeasurementsLike
 
@@ -49,14 +47,8 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
-    from faran.types import (
-        JaxIlqrDerivatives,
-        JaxIlqrSearchDirection,
-        JaxIlqrStepSizeSelection,
-    )
+    from faran.types import JaxIlqrSearchDirection
     from jaxtyping import Array as JaxArray
-    import jax
-    import jax.numpy as jnp
 
 
 def generate_from[T](reference: T) -> T:
@@ -240,36 +232,27 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
         self.temperature = temperature
 
 
-type IlqrArray = Float[Array, "..."] | Float[JaxArray, "..."]
-
-
 @dataclass(frozen=True)
 class IlqrDerivativeProvider[DerivativesT]:
-    derivatives: Callable[..., DerivativesT]
-    zeros: Callable[[tuple[int, ...]], IlqrArray]
+    derivatives: DerivativesT
+
+    @staticmethod
+    def returns[D](derivatives: D) -> "IlqrDerivativeProvider[D]":
+        return IlqrDerivativeProvider(derivatives)
 
     def __call__(
-        self, *, initial_state: IlqrArray, states: IlqrArray, inputs: IlqrArray
+        self,
+        *,
+        initial_state: "Float[Array, ' D_x'] | Float[JaxArray, ' D_x']",
+        states: "Float[Array, 'T D_x'] | Float[JaxArray, 'T D_x']",
+        inputs: "Float[Array, 'T D_u'] | Float[JaxArray, 'T D_u']",
     ) -> DerivativesT:
-        (horizon, state_dimension), input_dimension = states.shape, inputs.shape[1]
-
-        return self.derivatives(
-            transition_states=self.zeros((horizon, state_dimension, state_dimension)),
-            transition_inputs=self.zeros((horizon, state_dimension, input_dimension)),
-            cost_states=self.zeros((horizon, state_dimension)),
-            cost_inputs=self.zeros((horizon, input_dimension)),
-            cost_states_states=self.zeros((horizon, state_dimension, state_dimension)),
-            cost_inputs_inputs=self.zeros((horizon, input_dimension, input_dimension)),
-        )
+        return self.derivatives
 
 
 class IlqrRegularization(NamedTuple):
     value: float
     exceeded: bool
-
-    @staticmethod
-    def exceeded_at(value: float) -> "IlqrRegularization":
-        return IlqrRegularization(value=value, exceeded=True)
 
     def increased(self) -> "IlqrRegularization":
         return self
@@ -293,13 +276,19 @@ class Counter:
 @dataclass(frozen=True)
 class IlqrLineSearch[SelectionT]:
     selection: SelectionT
-    record: Callable[[Callable[[], None]], None]
+    callback: Callable[[Callable[[], None]], None]
     searches: Counter = field(default_factory=Counter)
+
+    @staticmethod
+    def returns[S](
+        selection: S, *, callback: Callable[[Callable[[], None]], None]
+    ) -> "IlqrLineSearch[S]":
+        return IlqrLineSearch(selection=selection, callback=callback)
 
     def search(
         self, direction: "NumPyIlqrSearchDirection | JaxIlqrSearchDirection"
     ) -> SelectionT:
-        self.record(self.searches.increment)
+        self.callback(self.searches.increment)
         return self.selection
 
     @property
@@ -308,74 +297,30 @@ class IlqrLineSearch[SelectionT]:
 
 
 @dataclass(frozen=True)
-class IlqrSearchDirection[ScalarT, ArrayT: IlqrArray]:
-    nominal_cost: ScalarT
-    step_sizes: Sequence[float]
+class IlqrSearchDirection[ScalarT, ArrayT: Float[Array, " A"] | Float[JaxArray, " A"]]:
     trajectory_costs: ArrayT
+    expected_step_sizes: Sequence[float]
+    nominal_cost: ScalarT
+
+    @staticmethod
+    def returns[S, A: Float[Array, " A"] | Float[JaxArray, " A"]](
+        costs: A, *, when_step_sizes_are: Sequence[float], nominal_cost: S
+    ) -> "IlqrSearchDirection[S, A]":
+        return IlqrSearchDirection(
+            trajectory_costs=costs,
+            expected_step_sizes=when_step_sizes_are,
+            nominal_cost=nominal_cost,
+        )
 
     def costs(self, step_sizes: ArrayT) -> ArrayT:
-        assert np.allclose(step_sizes, self.step_sizes), (
-            f"The stub direction has costs for the step sizes {self.step_sizes}, "
-            f"found {step_sizes}."
+        assert np.allclose(step_sizes, self.expected_step_sizes), (
+            f"The stub direction has costs for the step sizes "
+            f"{self.expected_step_sizes}, found {step_sizes}."
         )
         return self.trajectory_costs
 
     def expected_reductions(self, step_sizes: ArrayT) -> ArrayT:
         return 0.0 * step_sizes
-
-
-class ilqr:
-    class numpy:
-        @staticmethod
-        def zero_derivatives() -> IlqrDerivativeProvider[NumPyIlqrDerivatives]:
-            return IlqrDerivativeProvider(
-                derivatives=NumPyIlqrDerivatives, zeros=np.zeros
-            )
-
-        @staticmethod
-        def rejecting_line_search() -> IlqrLineSearch[NumPyIlqrStepSizeSelection]:
-            return IlqrLineSearch(
-                NumPyIlqrStepSizeSelection(step_size=1.0, accepted=False),
-                record=lambda search: search(),
-            )
-
-        @staticmethod
-        def search_direction(
-            *, nominal: float, costs: dict[float, float]
-        ) -> IlqrSearchDirection[float, "Float[Array, ' A']"]:
-            return IlqrSearchDirection(
-                nominal_cost=nominal,
-                step_sizes=list(costs.keys()),
-                trajectory_costs=np.array(list(costs.values())),
-            )
-
-    class jax:
-        @staticmethod
-        def zero_derivatives() -> "IlqrDerivativeProvider[JaxIlqrDerivatives]":
-            return IlqrDerivativeProvider(
-                derivatives=JaxIlqrDerivatives, zeros=jnp.zeros
-            )
-
-        @staticmethod
-        def rejecting_line_search() -> "IlqrLineSearch[JaxIlqrStepSizeSelection]":
-            # NOTE: The line search runs in compiled code, so each search is recorded
-            # with a callback that runs when the compiled code runs.
-            return IlqrLineSearch(
-                JaxIlqrStepSizeSelection(
-                    step_size=jnp.asarray(1.0), accepted=jnp.asarray(False)
-                ),
-                record=jax.debug.callback,
-            )
-
-        @staticmethod
-        def search_direction(
-            *, nominal: float, costs: dict[float, float]
-        ) -> "IlqrSearchDirection[Float[JaxArray, ''], Float[JaxArray, ' A']]":
-            return IlqrSearchDirection(
-                nominal_cost=jnp.asarray(nominal),
-                step_sizes=list(costs.keys()),
-                trajectory_costs=jnp.asarray(list(costs.values())),
-            )
 
 
 @dataclass(frozen=True)

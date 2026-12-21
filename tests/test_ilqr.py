@@ -26,7 +26,7 @@ import numpy as np
 from pytest import approx
 
 from needy import needs
-from tests.dsl import backends, probe, serial, stubs
+from tests.dsl import backends, ilqr as data, probe, serial, stubs
 
 with needs.modules(probe.jax):
     from faran.types import (
@@ -164,7 +164,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
         create_trajectory,
         types,
         serial,
-        ilqr_stubs,
+        data,
     ) -> Sequence[tuple]:
         return [
             (
@@ -176,7 +176,10 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    line_search=ilqr_stubs.rejecting_line_search(),
+                    line_search=stubs.IlqrLineSearch.returns(
+                        data.step_size_selection(step_size=1.0, accepted=False),
+                        callback=data.callback,
+                    ),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -196,7 +199,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
             create_trajectory=create_trajectory.numpy,
             types=types.numpy,
             serial=serial.numpy,
-            ilqr_stubs=stubs.ilqr.numpy,
+            data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
@@ -205,7 +208,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
-            ilqr_stubs=stubs.ilqr.jax,
+            data=data.jax,
         ),
     )
     def test[StateT: State, InputSequenceT: ControlInputSequence](
@@ -228,7 +231,7 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
         create_trajectory,
         types,
         serial,
-        ilqr_stubs,
+        data,
     ) -> Sequence[tuple]:
         return [
             (
@@ -241,7 +244,12 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
                     serial=serial,
                     horizon=(horizon := 20),
                     iterations=(iterations := 3),
-                    line_search=(line_search := ilqr_stubs.rejecting_line_search()),
+                    line_search=(
+                        line_search := stubs.IlqrLineSearch.returns(
+                            data.step_size_selection(step_size=1.0, accepted=False),
+                            callback=data.callback,
+                        )
+                    ),
                 ),
                 line_search,
                 iterations,
@@ -263,7 +271,7 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
             create_trajectory=create_trajectory.numpy,
             types=types.numpy,
             serial=serial.numpy,
-            ilqr_stubs=stubs.ilqr.numpy,
+            data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
@@ -272,7 +280,7 @@ class test_that_one_line_search_is_done_in_each_iteration_when_every_step_size_i
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
-            ilqr_stubs=stubs.ilqr.jax,
+            data=data.jax,
         ),
     )
     def test[StateT: State, InputSequenceT: ControlInputSequence](
@@ -297,7 +305,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
         create_trajectory,
         types,
         serial,
-        ilqr_stubs,
+        data,
     ) -> Sequence[tuple]:
         return [
             (
@@ -310,8 +318,13 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
                     serial=serial,
                     horizon=(horizon := 20),
                     iterations=3,
-                    regularization=stubs.IlqrRegularization.exceeded_at(1e12),
-                    line_search=(line_search := ilqr_stubs.rejecting_line_search()),
+                    regularization=stubs.IlqrRegularization(value=1e12, exceeded=True),
+                    line_search=(
+                        line_search := stubs.IlqrLineSearch.returns(
+                            data.step_size_selection(step_size=1.0, accepted=False),
+                            callback=data.callback,
+                        )
+                    ),
                 ),
                 line_search,
                 nominal_input := types.serial.control_input_sequence.create(
@@ -332,7 +345,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
             create_trajectory=create_trajectory.numpy,
             types=types.numpy,
             serial=serial.numpy,
-            ilqr_stubs=stubs.ilqr.numpy,
+            data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
@@ -341,7 +354,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
-            ilqr_stubs=stubs.ilqr.jax,
+            data=data.jax,
         ),
     )
     def test[StateT: State, InputSequenceT: ControlInputSequence](
@@ -356,7 +369,7 @@ class test_that_no_line_search_is_done_when_the_regularization_exceeds_its_maxim
         assert line_search.search_count == 0
 
 
-class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
+class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_maximum:
     @staticmethod
     def cases(
         create_ilqr, create_costs, create_extract, create_trajectory, types, serial
@@ -371,7 +384,7 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_is_large:
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    regularization=stubs.IlqrRegularization.exceeded_at(1e12),
+                    regularization=stubs.IlqrRegularization(value=1e12, exceeded=True),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -421,7 +434,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
         create_trajectory,
         types,
         serial,
-        ilqr_stubs,
+        data,
     ) -> Sequence[tuple]:
         return [
             (
@@ -433,7 +446,14 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
                     types=types,
                     serial=serial,
                     horizon=(horizon := 20),
-                    derivatives=ilqr_stubs.zero_derivatives(),
+                    derivatives=stubs.IlqrDerivativeProvider.returns(
+                        data.derivatives(
+                            horizon=horizon,
+                            state_dimension=2,
+                            input_dimension=1,
+                            cost_inputs_inputs=0.0,
+                        )
+                    ),
                 ),
                 nominal_input := types.serial.control_input_sequence.create(
                     efforts=np.zeros((horizon, 1))
@@ -453,7 +473,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
             create_trajectory=create_trajectory.numpy,
             types=types.numpy,
             serial=serial.numpy,
-            ilqr_stubs=stubs.ilqr.numpy,
+            data=data.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
@@ -462,7 +482,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
             create_trajectory=create_trajectory.jax,
             types=types.jax,
             serial=serial.jax,
-            ilqr_stubs=stubs.ilqr.jax,
+            data=data.jax,
         ),
     )
     def test[StateT: State, InputSequenceT: ControlInputSequence](
@@ -570,23 +590,27 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
 
 class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_has_the_lowest_cost:
     @staticmethod
-    def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=[1.0, 0.5, 0.25]
+                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
                 ),
-                direction := ilqr_stubs.search_direction(
-                    nominal=10.0, costs={1.0: 9.0, 0.5: 7.0, 0.25: 8.0}
+                direction := stubs.IlqrSearchDirection.returns(
+                    data.array([9.0, 7.0, 8.0]),
+                    when_step_sizes_are=step_sizes,
+                    nominal_cost=data.scalar(10.0),
                 ),
                 expected_step_size := 0.5,
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=[1.0, 0.5, 0.25]
+                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
                 ),
-                direction := ilqr_stubs.search_direction(
-                    nominal=10.0, costs={1.0: np.nan, 0.5: 9.5, 0.25: 9.8}
+                direction := stubs.IlqrSearchDirection.returns(
+                    data.array([np.nan, 9.5, 9.8]),
+                    when_step_sizes_are=step_sizes,
+                    nominal_cost=data.scalar(10.0),
                 ),
                 expected_step_size := 0.5,
             ),
@@ -594,10 +618,8 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
 
     @backends.parametrize(
         ["line_search", "direction", "expected_step_size"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, ilqr_stubs=stubs.ilqr.numpy),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, ilqr_stubs=stubs.ilqr.jax
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(
         self,
@@ -613,32 +635,34 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
 
 class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory_costs_less_than_the_nominal_trajectory:
     @staticmethod
-    def cases(create_ilqr, ilqr_stubs) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=[1.0, 0.5, 0.25]
+                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
                 ),
-                direction := ilqr_stubs.search_direction(
-                    nominal=10.0, costs={1.0: 11.0, 0.5: 10.5, 0.25: 10.2}
+                direction := stubs.IlqrSearchDirection.returns(
+                    data.array([11.0, 10.5, 10.2]),
+                    when_step_sizes_are=step_sizes,
+                    nominal_cost=data.scalar(10.0),
                 ),
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=[1.0, 0.5, 0.25]
+                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
                 ),
-                direction := ilqr_stubs.search_direction(
-                    nominal=10.0, costs={1.0: np.nan, 0.5: np.nan, 0.25: np.nan}
+                direction := stubs.IlqrSearchDirection.returns(
+                    data.array([np.nan, np.nan, np.nan]),
+                    when_step_sizes_are=step_sizes,
+                    nominal_cost=data.scalar(10.0),
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["line_search", "direction"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, ilqr_stubs=stubs.ilqr.numpy),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, ilqr_stubs=stubs.ilqr.jax
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(self, line_search: LineSearch, direction: SearchDirection) -> None:
         assert not line_search.search(direction).accepted
