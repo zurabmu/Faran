@@ -906,7 +906,7 @@ class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory
 
 class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_increase:
     @staticmethod
-    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
@@ -920,9 +920,9 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
                     initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
                 ),
                 increase := lambda regularization: regularization.after_line_search(
-                    accepted=as_scalar(False),
-                    actual_reduction=as_scalar(-1.0),
-                    expected_reduction=as_scalar(1.0),
+                    accepted=data.boolean(False),
+                    actual_reduction=data.scalar(-1.0),
+                    expected_reduction=data.scalar(1.0),
                 ),
                 minimum,
             ),
@@ -930,10 +930,8 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
 
     @backends.parametrize(
         ["regularization", "increase", "minimum"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(
         self,
@@ -947,26 +945,24 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
 
 class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_search_from_the_minimum:
     @staticmethod
-    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=as_scalar(True),
-                    actual_reduction=as_scalar(1.0),
-                    expected_reduction=as_scalar(1.0),
+                    accepted=data.boolean(True),
+                    actual_reduction=data.scalar(1.0),
+                    expected_reduction=data.scalar(1.0),
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["regularization", "decrease"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(
         self,
@@ -978,16 +974,16 @@ class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_searc
 
 class test_that_the_adaptive_regularization_decreases_from_the_initial_value_after_an_accepted_line_search:
     @staticmethod
-    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     initial=1.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=as_scalar(True),
-                    actual_reduction=as_scalar(1.0),
-                    expected_reduction=as_scalar(1.0),
+                    accepted=data.boolean(True),
+                    actual_reduction=data.scalar(1.0),
+                    expected_reduction=data.scalar(1.0),
                 ),
                 expected_value := 0.5,
             ),
@@ -995,10 +991,8 @@ class test_that_the_adaptive_regularization_decreases_from_the_initial_value_aft
 
     @backends.parametrize(
         ["regularization", "decrease", "expected_value"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(
         self,
@@ -1066,7 +1060,7 @@ class test_that_consecutive_increases_multiply_the_adaptive_regularization_by_gr
 
 class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regularization_by_growing_factors:
     @staticmethod
-    def cases(create_ilqr, as_scalar) -> Sequence[tuple]:
+    def cases(create_ilqr, data) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
@@ -1076,9 +1070,9 @@ class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regula
                 .increased()
                 .increased(),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=as_scalar(True),
-                    actual_reduction=as_scalar(1.0),
-                    expected_reduction=as_scalar(1.0),
+                    accepted=data.boolean(True),
+                    actual_reduction=data.scalar(1.0),
+                    expected_reduction=data.scalar(1.0),
                 ),
                 # NOTE: The increases end at 0.32. A decrease below the minimum of
                 # 0.01 sets the regularization to zero.
@@ -1088,10 +1082,8 @@ class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regula
 
     @backends.parametrize(
         ["regularization", "decrease", "expected_values"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, as_scalar=lambda value: value),
-        jax=lambda cases=cases: cases(
-            create_ilqr=create_ilqr.jax, as_scalar=jnp.asarray
-        ),
+        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
     )
     def test(
         self,
