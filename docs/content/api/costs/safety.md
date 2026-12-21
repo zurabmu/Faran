@@ -140,7 +140,45 @@ Several circles approximate the shape of the ego vehicle and the shape of each o
 
 ### SAT Distance
 
-The SAT distance is computed with the separating axis theorem[@Gottschalk1997].
+The SAT distance is computed with the separating axis theorem[@Gottschalk1997], as algorithm [](#algorithm-sat-distance) shows. The ego vehicle has one part, and the distance of the part is computed from the convex polygons of the ego vehicle and the obstacles.
+
+/// algorithm | algorithm-sat-distance
+    name: SAT distance
+
+1. **for** each obstacle $k$
+
+    An obstacle whose sampled pose is missing has an infinite distance.
+
+    1. $\mathcal{A} \gets$ the unit normals of the edges of $P$ and $P_k$
+
+    1. **for** $\mathbf{n} \in \mathcal{A}$
+
+        1. $[a_{\min}, a_{\max}] \gets$ the range of the projections of the vertices of $P$ onto $\mathbf{n}$
+
+        1. $[b_{\min}, b_{\max}] \gets$ the range of the projections of the vertices of $P_k$ onto $\mathbf{n}$
+
+        1. $g_{\mathbf{n}} \gets \max(b_{\min} - a_{\max},\; a_{\min} - b_{\max})$
+
+            The gap $g_{\mathbf{n}}$ is positive when the axis $\mathbf{n}$ separates the polygons. Otherwise, the gap is the negative overlap of the projections.
+
+    1. $d_k \gets \max_{\mathbf{n} \in \mathcal{A}} g_{\mathbf{n}}$
+
+        For overlapping polygons, $d_k$ is the negative of the penetration depth, which is the length of the shortest translation that separates the polygons. The distance between separated polygons can be larger than $d_k$, and is equal to $d_k$ when the closest point of one polygon lies between the vertices of an edge of the other polygon.
+
+1. $d \gets \min_k d_k$
+
+1. **return** $d$
+
+Input
+
+- $P$ is the polygon of the ego vehicle at the position and heading of the ego vehicle.
+- $P_k$ is the polygon of obstacle $k$ at the sampled position and heading of the obstacle.
+
+Output
+
+- $d$ is the smallest SAT distance between the ego vehicle and an obstacle.
+
+///
 
 /// backends
 
