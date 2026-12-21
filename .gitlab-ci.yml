@@ -33,6 +33,14 @@ default:
     - uv.lock
     - noxfile.py
     - .gitlab-ci.yml
+  docs: &docs-changes
+    - docs/**/*
+    - faran/**/*
+    - visualizer/faran_visualizer/**/*
+    - zensical.toml
+    - pyproject.toml
+    - uv.lock
+    - .gitlab-ci.yml
 
 variables:
   RUN_INTEGRATION_TESTS: "true"
@@ -59,6 +67,18 @@ test-integration:
   rules:
     - if: '$RUN_VERIFY == "true" && $RUN_INTEGRATION_TESTS == "true"'
       changes: *tested-changes
+
+docs:
+  stage: verify
+  extends:
+    - .base
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: never
+    - if: '$RUN_VERIFY == "true"'
+      changes: *docs-changes
+  script:
+    - uv run zensical build --clean --strict
 
 nox:test_without_jax:
   extends: .nox
