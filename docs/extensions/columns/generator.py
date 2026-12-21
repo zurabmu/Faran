@@ -8,7 +8,7 @@ class ColumnsGenerator:
     def columns(self) -> NewElement:
         return NewElement("div", attributes={"class": "faran-columns"})
 
-    def parts(self, columns: Columns) -> list[NewElement]:
+    def children(self, columns: Columns) -> list[NewElement]:
         return [
             column(side="left", contents=columns.left),
             column(side="right", contents=columns.right),

@@ -37,8 +37,10 @@ class BackendsBlock(Block):
         return html.add(parent, generate.backends())
 
     def on_end(self, block: Element) -> None:
-        parts = read.parts(html.children_of(block))
-        html.replace_children(block, [generate.part(part) for part in parts])
+        classes = read.classes(html.children_of(block))
+        html.replace_children(
+            block, [generate.panel(backend_class) for backend_class in classes]
+        )
 
 
 class BackendsExtension(BlocksExtension):

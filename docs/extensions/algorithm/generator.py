@@ -15,7 +15,7 @@ class AlgorithmGenerator:
             self.config.tag, attributes={"id": algorithm.id, "name": algorithm.name}
         )
 
-    def parts(self, content: Content) -> list[Slotted]:
+    def children(self, content: Content) -> list[Slotted]:
         return [
             Slotted(content.line_list, slot="lines"),
             Slotted(content.input_list, slot="inputs"),

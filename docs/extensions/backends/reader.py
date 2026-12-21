@@ -7,23 +7,23 @@ class BackendsError(Exception):
 
 
 @dataclass(frozen=True)
-class Part:
+class BackendClass:
     backend: str
-    contents: Element
+    documentation: Element
 
 
 @dataclass(frozen=True)
 class BackendsReader:
     backends: tuple[str, ...]
 
-    def parts(self, children: list[Element]) -> list[Part]:
+    def classes(self, children: list[Element]) -> list[BackendClass]:
         if len(children) != len(self.backends):
             raise BackendsError(
-                "Expected a backends block to contain one part for each of "
+                "Expected a backends block to contain the class of each of "
                 f"{', '.join(self.backends)}, but the block contains {len(children)} "
-                "parts."
+                "classes."
             )
         return [
-            Part(backend=backend, contents=contents)
-            for backend, contents in zip(self.backends, children, strict=True)
+            BackendClass(backend=backend, documentation=documentation)
+            for backend, documentation in zip(self.backends, children, strict=True)
         ]

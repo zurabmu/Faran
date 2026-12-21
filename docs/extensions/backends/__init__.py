@@ -4,7 +4,7 @@ from .extension import (
 )
 from .generator import BackendsGenerator as BackendsGenerator
 from .reader import (
+    BackendClass as BackendClass,
     BackendsError as BackendsError,
     BackendsReader as BackendsReader,
-    Part as Part,
 )

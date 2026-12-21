@@ -67,8 +67,7 @@ class EquationExtension(BlocksExtension):
 
 def write_equation(equation: NumberedEquation) -> None:
     html.set_attributes(equation.block, generate.numbered(equation.number))
-    parts = generate.parts(equation.content)
-    html.replace_children(equation.block, [*parts, *equation.content.other_content])
+    html.replace_children(equation.block, generate.children(equation.content))
 
 
 def makeExtension() -> EquationExtension:

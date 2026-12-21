@@ -27,7 +27,7 @@ class ColumnsBlock(Block):
 
     def on_end(self, block: Element) -> None:
         columns = read.columns(html.children_of(block))
-        html.replace_children(block, generate.parts(columns))
+        html.replace_children(block, generate.children(columns))
 
 
 class ColumnsExtension(BlocksExtension):

@@ -109,7 +109,7 @@ class AlgorithmExtension(BlocksExtension):
 def write_algorithm(algorithm: NumberedAlgorithm) -> None:
     html.set_attributes(algorithm.block, generate.numbered(algorithm.number))
     mark_steps(algorithm.content)
-    html.replace_children(algorithm.block, generate.parts(algorithm.content))
+    html.replace_children(algorithm.block, generate.children(algorithm.content))
 
 
 def mark_steps(content: Content) -> None:
