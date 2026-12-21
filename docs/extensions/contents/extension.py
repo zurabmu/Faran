@@ -3,7 +3,7 @@ from typing import Final, cast
 from markdown import Extension, Markdown
 from markdown.postprocessors import Postprocessor
 
-from docs.extensions.contents.reader import ContentsReader, TocEntry
+from docs.extensions.contents.reader import ContentsReader, ContentsEntry
 
 read: Final = ContentsReader(api_class="doc-symbol-heading", title_level=1)
 
@@ -27,9 +27,9 @@ class ContentsPostprocessor(Postprocessor):
         return text
 
 
-def toc_entries_of(md: Markdown) -> list[TocEntry]:
+def toc_entries_of(md: Markdown) -> list[ContentsEntry]:
     # Python-Markdown declares no type for the entries that the toc extension stores.
-    return cast(list[TocEntry], vars(md)["toc_tokens"])
+    return cast(list[ContentsEntry], vars(md)["toc_tokens"])
 
 
 def makeExtension() -> ContentsExtension:

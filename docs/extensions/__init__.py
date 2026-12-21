@@ -25,7 +25,7 @@ from .columns import (
 from .contents import (
     ContentsExtension as ContentsExtension,
     ContentsReader as ContentsReader,
-    TocEntry as TocEntry,
+    ContentsEntry as ContentsEntry,
 )
 from .docsmap import (
     DocsMapError as DocsMapError,
