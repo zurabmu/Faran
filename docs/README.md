@@ -14,20 +14,7 @@ Take the path of the page's URL after `/faran/` and look under [`content/`](cont
 
 ## Use more than plain Markdown
 
-Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds. Each module below explains its syntax in the docstring at the top of its block class, with an example you can copy:
-
-- `/// algorithm` shows the lines of an algorithm as pseudocode, with a note for each line, and the inputs and outputs of the algorithm: [`extensions/algorithm/extension.py`](extensions/algorithm/extension.py)
-- `/// backends` shows the NumPy and JAX versions of a class with a tab for each: [`extensions/backends/extension.py`](extensions/backends/extension.py)
-- `[@key]` cites a paper, and `\bibliography` lists the cited papers: [`extensions/citations/extension.py`](extensions/citations/extension.py)
-- `/// columns` puts two parts side by side: [`extensions/columns/extension.py`](extensions/columns/extension.py)
-- `/// docs-map` draws a list of pages as a map: [`extensions/docsmap/extension.py`](extensions/docsmap/extension.py)
-- `/// equation` numbers a formula and explains its symbols: [`extensions/equation/extension.py`](extensions/equation/extension.py)
-- `/// features` lists the features from [`features.yaml`](features.yaml): [`extensions/features/extension.py`](extensions/features/extension.py)
-- `/// gallery` shows one section at a time, with a tab for each: [`extensions/gallery/extension.py`](extensions/gallery/extension.py)
-- `/// hero` is the header at the top of a page, as on the home page: [`extensions/hero/extension.py`](extensions/hero/extension.py)
-- `/// live` runs a code snippet in the browser: [`extensions/live/extension.py`](extensions/live/extension.py)
-- `/// replay` plays back a recorded example run: [`extensions/replay/extension.py`](extensions/replay/extension.py)
-- `/// variants` shows one variant of some content at a time: [`extensions/variants/extension.py`](extensions/variants/extension.py)
+Besides plain Markdown, you can use the extensions that [`zensical.toml`](../zensical.toml) enables, and the syntax that this project adds in [`extensions/`](extensions/). Each extension explains its syntax in the docstring of its block class, with an example you can copy.
 
 ## Show code
 
@@ -63,15 +50,6 @@ Find the part you want to change:
 ## Add your own block
 
 Write a package in [`extensions/`](extensions/) for your block, and add the package to `markdown_extensions` in [`zensical.toml`](../zensical.toml). If your block needs to be interactive, give its element a tag of its own, and write a Svelte component for that tag in a new folder under [`ui/src/`](ui/src/), and import it in [`ui/src/index.ts`](ui/src/index.ts).
-
-Split the package into these modules, as [`extensions/algorithm/`](extensions/algorithm/) does:
-
-- The parser class in `parser.py` reads the argument, the options and the content of the block into values, and raises an error when the Markdown is invalid. Syntax that the page does not show, such as the ID at the end of a line of an algorithm, is taken out of the content. The parser also finds the elements of the block on the page, such as the elements to number. A block without anything to read, such as `/// hero`, has no parser.
-- The generator class in `generator.py` returns values that describe the HTML of the block. Each element that the block creates is described by a `NewElement`. An element of the content that goes in a slot is wrapped in a `Slotted`, and `Attributes` hold the attributes that an element gets.
-- When the parser and the generator share values, such as the tag of the element of the block, a config class in `config.py` holds every value that the parser and the generator are given. Otherwise, the values are fields of the parser or the generator.
-- `extension.py` contains the block class and `makeExtension`. The parser and the generator are created in `extension.py`, and the values that the parser and the generator are given are set there too. A block with an argument extends `TypedBlock` from [`extensions/block.py`](extensions/block.py), so that the argument is text. The options of such a block are read into the struct that is given as the type argument, as in `TypedBlock[AlgorithmOptions]`. The methods of the block class call the parser and the generator, and apply the values of the generator with `html.add`, `html.replace_children` or `html.set_attributes`.
-
-Read and change HTML in an extension only through the `html` namespace in [`extensions/html.py`](extensions/html.py). Test the parser of each block, and test the generator of a block where the generator has logic beyond plain markup. Put the tests of a block in a folder of [`tests/test_docsite/`](../tests/test_docsite/), such as [`test_algorithm/`](../tests/test_docsite/test_algorithm/).
 
 ## Check your changes
 
