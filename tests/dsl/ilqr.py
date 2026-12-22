@@ -2,9 +2,10 @@ from typing import Callable, Sequence
 
 from faran.types import Array, NumPyIlqrDerivatives, NumPyIlqrStepSizeSelection
 
+from numtypes import Shape
 from jaxtyping import Float
 
-import numpy as np
+import numtypes
 from needy import needs
 from tests.dsl.optional import probe
 
@@ -25,18 +26,16 @@ class numpy:
         return value
 
     @staticmethod
-    def array(values: Values) -> Float[Array, "..."]:
-        return np.asarray(values, dtype=float)
+    def array(values: Values, *, shape: Shape) -> Float[Array, "..."]:
+        return numtypes.array(values, shape=shape)
 
     @staticmethod
     def boolean(value: bool) -> bool:
         return value
 
     @staticmethod
-    def derivatives(**values: Values) -> NumPyIlqrDerivatives:
-        return NumPyIlqrDerivatives(
-            **{name: numpy.array(value) for name, value in values.items()}
-        )
+    def derivatives(**values: Float[Array, "..."]) -> NumPyIlqrDerivatives:
+        return NumPyIlqrDerivatives(**values)
 
     @staticmethod
     def step_size_selection(
@@ -55,18 +54,16 @@ class jax:
         return jnp.asarray(value)
 
     @staticmethod
-    def array(values: Values) -> "Float[JaxArray, '...']":
-        return jnp.asarray(values, dtype=float)
+    def array(values: Values, *, shape: Shape) -> "Float[JaxArray, '...']":
+        return jnp.asarray(numtypes.array(values, shape=shape))
 
     @staticmethod
     def boolean(value: bool) -> "Bool[JaxArray, '']":
         return jnp.asarray(value)
 
     @staticmethod
-    def derivatives(**values: Values) -> "JaxIlqrDerivatives":
-        return JaxIlqrDerivatives(
-            **{name: jax.array(value) for name, value in values.items()}
-        )
+    def derivatives(**values: "Float[JaxArray, '...']") -> "JaxIlqrDerivatives":
+        return JaxIlqrDerivatives(**values)
 
     @staticmethod
     def step_size_selection(

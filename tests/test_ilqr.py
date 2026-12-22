@@ -19,6 +19,8 @@ from faran.types import (
     NumPyIlqrSearchDirection,
 )
 
+from numtypes import array
+
 import numpy as np
 from pytest import approx
 
@@ -66,7 +68,7 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
                                 terminal_weight=1.0,
                             ),
                             create_costs.comfort.control_effort(
-                                weights=np.array([2.0, 2.0])
+                                weights=array([2.0, 2.0], shape=(D_u := 2,))
                             ),
                         )
                     ),
@@ -78,20 +80,22 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
                         to_states=to_states,
                         to_inputs=to_inputs,
                     ),
-                    line_search=create_ilqr.line_search.parallel(step_sizes=[1.0]),
+                    line_search=create_ilqr.line_search.parallel(
+                        step_sizes=array([1.0], shape=(A := 1,)).tolist()
+                    ),
                     iterations=1,
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
                 nominal_input := types.simple.control_input_sequence.zeroes(
-                    horizon=2, dimension=2
+                    horizon=(T := 2), dimension=D_u
                 ),
-                initial_state := types.simple.state.zeroes(dimension=2),
+                initial_state := types.simple.state.zeroes(dimension=(D_x := 2)),
                 # NOTE: In each coordinate, the final position is x = u_1 + u_2, and
                 # the cost is (x - 1)² + 2 u_1² + 2 u_2². The derivative of the cost
                 # with respect to u_t is 2 (x - 1) + 4 u_t, which is zero when
                 # u_t = (1 - x) / 2. Then x = u_1 + u_2 = 2 (1 - x) / 2 = 1 - x, so
                 # x = 0.5 and every input is 0.25.
-                expected_input := np.full((2, 2), 0.25),
+                expected_input := np.full((T, D_u), 0.25),
             ),
         ]
 
@@ -148,7 +152,7 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
                                 terminal_weight=1.0,
                             ),
                             create_costs.comfort.control_effort(
-                                weights=np.array([2.0, 2.0])
+                                weights=array([2.0, 2.0], shape=(D_u := 2,))
                             ),
                         )
                     ),
@@ -160,21 +164,26 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
                         to_states=to_states,
                         to_inputs=to_inputs,
                     ),
-                    line_search=create_ilqr.line_search.parallel(step_sizes=[1.0]),
-                    iterations=2,
+                    line_search=create_ilqr.line_search.parallel(
+                        step_sizes=array([1.0], shape=(A := 1,)).tolist()
+                    ),
+                    iterations=(iterations := 2),
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
                 nominal_input := types.simple.control_input_sequence.zeroes(
-                    horizon=2, dimension=2
+                    horizon=(T := 2), dimension=D_u
                 ),
-                initial_state := types.simple.state.zeroes(dimension=2),
+                initial_state := types.simple.state.zeroes(dimension=(D_x := 2)),
                 # NOTE: Before the first iteration, every input is zero, so only the
                 # last time step has a cost: the squared distance 2 from (0, 0) to the
                 # goal (1, 1). After each iteration, every input is at the optimum
                 # 0.25, and the control effort 2 (0.25² + 0.25²) = 0.25 is part of the
                 # cost of both time steps. The cost of the last time step also includes
                 # the squared distance 0.5 from (0.5, 0.5) to the goal.
-                expected_costs := np.array([[0.0, 2.0], [0.25, 0.75], [0.25, 0.75]]),
+                expected_costs := array(
+                    [[0.0, 2.0], [0.25, 0.75], [0.25, 0.75]],
+                    shape=(iterations + 1, T),
+                ),
             ),
         ]
 
@@ -229,7 +238,7 @@ class test_that_the_cost_decreases_monotonically_over_the_iterations_when_dynami
                                 terminal_weight=1.0,
                             ),
                             create_costs.comfort.control_effort(
-                                weights=np.array([0.1, 0.1])
+                                weights=array([0.1, 0.1], shape=(D_u := 2,))
                             ),
                         )
                     ),
@@ -244,11 +253,13 @@ class test_that_the_cost_decreases_monotonically_over_the_iterations_when_dynami
                     ),
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                     line_search=create_ilqr.line_search.parallel(
-                        step_sizes=[1.0, 0.5, 0.25, 0.125]
+                        step_sizes=array(
+                            [1.0, 0.5, 0.25, 0.125], shape=(A := 4,)
+                        ).tolist()
                     ),
                 ),
                 nominal_input := types.unicycle.control_input_sequence.zeroes(
-                    horizon=10
+                    horizon=(T := 10)
                 ),
                 initial_state := types.unicycle.state.create(x=0.0, y=0.0, heading=0.0),
             ),
@@ -294,7 +305,7 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=array([1.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
@@ -305,16 +316,24 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     # size 1, the input would move from 0.5 to 0.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[1.0]]],
-                            transition_inputs=[[[1.0]]],
-                            cost_states=[[0.0]],
-                            cost_inputs=[[1.0]],
-                            cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[2.0]]],
+                            transition_states=data.array(
+                                [[[1.0]]], shape=(T := 1, D_x := 1, D_x)
+                            ),
+                            transition_inputs=data.array(
+                                [[[1.0]]], shape=(T, D_x, D_u)
+                            ),
+                            cost_states=data.array([[0.0]], shape=(T, D_x)),
+                            cost_inputs=data.array([[1.0]], shape=(T, D_u)),
+                            cost_states_states=data.array(
+                                [[[0.0]]], shape=(T, D_x, D_x)
+                            ),
+                            cost_inputs_inputs=data.array(
+                                [[[2.0]]], shape=(T, D_u, D_u)
+                            ),
                         ),
-                        when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.5]]),
-                        and_inputs_are=data.array([[0.5]]),
+                        when_initial_state_is=data.array([0.0], shape=(D_x,)),
+                        and_states_are=data.array([[0.5]], shape=(T, D_x)),
+                        and_inputs_are=data.array([[0.5]], shape=(T, D_u)),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
@@ -325,9 +344,9 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.5]])
+                    array([[0.5]], shape=(T, D_u))
                 ),
-                initial_state := types.simple.state.zeroes(dimension=1),
+                initial_state := types.simple.state.zeroes(dimension=D_x),
             ),
         ]
 
@@ -369,7 +388,7 @@ class test_that_the_input_change_is_scaled_by_the_selected_step_size:
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=array([1.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
@@ -380,16 +399,24 @@ class test_that_the_input_change_is_scaled_by_the_selected_step_size:
                     # size 0.5, so the input changes by -0.25.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[1.0]]],
-                            transition_inputs=[[[1.0]]],
-                            cost_states=[[0.0]],
-                            cost_inputs=[[1.0]],
-                            cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[2.0]]],
+                            transition_states=data.array(
+                                [[[1.0]]], shape=(T := 1, D_x := 1, D_x)
+                            ),
+                            transition_inputs=data.array(
+                                [[[1.0]]], shape=(T, D_x, D_u)
+                            ),
+                            cost_states=data.array([[0.0]], shape=(T, D_x)),
+                            cost_inputs=data.array([[1.0]], shape=(T, D_u)),
+                            cost_states_states=data.array(
+                                [[[0.0]]], shape=(T, D_x, D_x)
+                            ),
+                            cost_inputs_inputs=data.array(
+                                [[[2.0]]], shape=(T, D_u, D_u)
+                            ),
                         ),
-                        when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.5]]),
-                        and_inputs_are=data.array([[0.5]]),
+                        when_initial_state_is=data.array([0.0], shape=(D_x,)),
+                        and_states_are=data.array([[0.5]], shape=(T, D_x)),
+                        and_inputs_are=data.array([[0.5]], shape=(T, D_u)),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
@@ -400,10 +427,10 @@ class test_that_the_input_change_is_scaled_by_the_selected_step_size:
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.5]])
+                    array([[0.5]], shape=(T, D_u))
                 ),
-                initial_state := types.simple.state.zeroes(dimension=1),
-                expected_input := np.array([[0.25]]),
+                initial_state := types.simple.state.zeroes(dimension=D_x),
+                expected_input := array([[0.25]], shape=(T, D_u)),
             ),
         ]
 
@@ -446,7 +473,7 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_ma
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=array([1.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
@@ -458,16 +485,24 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_ma
                     # move the input from 0.5 to 0.25.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[1.0]]],
-                            transition_inputs=[[[1.0]]],
-                            cost_states=[[0.0]],
-                            cost_inputs=[[1.0]],
-                            cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[2.0]]],
+                            transition_states=data.array(
+                                [[[1.0]]], shape=(T := 1, D_x := 1, D_x)
+                            ),
+                            transition_inputs=data.array(
+                                [[[1.0]]], shape=(T, D_x, D_u)
+                            ),
+                            cost_states=data.array([[0.0]], shape=(T, D_x)),
+                            cost_inputs=data.array([[1.0]], shape=(T, D_u)),
+                            cost_states_states=data.array(
+                                [[[0.0]]], shape=(T, D_x, D_x)
+                            ),
+                            cost_inputs_inputs=data.array(
+                                [[[2.0]]], shape=(T, D_u, D_u)
+                            ),
                         ),
-                        when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.5]]),
-                        and_inputs_are=data.array([[0.5]]),
+                        when_initial_state_is=data.array([0.0], shape=(D_x,)),
+                        and_states_are=data.array([[0.5]], shape=(T, D_x)),
+                        and_inputs_are=data.array([[0.5]], shape=(T, D_u)),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=stubs.IlqrRegularization(value=2.0, exceeded=True),
@@ -478,9 +513,9 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_ma
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.5]])
+                    array([[0.5]], shape=(T, D_u))
                 ),
-                initial_state := types.simple.state.zeroes(dimension=1),
+                initial_state := types.simple.state.zeroes(dimension=D_x),
             ),
         ]
 
@@ -522,7 +557,7 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_of_the_cost_are_z
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([0.0])
+                        weights=array([0.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
@@ -532,16 +567,24 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_of_the_cost_are_z
                     # for a change d of the input is lowest at d = 0.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[1.0]]],
-                            transition_inputs=[[[1.0]]],
-                            cost_states=[[0.0]],
-                            cost_inputs=[[0.0]],
-                            cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[0.0]]],
+                            transition_states=data.array(
+                                [[[1.0]]], shape=(T := 1, D_x := 1, D_x)
+                            ),
+                            transition_inputs=data.array(
+                                [[[1.0]]], shape=(T, D_x, D_u)
+                            ),
+                            cost_states=data.array([[0.0]], shape=(T, D_x)),
+                            cost_inputs=data.array([[0.0]], shape=(T, D_u)),
+                            cost_states_states=data.array(
+                                [[[0.0]]], shape=(T, D_x, D_x)
+                            ),
+                            cost_inputs_inputs=data.array(
+                                [[[0.0]]], shape=(T, D_u, D_u)
+                            ),
                         ),
-                        when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.5]]),
-                        and_inputs_are=data.array([[0.5]]),
+                        when_initial_state_is=data.array([0.0], shape=(D_x,)),
+                        and_states_are=data.array([[0.5]], shape=(T, D_x)),
+                        and_inputs_are=data.array([[0.5]], shape=(T, D_u)),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(initial=1.0),
@@ -552,9 +595,9 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_of_the_cost_are_z
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.5]])
+                    array([[0.5]], shape=(T, D_u))
                 ),
-                initial_state := types.simple.state.zeroes(dimension=1),
+                initial_state := types.simple.state.zeroes(dimension=D_x),
             ),
         ]
 
@@ -596,7 +639,7 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([-1.0])
+                        weights=array([-1.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
@@ -608,16 +651,24 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                     # cost change -d + ½ (-2 + 4) d² is lowest at d = 0.5.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[1.0]]],
-                            transition_inputs=[[[1.0]]],
-                            cost_states=[[0.0]],
-                            cost_inputs=[[-1.0]],
-                            cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[-2.0]]],
+                            transition_states=data.array(
+                                [[[1.0]]], shape=(T := 1, D_x := 1, D_x)
+                            ),
+                            transition_inputs=data.array(
+                                [[[1.0]]], shape=(T, D_x, D_u)
+                            ),
+                            cost_states=data.array([[0.0]], shape=(T, D_x)),
+                            cost_inputs=data.array([[-1.0]], shape=(T, D_u)),
+                            cost_states_states=data.array(
+                                [[[0.0]]], shape=(T, D_x, D_x)
+                            ),
+                            cost_inputs_inputs=data.array(
+                                [[[-2.0]]], shape=(T, D_u, D_u)
+                            ),
                         ),
-                        when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.5]]),
-                        and_inputs_are=data.array([[0.5]]),
+                        when_initial_state_is=data.array([0.0], shape=(D_x,)),
+                        and_states_are=data.array([[0.5]], shape=(T, D_x)),
+                        and_inputs_are=data.array([[0.5]], shape=(T, D_u)),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(
@@ -630,10 +681,10 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.5]])
+                    array([[0.5]], shape=(T, D_u))
                 ),
-                initial_state := types.simple.state.zeroes(dimension=1),
-                expected_input := np.array([[1.0]]),
+                initial_state := types.simple.state.zeroes(dimension=D_x),
+                expected_input := array([[1.0]], shape=(T, D_u)),
             ),
         ]
 
@@ -676,21 +727,21 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=array([1.0], shape=(D_u := 1,))
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
-                    planning_interval=2,
+                    planning_interval=(planning_interval := 2),
                     padding_function=stubs.PaddingFunction.returns(
                         types.simple.control_input_sequence.create(
-                            np.array([[9.0], [9.0]])
+                            array([[9.0], [9.0]], shape=(planning_interval, D_u))
                         ),
                         when_nominal_input_is=(
                             nominal_input := types.simple.control_input_sequence.create(
-                                np.array([[1.0], [2.0], [3.0]])
+                                array([[1.0], [2.0], [3.0]], shape=(T := 3, D_u))
                             )
                         ),
-                        and_padding_size_is=2,
+                        and_padding_size_is=planning_interval,
                     ),
                     # NOTE: The line search rejects every step size, so the optimal
                     # input is the nominal input.
@@ -701,8 +752,8 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
                     ),
                 ),
                 nominal_input,
-                initial_state := types.simple.state.zeroes(dimension=1),
-                expected_nominal_input := np.array([[3.0], [9.0], [9.0]]),
+                initial_state := types.simple.state.zeroes(dimension=(D_x := 1)),
+                expected_nominal_input := array([[3.0], [9.0], [9.0]], shape=(T, D_u)),
             ),
         ]
 
@@ -756,23 +807,31 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
                             terminal_weight=0.0,
                         ),
                         create_costs.comfort.control_effort(
-                            weights=np.array([1.0, 2.0])
+                            weights=array([1.0, 2.0], shape=(D_u := 2,))
                         ),
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                 ),
-                initial_state := data.array([0.0, 0.0]),
-                states := data.array([[0.1, 0.0], [0.1, 0.1]]),
-                inputs := data.array([[1.0, 0.0], [0.0, 1.0]]),
+                initial_state := data.array([0.0, 0.0], shape=(D_x := 2,)),
+                states := data.array([[0.1, 0.0], [0.1, 0.1]], shape=(T := 2, D_x)),
+                inputs := data.array([[1.0, 0.0], [0.0, 1.0]], shape=(T, D_u)),
                 expected := NumPyIlqrDerivatives(
-                    transition_states=np.array([np.eye(2), np.eye(2)]),
-                    transition_inputs=np.array([0.1 * np.eye(2), 0.1 * np.eye(2)]),
-                    cost_states=np.array([[-1.8, -2.0], [-1.8, -1.8]]),
-                    cost_inputs=np.array([[2.0, 0.0], [0.0, 4.0]]),
-                    cost_states_states=np.array([2.0 * np.eye(2), 2.0 * np.eye(2)]),
-                    cost_inputs_inputs=np.array(
-                        [np.diag([2.0, 4.0]), np.diag([2.0, 4.0])]
+                    transition_states=array(
+                        [np.eye(D_x), np.eye(D_x)], shape=(T, D_x, D_x)
+                    ),
+                    transition_inputs=array(
+                        [0.1 * np.eye(D_x, D_u), 0.1 * np.eye(D_x, D_u)],
+                        shape=(T, D_x, D_u),
+                    ),
+                    cost_states=array([[-1.8, -2.0], [-1.8, -1.8]], shape=(T, D_x)),
+                    cost_inputs=array([[2.0, 0.0], [0.0, 4.0]], shape=(T, D_u)),
+                    cost_states_states=array(
+                        [2.0 * np.eye(D_x), 2.0 * np.eye(D_x)], shape=(T, D_x, D_x)
+                    ),
+                    cost_inputs_inputs=array(
+                        [np.diag([2.0, 4.0]), np.diag([2.0, 4.0])],
+                        shape=(T, D_u, D_u),
                     ),
                 ),
                 tolerance,
@@ -833,10 +892,12 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
+                    step_sizes=(
+                        step_sizes := array([1.0, 0.5, 0.25], shape=(A := 3,)).tolist()
+                    )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([9.0, 7.0, 8.0]),
+                    data.array([9.0, 7.0, 8.0], shape=(A,)),
                     when_step_sizes_are=step_sizes,
                     nominal_cost=data.scalar(10.0),
                 ),
@@ -844,10 +905,12 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
+                    step_sizes=(
+                        step_sizes := array([1.0, 0.5, 0.25], shape=(A := 3,)).tolist()
+                    )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([np.nan, 9.5, 9.8]),
+                    data.array([np.nan, 9.5, 9.8], shape=(A,)),
                     when_step_sizes_are=step_sizes,
                     nominal_cost=data.scalar(10.0),
                 ),
@@ -878,20 +941,24 @@ class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
+                    step_sizes=(
+                        step_sizes := array([1.0, 0.5, 0.25], shape=(A := 3,)).tolist()
+                    )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([11.0, 10.5, 10.2]),
+                    data.array([11.0, 10.5, 10.2], shape=(A,)),
                     when_step_sizes_are=step_sizes,
                     nominal_cost=data.scalar(10.0),
                 ),
             ),
             (
                 line_search := create_ilqr.line_search.parallel(
-                    step_sizes=(step_sizes := [1.0, 0.5, 0.25])
+                    step_sizes=(
+                        step_sizes := array([1.0, 0.5, 0.25], shape=(A := 3,)).tolist()
+                    )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([np.nan, np.nan, np.nan]),
+                    data.array([np.nan, np.nan, np.nan], shape=(A,)),
                     when_step_sizes_are=step_sizes,
                     nominal_cost=data.scalar(10.0),
                 ),
