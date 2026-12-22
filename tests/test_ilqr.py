@@ -44,28 +44,41 @@ type SearchDirection = NumPyIlqrSearchDirection | JaxIlqrSearchDirection
 
 class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear_and_costs_are_quadratic:
     @staticmethod
-    def cases(create_ilqr, create_model, create_costs, types) -> Sequence[tuple]:
+    def cases(
+        create_ilqr, create_derivatives, create_model, create_costs, types
+    ) -> Sequence[tuple]:
         return [
             (
                 planner := create_ilqr.base(
-                    model=create_model.integrator.dynamical(
-                        time=types.time(step_size=1.0)
+                    model=(
+                        model := create_model.integrator.dynamical(
+                            time=types.time(step_size=1.0)
+                        )
                     ),
-                    cost_function=create_costs.combined(
-                        create_costs.goal(
-                            goal=PlanarPoint.of(x=1.0, y=1.0),
-                            position_extractor=lambda states: types.positions(
-                                x=states.array[:, 0, :], y=states.array[:, 1, :]
+                    cost_function=(
+                        cost_function := create_costs.combined(
+                            create_costs.goal(
+                                goal=PlanarPoint.of(x=1.0, y=1.0),
+                                position_extractor=lambda states: types.positions(
+                                    x=states.array[:, 0, :], y=states.array[:, 1, :]
+                                ),
+                                weight=0.0,
+                                terminal_weight=1.0,
                             ),
-                            weight=0.0,
-                            terminal_weight=1.0,
-                        ),
-                        create_costs.comfort.control_effort(
-                            weights=np.array([2.0, 2.0])
-                        ),
+                            create_costs.comfort.control_effort(
+                                weights=np.array([2.0, 2.0])
+                            ),
+                        )
                     ),
-                    to_states=types.simple.state_batch.wrap,
-                    to_inputs=types.simple.control_input_batch.create,
+                    to_states=(to_states := types.simple.state_batch.wrap),
+                    to_inputs=(to_inputs := types.simple.control_input_batch.create),
+                    derivatives=create_derivatives(
+                        model=model,
+                        cost_function=cost_function,
+                        to_states=to_states,
+                        to_inputs=to_inputs,
+                    ),
+                    line_search=create_ilqr.line_search.parallel(step_sizes=[1.0]),
                     iterations=1,
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
@@ -86,12 +99,14 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
         ["planner", "nominal_input", "initial_state", "expected_input"],
         numpy=cases(
             create_ilqr=create_ilqr.numpy,
+            create_derivatives=create_ilqr.numpy.derivatives.central_differences,
             create_model=create_model.numpy,
             create_costs=create_costs.numpy,
             types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
+            create_derivatives=create_ilqr.jax.derivatives.automatic,
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
@@ -111,28 +126,41 @@ class test_that_the_optimum_is_reached_in_one_iteration_when_dynamics_are_linear
 
 class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after_each_iteration:
     @staticmethod
-    def cases(create_ilqr, create_model, create_costs, types) -> Sequence[tuple]:
+    def cases(
+        create_ilqr, create_derivatives, create_model, create_costs, types
+    ) -> Sequence[tuple]:
         return [
             (
                 planner := create_ilqr.base(
-                    model=create_model.integrator.dynamical(
-                        time=types.time(step_size=1.0)
+                    model=(
+                        model := create_model.integrator.dynamical(
+                            time=types.time(step_size=1.0)
+                        )
                     ),
-                    cost_function=create_costs.combined(
-                        create_costs.goal(
-                            goal=PlanarPoint.of(x=1.0, y=1.0),
-                            position_extractor=lambda states: types.positions(
-                                x=states.array[:, 0, :], y=states.array[:, 1, :]
+                    cost_function=(
+                        cost_function := create_costs.combined(
+                            create_costs.goal(
+                                goal=PlanarPoint.of(x=1.0, y=1.0),
+                                position_extractor=lambda states: types.positions(
+                                    x=states.array[:, 0, :], y=states.array[:, 1, :]
+                                ),
+                                weight=0.0,
+                                terminal_weight=1.0,
                             ),
-                            weight=0.0,
-                            terminal_weight=1.0,
-                        ),
-                        create_costs.comfort.control_effort(
-                            weights=np.array([2.0, 2.0])
-                        ),
+                            create_costs.comfort.control_effort(
+                                weights=np.array([2.0, 2.0])
+                            ),
+                        )
                     ),
-                    to_states=types.simple.state_batch.wrap,
-                    to_inputs=types.simple.control_input_batch.create,
+                    to_states=(to_states := types.simple.state_batch.wrap),
+                    to_inputs=(to_inputs := types.simple.control_input_batch.create),
+                    derivatives=create_derivatives(
+                        model=model,
+                        cost_function=cost_function,
+                        to_states=to_states,
+                        to_inputs=to_inputs,
+                    ),
+                    line_search=create_ilqr.line_search.parallel(step_sizes=[1.0]),
                     iterations=2,
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
@@ -154,12 +182,14 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
         ["planner", "nominal_input", "initial_state", "expected_costs"],
         numpy=cases(
             create_ilqr=create_ilqr.numpy,
+            create_derivatives=create_ilqr.numpy.derivatives.central_differences,
             create_model=create_model.numpy,
             create_costs=create_costs.numpy,
             types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
+            create_derivatives=create_ilqr.jax.derivatives.automatic,
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
@@ -179,27 +209,43 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
 
 class test_that_the_cost_decreases_monotonically_over_the_iterations_when_dynamics_are_nonlinear:
     @staticmethod
-    def cases(create_ilqr, create_model, create_costs, types) -> Sequence[tuple]:
+    def cases(
+        create_ilqr, create_derivatives, create_model, create_costs, types
+    ) -> Sequence[tuple]:
         return [
             (
                 planner := create_ilqr.base(
-                    model=create_model.unicycle.dynamical(
-                        time=types.time(step_size=0.1)
+                    model=(
+                        model := create_model.unicycle.dynamical(
+                            time=types.time(step_size=0.1)
+                        )
                     ),
-                    cost_function=create_costs.combined(
-                        create_costs.goal(
-                            goal=PlanarPoint.of(x=1.0, y=1.0),
-                            position_extractor=lambda states: states.positions,
-                            weight=0.0,
-                            terminal_weight=1.0,
-                        ),
-                        create_costs.comfort.control_effort(
-                            weights=np.array([0.1, 0.1])
-                        ),
+                    cost_function=(
+                        cost_function := create_costs.combined(
+                            create_costs.goal(
+                                goal=PlanarPoint.of(x=1.0, y=1.0),
+                                position_extractor=lambda states: states.positions,
+                                weight=0.0,
+                                terminal_weight=1.0,
+                            ),
+                            create_costs.comfort.control_effort(
+                                weights=np.array([0.1, 0.1])
+                            ),
+                        )
                     ),
-                    to_states=types.unicycle.state_batch.wrap,
-                    to_inputs=types.unicycle.control_input_batch.create,
+                    to_states=(to_states := types.unicycle.state_batch.wrap),
+                    to_inputs=(to_inputs := types.unicycle.control_input_batch.create),
                     iterations=5,
+                    derivatives=create_derivatives(
+                        model=model,
+                        cost_function=cost_function,
+                        to_states=to_states,
+                        to_inputs=to_inputs,
+                    ),
+                    regularization=create_ilqr.regularization.adaptive(initial=0.0),
+                    line_search=create_ilqr.line_search.parallel(
+                        step_sizes=[1.0, 0.5, 0.25, 0.125]
+                    ),
                 ),
                 nominal_input := types.unicycle.control_input_sequence.zeroes(
                     horizon=10
@@ -212,12 +258,14 @@ class test_that_the_cost_decreases_monotonically_over_the_iterations_when_dynami
         ["planner", "nominal_input", "initial_state"],
         numpy=cases(
             create_ilqr=create_ilqr.numpy,
+            create_derivatives=create_ilqr.numpy.derivatives.central_differences,
             create_model=create_model.numpy,
             create_costs=create_costs.numpy,
             types=types.numpy,
         ),
         jax=lambda cases=cases: cases(
             create_ilqr=create_ilqr.jax,
+            create_derivatives=create_ilqr.jax.derivatives.automatic,
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
@@ -250,6 +298,26 @@ class test_that_the_nominal_input_is_kept_when_the_line_search_rejects_every_ste
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
+                    iterations=1,
+                    # NOTE: The derivatives of the control effort u² at the input 0.5
+                    # are 1 and 2, so the cost change d + d² for a change d of the
+                    # input is lowest at d = -0.5. If the line search accepted the step
+                    # size 1, the input would move from 0.5 to 0.
+                    derivatives=stubs.IlqrDerivativeProvider.returns(
+                        data.derivatives(
+                            transition_states=[[[1.0]]],
+                            transition_inputs=[[[1.0]]],
+                            cost_states=[[0.0]],
+                            cost_inputs=[[1.0]],
+                            cost_states_states=[[[0.0]]],
+                            cost_inputs_inputs=[[[2.0]]],
+                        ),
+                        when_initial_state_is=data.array([0.0]),
+                        and_states_are=data.array([[0.5]]),
+                        and_inputs_are=data.array([[0.5]]),
+                        call_during_step=data.call_during_step,
+                    ),
+                    regularization=create_ilqr.regularization.adaptive(initial=0.0),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=False),
                         when_nominal_cost_is=data.scalar(0.25),
@@ -306,34 +374,36 @@ class test_that_the_input_change_is_scaled_by_the_selected_step_size:
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                     iterations=1,
-                    # NOTE: The derivatives describe the cost change -d + ½ d² for a
-                    # change d of the input. The cost change is lowest at d = 1.
+                    # NOTE: The derivatives of the control effort u² at the input 0.5
+                    # are 1 and 2, so the cost change d + d² for a change d of the
+                    # input is lowest at d = -0.5. The line search selects the step
+                    # size 0.5, so the input changes by -0.25.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
                             transition_states=[[[1.0]]],
                             transition_inputs=[[[1.0]]],
                             cost_states=[[0.0]],
-                            cost_inputs=[[-1.0]],
+                            cost_inputs=[[1.0]],
                             cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[1.0]]],
+                            cost_inputs_inputs=[[[2.0]]],
                         ),
                         when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.0]]),
-                        and_inputs_are=data.array([[0.0]]),
+                        and_states_are=data.array([[0.5]]),
+                        and_inputs_are=data.array([[0.5]]),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=0.5, accepted=True),
-                        when_nominal_cost_is=data.scalar(0.0),
+                        when_nominal_cost_is=data.scalar(0.25),
                         call_during_step=data.call_during_step,
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.0]])
+                    np.array([[0.5]])
                 ),
                 initial_state := types.simple.state.zeroes(dimension=1),
-                expected_input := np.array([[0.5]]),
+                expected_input := np.array([[0.25]]),
             ),
         ]
 
@@ -380,9 +450,27 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_ma
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
-                    # NOTE: An iteration with the regularization μ = 1 and the accepted
-                    # step size 1 would move the input towards the optimum 0.
-                    regularization=stubs.IlqrRegularization(value=1.0, exceeded=True),
+                    iterations=1,
+                    # NOTE: The derivatives of the control effort u² at the input 0.5
+                    # are 1 and 2. With the regularization μ = 2, the regularized cost
+                    # change d + ½ (2 + 2) d² for a change d of the input is lowest at
+                    # d = -0.25, so an iteration with the accepted step size 1 would
+                    # move the input from 0.5 to 0.25.
+                    derivatives=stubs.IlqrDerivativeProvider.returns(
+                        data.derivatives(
+                            transition_states=[[[1.0]]],
+                            transition_inputs=[[[1.0]]],
+                            cost_states=[[0.0]],
+                            cost_inputs=[[1.0]],
+                            cost_states_states=[[[0.0]]],
+                            cost_inputs_inputs=[[[2.0]]],
+                        ),
+                        when_initial_state_is=data.array([0.0]),
+                        and_states_are=data.array([[0.5]]),
+                        and_inputs_are=data.array([[0.5]]),
+                        call_during_step=data.call_during_step,
+                    ),
+                    regularization=stubs.IlqrRegularization(value=2.0, exceeded=True),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=True),
                         when_nominal_cost_is=data.scalar(0.25),
@@ -424,7 +512,7 @@ class test_that_the_nominal_input_is_kept_when_the_regularization_exceeds_its_ma
         assert np.allclose(control.optimal, nominal_input)
 
 
-class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
+class test_that_the_nominal_input_is_kept_when_the_derivatives_of_the_cost_are_zero:
     @staticmethod
     def cases(create_ilqr, create_model, create_costs, types, data) -> Sequence[tuple]:
         return [
@@ -434,14 +522,18 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=np.array([0.0])
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
+                    iterations=1,
+                    # NOTE: The control effort with the weight 0 has zero derivatives.
+                    # With the regularization μ = 1, the regularized cost change ½ d²
+                    # for a change d of the input is lowest at d = 0.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
-                            transition_states=[[[0.0]]],
-                            transition_inputs=[[[0.0]]],
+                            transition_states=[[[1.0]]],
+                            transition_inputs=[[[1.0]]],
                             cost_states=[[0.0]],
                             cost_inputs=[[0.0]],
                             cost_states_states=[[[0.0]]],
@@ -452,13 +544,10 @@ class test_that_the_nominal_input_is_kept_when_the_derivatives_are_zero:
                         and_inputs_are=data.array([[0.5]]),
                         call_during_step=data.call_during_step,
                     ),
-                    # NOTE: With zero derivatives and the regularization μ = 1, the
-                    # regularized cost change ½ d² for a change d of the input is
-                    # lowest at d = 0.
                     regularization=create_ilqr.regularization.adaptive(initial=1.0),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=True),
-                        when_nominal_cost_is=data.scalar(0.25),
+                        when_nominal_cost_is=data.scalar(0.0),
                         call_during_step=data.call_during_step,
                     ),
                 ),
@@ -507,16 +596,16 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                         time=types.time(step_size=1.0)
                     ),
                     cost_function=create_costs.comfort.control_effort(
-                        weights=np.array([1.0])
+                        weights=np.array([-1.0])
                     ),
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                     iterations=1,
-                    # NOTE: The derivatives describe the cost change -d - ½ d² for a
-                    # change d of the input. The cost change has no minimum, so the
-                    # backward pass fails with the regularization μ = 0. After the
-                    # increase, μ is the minimum 2, and the regularized cost change
-                    # -d + ½ (-1 + 2) d² is lowest at d = 1.
+                    # NOTE: The derivatives of the cost -u² at the input 0.5 are -1 and
+                    # -2, so the cost change -d - d² for a change d of the input has no
+                    # minimum, and the backward pass fails with the regularization
+                    # μ = 0. After the increase, μ is the minimum 4, and the regularized
+                    # cost change -d + ½ (-2 + 4) d² is lowest at d = 0.5.
                     derivatives=stubs.IlqrDerivativeProvider.returns(
                         data.derivatives(
                             transition_states=[[[1.0]]],
@@ -524,24 +613,24 @@ class test_that_a_failed_backward_pass_is_repeated_with_a_larger_regularization:
                             cost_states=[[0.0]],
                             cost_inputs=[[-1.0]],
                             cost_states_states=[[[0.0]]],
-                            cost_inputs_inputs=[[[-1.0]]],
+                            cost_inputs_inputs=[[[-2.0]]],
                         ),
                         when_initial_state_is=data.array([0.0]),
-                        and_states_are=data.array([[0.0]]),
-                        and_inputs_are=data.array([[0.0]]),
+                        and_states_are=data.array([[0.5]]),
+                        and_inputs_are=data.array([[0.5]]),
                         call_during_step=data.call_during_step,
                     ),
                     regularization=create_ilqr.regularization.adaptive(
-                        initial=0.0, minimum=2.0, maximum=100.0, factor=2.0
+                        initial=0.0, minimum=4.0, maximum=100.0, factor=2.0
                     ),
                     line_search=stubs.IlqrLineSearch.returns(
                         data.step_size_selection(step_size=1.0, accepted=True),
-                        when_nominal_cost_is=data.scalar(0.0),
+                        when_nominal_cost_is=data.scalar(-0.25),
                         call_during_step=data.call_during_step,
                     ),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
-                    np.array([[0.0]])
+                    np.array([[0.5]])
                 ),
                 initial_state := types.simple.state.zeroes(dimension=1),
                 expected_input := np.array([[1.0]]),
