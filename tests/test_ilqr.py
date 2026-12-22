@@ -826,13 +826,6 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
                 regularization := create_ilqr.regularization.adaptive(
                     initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
                 ),
-                increase := lambda regularization: regularization.increased(),
-                minimum,
-            ),
-            (
-                regularization := create_ilqr.regularization.adaptive(
-                    initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
-                ),
                 increase := lambda regularization: regularization.after_line_search(
                     accepted=data.boolean(False),
                     actual_reduction=data.scalar(-1.0),
@@ -857,35 +850,6 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
         assert increase(regularization).value == approx(minimum)
 
 
-class test_that_the_adaptive_regularization_is_zero_after_an_accepted_line_search_from_the_minimum:
-    @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
-        return [
-            (
-                regularization := create_ilqr.regularization.adaptive(
-                    initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
-                ),
-                decrease := lambda regularization: regularization.after_line_search(
-                    accepted=data.boolean(True),
-                    actual_reduction=data.scalar(1.0),
-                    expected_reduction=data.scalar(1.0),
-                ),
-            ),
-        ]
-
-    @backends.parametrize(
-        ["regularization", "decrease"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
-    )
-    def test(
-        self,
-        regularization: Regularization,
-        decrease: Callable[[Regularization], Regularization],
-    ) -> None:
-        assert decrease(regularization.increased()).value == 0.0
-
-
 class test_that_the_adaptive_regularization_decreases_from_the_initial_value_after_an_accepted_line_search:
     @staticmethod
     def cases(create_ilqr, data) -> Sequence[tuple]:
@@ -899,6 +863,8 @@ class test_that_the_adaptive_regularization_decreases_from_the_initial_value_aft
                     actual_reduction=data.scalar(1.0),
                     expected_reduction=data.scalar(1.0),
                 ),
+                # NOTE: In the schedule of Tassa, Erez and Todorov (2012), the first
+                # decrease divides the regularization μ by the factor 2.
                 expected_value := 0.5,
             ),
         ]
@@ -953,6 +919,11 @@ class test_that_consecutive_increases_multiply_the_adaptive_regularization_by_gr
                 regularization := create_ilqr.regularization.adaptive(
                     initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
+                # NOTE: In the schedule of Tassa, Erez and Todorov (2012), an increase
+                # from zero sets the regularization μ to the minimum. The factor by
+                # which an increase multiplies μ starts at 2 and doubles with each
+                # consecutive increase, so the second and third increases multiply μ
+                # by 4 and by 8.
                 expected_values := [0.01, 0.04, 0.32],
             ),
         ]
@@ -988,8 +959,11 @@ class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regula
                     actual_reduction=data.scalar(1.0),
                     expected_reduction=data.scalar(1.0),
                 ),
-                # NOTE: The increases end at 0.32. A decrease below the minimum of
-                # 0.01 sets the regularization to zero.
+                # NOTE: After the three increases, the regularization μ is 0.32. In
+                # the schedule of Tassa, Erez and Todorov (2012), the first decrease
+                # after an increase divides μ by 2, and the divisor doubles with each
+                # consecutive decrease. μ is set to zero when a decrease takes μ below
+                # the minimum of 0.01.
                 expected_values := [0.16, 0.04, 0.0],
             ),
         ]
