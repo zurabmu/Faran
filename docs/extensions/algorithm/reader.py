@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import count
 from xml.etree.ElementTree import Element
@@ -26,6 +26,16 @@ class Line:
 @dataclass(frozen=True)
 class Stage:
     item: Element
+
+
+@dataclass(frozen=True)
+class ShownItem:
+    item: Element
+    backends: tuple[str, ...]
+
+    @property
+    def is_stage(self) -> bool:
+        return html.starts_with_only_emphasis(self.item)
 
 
 @dataclass(frozen=True)
@@ -110,6 +120,17 @@ class AlgorithmReader:
     def _empty_references(
         self, links: Sequence[Element], *, algorithms: Sequence[NumberedAlgorithm]
     ) -> tuple[Reference, ...]:
+        self._verify_targets_of_empty_links(links, algorithms=algorithms)
+        return numbering.empty_references(
+            links,
+            numbers_by_target=self._numbers_by_target(algorithms),
+            linked_by=self._is_reference,
+            missing=self._missing_target,
+        )
+
+    def _verify_targets_of_empty_links(
+        self, links: Sequence[Element], *, algorithms: Sequence[NumberedAlgorithm]
+    ) -> None:
         backends = self.config.backends
         varying_lines_by_href = {
             f"#{line.id}": line
@@ -126,12 +147,6 @@ class AlgorithmReader:
                     f"the same number in each of {', '.join(backends)}, but the numbers "
                     f"of the line are {numbers}."
                 )
-        return numbering.empty_references(
-            links,
-            numbers_by_target=self._numbers_by_target(algorithms),
-            linked_by=self._is_reference,
-            missing=self._missing_target,
-        )
 
     def _numbers_by_target(
         self, algorithms: Sequence[NumberedAlgorithm]
@@ -171,54 +186,61 @@ class AlgorithmReader:
     def _steps_of(
         self, line_list: Element, *, algorithm: str
     ) -> tuple[tuple[Line, ...], tuple[Stage, ...]]:
-        counters = {backend: count(start=1) for backend in self.config.backends}
-        lines, stages = self._steps_in(
-            line_list,
-            shown_in=self.config.backends,
-            counters_by_backend=counters,
-            algorithm=algorithm,
+        shown_items = self._shown_items_in(
+            line_list, enclosing=self.config.backends, algorithm=algorithm
         )
-        return tuple(lines), tuple(stages)
-
-    def _steps_in(
-        self,
-        list_element: Element,
-        *,
-        shown_in: tuple[str, ...],
-        counters_by_backend: Mapping[str, Iterator[int]],
-        algorithm: str,
-    ) -> tuple[list[Line], list[Stage]]:
-        lines: list[Line] = []
-        stages: list[Stage] = []
-        for item in html.items_of(list_element):
-            if html.starts_with_only_emphasis(item):
-                stages.append(stage_of(item, algorithm=algorithm))
-                body_shown_in = shown_in
-            else:
-                body_shown_in = self._backends_of_line(
-                    item, enclosing=shown_in, algorithm=algorithm
-                )
-                numbers_by_backend = {
-                    backend: next(counters_by_backend[backend])
-                    for backend in body_shown_in
-                }
-                lines.append(
-                    self._line_of(
-                        item, numbers_by_backend=numbers_by_backend, algorithm=algorithm
-                    )
-                )
-            for body in html.numbered_lists_in(item):
-                body_lines, body_stages = self._steps_in(
-                    body,
-                    shown_in=body_shown_in,
-                    counters_by_backend=counters_by_backend,
-                    algorithm=algorithm,
-                )
-                lines.extend(body_lines)
-                stages.extend(body_stages)
+        stages = tuple(
+            stage_of(shown.item, algorithm=algorithm)
+            for shown in shown_items
+            if shown.is_stage
+        )
+        lines = self._numbered_lines(
+            [shown for shown in shown_items if not shown.is_stage], algorithm=algorithm
+        )
         return lines, stages
 
-    def _backends_of_line(
+    def _shown_items_in(
+        self, list_element: Element, *, enclosing: tuple[str, ...], algorithm: str
+    ) -> list[ShownItem]:
+        return [
+            shown
+            for item in html.items_of(list_element)
+            for shown in self._shown_item_and_body(
+                item, enclosing=enclosing, algorithm=algorithm
+            )
+        ]
+
+    def _shown_item_and_body(
+        self, item: Element, *, enclosing: tuple[str, ...], algorithm: str
+    ) -> list[ShownItem]:
+        backends = self._backends_showing(
+            item, enclosing=enclosing, algorithm=algorithm
+        )
+        body = [
+            shown
+            for body_list in html.numbered_lists_in(item)
+            for shown in self._shown_items_in(
+                body_list, enclosing=backends, algorithm=algorithm
+            )
+        ]
+        return [ShownItem(item=item, backends=backends), *body]
+
+    def _numbered_lines(
+        self, shown_lines: Sequence[ShownItem], *, algorithm: str
+    ) -> tuple[Line, ...]:
+        counters = {backend: count(start=1) for backend in self.config.backends}
+        return tuple(
+            self._line_of(
+                shown.item,
+                numbers_by_backend={
+                    backend: next(counters[backend]) for backend in shown.backends
+                },
+                algorithm=algorithm,
+            )
+            for shown in shown_lines
+        )
+
+    def _backends_showing(
         self, item: Element, *, enclosing: tuple[str, ...], algorithm: str
     ) -> tuple[str, ...]:
         backend = html.match_at_end_of_start(
