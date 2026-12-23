@@ -237,6 +237,14 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
 
 
+@dataclass(frozen=True)
+class TransitionModel[TransitionT]:
+    function: TransitionT
+
+    def transition(self, *, horizon: int) -> TransitionT:
+        return self.function
+
+
 class IlqrRegularization(NamedTuple):
     value: float
     exceeded: bool

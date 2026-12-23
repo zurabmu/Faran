@@ -760,60 +760,82 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
         assert np.allclose(control.nominal, expected_nominal_input)
 
 
-class test_that_the_derivatives_of_a_linear_model_and_quadratic_costs_match_the_analytical_derivatives:
+class test_that_the_derivatives_of_a_nonlinear_transition_and_cost_match_the_analytical_derivatives:
     @staticmethod
-    def cases(
-        create_derivatives, create_model, create_costs, types, tolerance
-    ) -> Sequence[tuple]:
+    def cases(create_derivatives, types) -> Sequence[tuple]:
+        def provider(*, step_size: float):
+            def transition(*, states, inputs, time_step):
+                rate = (states.array + 1.0) * inputs.array
+
+                return types.simple.state_batch.wrap(states.array + step_size * rate)
+
+            return create_derivatives(
+                model=stubs.TransitionModel(function=transition),
+                cost_function=cost,
+                to_states=types.simple.state_batch.wrap,
+                to_inputs=types.simple.control_input_batch.create,
+            )
+
+        def cost(*, states, inputs):
+            x, y = states.array[:, 0, :], states.array[:, 1, :]
+            u, v = inputs.array[:, 0, :], inputs.array[:, 1, :]
+
+            return types.simple.costs(x**2 * y + u * v**2)
+
         return [
             (
-                derivatives := create_derivatives(
-                    model=create_model.integrator.dynamical(
-                        time=types.time(step_size=0.5)
-                    ),
-                    cost_function=create_costs.combined(
-                        create_costs.goal(
-                            goal=PlanarPoint.of(x=0.0, y=0.0),
-                            position_extractor=lambda states: types.positions(
-                                x=states.array[:, 0, :], y=states.array[:, 1, :]
-                            ),
-                            weight=1.0,
-                            terminal_weight=0.0,
-                        ),
-                        create_costs.comfort.control_effort(
-                            weights=array([1.0, 2.0], shape=(D_u := 2,))
-                        ),
-                    ),
-                    to_states=types.simple.state_batch.wrap,
-                    to_inputs=types.simple.control_input_batch.create,
-                ),
-                initial_state := array([0.0, 0.0], shape=(D_x := 2,)),
-                states := array([[0.5, 0.0], [0.5, 0.5]], shape=(T := 2, D_x)),
-                inputs := array([[1.0, 0.0], [0.0, 1.0]], shape=(T, D_u)),
-                # NOTE: With a time step of 0.5 seconds, the integrator adds half of
-                # the input to the state. The cost of each time step is the sum of the
-                # squared state components and the weighted squared input components.
-                # The first derivatives of the cost are then twice the state and twice
-                # the weighted input.
+                derivatives := provider(step_size=1.0),
+                initial_state := array([1.0, 0.0], shape=(D_x := 2,)),
+                states := array([[3.0, -1.0], [-1.0, -1.0]], shape=(T := 2, D_x)),
+                inputs := array([[1.0, -1.0], [-1.0, 2.0]], shape=(T, D_u := 2)),
                 expected := NumPyIlqrDerivatives(
                     transition_states=array(
-                        [np.eye(D_x), np.eye(D_x)], shape=(T, D_x, D_x)
+                        [np.diag([2.0, 0.0]), np.diag([0.0, 3.0])],
+                        shape=(T, D_x, D_x),
                     ),
                     transition_inputs=array(
-                        [0.5 * np.eye(D_x, D_u), 0.5 * np.eye(D_x, D_u)],
+                        [np.diag([2.0, 1.0]), np.diag([4.0, 0.0])],
                         shape=(T, D_x, D_u),
                     ),
-                    cost_states=array([[1.0, 0.0], [1.0, 1.0]], shape=(T, D_x)),
-                    cost_inputs=array([[2.0, 0.0], [0.0, 4.0]], shape=(T, D_u)),
+                    cost_states=array([[-6.0, 9.0], [2.0, 1.0]], shape=(T, D_x)),
+                    cost_inputs=array([[1.0, -2.0], [4.0, -4.0]], shape=(T, D_u)),
                     cost_states_states=array(
-                        [2.0 * np.eye(D_x), 2.0 * np.eye(D_x)], shape=(T, D_x, D_x)
+                        [[[-2.0, 6.0], [6.0, 0.0]], [[-2.0, -2.0], [-2.0, 0.0]]],
+                        shape=(T, D_x, D_x),
                     ),
                     cost_inputs_inputs=array(
-                        [np.diag([2.0, 4.0]), np.diag([2.0, 4.0])],
+                        [[[0.0, -2.0], [-2.0, 2.0]], [[0.0, 4.0], [4.0, -2.0]]],
                         shape=(T, D_u, D_u),
                     ),
                 ),
-                tolerance,
+                tolerance := 1e-6,
+            ),
+            (
+                derivatives := provider(step_size=0.5),
+                initial_state := array([1.0, 0.0], shape=(D_x := 2,)),
+                states := array([[2.0, -0.5], [0.5, 0.0]], shape=(T := 2, D_x)),
+                inputs := array([[1.0, -1.0], [-1.0, 2.0]], shape=(T, D_u := 2)),
+                expected := NumPyIlqrDerivatives(
+                    transition_states=array(
+                        [np.diag([1.5, 0.5]), np.diag([0.5, 2.0])],
+                        shape=(T, D_x, D_x),
+                    ),
+                    transition_inputs=array(
+                        [np.diag([1.0, 0.5]), np.diag([1.5, 0.25])],
+                        shape=(T, D_x, D_u),
+                    ),
+                    cost_states=array([[-2.0, 4.0], [0.0, 0.25]], shape=(T, D_x)),
+                    cost_inputs=array([[1.0, -2.0], [4.0, -4.0]], shape=(T, D_u)),
+                    cost_states_states=array(
+                        [[[-1.0, 4.0], [4.0, 0.0]], [[0.0, 1.0], [1.0, 0.0]]],
+                        shape=(T, D_x, D_x),
+                    ),
+                    cost_inputs_inputs=array(
+                        [[[0.0, -2.0], [-2.0, 2.0]], [[0.0, 4.0], [4.0, -2.0]]],
+                        shape=(T, D_u, D_u),
+                    ),
+                ),
+                tolerance := 1e-6,
             ),
         ]
 
@@ -821,17 +843,11 @@ class test_that_the_derivatives_of_a_linear_model_and_quadratic_costs_match_the_
         ["derivatives", "initial_state", "states", "inputs", "expected", "tolerance"],
         numpy=cases(
             create_derivatives=create_ilqr.numpy.derivatives.central_differences,
-            create_model=create_model.numpy,
-            create_costs=create_costs.numpy,
             types=types.numpy,
-            tolerance=1e-6,
         ),
         jax=lambda cases=cases: cases(
             create_derivatives=create_ilqr.jax.derivatives.automatic,
-            create_model=create_model.jax,
-            create_costs=create_costs.jax,
             types=types.jax,
-            tolerance=1e-6,
         ),
     )
     def test(
