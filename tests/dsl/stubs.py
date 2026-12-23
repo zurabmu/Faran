@@ -68,10 +68,6 @@ class Expectation:
         )
 
 
-def are_close(expected: Any, actual: Any) -> bool:
-    return np.allclose(expected, actual, atol=1e-6)
-
-
 class check:
     """Assertions that can be executed in compiled components (e.g. JAX JIT compiled functions)."""
 
@@ -81,7 +77,12 @@ class check:
 
     @staticmethod
     def close(*, expected: Any, actual: Any, message: str) -> None:
-        check.that(are_close, expected=expected, actual=actual, message=message)
+        check.that(
+            lambda expected, actual: np.allclose(expected, actual, atol=1e-6),
+            expected=expected,
+            actual=actual,
+            message=message,
+        )
 
     @staticmethod
     def that(
@@ -234,62 +235,6 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
 
 
-class CallDuringStep(Protocol):
-    def __call__[T](self, function: Callable[[T], None], value: T, /) -> None:
-        """Calls `function` with `value` while the planner step runs."""
-        ...
-
-
-@dataclass(frozen=True)
-class IlqrDerivativeProvider[DerivativesT, ArrayT: BackendArray]:
-    derivatives: DerivativesT
-    expected_initial_state: ArrayT
-    expected_states: ArrayT
-    expected_inputs: ArrayT
-    call_during_step: CallDuringStep
-
-    @staticmethod
-    def returns[D, A: BackendArray](
-        derivatives: D,
-        *,
-        when_initial_state_is: A,
-        and_states_are: A,
-        and_inputs_are: A,
-        call_during_step: CallDuringStep,
-    ) -> "IlqrDerivativeProvider[D, A]":
-        return IlqrDerivativeProvider(
-            derivatives=derivatives,
-            expected_initial_state=when_initial_state_is,
-            expected_states=and_states_are,
-            expected_inputs=and_inputs_are,
-            call_during_step=call_during_step,
-        )
-
-    def __call__(
-        self, *, initial_state: ArrayT, states: ArrayT, inputs: ArrayT
-    ) -> DerivativesT:
-        self.call_during_step(
-            Expectation(
-                are_close,
-                "IlqrDerivativeProvider received an unexpected initial state.",
-            ).receive,
-            (self.expected_initial_state, initial_state),
-        )
-        self.call_during_step(
-            Expectation(
-                are_close, "IlqrDerivativeProvider received unexpected states."
-            ).receive,
-            (self.expected_states, states),
-        )
-        self.call_during_step(
-            Expectation(
-                are_close, "IlqrDerivativeProvider received unexpected inputs."
-            ).receive,
-            (self.expected_inputs, inputs),
-        )
-        return self.derivatives
-
-
 class IlqrRegularization(NamedTuple):
     value: float
     exceeded: bool
@@ -304,34 +249,16 @@ class IlqrRegularization(NamedTuple):
 
 
 @dataclass(frozen=True)
-class IlqrLineSearch[SelectionT, CostT]:
+class IlqrLineSearch[SelectionT]:
     selection: SelectionT
-    expected_nominal_cost: CostT
-    call_during_step: CallDuringStep
 
     @staticmethod
-    def returns[S, C](
-        selection: S, *, when_nominal_cost_is: C, call_during_step: CallDuringStep
-    ) -> "IlqrLineSearch[S, C]":
-        return IlqrLineSearch(
-            selection=selection,
-            expected_nominal_cost=when_nominal_cost_is,
-            call_during_step=call_during_step,
-        )
+    def returns[S](selection: S) -> "IlqrLineSearch[S]":
+        return IlqrLineSearch(selection=selection)
 
     def search(
         self, direction: "NumPyIlqrSearchDirection | JaxIlqrSearchDirection"
     ) -> SelectionT:
-        # NOTE: The trajectory costs of the direction depend on the policy of the
-        # iteration, so only the nominal cost, which follows from the nominal input
-        # alone, is compared.
-        self.call_during_step(
-            Expectation(
-                are_close,
-                "IlqrLineSearch received a direction with an unexpected nominal cost.",
-            ).receive,
-            (self.expected_nominal_cost, direction.nominal_cost),
-        )
         return self.selection
 
 

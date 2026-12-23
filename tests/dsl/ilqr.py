@@ -1,6 +1,6 @@
-from typing import Callable, Sequence
+from typing import Sequence
 
-from faran.types import Array, NumPyIlqrDerivatives, NumPyIlqrStepSizeSelection
+from faran.types import Array, NumPyIlqrStepSizeSelection
 
 from numtypes import Shape
 from jaxtyping import Float
@@ -10,9 +10,8 @@ from needy import needs
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
-    from faran.types import JaxIlqrDerivatives, JaxIlqrStepSizeSelection
+    from faran.types import JaxIlqrStepSizeSelection
     from jaxtyping import Array as JaxArray, Bool
-    from jax import debug
     import jax.numpy as jnp
 
 type Values = (
@@ -34,18 +33,10 @@ class numpy:
         return value
 
     @staticmethod
-    def derivatives(**values: Float[Array, "..."]) -> NumPyIlqrDerivatives:
-        return NumPyIlqrDerivatives(**values)
-
-    @staticmethod
     def step_size_selection(
         *, step_size: float, accepted: bool
     ) -> NumPyIlqrStepSizeSelection:
         return NumPyIlqrStepSizeSelection(step_size=step_size, accepted=accepted)
-
-    @staticmethod
-    def call_during_step[T](function: Callable[[T], None], value: T) -> None:
-        function(value)
 
 
 class jax:
@@ -62,19 +53,9 @@ class jax:
         return jnp.asarray(value)
 
     @staticmethod
-    def derivatives(**values: "Float[JaxArray, '...']") -> "JaxIlqrDerivatives":
-        return JaxIlqrDerivatives(**values)
-
-    @staticmethod
     def step_size_selection(
         *, step_size: float, accepted: bool
     ) -> "JaxIlqrStepSizeSelection":
         return JaxIlqrStepSizeSelection(
             step_size=jnp.asarray(step_size), accepted=jnp.asarray(accepted)
         )
-
-    @staticmethod
-    def call_during_step[T](function: Callable[[T], None], value: T) -> None:
-        # NOTE: The JAX planner step is compiled and calls some components inside
-        # loops, where only a callback can run Python code while the step runs.
-        debug.callback(function, value)
