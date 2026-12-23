@@ -10,17 +10,13 @@ with needs.modules(probe.jax):
 
 class numpy:
     @staticmethod
-    def step_size_selection(
-        *, step_size: float, accepted: bool
-    ) -> NumPyIlqrStepSizeSelection:
-        return NumPyIlqrStepSizeSelection(step_size=step_size, accepted=accepted)
+    def rejected_step_size() -> NumPyIlqrStepSizeSelection:
+        return NumPyIlqrStepSizeSelection(step_size=1.0, accepted=False)
 
 
 class jax:
     @staticmethod
-    def step_size_selection(
-        *, step_size: float, accepted: bool
-    ) -> "JaxIlqrStepSizeSelection":
+    def rejected_step_size() -> "JaxIlqrStepSizeSelection":
         return JaxIlqrStepSizeSelection(
-            step_size=jnp.asarray(step_size), accepted=jnp.asarray(accepted)
+            step_size=jnp.asarray(1.0), accepted=jnp.asarray(False)
         )

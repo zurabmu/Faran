@@ -107,6 +107,18 @@ class compute:
 
 class check:
     @staticmethod
+    def is_nonincreasing(samples: Float[Array, " N"]) -> None:
+        assert np.all(samples[1:] <= samples[:-1]), (
+            f"Expected a nonincreasing sequence, got {samples}."
+        )
+
+    @staticmethod
+    def has_decreased(samples: Float[Array, " N"]) -> None:
+        assert samples[-1] < samples[0], (
+            f"Expected the last sample to be less than the first, got {samples}."
+        )
+
+    @staticmethod
     def is_spd(
         matrices: Float[Array, "T D D K"] | Float[Array, "D D K"] | Float[Array, "D D"],
         atol: float = 1e-6,

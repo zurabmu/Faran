@@ -241,6 +241,10 @@ class IlqrRegularization(NamedTuple):
     value: float
     exceeded: bool
 
+    @staticmethod
+    def maximum_exceeded() -> "IlqrRegularization":
+        return IlqrRegularization(value=1.0, exceeded=True)
+
     def increased(self) -> "IlqrRegularization":
         return self
 

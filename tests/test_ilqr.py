@@ -15,7 +15,6 @@ from faran.types import (
     Array,
     State,
     ControlInputSequence,
-    NumPyControlInputBatchCreator,
     NumPyIlqrDerivatives,
     NumPyIlqrDerivativeProvider,
     NumPyIlqrLineSearch,
@@ -29,11 +28,10 @@ import numpy as np
 from pytest import approx
 
 from needy import needs
-from tests.dsl import backends, ilqr as data, probe, stubs
+from tests.dsl import backends, check, ilqr as data, probe, stubs
 
 with needs.modules(probe.jax):
     from faran.types import (
-        JaxControlInputBatchCreator,
         JaxIlqrDerivatives,
         JaxIlqrDerivativeProvider,
         JaxIlqrLineSearch,
@@ -47,9 +45,6 @@ type Derivatives = NumPyIlqrDerivatives | JaxIlqrDerivatives
 type Regularization = NumPyIlqrRegularization | JaxIlqrRegularization
 type LineSearch = NumPyIlqrLineSearch | JaxIlqrLineSearch
 type SearchDirection = NumPyIlqrSearchDirection | JaxIlqrSearchDirection
-type InputBatchCreator[BatchT] = (
-    NumPyControlInputBatchCreator[BatchT] | JaxControlInputBatchCreator[BatchT]
-)
 
 
 class test_that_the_optimal_trajectory_is_found_in_one_iteration_when_dynamics_are_linear_and_costs_are_quadratic:
@@ -180,7 +175,7 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
                 ),
                 model,
                 cost_function,
-                to_inputs,
+                batch_of := types.simple.control_input_batch.of,
                 nominal_input := types.simple.control_input_sequence.zeroes(
                     horizon=(T := 3), dimension=D_u
                 ),
@@ -194,7 +189,7 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
             "planner",
             "model",
             "cost_function",
-            "to_inputs",
+            "batch_of",
             "nominal_input",
             "initial_state",
             "iterations",
@@ -227,13 +222,13 @@ class test_that_the_debug_costs_hold_the_cost_of_each_time_step_before_and_after
             StateT, StateSequenceT, StateBatchT, InputSequenceT, InputBatchT
         ],
         cost_function: CostFunction[InputBatchT, StateBatchT, Costs],
-        to_inputs: InputBatchCreator[InputBatchT],
+        batch_of: Callable[[InputSequenceT], InputBatchT],
         nominal_input: InputSequenceT,
         initial_state: StateT,
         iterations: int,
     ) -> None:
         def costs_of(inputs: InputSequenceT) -> Array:
-            batch = to_inputs(array=np.asarray(inputs)[..., np.newaxis])
+            batch = batch_of(inputs)
             states = model.simulate(batch, initial_state)
 
             return np.asarray(cost_function(inputs=batch, states=states))[:, 0]
@@ -320,11 +315,9 @@ class test_that_the_cost_decreases_monotonically_over_the_iterations_when_dynami
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
         costs = np.asarray(control.debug.costs).sum(axis=1)
-        is_monotonically_decreasing = np.all(np.diff(costs) <= 0.0)
-        has_decreased = costs[-1] < costs[0]
 
-        assert is_monotonically_decreasing
-        assert has_decreased
+        check.is_nonincreasing(costs)
+        check.has_decreased(costs)
 
 
 class test_that_the_optimal_input_is_the_nominal_input_when_the_line_search_rejects_every_step_size:
@@ -355,9 +348,7 @@ class test_that_the_optimal_input_is_the_nominal_input_when_the_line_search_reje
                         to_states=to_states,
                         to_inputs=to_inputs,
                     ),
-                    line_search=stubs.IlqrLineSearch.returns(
-                        data.step_size_selection(step_size=1.0, accepted=False)
-                    ),
+                    line_search=stubs.IlqrLineSearch.returns(data.rejected_step_size()),
                     iterations=1,
                     regularization=create_ilqr.regularization.adaptive(initial=0.0),
                 ),
@@ -430,7 +421,7 @@ class test_that_the_optimal_input_is_the_nominal_input_when_the_regularization_e
                         step_sizes=array([1.0], shape=(A := 1,)).tolist()
                     ),
                     iterations=1,
-                    regularization=stubs.IlqrRegularization(value=1.0, exceeded=True),
+                    regularization=stubs.IlqrRegularization.maximum_exceeded(),
                 ),
                 nominal_input := types.simple.control_input_sequence.create(
                     array([[1.0], [1.0]], shape=(T := 2, D_u))
@@ -605,9 +596,8 @@ class test_that_the_cost_decreases_when_the_cost_is_not_convex_in_the_inputs:
     ) -> None:
         control = planner.step(nominal_input=nominal_input, initial_state=initial_state)
         costs = np.asarray(control.debug.costs).sum(axis=1)
-        has_decreased = costs[-1] < costs[0]
 
-        assert has_decreased
+        check.has_decreased(costs)
 
 
 class test_that_the_change_of_the_inputs_is_proportional_to_the_step_size_when_dynamics_are_linear:
@@ -615,64 +605,48 @@ class test_that_the_change_of_the_inputs_is_proportional_to_the_step_size_when_d
     def cases(
         create_ilqr, create_derivatives, create_model, create_costs, types
     ) -> Sequence[tuple]:
-        return [
-            (
-                full_step_planner := create_ilqr.base(
-                    model=(
-                        model := create_model.integrator.dynamical(
-                            time=types.time(step_size=1.0)
-                        )
+        D_u = 2
+
+        def planner(*, step_size: float):
+            model = create_model.integrator.dynamical(time=types.time(step_size=1.0))
+            cost_function = create_costs.combined(
+                create_costs.goal(
+                    goal=PlanarPoint.of(x=1.0, y=1.0),
+                    position_extractor=lambda states: types.positions(
+                        x=states.array[:, 0, :], y=states.array[:, 1, :]
                     ),
-                    cost_function=(
-                        cost_function := create_costs.combined(
-                            create_costs.goal(
-                                goal=PlanarPoint.of(x=1.0, y=1.0),
-                                position_extractor=lambda states: types.positions(
-                                    x=states.array[:, 0, :], y=states.array[:, 1, :]
-                                ),
-                                weight=0.0,
-                                terminal_weight=1.0,
-                            ),
-                            create_costs.comfort.control_effort(
-                                weights=array([2.0, 2.0], shape=(D_u := 2,))
-                            ),
-                        )
-                    ),
-                    to_states=(to_states := types.simple.state_batch.wrap),
-                    to_inputs=(to_inputs := types.simple.control_input_batch.create),
-                    derivatives=(
-                        derivatives := create_derivatives(
-                            model=model,
-                            cost_function=cost_function,
-                            to_states=to_states,
-                            to_inputs=to_inputs,
-                        )
-                    ),
-                    line_search=create_ilqr.line_search.parallel(
-                        step_sizes=array([1.0], shape=(A := 1,)).tolist()
-                    ),
-                    iterations=1,
-                    regularization=(
-                        regularization := create_ilqr.regularization.adaptive(
-                            initial=0.0
-                        )
-                    ),
+                    weight=0.0,
+                    terminal_weight=1.0,
                 ),
-                # NOTE: With linear dynamics, the states of the trajectory differ from
-                # the nominal states in proportion to the step size. The feedback gains
-                # then change the inputs in proportion to the step size too.
-                half_step_planner := create_ilqr.base(
+                create_costs.comfort.control_effort(
+                    weights=array([2.0, 2.0], shape=(D_u,))
+                ),
+            )
+            to_states = types.simple.state_batch.wrap
+            to_inputs = types.simple.control_input_batch.create
+
+            return create_ilqr.base(
+                model=model,
+                cost_function=cost_function,
+                to_states=to_states,
+                to_inputs=to_inputs,
+                derivatives=create_derivatives(
                     model=model,
                     cost_function=cost_function,
                     to_states=to_states,
                     to_inputs=to_inputs,
-                    derivatives=derivatives,
-                    line_search=create_ilqr.line_search.parallel(
-                        step_sizes=array([0.5], shape=(A,)).tolist()
-                    ),
-                    iterations=1,
-                    regularization=regularization,
                 ),
+                line_search=create_ilqr.line_search.parallel(
+                    step_sizes=array([step_size], shape=(A := 1,)).tolist()
+                ),
+                iterations=1,
+                regularization=create_ilqr.regularization.adaptive(initial=0.0),
+            )
+
+        return [
+            (
+                full_step_planner := planner(step_size=1.0),
+                half_step_planner := planner(step_size=0.5),
                 nominal_input := types.simple.control_input_sequence.zeroes(
                     horizon=(T := 2), dimension=D_u
                 ),
@@ -715,6 +689,8 @@ class test_that_the_change_of_the_inputs_is_proportional_to_the_step_size_when_d
         inputs_changed = not np.allclose(full_change, 0.0)
 
         assert inputs_changed
+        # With linear dynamics, halving the feedforward term halves the state
+        # deviations at every step and therefore halves the feedback term too.
         assert np.allclose(half_change, 0.5 * full_change)
 
 
@@ -746,9 +722,7 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
                     ),
                     # NOTE: The line search rejects every step size, so the optimal
                     # input is the nominal input.
-                    line_search=stubs.IlqrLineSearch.returns(
-                        data.step_size_selection(step_size=1.0, accepted=False)
-                    ),
+                    line_search=stubs.IlqrLineSearch.returns(data.rejected_step_size()),
                 ),
                 nominal_input,
                 initial_state := types.simple.state.zeroes(dimension=(D_x := 1)),
@@ -785,7 +759,7 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
         assert np.allclose(control.nominal, expected_nominal_input)
 
 
-class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_linear_model_with_quadratic_costs:
+class test_that_the_derivatives_of_a_linear_model_and_quadratic_costs_match_the_analytical_derivatives:
     @staticmethod
     def cases(
         create_derivatives, create_model, create_costs, types, tolerance
