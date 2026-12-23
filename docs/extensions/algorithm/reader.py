@@ -15,13 +15,12 @@ class AlgorithmError(Exception):
 @dataclass(frozen=True)
 class Line:
     item: Element
-    numbers: Mapping[str, int]
+    numbers_by_backend: Mapping[str, int]
     id: str
 
     def is_numbered_alike_in(self, backends: Collection[str]) -> bool:
-        return (
-            set(self.numbers) == set(backends) and len(set(self.numbers.values())) == 1
-        )
+        numbers = self.numbers_by_backend
+        return set(numbers) == set(backends) and len(set(numbers.values())) == 1
 
 
 @dataclass(frozen=True)
@@ -112,7 +111,7 @@ class AlgorithmReader:
         self, links: Sequence[Element], *, algorithms: Sequence[NumberedAlgorithm]
     ) -> tuple[Reference, ...]:
         backends = self.config.backends
-        varying = {
+        varying_lines_by_href = {
             f"#{line.id}": line
             for algorithm in algorithms
             for line in algorithm.content.lines
@@ -120,24 +119,27 @@ class AlgorithmReader:
         }
         for link in links:
             href = html.attribute(link, "href")
-            if href in varying and html.is_empty(link):
+            if href in varying_lines_by_href and html.is_empty(link):
+                numbers = dict(varying_lines_by_href[href].numbers_by_backend)
                 raise AlgorithmError(
                     f"Expected the line '{href}', to which an empty link refers, to have "
                     f"the same number in each of {', '.join(backends)}, but the numbers "
-                    f"of the line are {dict(varying[href].numbers)}."
+                    f"of the line are {numbers}."
                 )
         return numbering.empty_references(
             links,
-            targets=self._targets_of(algorithms),
+            numbers_by_target=self._numbers_by_target(algorithms),
             linked_by=self._is_reference,
             missing=self._missing_target,
         )
 
-    def _targets_of(self, algorithms: Sequence[NumberedAlgorithm]) -> dict[str, int]:
+    def _numbers_by_target(
+        self, algorithms: Sequence[NumberedAlgorithm]
+    ) -> dict[str, int]:
         first_backend = self.config.backends[0]
         algorithm_numbers = {algorithm.id: algorithm.number for algorithm in algorithms}
         line_numbers = {
-            line.id: line.numbers[first_backend]
+            line.id: line.numbers_by_backend[first_backend]
             for algorithm in algorithms
             for line in algorithm.content.lines
             if line.id != "" and line.is_numbered_alike_in(self.config.backends)
@@ -173,7 +175,7 @@ class AlgorithmReader:
         lines, stages = self._steps_in(
             line_list,
             shown_in=self.config.backends,
-            numbers=counters,
+            counters_by_backend=counters,
             algorithm=algorithm,
         )
         return tuple(lines), tuple(stages)
@@ -183,7 +185,7 @@ class AlgorithmReader:
         list_element: Element,
         *,
         shown_in: tuple[str, ...],
-        numbers: Mapping[str, Iterator[int]],
+        counters_by_backend: Mapping[str, Iterator[int]],
         algorithm: str,
     ) -> tuple[list[Line], list[Stage]]:
         lines: list[Line] = []
@@ -196,13 +198,21 @@ class AlgorithmReader:
                 body_shown_in = self._backends_of_line(
                     item, enclosing=shown_in, algorithm=algorithm
                 )
-                numbered = {
-                    backend: next(numbers[backend]) for backend in body_shown_in
+                numbers_by_backend = {
+                    backend: next(counters_by_backend[backend])
+                    for backend in body_shown_in
                 }
-                lines.append(self._line_of(item, numbers=numbered, algorithm=algorithm))
+                lines.append(
+                    self._line_of(
+                        item, numbers_by_backend=numbers_by_backend, algorithm=algorithm
+                    )
+                )
             for body in html.numbered_lists_in(item):
                 body_lines, body_stages = self._steps_in(
-                    body, shown_in=body_shown_in, numbers=numbers, algorithm=algorithm
+                    body,
+                    shown_in=body_shown_in,
+                    counters_by_backend=counters_by_backend,
+                    algorithm=algorithm,
                 )
                 lines.extend(body_lines)
                 stages.extend(body_stages)
@@ -232,7 +242,7 @@ class AlgorithmReader:
         return (backend,)
 
     def _line_of(
-        self, item: Element, *, numbers: Mapping[str, int], algorithm: str
+        self, item: Element, *, numbers_by_backend: Mapping[str, int], algorithm: str
     ) -> Line:
         line_id = html.match_at_end_of_start(item, self.config.line_marks, group="id")
         prefix = self.config.line_prefix
@@ -242,7 +252,7 @@ class AlgorithmReader:
                 f"algorithm '{algorithm}' to start with '{prefix}', but the ID is "
                 f"'{line_id}'."
             )
-        return Line(item=item, numbers=numbers, id=line_id)
+        return Line(item=item, numbers_by_backend=numbers_by_backend, id=line_id)
 
 
 def verify_starts_with_symbol(item: Element, *, algorithm: str) -> None:

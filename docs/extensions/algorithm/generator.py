@@ -21,8 +21,11 @@ class AlgorithmGenerator:
         ]
 
     def line(self, line: Line) -> Attributes:
-        numbered = numbering.labeled_per_variant(
-            {backend: label_of(number) for backend, number in line.numbers.items()}
+        numbered = numbering.labeled_by_backend(
+            {
+                backend: label_of(number)
+                for backend, number in line.numbers_by_backend.items()
+            }
         )
         return numbered if line.id == "" else {**numbered, "id": line.id}
 

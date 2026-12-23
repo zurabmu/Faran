@@ -68,7 +68,9 @@ def test_that_lines_are_numbered_in_order_and_stages_are_not(
     )
 
     (algorithm_a,) = page.algorithms
-    assert {line.id: line.numbers["NumPy"] for line in algorithm_a.content.lines} == {
+    assert {
+        line.id: line.numbers_by_backend["NumPy"] for line in algorithm_a.content.lines
+    } == {
         "line-for": 1,
         "line-assign": 2,
         "line-return": 3,
@@ -98,7 +100,9 @@ def test_that_lines_are_numbered_separately_for_each_backend(
     )
 
     (algorithm_a,) = page.algorithms
-    assert {line.id: dict(line.numbers) for line in algorithm_a.content.lines} == {
+    assert {
+        line.id: dict(line.numbers_by_backend) for line in algorithm_a.content.lines
+    } == {
         "line-shared": {"NumPy": 1, "JAX": 1},
         "line-numpy": {"NumPy": 2},
         "line-loop": {"JAX": 2},
