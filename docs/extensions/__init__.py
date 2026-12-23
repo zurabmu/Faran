@@ -14,13 +14,13 @@ from .algorithm import (
     Stage as Stage,
 )
 from .backends import (
-    BACKENDS as BACKENDS,
     BackendClass as BackendClass,
     BackendsBlock as BackendsBlock,
     BackendsError as BackendsError,
     BackendsExtension as BackendsExtension,
     BackendsGenerator as BackendsGenerator,
     BackendsReader as BackendsReader,
+    documented_backends as documented_backends,
 )
 from .citations import (
     Citation as Citation,

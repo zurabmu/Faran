@@ -8,7 +8,7 @@
     import { ShownTree } from "@/algorithm/shown-tree";
     import Symbols from "@/algorithm/Symbols.svelte";
     import BackendTabs from "@/backends/BackendTabs.svelte";
-    import { BACKENDS, type Backend, backendChoice, backendTabs } from "@/backends/choice.svelte";
+    import { type Backend, backendChoice, backendTabs } from "@/backends/choice.svelte";
     import { typesetMath } from "@/math/typeset";
     import { siteUrl } from "@/shared/site";
 
@@ -46,7 +46,7 @@
             {/key}
         </div>
     {:else}
-        {@render rows(BACKENDS[0])}
+        {@render rows(backendChoice.initial)}
     {/if}
 </div>
 

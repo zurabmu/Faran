@@ -3,14 +3,14 @@
 <script lang="ts">
     import { RadioChoice } from "@/shared/choice/radio.svelte";
     import { required } from "@/shared/required";
-    import { BACKENDS, type Backend, backendChoice } from "@/backends/choice.svelte";
+    import { type Backend, backendChoice } from "@/backends/choice.svelte";
     import { findBackendEntries, removeBackendPrefixes } from "@/backends/contents";
 
     const contents = required($host(), "<faran-backend-switch>").next<HTMLElement>('[data-md-component="toc"]', "the table of contents list");
     const entries = findBackendEntries(contents);
     removeBackendPrefixes(entries);
 
-    const options = BACKENDS.map((backend) => ({ value: backend, label: backend, note: "" }));
+    const options = backendChoice.backends.map((backend) => ({ value: backend, label: backend, note: "" }));
     const id = $props.id();
     const choice = new RadioChoice({ id, options: () => options, value: () => backendChoice.backend, choose: (backend: Backend) => (backendChoice.backend = backend) });
 

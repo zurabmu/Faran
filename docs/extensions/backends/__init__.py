@@ -1,7 +1,7 @@
 from .extension import (
-    BACKENDS as BACKENDS,
     BackendsBlock as BackendsBlock,
     BackendsExtension as BackendsExtension,
+    documented_backends as documented_backends,
     makeExtension as makeExtension,
 )
 from .generator import BackendsGenerator as BackendsGenerator

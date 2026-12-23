@@ -10,7 +10,7 @@ from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from docs.extensions.algorithm.config import AlgorithmConfig
 from docs.extensions.algorithm.generator import AlgorithmGenerator
 from docs.extensions.algorithm.reader import AlgorithmReader, Line, NumberedAlgorithm
-from docs.extensions.backends import BACKENDS
+from docs.extensions.backends import documented_backends
 from docs.extensions.block import TypedBlock
 from docs.extensions.html import html
 
@@ -23,7 +23,7 @@ CONFIG: Final = AlgorithmConfig(
     line_marks=re.compile(
         r"\s*\{(?P<backend>[^\s{}#]*)\s*(?:#(?P<id>[^\s{}]*))?\}\s*$"
     ),
-    backends=BACKENDS,
+    backends=documented_backends(),
 )
 read: Final = AlgorithmReader(CONFIG)
 generate: Final = AlgorithmGenerator(CONFIG)

@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { BACKENDS } from "@/backends/choice.svelte";
+    import { backendChoice } from "@/backends/choice.svelte";
     import type { Tabs } from "@/shared/tabs.svelte";
 
     let { tabs }: { tabs: Tabs } = $props();
 </script>
 
 <div class="tabs" {...tabs.api.getListProps()}>
-    {#each BACKENDS as backend (backend)}
+    {#each backendChoice.backends as backend (backend)}
         <button type="button" {...tabs.triggerProps(backend)}>{backend}</button>
     {/each}
 </div>

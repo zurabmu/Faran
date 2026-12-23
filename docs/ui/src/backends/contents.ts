@@ -1,5 +1,5 @@
 import { required } from "@/shared/required";
-import { BACKENDS, type Backend } from "@/backends/choice.svelte";
+import { type Backend, backendChoice } from "@/backends/choice.svelte";
 
 const CLASS_NAME_PREFIXES: Record<Backend, string> = { NumPy: "NumPy", JAX: "Jax" };
 
@@ -37,8 +37,8 @@ function backendParts(): BackendPart[] {
 }
 
 function partOf(element: HTMLElement): BackendPart {
-    const backend = BACKENDS.find((candidate) => candidate === element.slot);
-    if (backend === undefined) throw new Error(`Expected a part of a backends block to have one of the slots ${BACKENDS.join(", ")}, but it has "${element.slot}".`);
+    const backend = backendChoice.backends.find((candidate) => candidate === element.slot);
+    if (backend === undefined) throw new Error(`Expected a part of a backends block to have one of the slots ${backendChoice.backends.join(", ")}, but it has "${element.slot}".`);
     return { backend, element };
 }
 
