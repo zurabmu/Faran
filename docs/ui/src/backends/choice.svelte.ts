@@ -1,13 +1,25 @@
-export const BACKENDS = ["NumPy", "JAX"] as const;
+import { Tabs } from "@/shared/tabs.svelte";
+
+const BACKENDS = ["NumPy", "JAX"] as const;
 
 export type Backend = (typeof BACKENDS)[number];
 
 /**
- * The backend that every `<faran-backends>` element and the backend switch of the table of
- * contents show. It starts at NumPy.
+ * The backend that the reader chose for every part of the docs that differs between the
+ * backends.
  */
 class BackendChoice {
-    backend = $state<Backend>("NumPy");
+    /**
+     * The backends that the reader can choose, in the order in which the backends are offered.
+     */
+    readonly backends: readonly Backend[] = BACKENDS;
+
+    /**
+     * The backend that is chosen until the reader chooses another backend.
+     */
+    readonly initial: Backend = "NumPy";
+
+    backend = $state<Backend>(this.initial);
 
     /**
      * Chooses the backend whose part of a `<faran-backends>` element is in `slot`, when one is.
@@ -34,4 +46,12 @@ export const backendChoice = new BackendChoice();
 
 function backendNamed(name: string): Backend | undefined {
     return BACKENDS.find((backend) => backend === name);
+}
+
+/**
+ * Creates tabs that show the chosen backend and choose the backend that the reader picks. Every
+ * component with such tabs shows the same backend.
+ */
+export function backendTabs(id: string): Tabs {
+    return new Tabs({ id, value: () => backendChoice.backend, choose: (name) => backendChoice.choose(name) });
 }

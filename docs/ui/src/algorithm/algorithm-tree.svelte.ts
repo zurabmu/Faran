@@ -5,7 +5,6 @@ import type { Attachment } from "svelte/attachments";
 import { prefersReducedMotion } from "svelte/motion";
 import { type Step, type StepControls, steps } from "@/algorithm/steps";
 import { listen } from "@/shared/dom/events";
-import { followLinkedIds } from "@/shared/dom/linked";
 import { RootNode } from "@/shared/dom/root";
 
 type TreeProps = ReturnType<treeView.Api["getItemProps"]>;
@@ -20,9 +19,14 @@ interface AlgorithmTreeOptions {
     readonly id: string;
 
     /**
+     * The ID of the element that names the algorithm.
+     */
+    readonly labelId: () => string;
+
+    /**
      * The step that contains the steps at the top of the algorithm, as `steps.read` returns the step.
      */
-    readonly algorithm: Step;
+    readonly algorithm: () => Step;
 
     /**
      * Called with the step whose row gets the focus.
@@ -43,18 +47,21 @@ export class AlgorithmTree implements StepControls {
     readonly root = new RootNode();
     readonly api: treeView.Api<PropTypes, Step>;
     readonly #id: string;
-    readonly #algorithm: Step;
+    readonly #labelId: () => string;
+    readonly #algorithm: () => Step;
+    readonly #collection: StepCollection;
     readonly #onFocus: (step: Step) => void;
     readonly #onSelect: (step: Step) => void;
     readonly #rows = new Map<string, HTMLElement>();
 
-    constructor({ id, algorithm, onFocus, onSelect }: AlgorithmTreeOptions) {
+    constructor({ id, labelId, algorithm, onFocus, onSelect }: AlgorithmTreeOptions) {
         this.#id = id;
+        this.#labelId = labelId;
         this.#algorithm = algorithm;
         this.#onFocus = onFocus;
         this.#onSelect = onSelect;
-        const collection = collectionOf(algorithm);
-        const service = useMachine(treeView.machine, () => this.#machineProps(collection));
+        this.#collection = $derived(collectionOf(algorithm()));
+        const service = useMachine(treeView.machine, () => this.#machineProps(this.#collection));
         this.api = $derived(treeView.connect(service, normalizeProps));
     }
 
@@ -154,17 +161,11 @@ export class AlgorithmTree implements StepControls {
     }
 
     /**
-     * Reveals the line that the address links to, now and whenever the address changes or a link
-     * to the line in the address is clicked again.
-     */
-    readonly followLinks: Attachment<HTMLElement> = () => followLinkedIds((id) => void this.reveal(id));
-
-    /**
      * Unfolds the rows around the line with the ID `id`, then selects, focuses and scrolls to the
      * line. Does nothing when no line has the ID.
      */
     async reveal(id: string): Promise<void> {
-        const line = steps.nestedIn(this.#algorithm).find((step) => step.id === id);
+        const line = steps.nestedIn(this.#algorithm()).find((step) => step.id === id);
         if (line === undefined) return;
         await this.#unfoldParentsOf(line);
         this.#focusAndSelect(line);
@@ -174,7 +175,7 @@ export class AlgorithmTree implements StepControls {
     #machineProps(collection: StepCollection): Partial<treeView.Props<Step>> {
         return {
             id: this.#id,
-            ids: { node: this.rowIdOf, tree: treeIdOf(this.#id) },
+            ids: { node: this.rowIdOf, tree: treeIdOf(this.#id), label: this.#labelId() },
             getRootNode: this.root.get,
             collection,
             defaultExpandedValue: collection.getBranchValues(),

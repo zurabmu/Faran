@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from docs.extensions.algorithm.config import AlgorithmConfig
-from docs.extensions.algorithm.reader import AlgorithmContent, Line
+from docs.extensions.algorithm.reader import AlgorithmContent, Line, NumberedAlgorithm
 from docs.extensions.html import Attributes, NewElement, Slotted
 from docs.extensions.numbering import Reference, numbering
 
@@ -21,14 +21,22 @@ class AlgorithmGenerator:
         ]
 
     def line(self, line: Line) -> Attributes:
-        numbered = self.numbered(line.number)
+        numbered = numbering.labeled_by_backend(
+            {
+                backend: label_of(number)
+                for backend, number in line.numbers_by_backend.items()
+            }
+        )
         return numbered if line.id == "" else {**numbered, "id": line.id}
 
     def stage(self) -> Attributes:
         return {"stage": True}
 
-    def numbered(self, number: int) -> Attributes:
-        return numbering.labeled(label_of(number))
+    def numbered(self, algorithm: NumberedAlgorithm) -> Attributes:
+        return {
+            **numbering.labeled(label_of(algorithm.number)),
+            "backend-lines": algorithm.content.has_backend_lines,
+        }
 
     def reference(self, reference: Reference) -> str:
         return label_of(reference.number)

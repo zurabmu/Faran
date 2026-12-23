@@ -12,7 +12,9 @@ class AlgorithmConfig:
         line_prefix: Start of the ID of every line.
         input_paragraph: Text of the paragraph before the list of inputs.
         output_paragraph: Text of the paragraph before the list of outputs.
-        line_id: Pattern of the ID at the end of a line, with the ID in the group `id`.
+        line_marks: Pattern of the marks at the end of a line, with the backend of the line
+            in the group `backend` and the ID of the line in the group `id`.
+        backends: Backends with which a line can be marked.
     """
 
     tag: str
@@ -20,4 +22,5 @@ class AlgorithmConfig:
     line_prefix: str
     input_paragraph: str
     output_paragraph: str
-    line_id: re.Pattern[str]
+    line_marks: re.Pattern[str]
+    backends: tuple[str, ...]

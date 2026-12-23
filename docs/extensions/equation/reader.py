@@ -44,7 +44,7 @@ class EquationReader:
         )
         empty_references = numbering.empty_references(
             html.links_in(root),
-            targets={equation.id: equation.number for equation in numbered},
+            numbers_by_target={equation.id: equation.number for equation in numbered},
             linked_by=self._is_reference,
             missing=self._missing_target,
         )

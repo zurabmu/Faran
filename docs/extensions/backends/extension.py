@@ -9,7 +9,12 @@ from docs.extensions.backends.generator import BackendsGenerator
 from docs.extensions.backends.reader import BackendsReader
 from docs.extensions.html import html
 
-read: Final = BackendsReader(backends=("NumPy", "JAX"))
+
+def documented_backends() -> tuple[str, ...]:
+    return ("NumPy", "JAX")
+
+
+read: Final = BackendsReader(backends=documented_backends())
 generate: Final = BackendsGenerator()
 
 

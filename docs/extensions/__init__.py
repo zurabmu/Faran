@@ -20,6 +20,7 @@ from .backends import (
     BackendsExtension as BackendsExtension,
     BackendsGenerator as BackendsGenerator,
     BackendsReader as BackendsReader,
+    documented_backends as documented_backends,
 )
 from .citations import (
     Citation as Citation,
