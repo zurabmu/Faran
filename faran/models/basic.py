@@ -1,6 +1,12 @@
-from typing import Protocol, overload
+from typing import Callable, Protocol, overload
+from dataclasses import dataclass
 
-from faran.types.array import Array
+from faran.types import (
+    Array,
+    NumPyStateBatch,
+    NumPyControlInputBatch,
+    NumPyTransition,
+)
 
 from jaxtyping import Float
 
@@ -39,3 +45,28 @@ def invalid_obstacle_filter_from(
         return np.where(invalid, np.nan, array)
 
     return filter_invalid
+
+
+@dataclass(frozen=True)
+class NumPyTimeInvariantTransition[
+    StateBatchT: NumPyStateBatch,
+    InputBatchT: NumPyControlInputBatch,
+](NumPyTransition[StateBatchT, InputBatchT]):
+    simulate: Callable[[Float[Array, "D_x M"], InputBatchT], StateBatchT]
+
+    def __call__(
+        self, *, inputs: InputBatchT, states: StateBatchT, time_step: int
+    ) -> StateBatchT:
+        assert_one_time_step(inputs=inputs, states=states)
+
+        return self.simulate(states.array[0], inputs)
+
+
+def assert_one_time_step(
+    *, inputs: NumPyControlInputBatch, states: NumPyStateBatch
+) -> None:
+    assert inputs.horizon == 1 and states.horizon == 1, (
+        f"A transition function simulates one time step. Expected batches with one "
+        f"time step, found {inputs.horizon} for the inputs and {states.horizon} "
+        f"for the states."
+    )

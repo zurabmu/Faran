@@ -46,7 +46,7 @@ def test_that_an_empty_reference_gets_the_number_of_the_equation(
         )
     )
 
-    assert [reference.number for reference in page.references] == [2]
+    assert [reference.number for reference in page.empty_references] == [2]
 
 
 def test_that_a_reference_with_text_gets_no_number(read: EquationReader) -> None:
@@ -54,16 +54,16 @@ def test_that_a_reference_with_text_gets_no_number(read: EquationReader) -> None
         page_of(equation("equation-a"), "See [the first equation](#equation-a).")
     )
 
-    assert page.references == ()
+    assert page.empty_references == ()
 
 
-def test_that_links_to_other_targets_are_not_references(read: EquationReader) -> None:
+def test_that_references_to_other_targets_are_ignored(read: EquationReader) -> None:
     page = read.page(page_of(equation("equation-a"), "See line [](#line-rollouts)."))
 
-    assert page.references == ()
+    assert page.empty_references == ()
 
 
-def test_that_reading_fails_when_a_reference_has_no_target(
+def test_that_reading_fails_when_an_empty_reference_has_no_target(
     read: EquationReader,
 ) -> None:
     with raises(EquationError, match=re.escape("but the page has only #equation-a.")):

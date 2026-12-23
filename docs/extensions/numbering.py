@@ -22,7 +22,7 @@ class numbering:
         return {LABEL_ATTRIBUTE: label}
 
     @staticmethod
-    def references(
+    def empty_references(
         links: Iterable[Element],
         *,
         targets: Mapping[str, int],
@@ -30,13 +30,10 @@ class numbering:
         missing: MissingTarget,
     ) -> tuple[Reference, ...]:
         numbers = {f"#{target}": number for target, number in targets.items()}
-        references = [
+        return tuple(
             reference_of(link, numbers=numbers, missing=missing)
             for link in links
-            if linked_by(html.attribute(link, "href"))
-        ]
-        return tuple(
-            reference for reference in references if html.is_empty(reference.link)
+            if html.is_empty(link) and linked_by(html.attribute(link, "href"))
         )
 
 

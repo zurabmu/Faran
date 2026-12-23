@@ -1,6 +1,7 @@
 from . import (
     model as model,
     mppi as mppi,
+    ilqr as ilqr,
     costs as costs,
     stubs as stubs,
     planners as planners,

@@ -17,7 +17,7 @@ from faran.types.mppi.common import (
 )
 from faran.types.mppi.register import register_shared_types_as_pytrees
 
-from jaxtyping import Array as JaxArray, Float, Scalar
+from jaxtyping import Array as JaxArray, Float, Int, Scalar
 
 register_shared_types_as_pytrees()
 
@@ -86,6 +86,35 @@ class JaxDynamicalModel[
     DynamicalModel[StateT, StateSequenceT, StateBatchT, InputSequenceT, InputBatchT],
     Protocol,
 ): ...
+
+
+class JaxTransition[StateBatchT, InputBatchT](Protocol):
+    def __call__(
+        self,
+        *,
+        inputs: InputBatchT,
+        states: StateBatchT,
+        time_step: Int[JaxArray, ""],
+    ) -> StateBatchT:
+        """Returns the states after time step `time_step` of the horizon. `states`
+        holds the states before the time step, and `inputs` holds the control inputs.
+        Both batches have a horizon of one time step."""
+        ...
+
+
+class JaxTransitionModel[StateBatchT, InputBatchT](Protocol):
+    def transition(self, *, horizon: int) -> JaxTransition[StateBatchT, InputBatchT]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps.
+        Fails when a part of the model that changes over time, such as the motion of a
+        moving mount, covers fewer time steps."""
+        ...
+
+
+class JaxStateBatchCreator[StateBatchT](Protocol):
+    def __call__(self, *, array: Float[JaxArray, "T D_x M"]) -> StateBatchT:
+        """Creates a state batch from the given array."""
+        ...
 
 
 class JaxSampler[InputSequenceT, InputBatchT](

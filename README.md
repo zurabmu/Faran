@@ -83,7 +83,7 @@ planner, augmented_model, contouring_cost, lag_cost = mppi.mpcc(
 )
 ```
 
-Switching `from faran.numpy` to `from faran.jax` uses the JAX backend. Since both backends have a compatible API, you don't need to make any other changes.
+Switching `from faran.numpy` to `from faran.jax` uses the JAX backend. The example uses only components that exist in every backend, so you don't need to make any other changes.
 
 <details>
 <summary><strong>Full example: simulation loop + visualization</strong></summary>

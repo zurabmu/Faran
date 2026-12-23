@@ -28,6 +28,8 @@ from faran.types import (
     BICYCLE_D_O,
     POSE_D_O,
     DynamicalModel,
+    JaxTransition,
+    JaxTransitionModel,
     ObstacleModel,
     ObstacleStateEstimator,
     EstimatedObstacleStates,
@@ -42,7 +44,10 @@ from faran.filters import (
 )
 from faran.obstacles import JaxPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
-from faran.models.accelerated import invalid_obstacle_filter_from
+from faran.models.accelerated import (
+    JaxTimeInvariantTransition,
+    invalid_obstacle_filter_from,
+)
 
 from jaxtyping import Array as JaxArray, Float, Scalar
 from numtypes import D
@@ -640,6 +645,7 @@ class JaxBicycleModel(
         JaxBicycleControlInputSequence,
         JaxBicycleControlInputBatch,
     ],
+    JaxTransitionModel[JaxBicycleStateBatch, JaxBicycleControlInputBatch],
 ):
     """A kinematic bicycle model with the acceleration and the steering angle as control inputs.
 
@@ -706,18 +712,7 @@ class JaxBicycleModel(
             ]
         )
 
-        return JaxBicycleStateBatch(
-            simulate(
-                inputs.array,
-                initial,
-                time_step_size=self.time.step_size_scalar,
-                wheelbase=self.wheelbase,
-                rear_axle_distance=self.rear_axle_distance,
-                speed_limits=self.speed_limits,
-                steering_limits=self.steering_limits,
-                acceleration_limits=self.acceleration_limits,
-            )
-        )
+        return self._simulate_from(initial, inputs)
 
     def step(
         self, inputs: JaxBicycleControlInputSequence, state: JaxBicycleState
@@ -739,6 +734,29 @@ class JaxBicycleModel(
         self, inputs: JaxBicycleControlInputSequence, state: JaxBicycleState
     ) -> JaxBicycleStateSequence:
         return self.simulate(JaxBicycleControlInputBatch.of(inputs), state).rollout(0)
+
+    def transition(
+        self, *, horizon: int
+    ) -> JaxTransition[JaxBicycleStateBatch, JaxBicycleControlInputBatch]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
+        return JaxTimeInvariantTransition(self._simulate_from)
+
+    def _simulate_from(
+        self, initial: Float[JaxArray, "D_x M"], inputs: JaxBicycleControlInputBatch
+    ) -> JaxBicycleStateBatch:
+        return JaxBicycleStateBatch(
+            simulate(
+                inputs.array,
+                initial,
+                time_step_size=self.time.step_size_scalar,
+                wheelbase=self.wheelbase,
+                rear_axle_distance=self.rear_axle_distance,
+                speed_limits=self.speed_limits,
+                steering_limits=self.steering_limits,
+                acceleration_limits=self.acceleration_limits,
+            )
+        )
 
 
 class JaxBicycleStateEstimationModel(NamedTuple):

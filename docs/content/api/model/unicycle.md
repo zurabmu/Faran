@@ -44,6 +44,7 @@ $$
       heading_level: 2
       members:
         - create
+        - transition
 
 ::: faran.models.unicycle.accelerated.JaxUnicycleModel
     options:
@@ -51,6 +52,7 @@ $$
       heading_level: 2
       members:
         - create
+        - transition
 
 ///
 

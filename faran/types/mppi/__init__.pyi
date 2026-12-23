@@ -15,6 +15,8 @@ from .common import (
     Weights as Weights,
     DebugData as DebugData,
     Control as Control,
+    PlannerControl as PlannerControl,
+    Planner as Planner,
     Mppi as Mppi,
 )
 from .basic import (
@@ -25,6 +27,9 @@ from .basic import (
     NumPyControlInputBatch as NumPyControlInputBatch,
     NumPyCosts as NumPyCosts,
     NumPyDynamicalModel as NumPyDynamicalModel,
+    NumPyTransition as NumPyTransition,
+    NumPyTransitionModel as NumPyTransitionModel,
+    NumPyStateBatchCreator as NumPyStateBatchCreator,
     NumPySampler as NumPySampler,
     NumPyCostFunction as NumPyCostFunction,
     NumPyUpdateFunction as NumPyUpdateFunction,
@@ -39,6 +44,9 @@ from .accelerated import (
     JaxControlInputBatch as JaxControlInputBatch,
     JaxCosts as JaxCosts,
     JaxDynamicalModel as JaxDynamicalModel,
+    JaxTransition as JaxTransition,
+    JaxTransitionModel as JaxTransitionModel,
+    JaxStateBatchCreator as JaxStateBatchCreator,
     JaxSampler as JaxSampler,
     JaxCostFunction as JaxCostFunction,
     JaxUpdateFunction as JaxUpdateFunction,

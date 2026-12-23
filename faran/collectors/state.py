@@ -4,11 +4,9 @@ from dataclasses import dataclass, field
 from faran.types import (
     State,
     StateSequence,
-    ControlInputSequence,
-    Weights,
     DynamicalModel,
-    Control,
-    Mppi,
+    Planner,
+    PlannerControl,
     StateTrajectories,
 )
 from faran.collectors.access import access
@@ -23,28 +21,28 @@ from faran.collectors.history import History, HistoryMixin
 
 
 @dataclass(frozen=True)
-class PlannerStateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any](
-    Mppi[StateT, InputSequenceT, WeightsT],
+class PlannerStateCollector[StateT = State, InputSequenceT = Any, ControlT = Any](
+    Planner[StateT, InputSequenceT, ControlT],
     ModificationNotifierMixin,
     HistoryMixin,
 ):
-    """The planner state collector decorates an MPPI planner and collects the initial
+    """The planner state collector decorates a planner and collects the initial
     state of each planning step."""
 
-    inner: Mppi[StateT, InputSequenceT, WeightsT]
+    inner: Planner[StateT, InputSequenceT, ControlT]
     transformer: DataTransformer[StateT, Any]
     _history: History[StateT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S: State, IS, W](
-        mppi: Mppi[S, IS, W],
+    def decorating[S: State, IS, C](
+        planner: Planner[S, IS, C],
         *,
         transformer: DataTransformer[S, Any] = IdentityTransformer(),
         retention: Retention = EveryStep(),
-    ) -> "PlannerStateCollector[S, IS, W]":
+    ) -> "PlannerStateCollector[S, IS, C]":
         return PlannerStateCollector(
-            mppi, transformer=transformer, _history=History(retention)
+            planner, transformer=transformer, _history=History(retention)
         )
 
     def step(
@@ -52,7 +50,7 @@ class PlannerStateCollector[StateT = State, InputSequenceT = Any, WeightsT = Any
         *,
         nominal_input: InputSequenceT,
         initial_state: StateT,
-    ) -> Control[InputSequenceT, WeightsT]:
+    ) -> ControlT:
         self._history.add(initial_state)
         self.notify()
 
@@ -117,32 +115,28 @@ class ModelStateCollector[
 
 
 @dataclass(frozen=True)
-class ControlCollector[
-    StateT = Any,
-    InputSequenceT = ControlInputSequence,
-    WeightsT = Weights,
-](
-    Mppi[StateT, InputSequenceT, WeightsT],
+class ControlCollector[StateT = Any, InputSequenceT = Any, ControlT = Any](
+    Planner[StateT, InputSequenceT, ControlT],
     ModificationNotifierMixin,
     HistoryMixin,
 ):
-    """The control collector decorates an MPPI planner and collects the control that
-    each planning step returns."""
+    """The control collector decorates a planner and collects the control that each
+    planning step returns."""
 
-    inner: Mppi[StateT, InputSequenceT, WeightsT]
-    transformer: DataTransformer[Control[InputSequenceT, WeightsT]]
-    _history: History[Control[InputSequenceT, WeightsT]]
+    inner: Planner[StateT, InputSequenceT, ControlT]
+    transformer: DataTransformer[ControlT]
+    _history: History[ControlT]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S, IS, W](
-        mppi: Mppi[S, IS, W],
+    def decorating[S, IS, C](
+        planner: Planner[S, IS, C],
         *,
-        transformer: DataTransformer[Control[IS, W]] = IdentityTransformer(),
+        transformer: DataTransformer[C] = IdentityTransformer(),
         retention: Retention = EveryStep(),
-    ) -> "ControlCollector[S, IS, W]":
+    ) -> "ControlCollector[S, IS, C]":
         return ControlCollector(
-            mppi, transformer=transformer, _history=History(retention)
+            planner, transformer=transformer, _history=History(retention)
         )
 
     def step(
@@ -150,7 +144,7 @@ class ControlCollector[
         *,
         nominal_input: InputSequenceT,
         initial_state: StateT,
-    ) -> Control[InputSequenceT, WeightsT]:
+    ) -> ControlT:
         self._history.add(
             control := self.inner.step(
                 nominal_input=nominal_input,
@@ -170,31 +164,31 @@ class TrajectoryCollector[
     StateT = Any,
     TrajectoriesT = StateSequence,
     InputSequenceT = Any,
-    WeightsT = Any,
+    ControlT: PlannerControl = Any,
 ](
-    Mppi[StateT, InputSequenceT, WeightsT],
+    Planner[StateT, InputSequenceT, ControlT],
     ModificationNotifierMixin,
     HistoryMixin,
 ):
-    """The trajectory collector decorates an MPPI planner and collects the optimal and
+    """The trajectory collector decorates a planner and collects the optimal and
     nominal trajectories of each planning step."""
 
-    inner: Mppi[StateT, InputSequenceT, WeightsT]
+    inner: Planner[StateT, InputSequenceT, ControlT]
     model: DynamicalModel[StateT, TrajectoriesT, Any, InputSequenceT, Any]
     transformer: DataTransformer[StateTrajectories[TrajectoriesT]]
     _history: History[StateTrajectories[TrajectoriesT]]
     _callbacks: list[OnModifyCallback] = field(default_factory=list)
 
     @staticmethod
-    def decorating[S, SS, IS, W](
-        mppi: Mppi[S, IS, W],
+    def decorating[S, SS, IS, C: PlannerControl](
+        planner: Planner[S, IS, C],
         *,
         model: DynamicalModel[S, SS, Any, IS, Any],
         transformer: DataTransformer[StateTrajectories[SS]] = IdentityTransformer(),
         retention: Retention = EveryStep(),
-    ) -> "TrajectoryCollector[S, SS, IS, W]":
+    ) -> "TrajectoryCollector[S, SS, IS, C]":
         return TrajectoryCollector(
-            mppi, model=model, transformer=transformer, _history=History(retention)
+            planner, model=model, transformer=transformer, _history=History(retention)
         )
 
     def step(
@@ -202,7 +196,7 @@ class TrajectoryCollector[
         *,
         nominal_input: InputSequenceT,
         initial_state: StateT,
-    ) -> Control[InputSequenceT, WeightsT]:
+    ) -> ControlT:
         control = self.inner.step(
             nominal_input=nominal_input,
             initial_state=initial_state,
@@ -220,7 +214,7 @@ class TrajectoryCollector[
         return access.trajectories.key
 
     def _trajectories(
-        self, control: Control[InputSequenceT, WeightsT], *, initial_state: StateT
+        self, control: ControlT, *, initial_state: StateT
     ) -> StateTrajectories[TrajectoriesT]:
         return StateTrajectories(
             optimal=self.model.forward(control.optimal, state=initial_state),

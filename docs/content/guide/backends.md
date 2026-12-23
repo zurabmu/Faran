@@ -14,7 +14,7 @@ from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-Compatible means that all backends work with NumPy arrays. Every component accepts NumPy arrays as configuration, and every output can be converted to a NumPy array, as [Output Conversion](#output-conversion) shows. All backends also support the API that the NumPy backend defines, and some backends have additional features.
+Compatible means that all backends work with NumPy arrays. Every component accepts NumPy arrays as configuration, and every output can be converted to a NumPy array, as [Output Conversion](#output-conversion) shows. Most components exist in every backend and have the same API there. Some components and methods exist in only one backend, such as `register` and the [automatic differentiation](../api/ilqr/derivatives.md#automatic-differentiation) of iLQR in `faran.jax`, and the [central differences](../api/ilqr/derivatives.md#central-differences) of iLQR in `faran.numpy`.
 
 ## Consistency
 

@@ -60,6 +60,13 @@ nav = [
                 { "Planner Factories" = "api/mppi/planner.md" },
                 { "Filters" = "api/mppi/filter.md" },
             ] },
+            { "iLQR" = [
+                "api/ilqr/index.md",
+                { "Planner Factories" = "api/ilqr/planner.md" },
+                { "Derivatives" = "api/ilqr/derivatives.md" },
+                { "Regularization" = "api/ilqr/regularization.md" },
+                { "Line Search" = "api/ilqr/line-search.md" },
+            ] },
         ] },
         { "Models" = [
             "api/model/index.md",

@@ -36,10 +36,20 @@ from faran import (
     ObstacleStateObserver as ObstacleStateObserverLike,
     SimulationData,
     access,
+    NumPyIlqrSearchDirection,
 )
-from faran.types import Metric as MetricLike, Measurements as MeasurementsLike
+from faran.types import Array, Metric as MetricLike, Measurements as MeasurementsLike
+
+from jaxtyping import Float
 
 import numpy as np
+from needy import needs
+from tests.dsl.numeric import ArrayConvertible
+from tests.dsl.optional import probe
+
+with needs.modules(probe.jax):
+    from faran.types import JaxIlqrSearchDirection
+    from jaxtyping import Array as JaxArray
 
 
 def generate_from[T](reference: T) -> T:
@@ -48,14 +58,15 @@ def generate_from[T](reference: T) -> T:
 
 
 @dataclass(frozen=True, eq=False)
-class Expectation:
-    holds: Callable[[Any, Any], bool]
+class Expectation[T: ArrayConvertible]:
+    holds: Callable[[T, T], bool]
     message: str
 
-    def receive(self, values: tuple[Any, Any], /) -> None:
+    def receive(self, values: tuple[T, T], /) -> None:
         expected, actual = values
         assert self.holds(expected, actual), (
-            f"{self.message} Expected: {expected}, Got: {actual}"
+            f"{self.message} Expected: {np.asarray(expected)}, "
+            f"Got: {np.asarray(actual)}"
         )
 
 
@@ -63,11 +74,11 @@ class check:
     """Assertions that can be executed in compiled components (e.g. JAX JIT compiled functions)."""
 
     @staticmethod
-    def equal(*, expected: Any, actual: Any, message: str) -> None:
+    def equal[T: ArrayConvertible](*, expected: T, actual: T, message: str) -> None:
         check.that(np.array_equal, expected=expected, actual=actual, message=message)
 
     @staticmethod
-    def close(*, expected: Any, actual: Any, message: str) -> None:
+    def close[T: ArrayConvertible](*, expected: T, actual: T, message: str) -> None:
         check.that(
             lambda expected, actual: np.allclose(expected, actual, atol=1e-6),
             expected=expected,
@@ -76,10 +87,10 @@ class check:
         )
 
     @staticmethod
-    def that(
-        holds: Callable[[Any, Any], bool], *, expected: Any, actual: Any, message: str
+    def that[T: ArrayConvertible](
+        holds: Callable[[T, T], bool], *, expected: T, actual: T, message: str
     ) -> None:
-        record(Expectation(holds, message), (expected.array, actual.array))
+        record(Expectation(holds, message), (expected, actual))
 
 
 @dataclass(frozen=True)
@@ -221,6 +232,75 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 
     def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
+
+
+type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
+
+
+@dataclass(frozen=True)
+class TransitionModel[TransitionT]:
+    function: TransitionT
+
+    def transition(self, *, horizon: int) -> TransitionT:
+        return self.function
+
+
+class IlqrRegularization(NamedTuple):
+    value: float
+    exceeded: bool
+
+    @staticmethod
+    def maximum_exceeded() -> "IlqrRegularization":
+        return IlqrRegularization(value=1.0, exceeded=True)
+
+    def increased(self) -> "IlqrRegularization":
+        return self
+
+    def after_line_search(
+        self, *, accepted: bool, actual_reduction: float, expected_reduction: float
+    ) -> "IlqrRegularization":
+        return self
+
+
+@dataclass(frozen=True)
+class IlqrLineSearch[SelectionT]:
+    selection: SelectionT
+
+    @staticmethod
+    def returns[S](selection: S) -> "IlqrLineSearch[S]":
+        return IlqrLineSearch(selection=selection)
+
+    def search(
+        self, direction: "NumPyIlqrSearchDirection | JaxIlqrSearchDirection"
+    ) -> SelectionT:
+        return self.selection
+
+
+@dataclass(frozen=True)
+class IlqrSearchDirection[ScalarT, ArrayT: BackendArray]:
+    trajectory_costs: ArrayT
+    expected_step_sizes: Sequence[float]
+    nominal_cost: ScalarT
+
+    @staticmethod
+    def returns[S, A: BackendArray](
+        costs: A, *, when_step_sizes_are: Sequence[float], nominal_cost: S
+    ) -> "IlqrSearchDirection[S, A]":
+        return IlqrSearchDirection(
+            trajectory_costs=costs,
+            expected_step_sizes=when_step_sizes_are,
+            nominal_cost=nominal_cost,
+        )
+
+    def costs(self, step_sizes: ArrayT) -> ArrayT:
+        assert np.allclose(step_sizes, self.expected_step_sizes), (
+            f"The stub direction has costs for the step sizes "
+            f"{self.expected_step_sizes}, found {step_sizes}."
+        )
+        return self.trajectory_costs
+
+    def expected_reductions(self, step_sizes: ArrayT) -> ArrayT:
+        return 0.0 * step_sizes
 
 
 @dataclass(frozen=True)

@@ -4,6 +4,7 @@ from xml.etree.ElementTree import Element, fromstring
 
 from docs.extensions import CitationProcessor
 from markdown import Extension, Markdown
+from markdown.extensions.toc import TocExtension
 from pymdownx.blocks import BlocksExtension, BlocksProcessor
 from pymdownx.blocks.block import Block
 
@@ -15,7 +16,7 @@ class docsite:
 
     @staticmethod
     def page(markdown: str, *, blocks: Sequence[type[Block]]) -> Element:
-        return converted(markdown, extensions=[BlocksOf(blocks)])
+        return converted(markdown, extensions=[BlocksOf(blocks), TocExtension()])
 
     @staticmethod
     def cited(markdown: str) -> Element:

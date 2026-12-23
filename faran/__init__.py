@@ -8,6 +8,7 @@ from . import (  # noqa: F401
     obstacles as _obstacles,
     types as _types,
     mppi as _mppi,
+    ilqr as _ilqr,
     filters as _filters,
     collectors as _collectors,
     metrics as _metrics,
@@ -17,6 +18,6 @@ from .obstacles import obstacles as obstacles
 from .collectors import collectors as collectors
 from .metrics import metrics as metrics
 from .namespace import types as types
-from .factory import mppi as mppi, filters as filters
+from .factory import mppi as mppi, ilqr as ilqr, filters as filters
 
 __getattr__, __dir__, __all__ = lazy.attach_stub(__name__, __file__)

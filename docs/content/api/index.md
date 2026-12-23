@@ -11,6 +11,7 @@ Each module page describes the factory functions, protocols and types of one par
 | Module | Purpose |
 |--------|---------|
 | [`mppi`](mppi/index.md) | MPPI planner configuration and execution |
+| [`ilqr`](ilqr/index.md) | iLQR planner configuration and execution |
 | [`model`](model/index.md) | Dynamical models (bicycle, unicycle, integrator) |
 | [`estimation`](estimation/index.md) | State estimation filters (KF, EKF, UKF, finite difference) |
 | [`costs`](costs/index.md) | Cost functions (tracking, safety, comfort, risk) |
@@ -34,7 +35,7 @@ from faran.numpy import mppi, model, sampler, costs, path, boundary, types
 from faran.jax import mppi, model, sampler, costs, path, boundary, types
 ```
 
-The namespaces of all backends offer the same API. See [Backends](../guide/backends.md).
+The backends have compatible APIs. See [Backends](../guide/backends.md).
 
 ## Conventions
 

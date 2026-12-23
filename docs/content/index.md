@@ -60,7 +60,7 @@ from faran.numpy import (
 
 ### Backend-Agnostic
 
-Set up your planner with NumPy, then switch to JAX by changing one import line. Same API, no code changes. The shared interface makes it possible to add new backends in the future.
+Set up your planner with NumPy, then switch to JAX by changing one import line. A planner that uses only components that exist in every backend needs no other changes. The shared interface makes it possible to add new backends in the future.
 
 ```diff
 -from faran.numpy import mppi, model, sampler, path, types, extract
@@ -135,7 +135,7 @@ Point at a section, and Faran's MPPI planner, running in your browser with Pyodi
 
 /// columns
 
-Faran is designed to let you focus on your research and worry less about performance optimizations. All current and future backends are guaranteed to have the same API, so you can prototype with any backend now and switch to a faster one later (see [Backend Architecture](guide/backends.md) for details). Currently the following backends are available:
+Faran is designed to let you focus on your research and worry less about performance optimizations. You can prototype with any backend now and switch to a faster one later (see [Backend Architecture](guide/backends.md) for details). Currently the following backends are available:
 
 | Backend   | Import                        | Best for                                                |
 |-----------|-------------------------------|---------------------------------------------------------|

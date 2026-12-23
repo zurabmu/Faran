@@ -3,6 +3,7 @@ from typing import Final, TypeAlias
 from faran.namespace import types as _types, classes as _classes
 from faran.factory import (
     mppi as _mppi,
+    ilqr as _ilqr,
     update as _update,
     padding as _padding,
     filters as _filters,
@@ -28,6 +29,7 @@ from faran.mppi import register as _register
 types: TypeAlias = _types.jax
 classes: Final = _classes.jax
 mppi: Final = _mppi.jax
+ilqr: Final = _ilqr.jax
 update: Final = _update.jax
 padding: Final = _padding.jax
 filters: Final = _filters.jax

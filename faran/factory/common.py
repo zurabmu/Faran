@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from faran.optional import loaded_on_access
 from faran.factory.basic import (
     mppi as numpy_mppi,
+    ilqr as numpy_ilqr,
     update as numpy_update,
     padding as numpy_padding,
     filters as numpy_filters,
@@ -12,6 +13,7 @@ from faran.factory.basic import (
 if TYPE_CHECKING:
     from faran.factory.accelerated import (
         mppi as jax_mppi,
+        ilqr as jax_ilqr,
         update as jax_update,
         padding as jax_padding,
         filters as jax_filters,
@@ -28,6 +30,17 @@ class mppi:
         jax = jax_mppi
     else:
         jax = loaded_on_access(module="faran.factory.accelerated", name="mppi")
+
+
+class ilqr:
+    """Factory namespace for creating iLQR planners."""
+
+    numpy = numpy_ilqr
+
+    if TYPE_CHECKING:
+        jax = jax_ilqr
+    else:
+        jax = loaded_on_access(module="faran.factory.accelerated", name="ilqr")
 
 
 class update:

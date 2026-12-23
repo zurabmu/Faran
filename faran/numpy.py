@@ -3,6 +3,7 @@ from typing import Final, TypeAlias
 from faran.namespace import types as _types, classes as _classes
 from faran.factory import (
     mppi as _mppi,
+    ilqr as _ilqr,
     update as _update,
     padding as _padding,
     filters as _filters,
@@ -27,6 +28,7 @@ from faran.collectors import collectors as _collectors
 types: TypeAlias = _types.numpy
 classes: Final = _classes.numpy
 mppi: Final = _mppi.numpy
+ilqr: Final = _ilqr.numpy
 update: Final = _update.numpy
 padding: Final = _padding.numpy
 filters: Final = _filters.numpy

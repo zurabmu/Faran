@@ -193,7 +193,38 @@ class Control[InputSequenceT, WeightsT]:
     debug: DebugData[WeightsT]
 
 
-class Mppi[StateT, InputSequenceT, WeightsT = Any](Protocol):
+class PlannerControl[InputSequenceT](Protocol):
+    """The control input sequences that a planner step returns."""
+
+    @property
+    def optimal(self) -> InputSequenceT:
+        """The control input sequence that the planner step computed."""
+        ...
+
+    @property
+    def nominal(self) -> InputSequenceT:
+        """The control input sequence that the next planner step starts from."""
+        ...
+
+
+class Planner[StateT, InputSequenceT, ControlT](Protocol):
+    """A planner that computes control input sequences, one planner step at a time."""
+
+    def step(
+        self,
+        *,
+        nominal_input: InputSequenceT,
+        initial_state: StateT,
+    ) -> ControlT:
+        """Computes the optimal control input sequence from `nominal_input` and
+        `initial_state`, and the nominal control input sequence of the next planner
+        step."""
+        ...
+
+
+class Mppi[StateT, InputSequenceT, WeightsT = Any](
+    Planner[StateT, InputSequenceT, Control[InputSequenceT, WeightsT]], Protocol
+):
     def step(
         self,
         *,

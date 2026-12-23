@@ -7,6 +7,8 @@ from faran.types import (
     jaxtyped,
     Array,
     DynamicalModel,
+    NumPyTransition,
+    NumPyTransitionModel,
     ObstacleModel,
     ObstacleStateEstimator,
     NumPyIntegratorState,
@@ -29,7 +31,10 @@ from faran.states import (
 )
 from faran.filters import NumPyKalmanFilter, numpy_kalman_filter
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
-from faran.models.basic import invalid_obstacle_filter_from
+from faran.models.basic import (
+    NumPyTimeInvariantTransition,
+    invalid_obstacle_filter_from,
+)
 from faran.models.integrator.common import (
     observation_dimension_from,
     kf_state_dimension_for,
@@ -152,7 +157,8 @@ class NumPyIntegratorModel(
         NumPyIntegratorStateBatch,
         NumPyIntegratorControlInputSequence,
         NumPyIntegratorControlInputBatch,
-    ]
+    ],
+    NumPyTransitionModel[NumPyIntegratorStateBatch, NumPyIntegratorControlInputBatch],
 ):
     """A single integrator model, whose control input is the velocity of the state.
 
@@ -204,31 +210,7 @@ class NumPyIntegratorModel(
         inputs: NumPyIntegratorControlInputBatch,
         initial_state: NumPyIntegratorState,
     ) -> SimpleStateBatch:
-        clipped_inputs = np.clip(inputs.array, *self.velocity_limits)
-
-        return SimpleStateBatch(
-            wrap_periodic_batch(
-                states=simulate(
-                    inputs=clipped_inputs,
-                    initial_states=initial_state.array[:, np.newaxis],
-                    time_step=self.time.step_size,
-                ),
-                state_limits=self.state_limits,
-            )
-            if self.periodic
-            else simulate_with_state_limits(
-                inputs=clipped_inputs,
-                initial_state=initial_state.array,
-                time_step=self.time.step_size,
-                state_limits=self.state_limits,
-            )
-            if self.has_state_limits
-            else simulate(
-                inputs=clipped_inputs,
-                initial_states=initial_state.array[:, np.newaxis],
-                time_step=self.time.step_size,
-            )
-        )
+        return self._simulate_from(initial_state.array[:, np.newaxis], inputs)
 
     def step(
         self,
@@ -257,6 +239,42 @@ class NumPyIntegratorModel(
     @property
     def has_state_limits(self) -> bool:
         return self.state_limits != NO_LIMITS
+
+    def transition(
+        self, *, horizon: int
+    ) -> NumPyTransition[NumPyIntegratorStateBatch, NumPyIntegratorControlInputBatch]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
+        return NumPyTimeInvariantTransition(self._simulate_from)
+
+    def _simulate_from(
+        self, initial: Float[Array, "D_x M"], inputs: NumPyIntegratorControlInputBatch
+    ) -> SimpleStateBatch:
+        clipped_inputs = np.clip(inputs.array, *self.velocity_limits)
+
+        return SimpleStateBatch(
+            wrap_periodic_batch(
+                states=simulate(
+                    inputs=clipped_inputs,
+                    initial_states=initial,
+                    time_step=self.time.step_size,
+                ),
+                state_limits=self.state_limits,
+            )
+            if self.periodic
+            else simulate_with_state_limits(
+                inputs=clipped_inputs,
+                initial_states=initial,
+                time_step=self.time.step_size,
+                state_limits=self.state_limits,
+            )
+            if self.has_state_limits
+            else simulate(
+                inputs=clipped_inputs,
+                initial_states=initial,
+                time_step=self.time.step_size,
+            )
+        )
 
 
 @dataclass(frozen=True)
@@ -598,14 +616,14 @@ def validate_periodic_state_limits(state_limits: tuple[float, float] | None) -> 
 def simulate_with_state_limits(
     *,
     inputs: Float[Array, "T D_x M"],
-    initial_state: Float[Array, " D_x"],
+    initial_states: Float[Array, "D_x M"],
     time_step: float,
     state_limits: tuple[float, float],
 ) -> Float[Array, "T D_x M"]:
     deltas = inputs * time_step
 
     states = np.empty_like(deltas)
-    states[0] = np.clip(initial_state[:, np.newaxis] + deltas[0], *state_limits)
+    states[0] = np.clip(initial_states + deltas[0], *state_limits)
 
     for t in range(1, deltas.shape[0]):
         states[t] = np.clip(states[t - 1] + deltas[t], *state_limits)

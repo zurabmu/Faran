@@ -25,6 +25,8 @@ from faran.types import (
     UNICYCLE_D_U,
     UnicycleD_o,
     DynamicalModel,
+    NumPyTransition,
+    NumPyTransitionModel,
     ObstacleModel,
     ObstacleStateEstimator,
     EstimatedObstacleStates,
@@ -39,7 +41,10 @@ from faran.filters import (
 )
 from faran.obstacles import NumPyPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
-from faran.models.basic import invalid_obstacle_filter_from
+from faran.models.basic import (
+    NumPyTimeInvariantTransition,
+    invalid_obstacle_filter_from,
+)
 
 from numtypes import D, array
 
@@ -519,6 +524,7 @@ class NumPyUnicycleModel(
         NumPyUnicycleControlInputSequence,
         NumPyUnicycleControlInputBatch,
     ],
+    NumPyTransitionModel[NumPyUnicycleStateBatch, NumPyUnicycleControlInputBatch],
 ):
     """A kinematic unicycle model with the linear and the angular velocity as control inputs."""
 
@@ -565,15 +571,7 @@ class NumPyUnicycleModel(
             ]
         )
 
-        return NumPyUnicycleStateBatch(
-            simulate(
-                inputs.array,
-                initial,
-                time_step_size=self.time.step_size,
-                speed_limits=self.speed_limits,
-                angular_velocity_limits=self.angular_velocity_limits,
-            )
-        )
+        return self._simulate_from(initial, inputs)
 
     def step(
         self, inputs: NumPyUnicycleControlInputSequence, state: NumPyUnicycleState
@@ -596,6 +594,26 @@ class NumPyUnicycleModel(
     ) -> NumPyUnicycleStateSequence:
         return self.simulate(NumPyUnicycleControlInputBatch.of(inputs), state).rollout(
             0
+        )
+
+    def transition(
+        self, *, horizon: int
+    ) -> NumPyTransition[NumPyUnicycleStateBatch, NumPyUnicycleControlInputBatch]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
+        return NumPyTimeInvariantTransition(self._simulate_from)
+
+    def _simulate_from(
+        self, initial: Float[Array, "D_x M"], inputs: NumPyUnicycleControlInputBatch
+    ) -> NumPyUnicycleStateBatch:
+        return NumPyUnicycleStateBatch(
+            simulate(
+                inputs.array,
+                initial,
+                time_step_size=self.time.step_size,
+                speed_limits=self.speed_limits,
+                angular_velocity_limits=self.angular_velocity_limits,
+            )
         )
 
 

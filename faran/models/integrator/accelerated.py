@@ -9,6 +9,8 @@ from faran.types import (
     pytree,
     Array,
     DynamicalModel,
+    JaxTransition,
+    JaxTransitionModel,
     ObstacleModel,
     ObstacleStateEstimator,
     JaxIntegratorState,
@@ -31,7 +33,10 @@ from faran.states import (
 )
 from faran.filters import JaxKalmanFilter, jax_kalman_filter
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
-from faran.models.accelerated import invalid_obstacle_filter_from
+from faran.models.accelerated import (
+    JaxTimeInvariantTransition,
+    invalid_obstacle_filter_from,
+)
 from faran.models.integrator.common import (
     observation_dimension_from,
     kf_state_dimension_for,
@@ -167,7 +172,8 @@ class JaxIntegratorModel(
         JaxIntegratorStateBatch,
         JaxIntegratorControlInputSequence,
         JaxIntegratorControlInputBatch,
-    ]
+    ],
+    JaxTransitionModel[JaxIntegratorStateBatch, JaxIntegratorControlInputBatch],
 ):
     """A single integrator model, whose control input is the velocity of the state.
 
@@ -221,23 +227,7 @@ class JaxIntegratorModel(
             (initial_state.dimension, inputs.rollout_count),
         )
 
-        return SimpleStateBatch(
-            simulate_periodic(
-                controls=inputs.array,
-                initial_state=initial,
-                time_step=self.time.step_size_scalar,
-                state_limits=self.state_limits,
-                velocity_limits=self.velocity_limits,
-            )
-            if self.periodic
-            else simulate(
-                controls=inputs.array,
-                initial_state=initial,
-                time_step=self.time.step_size_scalar,
-                state_limits=self.state_limits,
-                velocity_limits=self.velocity_limits,
-            )
-        )
+        return self._simulate_from(initial, inputs)
 
     def step(
         self, inputs: JaxIntegratorControlInputSequence, state: JaxIntegratorState
@@ -266,6 +256,34 @@ class JaxIntegratorModel(
         return self.simulate(
             inputs=SimpleControlInputBatch.of(inputs), initial_state=state
         ).rollout(0)
+
+    def transition(
+        self, *, horizon: int
+    ) -> JaxTransition[JaxIntegratorStateBatch, JaxIntegratorControlInputBatch]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
+        return JaxTimeInvariantTransition(self._simulate_from)
+
+    def _simulate_from(
+        self, initial: Float[JaxArray, "D_x M"], inputs: JaxIntegratorControlInputBatch
+    ) -> SimpleStateBatch:
+        return SimpleStateBatch(
+            simulate_periodic(
+                controls=inputs.array,
+                initial_state=initial,
+                time_step=self.time.step_size_scalar,
+                state_limits=self.state_limits,
+                velocity_limits=self.velocity_limits,
+            )
+            if self.periodic
+            else simulate(
+                controls=inputs.array,
+                initial_state=initial,
+                time_step=self.time.step_size_scalar,
+                state_limits=self.state_limits,
+                velocity_limits=self.velocity_limits,
+            )
+        )
 
 
 class JaxIntegratorStateEstimationModel(NamedTuple):

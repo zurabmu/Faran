@@ -25,6 +25,8 @@ from faran.types import (
     BICYCLE_D_U,
     BicycleD_o,
     DynamicalModel,
+    NumPyTransition,
+    NumPyTransitionModel,
     ObstacleModel,
     ObstacleStateEstimator,
     EstimatedObstacleStates,
@@ -39,7 +41,10 @@ from faran.filters import (
 )
 from faran.obstacles import NumPyPlanarObstaclePoses
 from faran.models.common import SMALL_UNCERTAINTY, LARGE_UNCERTAINTY
-from faran.models.basic import invalid_obstacle_filter_from
+from faran.models.basic import (
+    NumPyTimeInvariantTransition,
+    invalid_obstacle_filter_from,
+)
 
 from numtypes import D, array
 
@@ -545,6 +550,7 @@ class NumPyBicycleModel(
         NumPyBicycleControlInputSequence,
         NumPyBicycleControlInputBatch,
     ],
+    NumPyTransitionModel[NumPyBicycleStateBatch, NumPyBicycleControlInputBatch],
 ):
     """A kinematic bicycle model with the acceleration and the steering angle as control inputs.
 
@@ -611,18 +617,7 @@ class NumPyBicycleModel(
             ]
         )
 
-        return NumPyBicycleStateBatch(
-            simulate(
-                inputs.array,
-                initial,
-                time_step_size=self.time.step_size,
-                wheelbase=self.wheelbase,
-                rear_axle_distance=self.rear_axle_distance,
-                speed_limits=self.speed_limits,
-                steering_limits=self.steering_limits,
-                acceleration_limits=self.acceleration_limits,
-            )
-        )
+        return self._simulate_from(initial, inputs)
 
     def step(
         self, inputs: NumPyBicycleControlInputSequence, state: NumPyBicycleState
@@ -647,6 +642,29 @@ class NumPyBicycleModel(
         self, inputs: NumPyBicycleControlInputSequence, state: NumPyBicycleState
     ) -> NumPyBicycleStateSequence:
         return self.simulate(NumPyBicycleControlInputBatch.of(inputs), state).rollout(0)
+
+    def transition(
+        self, *, horizon: int
+    ) -> NumPyTransition[NumPyBicycleStateBatch, NumPyBicycleControlInputBatch]:
+        """Returns the transition function of the model for a horizon of `horizon`
+        time steps. The transition function is the same at every time step."""
+        return NumPyTimeInvariantTransition(self._simulate_from)
+
+    def _simulate_from(
+        self, initial: Float[Array, "D_x M"], inputs: NumPyBicycleControlInputBatch
+    ) -> NumPyBicycleStateBatch:
+        return NumPyBicycleStateBatch(
+            simulate(
+                inputs.array,
+                initial,
+                time_step_size=self.time.step_size,
+                wheelbase=self.wheelbase,
+                rear_axle_distance=self.rear_axle_distance,
+                speed_limits=self.speed_limits,
+                steering_limits=self.steering_limits,
+                acceleration_limits=self.acceleration_limits,
+            )
+        )
 
 
 @dataclass(frozen=True)

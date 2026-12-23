@@ -25,6 +25,10 @@ from .mppi import (
     NumPyMppi as NumPyMppi,
     JaxMppi as JaxMppi,
 )
+from .ilqr import (
+    NumPyIlqr as NumPyIlqr,
+    JaxIlqr as JaxIlqr,
+)
 from .mpcc import MpccMppiSetup as MpccMppiSetup
 from .models import (
     model as model,
@@ -58,7 +62,24 @@ from .types import (
     Control as Control,
     Weights as Weights,
     DebugData as DebugData,
+    PlannerControl as PlannerControl,
+    Planner as Planner,
     Mppi as Mppi,
+    IlqrDebugData as IlqrDebugData,
+    IlqrControl as IlqrControl,
+    Ilqr as Ilqr,
+    NumPyIlqrDerivatives as NumPyIlqrDerivatives,
+    NumPyIlqrDerivativeProvider as NumPyIlqrDerivativeProvider,
+    NumPyIlqrRegularization as NumPyIlqrRegularization,
+    NumPyIlqrSearchDirection as NumPyIlqrSearchDirection,
+    NumPyIlqrStepSizeSelection as NumPyIlqrStepSizeSelection,
+    NumPyIlqrLineSearch as NumPyIlqrLineSearch,
+    JaxIlqrDerivatives as JaxIlqrDerivatives,
+    JaxIlqrDerivativeProvider as JaxIlqrDerivativeProvider,
+    JaxIlqrRegularization as JaxIlqrRegularization,
+    JaxIlqrSearchDirection as JaxIlqrSearchDirection,
+    JaxIlqrStepSizeSelection as JaxIlqrStepSizeSelection,
+    JaxIlqrLineSearch as JaxIlqrLineSearch,
     Path as Path,
     PathParameters as PathParameters,
     ReferencePoints as ReferencePoints,
@@ -142,6 +163,7 @@ from .filters import (
 from .namespace import types as types, classes as classes
 from .factory import (
     mppi as mppi,
+    ilqr as ilqr,
     update as update,
     padding as padding,
     filters as filters,
