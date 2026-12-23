@@ -646,6 +646,9 @@ class test_that_the_change_of_the_inputs_is_proportional_to_the_step_size_when_d
         return [
             (
                 full_step_planner := planner(step_size=1.0),
+                # NOTE: With linear dynamics, the states of the trajectory differ from
+                # the nominal states in proportion to the step size. The feedback gains
+                # then change the inputs in proportion to the step size too.
                 half_step_planner := planner(step_size=0.5),
                 nominal_input := types.simple.control_input_sequence.zeroes(
                     horizon=(T := 2), dimension=D_u
@@ -689,8 +692,6 @@ class test_that_the_change_of_the_inputs_is_proportional_to_the_step_size_when_d
         inputs_changed = not np.allclose(full_change, 0.0)
 
         assert inputs_changed
-        # With linear dynamics, halving the feedforward term halves the state
-        # deviations at every step and therefore halves the feedback term too.
         assert np.allclose(half_change, 0.5 * full_change)
 
 

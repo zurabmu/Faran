@@ -108,7 +108,7 @@ class compute:
 class check:
     @staticmethod
     def is_nonincreasing(samples: Float[Array, " N"]) -> None:
-        assert np.all(samples[1:] <= samples[:-1]), (
+        assert np.all(np.diff(samples) <= 0.0), (
             f"Expected a nonincreasing sequence, got {samples}."
         )
 
