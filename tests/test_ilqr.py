@@ -25,7 +25,7 @@ from faran.types import (
 from numtypes import array
 
 import numpy as np
-from pytest import approx, mark, param
+from pytest import approx, param
 
 from needy import needs
 from tests.dsl import backends, check, ilqr as data, probe, stubs
@@ -763,44 +763,79 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
 class test_that_the_derivatives_of_a_nonlinear_transition_and_cost_match_the_analytical_derivatives:
     @staticmethod
     def cases(*, backend: str, create_derivatives, types) -> Sequence[tuple]:
-        def provider(step_size: float) -> DerivativeProvider:
-            def transition(*, states, inputs, time_step):
-                rate = (states.array + 1.0) * inputs.array
-
-                return types.simple.state_batch.wrap(states.array + step_size * rate)
-
-            return create_derivatives(
-                model=stubs.TransitionModel(function=transition),
-                cost_function=cost,
-                to_states=types.simple.state_batch.wrap,
-                to_inputs=types.simple.control_input_batch.create,
-            )
-
         def cost(*, states, inputs):
             x, y = states.array[:, 0, :], states.array[:, 1, :]
             u, v = inputs.array[:, 0, :], inputs.array[:, 1, :]
 
             return types.simple.costs(x**2 * y + u * v**2)
 
-        return [param(provider, id=backend)]
+        def case(*, step_size: float):
+            def next_state(state, control):
+                return state + step_size * (state + 1.0) * control
 
-    @mark.parametrize(
-        ["step_size", "states"],
-        [
-            param(
-                step_size := 1.0,
-                states := array([[3.0, -1.0], [-1.0, -1.0]], shape=(T := 2, D_x := 2)),
-                id=f"step_size={step_size}",
-            ),
-            param(
-                step_size := 0.5,
-                states := array([[2.0, -0.5], [0.5, 0.0]], shape=(T := 2, D_x := 2)),
-                id=f"step_size={step_size}",
-            ),
-        ],
-    )
+            def transition(*, states, inputs, time_step):
+                return types.simple.state_batch.wrap(
+                    next_state(states.array, inputs.array)
+                )
+
+            trajectory = [array([1.0, 0.0], shape=(D_x := 2,))]
+            control_inputs = array([[1.0, -1.0], [-1.0, 2.0]], shape=(T := 2, D_u := 2))
+
+            for control in control_inputs:
+                trajectory.append(next_state(trajectory[-1], control))
+
+            def analytical_derivatives(
+                *, states: Array, inputs: Array
+            ) -> NumPyIlqrDerivatives:
+                previous_states = trajectory[:-1]
+
+                return NumPyIlqrDerivatives(
+                    transition_states=array(
+                        [np.diag(1.0 + step_size * control) for control in inputs],
+                        shape=(T, D_x, D_x),
+                    ),
+                    transition_inputs=array(
+                        [
+                            np.diag(step_size * (state + 1.0))
+                            for state in previous_states
+                        ],
+                        shape=(T, D_x, D_u),
+                    ),
+                    cost_states=array(
+                        [[2 * x * y, x**2] for x, y in states], shape=(T, D_x)
+                    ),
+                    cost_inputs=array(
+                        [[v**2, 2 * u * v] for u, v in inputs], shape=(T, D_u)
+                    ),
+                    cost_states_states=array(
+                        [[[2 * y, 2 * x], [2 * x, 0.0]] for x, y in states],
+                        shape=(T, D_x, D_x),
+                    ),
+                    cost_inputs_inputs=array(
+                        [[[0.0, 2 * v], [2 * v, 2 * u]] for u, v in inputs],
+                        shape=(T, D_u, D_u),
+                    ),
+                )
+
+            return param(
+                derivatives := create_derivatives(
+                    model=stubs.TransitionModel(function=transition),
+                    cost_function=cost,
+                    to_states=types.simple.state_batch.wrap,
+                    to_inputs=types.simple.control_input_batch.create,
+                ),
+                initial_state := trajectory[0],
+                states := array(trajectory[1:], shape=(T, D_x)),
+                inputs := control_inputs,
+                expected := analytical_derivatives(states=states, inputs=inputs),
+                tolerance := 1e-6,
+                id=f"{backend}-step_size={step_size}",
+            )
+
+        return [case(step_size=step_size) for step_size in (1.0, 0.5)]
+
     @backends.parametrize(
-        ["provider"],
+        ["derivatives", "initial_state", "states", "inputs", "expected", "tolerance"],
         numpy=cases(
             backend="numpy",
             create_derivatives=create_ilqr.numpy.derivatives.central_differences,
@@ -814,44 +849,13 @@ class test_that_the_derivatives_of_a_nonlinear_transition_and_cost_match_the_ana
     )
     def test(
         self,
-        provider: Callable[[float], DerivativeProvider],
-        step_size: float,
+        derivatives: DerivativeProvider,
+        initial_state: Array,
         states: Array,
+        inputs: Array,
+        expected: NumPyIlqrDerivatives,
+        tolerance: float,
     ) -> None:
-        initial_state = array([1.0, 0.0], shape=(D_x := 2,))
-        inputs = array([[1.0, -1.0], [-1.0, 2.0]], shape=(T := 2, D_u := 2))
-        tolerance = 1e-6
-        derivatives = provider(step_size)
-
-        def analytical_derivatives() -> NumPyIlqrDerivatives:
-            previous_states = [initial_state, *states[:-1]]
-
-            return NumPyIlqrDerivatives(
-                transition_states=array(
-                    [np.diag(1.0 + step_size * control) for control in inputs],
-                    shape=(T, D_x, D_x),
-                ),
-                transition_inputs=array(
-                    [np.diag(step_size * (state + 1.0)) for state in previous_states],
-                    shape=(T, D_x, D_u),
-                ),
-                cost_states=array(
-                    [[2 * x * y, x**2] for x, y in states], shape=(T, D_x)
-                ),
-                cost_inputs=array(
-                    [[v**2, 2 * u * v] for u, v in inputs], shape=(T, D_u)
-                ),
-                cost_states_states=array(
-                    [[[2 * y, 2 * x], [2 * x, 0.0]] for x, y in states],
-                    shape=(T, D_x, D_x),
-                ),
-                cost_inputs_inputs=array(
-                    [[[0.0, 2 * v], [2 * v, 2 * u]] for u, v in inputs],
-                    shape=(T, D_u, D_u),
-                ),
-            )
-
-        expected = analytical_derivatives()
         actual: Derivatives = derivatives(
             initial_state=initial_state, states=states, inputs=inputs
         )
