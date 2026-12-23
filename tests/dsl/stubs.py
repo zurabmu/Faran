@@ -56,12 +56,15 @@ def generate_from[T](reference: T) -> T:
     return copy(reference)
 
 
+type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
+
+
 @dataclass(frozen=True, eq=False)
 class Expectation:
-    holds: Callable[[Any, Any], bool]
+    holds: Callable[[BackendArray, BackendArray], bool]
     message: str
 
-    def receive(self, values: tuple[Any, Any], /) -> None:
+    def receive(self, values: tuple[BackendArray, BackendArray], /) -> None:
         expected, actual = values
         assert self.holds(expected, actual), (
             f"{self.message} Expected: {expected}, Got: {actual}"
@@ -86,7 +89,11 @@ class check:
 
     @staticmethod
     def that(
-        holds: Callable[[Any, Any], bool], *, expected: Any, actual: Any, message: str
+        holds: Callable[[BackendArray, BackendArray], bool],
+        *,
+        expected: Any,
+        actual: Any,
+        message: str,
     ) -> None:
         record(Expectation(holds, message), (expected.array, actual.array))
 
@@ -230,9 +237,6 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 
     def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
-
-
-type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
 
 
 class IlqrRegularization(NamedTuple):
