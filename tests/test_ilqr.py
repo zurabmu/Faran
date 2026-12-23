@@ -788,7 +788,7 @@ class test_that_the_next_nominal_input_is_the_optimal_input_shifted_by_the_plann
 class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_linear_model_with_quadratic_costs:
     @staticmethod
     def cases(
-        create_derivatives, create_model, create_costs, types, data, tolerance
+        create_derivatives, create_model, create_costs, types, tolerance
     ) -> Sequence[tuple]:
         return [
             (
@@ -812,9 +812,9 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
                     to_states=types.simple.state_batch.wrap,
                     to_inputs=types.simple.control_input_batch.create,
                 ),
-                initial_state := data.array([0.0, 0.0], shape=(D_x := 2,)),
-                states := data.array([[0.5, 0.0], [0.5, 0.5]], shape=(T := 2, D_x)),
-                inputs := data.array([[1.0, 0.0], [0.0, 1.0]], shape=(T, D_u)),
+                initial_state := array([0.0, 0.0], shape=(D_x := 2,)),
+                states := array([[0.5, 0.0], [0.5, 0.5]], shape=(T := 2, D_x)),
+                inputs := array([[1.0, 0.0], [0.0, 1.0]], shape=(T, D_u)),
                 # NOTE: With a time step of 0.5 seconds, the integrator adds half of
                 # the input to the state. The cost of each time step is the sum of the
                 # squared state components and the weighted squared input components.
@@ -849,7 +849,6 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
             create_model=create_model.numpy,
             create_costs=create_costs.numpy,
             types=types.numpy,
-            data=data.numpy,
             tolerance=1e-6,
         ),
         jax=lambda cases=cases: cases(
@@ -857,7 +856,6 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
             create_model=create_model.jax,
             create_costs=create_costs.jax,
             types=types.jax,
-            data=data.jax,
             tolerance=1e-6,
         ),
     )
@@ -892,7 +890,7 @@ class test_that_the_default_derivative_provider_computes_the_derivatives_of_a_li
 
 class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_has_the_lowest_cost:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
@@ -901,9 +899,9 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
                     )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([9.0, 7.0, 8.0], shape=(A,)),
+                    array([9.0, 7.0, 8.0], shape=(A,)),
                     when_step_sizes_are=step_sizes,
-                    nominal_cost=data.scalar(10.0),
+                    nominal_cost=10.0,
                 ),
                 expected_step_size := 0.5,
             ),
@@ -914,9 +912,9 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
                     )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([np.nan, 9.5, 9.8], shape=(A,)),
+                    array([np.nan, 9.5, 9.8], shape=(A,)),
                     when_step_sizes_are=step_sizes,
-                    nominal_cost=data.scalar(10.0),
+                    nominal_cost=10.0,
                 ),
                 expected_step_size := 0.5,
             ),
@@ -924,8 +922,8 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
 
     @backends.parametrize(
         ["line_search", "direction", "expected_step_size"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(
         self,
@@ -941,7 +939,7 @@ class test_that_the_parallel_line_search_selects_the_step_size_whose_trajectory_
 
 class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory_costs_less_than_the_nominal_trajectory:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 line_search := create_ilqr.line_search.parallel(
@@ -950,9 +948,9 @@ class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory
                     )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([11.0, 10.5, 10.2], shape=(A,)),
+                    array([11.0, 10.5, 10.2], shape=(A,)),
                     when_step_sizes_are=step_sizes,
-                    nominal_cost=data.scalar(10.0),
+                    nominal_cost=10.0,
                 ),
             ),
             (
@@ -962,17 +960,17 @@ class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory
                     )
                 ),
                 direction := stubs.IlqrSearchDirection.returns(
-                    data.array([np.nan, np.nan, np.nan], shape=(A,)),
+                    array([np.nan, np.nan, np.nan], shape=(A,)),
                     when_step_sizes_are=step_sizes,
-                    nominal_cost=data.scalar(10.0),
+                    nominal_cost=10.0,
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["line_search", "direction"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(self, line_search: LineSearch, direction: SearchDirection) -> None:
         assert not line_search.search(direction).accepted
@@ -980,16 +978,16 @@ class test_that_the_parallel_line_search_accepts_no_step_size_when_no_trajectory
 
 class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_increase:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     initial=0.0, minimum=(minimum := 0.01), maximum=100.0, factor=2.0
                 ),
                 increase := lambda regularization: regularization.after_line_search(
-                    accepted=data.boolean(False),
-                    actual_reduction=data.scalar(-1.0),
-                    expected_reduction=data.scalar(1.0),
+                    accepted=False,
+                    actual_reduction=-1.0,
+                    expected_reduction=1.0,
                 ),
                 minimum,
             ),
@@ -997,8 +995,8 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
 
     @backends.parametrize(
         ["regularization", "increase", "minimum"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(
         self,
@@ -1012,24 +1010,24 @@ class test_that_the_adaptive_regularization_is_at_the_minimum_after_the_first_in
 
 class test_that_the_adaptive_regularization_decreases_from_the_initial_value_after_an_accepted_line_search:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     initial=1.0, minimum=0.01, maximum=100.0, factor=2.0
                 ),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=data.boolean(True),
-                    actual_reduction=data.scalar(1.0),
-                    expected_reduction=data.scalar(1.0),
+                    accepted=True,
+                    actual_reduction=1.0,
+                    expected_reduction=1.0,
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["regularization", "decrease"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(
         self,
@@ -1102,7 +1100,7 @@ class test_that_consecutive_increases_multiply_the_adaptive_regularization_by_gr
 
 class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regularization_by_growing_factors:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
@@ -1112,17 +1110,17 @@ class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regula
                 .increased()
                 .increased(),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=data.boolean(True),
-                    actual_reduction=data.scalar(1.0),
-                    expected_reduction=data.scalar(1.0),
+                    accepted=True,
+                    actual_reduction=1.0,
+                    expected_reduction=1.0,
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["regularization", "decrease"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(
         self,
@@ -1141,24 +1139,24 @@ class test_that_consecutive_decreases_after_increases_divide_the_adaptive_regula
 
 class test_that_the_adaptive_regularization_is_zero_after_a_decrease_below_the_minimum:
     @staticmethod
-    def cases(create_ilqr, data) -> Sequence[tuple]:
+    def cases(create_ilqr) -> Sequence[tuple]:
         return [
             (
                 regularization := create_ilqr.regularization.adaptive(
                     initial=0.0, minimum=0.01, maximum=100.0, factor=2.0
                 ).increased(),
                 decrease := lambda regularization: regularization.after_line_search(
-                    accepted=data.boolean(True),
-                    actual_reduction=data.scalar(1.0),
-                    expected_reduction=data.scalar(1.0),
+                    accepted=True,
+                    actual_reduction=1.0,
+                    expected_reduction=1.0,
                 ),
             ),
         ]
 
     @backends.parametrize(
         ["regularization", "decrease"],
-        numpy=cases(create_ilqr=create_ilqr.numpy, data=data.numpy),
-        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax, data=data.jax),
+        numpy=cases(create_ilqr=create_ilqr.numpy),
+        jax=lambda cases=cases: cases(create_ilqr=create_ilqr.jax),
     )
     def test(
         self,
