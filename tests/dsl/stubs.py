@@ -44,6 +44,7 @@ from jaxtyping import Float
 
 import numpy as np
 from needy import needs
+from tests.dsl.numeric import ArrayConvertible
 from tests.dsl.optional import probe
 
 with needs.modules(probe.jax):
@@ -56,18 +57,16 @@ def generate_from[T](reference: T) -> T:
     return copy(reference)
 
 
-type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
-
-
 @dataclass(frozen=True, eq=False)
-class Expectation:
-    holds: Callable[[BackendArray, BackendArray], bool]
+class Expectation[T: ArrayConvertible]:
+    holds: Callable[[T, T], bool]
     message: str
 
-    def receive(self, values: tuple[BackendArray, BackendArray], /) -> None:
+    def receive(self, values: tuple[T, T], /) -> None:
         expected, actual = values
         assert self.holds(expected, actual), (
-            f"{self.message} Expected: {expected}, Got: {actual}"
+            f"{self.message} Expected: {np.asarray(expected)}, "
+            f"Got: {np.asarray(actual)}"
         )
 
 
@@ -75,11 +74,11 @@ class check:
     """Assertions that can be executed in compiled components (e.g. JAX JIT compiled functions)."""
 
     @staticmethod
-    def equal(*, expected: Any, actual: Any, message: str) -> None:
+    def equal[T: ArrayConvertible](*, expected: T, actual: T, message: str) -> None:
         check.that(np.array_equal, expected=expected, actual=actual, message=message)
 
     @staticmethod
-    def close(*, expected: Any, actual: Any, message: str) -> None:
+    def close[T: ArrayConvertible](*, expected: T, actual: T, message: str) -> None:
         check.that(
             lambda expected, actual: np.allclose(expected, actual, atol=1e-6),
             expected=expected,
@@ -88,14 +87,10 @@ class check:
         )
 
     @staticmethod
-    def that(
-        holds: Callable[[BackendArray, BackendArray], bool],
-        *,
-        expected: Any,
-        actual: Any,
-        message: str,
+    def that[T: ArrayConvertible](
+        holds: Callable[[T, T], bool], *, expected: T, actual: T, message: str
     ) -> None:
-        record(Expectation(holds, message), (expected.array, actual.array))
+        record(Expectation(holds, message), (expected, actual))
 
 
 @dataclass(frozen=True)
@@ -237,6 +232,9 @@ class TemperatureProvider[TemperatureT: SupportsFloat](TemperatureProviderLike):
 
     def change_to(self, temperature: TemperatureT) -> None:
         self.temperature = temperature
+
+
+type BackendArray = Float[Array, "..."] | Float[JaxArray, "..."]
 
 
 class IlqrRegularization(NamedTuple):
